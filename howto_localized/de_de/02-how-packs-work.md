@@ -92,6 +92,8 @@ Die `requires`-Liste jeder Definition kann dann mit einem `config:`-Eintrag eine
 
 Ein `file:`-Eintrag hängt daran, dass eine Datei oder ein Ordner im Spielordner existiert, um Inhalt an etwas außerhalb von RDPLs eigenen Packs zu koppeln, etwa an das Ressourcenpaket eines anderen Mods: `"requires": ["file:config/StarMaker/resources/0_jackspace2_celestialpack.zip"]` registriert den Inhalt nur, solange genau diese Datei installiert ist. Der Pfad ist relativ zum Spielordner, immer mit Schrägstrichen, und darf kein `..` enthalten.
 
+Ein `class:`-Eintrag hängt daran, dass eine Java-Klasse vorhanden ist, anhand ihres vollen Namens: `"requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"]` registriert den Inhalt nur, solange diese Klasse gefunden werden kann. So unterscheidet man zwei Mods mit derselben Mod-ID, etwa IC2 und IC2 Classic, an einer Klasse, die nur einer von beiden hat. Die Klasse wird gesucht, ohne sie auszuführen, und die Antwort bleibt für die Sitzung gespeichert.
+
 ### Definitionen vererben
 
 *wie definitionen funktionieren*

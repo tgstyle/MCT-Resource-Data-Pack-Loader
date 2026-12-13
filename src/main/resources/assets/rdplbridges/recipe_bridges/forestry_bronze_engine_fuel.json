@@ -1,0 +1,10 @@
+{
+  "id": "forestry:bronze_engine_fuel",
+  "requires": ["forestry"],
+  "class": "forestry.api.fuels.FuelManager",
+  "add": {
+    "new": "forestry.api.fuels.EngineBronzeFuel",
+    "args": ["fluid:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid", "powerPerCycle:int", "burnDuration:int", "dissipationMultiplier:int"]
+  },
+  "list": { "field": "bronzeEngineFuel", "key": "field:liquid", "input": ["liquid.getName()"] }
+}

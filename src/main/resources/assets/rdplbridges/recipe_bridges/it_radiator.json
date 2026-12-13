@@ -1,0 +1,10 @@
+{
+  "id": "immersivetech:radiator",
+  "requires": ["immersivetech"],
+  "class": "mctmods.immersivetechnology.common.recipes.RadiatorRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["fluidOutput:fluid", "fluidInput:fluid", "time:int"]
+  },
+  "list": { "field": "recipeList", "input": ["fluidInput"], "output": ["fluidOutput"] }
+}

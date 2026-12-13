@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:enrichment",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.RecipeHandler",
+  "add": { "method": "addEnrichmentChamberRecipe", "args": ["input:stack", "output:stack"] },
+  "list": { "field": "Recipe.ENRICHMENT_CHAMBER", "get": "get", "input": "recipeInput.ingredient", "output": "recipeOutput.output" }
+}

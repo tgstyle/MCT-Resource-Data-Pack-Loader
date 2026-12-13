@@ -1,0 +1,10 @@
+{
+  "id": "thermalexpansion:factorizer",
+  "requires": ["thermalexpansion"],
+  "class": "cofh.thermalexpansion.util.managers.device.FactorizerManager",
+  "add": {
+    "method": "addRecipe",
+    "args": ["input:stack", "output:stack", "reverse:boolean"]
+  },
+  "list": { "field": "recipeMap", "input": "input", "output": "output" }
+}

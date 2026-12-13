@@ -1,0 +1,15 @@
+{
+  "id": "ic2:blast_furnace",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "blastfurnace#addRecipe",
+    "args": ["input:lookup:ic2.core.util.ConfigUtil.asRecipeInputWithAmount", "metadata:lookup:net.minecraft.nbt.JsonToNBT.getTagFromJson|func_180713_a", "replace:boolean", "outputs:list:stack"]
+  },
+  "list": { "field": "blastfurnace.recipes", "input": ["getInput().getInputs()"], "output": ["getOutput()"] },
+  "refresh": [
+    { "method": "blastfurnace.recipeCache#clear" },
+    { "method": "blastfurnace.uncacheableRecipes#clear" },
+    { "each": "blastfurnace.recipes.values()", "method": "blastfurnace#addToCache", "args": ["recipe:each"] }
+  ]
+}

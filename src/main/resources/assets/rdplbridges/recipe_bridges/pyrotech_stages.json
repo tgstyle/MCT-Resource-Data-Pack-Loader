@@ -1,0 +1,1 @@
+{ "id": "pyrotech:stages", "requires": ["pyrotech", "gamestages"], "adapter": "pyrotech_native", "machine": "stages" }

@@ -1,0 +1,1 @@
+{ "id": "astralsorcery:altar", "requires": ["astralsorcery"], "adapter": "astralsorcery_native", "machine": "altar" }

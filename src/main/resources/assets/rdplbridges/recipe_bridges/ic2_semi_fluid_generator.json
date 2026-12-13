@@ -1,0 +1,10 @@
+{
+  "id": "ic2:semi_fluid_generator",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "semiFluidGenerator#addFluid",
+    "args": ["fluidName:string", "energyPerMb:int", "energyPerTick:int"]
+  },
+  "list": { "field": "semiFluidGenerator.fuelProperties", "by": "key", "input": ["toString()"], "output": [] }
+}

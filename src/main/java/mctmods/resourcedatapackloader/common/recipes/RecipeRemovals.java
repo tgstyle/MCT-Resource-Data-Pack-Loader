@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.recipes;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentOwners;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.recipes.bridge.RecipeBridges;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -31,8 +32,15 @@ public final class RecipeRemovals {
     public static void apply(IForgeRegistry<IRecipe> registry) {
         removed = 0;
         if (!Config.recipes.removals) { return; }
+        readSelectors();
+        if (SPARED.isEmpty() && UNSPARED.isEmpty()) { return; }
+        removed = removeWhere(registry, (key, recipe) -> !RecipeSpared.spares(key) && selects(SPARED, key, recipe) || selects(UNSPARED, key, recipe)).size();
+    }
+
+    public static void readSelectors() {
         SPARED.clear();
         UNSPARED.clear();
+        if (!Config.recipes.removals) { return; }
         Json.eachObject(PackManager.RECIPE_REMOVALS, "recipe removal file", (key, json) -> {
             Json.unknownKeys(json, "the top level", FILE_KEYS);
             if (!ContentRegistry.available(json, key)) { return; }
@@ -40,13 +48,19 @@ public final class RecipeRemovals {
             selector.read(key, json);
             if (!selector.selectsNothing()) { (Json.getBoolean(json, "includeScripted", false) ? UNSPARED : SPARED).add(selector); }
         });
-        if (SPARED.isEmpty() && UNSPARED.isEmpty()) { return; }
-        removed = removeWhere(registry, (key, recipe) -> !RecipeSpared.spares(key) && selects(SPARED, key, recipe) || selects(UNSPARED, key, recipe)).size();
+    }
+
+    public static List<RecipeSelector> selectors() {
+        List<RecipeSelector> all = new ArrayList<>(SPARED);
+        all.addAll(UNSPARED);
+        return all;
     }
 
     public static void applyLate() {
         if (!UNSPARED.isEmpty()) { removed += removeWhere(ForgeRegistries.RECIPES, (key, recipe) -> selects(UNSPARED, key, recipe)).size(); }
-        if (removed > 0) { Summary.info("recipes.removed", "Removed " + removed + " crafting recipe(s)"); }
+        int bridged = 0;
+        for (RecipeSelector selector : selectors()) { bridged += RecipeBridges.removedBy(selector); }
+        if (removed > 0 || bridged > 0) { Summary.info("recipes.removed", "Removed " + removed + " crafting recipe(s) and " + bridged + " machine recipe(s)"); }
     }
 
     public static List<ResourceLocation> removeWhere(IForgeRegistry<IRecipe> registry, BiPredicate<ResourceLocation, IRecipe> doomed) { return removeWhere(registry, doomed, "removed"); }

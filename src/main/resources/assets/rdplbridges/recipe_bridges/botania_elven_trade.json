@@ -1,0 +1,10 @@
+{
+  "id": "botania:elven_trade",
+  "requires": ["botania"],
+  "class": "vazkii.botania.api.BotaniaAPI",
+  "add": {
+    "method": "registerElvenTradeRecipe",
+    "args": ["outputs:list:stack", "inputs:list:ingredient"]
+  },
+  "list": { "field": "elvenTradeRecipes", "input": ["getInputs()"], "output": ["getOutputs()"] }
+}

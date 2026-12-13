@@ -1,0 +1,10 @@
+{
+  "id": "immersivetech:boiler_solid",
+  "requires": ["immersivetech"],
+  "class": "mctmods.immersivetechnology.common.recipes.BoilerSolidRecipe",
+  "add": {
+    "method": "addFuel",
+    "args": ["itemInput:ingredient", "heatPerTick:float", "targetHeat:float"]
+  },
+  "list": { "field": "fuelList", "input": ["itemInput.stack", "itemInput.stackList", "itemInput.oreName"] }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "ic2classic:macerator",
+  "requires": ["ic2", "class:ic2.api.classic.recipe.ClassicRecipes"],
+  "class": "ic2.api.classic.recipe.ClassicRecipes",
+  "add": {
+    "method": "macerator#addRecipe",
+    "args": [{ "name": "input", "kind": "object", "class": "ic2.core.item.recipe.entry.RecipeInputItemStack", "args": ["stack:stack", "amount:int"] }, "output:stack", "id:string"]
+  },
+  "list": { "field": "macerator.recipeMap", "input": ["getInput().getInputs()"], "output": ["getOutput().getAllOutputs()"] }
+}

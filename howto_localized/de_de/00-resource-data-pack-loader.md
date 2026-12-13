@@ -144,6 +144,8 @@ Fünfzehn fertige Beispiele. Leg eines davon direkt in `rdploader` und schau dir
 - [CoFH World](10-other-mods.md#cofh-world)
 - [Lost Cities](10-other-mods.md#lost-cities)
 - [Blast Plaster Integration](10-other-mods.md#blast-plaster-integration)
+- [Tinkers' Construct-Materialien](10-other-mods.md#tinkers-construct-materialien)
+- [Mekanism-Infusionstypen](10-other-mods.md#mekanism-infusionstypen)
 - [Grab-Mods](10-other-mods.md#grab-mods)
 
 **Referenz**

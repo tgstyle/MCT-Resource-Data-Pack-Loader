@@ -1,0 +1,10 @@
+{
+  "id": "botania:magnet_block",
+  "requires": ["botania"],
+  "class": "vazkii.botania.api.BotaniaAPI",
+  "add": {
+    "method": "blacklistBlockFromMagnet",
+    "args": ["block:lookup:net.minecraft.block.Block.getBlockFromName|func_149684_b", "meta:int"]
+  },
+  "list": { "field": "magnetBlacklist", "input": ["toString()"], "output": [] }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "botania:brew_recipe",
+  "requires": ["botania"],
+  "class": "vazkii.botania.api.BotaniaAPI",
+  "add": {
+    "method": "registerBrewRecipe",
+    "args": ["brew:lookup:vazkii.botania.api.BotaniaAPI.getBrewFromKey", "inputs:list:ingredient"]
+  },
+  "list": { "field": "brewRecipes", "input": ["getInputs()"], "output": ["getBrew().getKey()"] }
+}

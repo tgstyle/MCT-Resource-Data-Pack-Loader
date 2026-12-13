@@ -141,6 +141,7 @@ import mctmods.resourcedatapackloader.common.recipes.RecipeDisabled;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 import mctmods.resourcedatapackloader.common.recipes.RecipeRemovals;
 import mctmods.resourcedatapackloader.common.recipes.RecipeSwaps;
+import mctmods.resourcedatapackloader.common.recipes.bridge.RecipeBridges;
 import mctmods.resourcedatapackloader.common.rubic.Rubic;
 import mctmods.resourcedatapackloader.common.rubic.server.chunkio.CubicChunksWorld;
 import mctmods.resourcedatapackloader.common.rules.ContentGameRules;
@@ -198,7 +199,9 @@ import mctmods.resourcedatapackloader.core.integration.blastplaster.ContentBlast
 import mctmods.resourcedatapackloader.core.integration.forgemultipartcbe.CbmpRubicParts;
 import mctmods.resourcedatapackloader.core.integration.ftblib.ContentFtbLib;
 import mctmods.resourcedatapackloader.core.integration.ftbutilities.ContentFtbUtilities;
+import mctmods.resourcedatapackloader.core.integration.mekanism.ContentInfusionTypes;
 import mctmods.resourcedatapackloader.core.integration.streams.StreamsRubicValleys;
+import mctmods.resourcedatapackloader.core.integration.tconstruct.ContentTinkerMaterials;
 import mctmods.resourcedatapackloader.core.integration.top.ClaimProbeTop;
 import mctmods.resourcedatapackloader.core.integration.thuttech.ThutRubicLifts;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
@@ -245,6 +248,8 @@ public class ModSetup {
 
     public static void init() {
         Rubic.init();
+        if (Loader.isModLoaded("tconstruct")) { ContentTinkerMaterials.register(); }
+        if (Loader.isModLoaded("mekanism")) { ContentInfusionTypes.register(); }
         FireworkDispensing.register();
         MinecraftForge.EVENT_BUS.register(RegistryRemaps.class);
         MinecraftForge.EVENT_BUS.register(PackEntityMappings.class);
@@ -470,6 +475,8 @@ public class ModSetup {
         if (SideUtils.isClient()) { Generators.assets(); }
         ContentItemLocks.load();
         RecipeSwaps.apply();
+        RecipeBridges.load();
+        RecipeBridges.apply();
         RecipeRemovals.applyLate();
         RecipeDisabled.apply();
         if (ContentDisabled.any()) { GameRegistry.registerWorldGenerator(new ContentDisabledEvents.Populated(), 100); }

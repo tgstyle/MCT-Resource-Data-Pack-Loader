@@ -1,0 +1,1 @@
+{ "id": "extrautils2:generator_netherstar", "requires": ["extrautils2"], "adapter": "extrautils2_native", "machine": "netherstar" }

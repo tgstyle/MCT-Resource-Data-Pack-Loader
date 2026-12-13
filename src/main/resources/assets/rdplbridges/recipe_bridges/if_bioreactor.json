@@ -1,0 +1,7 @@
+{
+  "id": "industrialforegoing:bioreactor",
+  "requires": ["industrialforegoing"],
+  "class": "com.buuz135.industrial.api.recipe.BioReactorEntry",
+  "add": { "new": "com.buuz135.industrial.api.recipe.BioReactorEntry", "args": ["input:stack"] },
+  "list": { "field": "BIO_REACTOR_ENTRIES", "input": ["getStack()"] }
+}

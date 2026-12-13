@@ -1,0 +1,10 @@
+{
+  "id": "forestry:fabricator_smelting",
+  "requires": ["forestry"],
+  "class": "forestry.api.recipes.RecipeManagers",
+  "add": {
+    "method": "fabricatorSmeltingManager#addSmelting",
+    "args": ["resource:stack", "molten:fluid", "meltingPoint:int"]
+  },
+  "list": { "field": "fabricatorSmeltingManager.recipes", "input": ["resource"], "output": ["product"] }
+}

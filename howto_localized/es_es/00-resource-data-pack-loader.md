@@ -144,6 +144,8 @@ Quince ejemplos funcionales. Suelta cualquiera de ellos directamente en `rdpload
 - [CoFH World](10-other-mods.md#cofh-world)
 - [Lost Cities](10-other-mods.md#lost-cities)
 - [Integración con Blast Plaster](10-other-mods.md#integración-con-blast-plaster)
+- [Materiales de Tinkers' Construct](10-other-mods.md#materiales-de-tinkers-construct)
+- [Tipos de infusión de Mekanism](10-other-mods.md#tipos-de-infusión-de-mekanism)
 - [Mods de tumbas](10-other-mods.md#mods-de-tumbas)
 
 **Referencia**

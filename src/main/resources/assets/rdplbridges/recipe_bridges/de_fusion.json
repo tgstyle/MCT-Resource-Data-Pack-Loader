@@ -1,0 +1,1 @@
+{ "id": "draconicevolution:fusion", "requires": ["draconicevolution"], "adapter": "draconicevolution_native", "machine": "fusion" }

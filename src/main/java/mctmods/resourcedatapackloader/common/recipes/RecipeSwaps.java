@@ -128,7 +128,7 @@ public final class RecipeSwaps {
         return Ingredient.fromStacks(kept.toArray(new ItemStack[0]));
     }
 
-    private static void include(List<ItemStack> stacks, ItemStack stack) {
+    static void include(List<ItemStack> stacks, ItemStack stack) {
         for (ItemStack held : stacks) {
             if (ItemStack.areItemsEqual(held, stack)) { return; }
         }

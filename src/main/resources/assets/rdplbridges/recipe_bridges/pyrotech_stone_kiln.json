@@ -1,0 +1,14 @@
+{
+  "id": "pyrotech:stone_kiln",
+  "requires": ["pyrotech"],
+  "class": "com.codetaylor.mc.pyrotech.modules.tech.machine.ModuleTechMachine$Registries",
+  "add": {
+    "new": "com.codetaylor.mc.pyrotech.modules.tech.machine.recipe.StoneKilnRecipe",
+    "args": ["output:stack", "input:ingredient", "time:int", "failureChance:float", "failureItems:list:stack"],
+    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+  },
+  "list": { "field": "STONE_KILN_RECIPES", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] },
+  "inherit": [
+    { "when": "inherit", "into": "pyrotech:brick_kiln", "from": "add", "transform": { "class": "com.codetaylor.mc.pyrotech.modules.tech.machine.init.recipe.BrickKilnRecipesAdd", "field": "INHERIT_TRANSFORMER" }, "prefix": "stone_kiln" }
+  ]
+}

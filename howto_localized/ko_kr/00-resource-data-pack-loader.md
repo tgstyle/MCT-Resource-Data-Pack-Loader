@@ -144,6 +144,8 @@
 - [CoFH World](10-other-mods.md#cofh-world)
 - [Lost Cities](10-other-mods.md#lost-cities)
 - [Blast Plaster 연동](10-other-mods.md#blast-plaster-연동)
+- [Tinkers' Construct 재료](10-other-mods.md#tinkers-construct-재료)
+- [Mekanism 주입 타입](10-other-mods.md#mekanism-주입-타입)
 - [무덤 모드](10-other-mods.md#무덤-모드)
 
 **참조**

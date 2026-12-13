@@ -146,6 +146,78 @@ Každý klíč najednou. Skutečný soubor obsahuje jen ty, které potřebuje.
 
 Nejsou to klíče balíčku: ladicí logování Blast Plasteru a jeho párování kmenů s listím (určení stromu musí být jedna odpověď pro celou hru). Obojí zůstává ve vlastní konfiguraci Blast Plasteru.
 
+## Materiály pro Tinkers' Construct
+
+*další módy*
+
+`<namespace>/tinker_materials/*.json`
+
+Název souboru si volíš sám, čte se jen složka a více souborů se skládá. Soubor přidává materiály do Tinkers' Construct, nebo do jeho antického sestavení. Čte se při startu, ještě dřív, než Tinkers dokončí načítání, takže ho berou díly na odlévání a recepty tavení, které Tinkers staví z tekutiny materiálu. Soubory s `requires`, které není splněno, se přeskočí.
+
+```json
+{
+  "requires": ["tconstruct"],
+  "materials": [
+    {
+      "id": "ruby",
+      "color": "#E0115F",
+      "head": { "durability": 300, "speed": 6.0, "attack": 3.0, "level": 2 },
+      "handle": { "modifier": 1.1, "durability": 50 },
+      "extra": { "durability": 80 },
+      "bow": { "drawSpeed": 1.0, "range": 1.0, "damage": 0.0 },
+      "traits": ["dense"],
+      "ore": "ingotRuby",
+      "fluid": "ruby"
+    }
+  ]
+}
+```
+
+| Klíč       | Povinné | Hodnota            | Výchozí | Co dělá                                                                                                                                         |
+| ---------- | ------- | ------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | ne      | seznam textů       | žádný   | Id módů, namespace balíčků nebo položky `config:`, které musí být přítomny                                                                      |
+| `id`       | ano     | text               | žádný   | Id materiálu, malými písmeny bez mezer. Id, které Tinkers už má, se zaloguje a přeskočí                                                         |
+| `color`    | ne      | `#RRGGBB`          | bílá    | Barva materiálu při vykreslování nástrojů                                                                                                       |
+| `head`     | ne      | objekt             | žádný   | Statistiky hlavy: `durability` (výchozí 100), `speed` (1.0), `attack` (1.0) a `level`, úroveň těžby (0). Když se vynechá, materiál hlavu nedělá |
+| `handle`   | ne      | objekt             | žádný   | Statistiky rukojeti: `modifier`, násobitel výdrže (1.0), a `durability` (0). Když se vynechá, materiál rukojeť nedělá                           |
+| `extra`    | ne      | objekt             | žádný   | Statistiky extra dílu: `durability` (0). Když se vynechá, materiál extra díl nedělá                                                             |
+| `bow`      | ne      | objekt             | žádný   | Statistiky luku: `drawSpeed` (1.0), `range` (1.0) a `damage` (0.0). Když se vynechá, materiál díl luku nedělá                                   |
+| `traits`   | ne      | seznam textů       | žádný   | Id vlastností Tinkers, které má materiál ve výchozím stavu. Neznámá vlastnost se zaloguje a přeskočí, ostatní platí dál                         |
+| `ore`      | ne      | název slovníku rud | žádný   | Předmět ingotu materiálu a předmět, který se pro něj ukazuje. Uveď celý název, například `ingotRuby`                                            |
+| `fluid`    | ne      | název tekutiny     | žádný   | Registrovaná tekutina, díky které je materiál odlévatelný. Tekutina, která není registrovaná, přeskočí celý materiál                            |
+
+Jméno zobrazené pro materiál je jazykový klíč `material.<id>`, který dá jazykový soubor balíčku. RDPL nepřidává pro ingot žádný recept na tavení v tavírně, díl odlitku si sestaví Tinkers z tekutiny sám. Tekutina musí být registrovaná dřív, než RDPL soubor načte, což platí pro tekutinu z balíčku, ale v běhu to zatím nebylo ověřeno. Při `vanillaClients` nastaveném na `true` se tu nic nezaregistruje, stejně jako u jakéhokoli jiného obsahu, který přidává do hry.
+
+## Typy infuzí Mekanism
+
+*další módy*
+
+`<namespace>/infusion_types/*.json`
+
+Název souboru si volíš sám, čte se jen složka a více souborů se skládá. Soubor přidává typy infuze do Mekanism, druhy infuze, které bere Metallurgic Infuser, a může z předmětů udělat jejich zdroj. Typy se registrují při startu, ještě před sešitím textur bloků, takže ikonu si balíček vezme bez dalšího kroku. Mosty receptů módu pak na nový typ dosáhnou podle jeho jména, jako `mekanism:metallurgic_infuser` přes `infuse`.
+
+```json
+{
+  "requires": ["mekanism"],
+  "types": [
+    {
+      "name": "sapphire",
+      "texture": "mypack:blocks/infuse/sapphire",
+      "items": [ { "item": "mypack:sapphire_dust", "amount": 10 } ]
+    }
+  ]
+}
+```
+
+| Klíč       | Povinné | Hodnota              | Výchozí | Co dělá                                                                                                                                                                                              |
+| ---------- | ------- | -------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | ne      | seznam textů         | žádný   | Id módů, namespace balíčků nebo položky `config:`, které musí být přítomny                                                                                                                           |
+| `name`     | ano     | text                 | žádný   | Jméno typu. Jméno, které Mekanism už má, se zaloguje a přeskočí                                                                                                                                      |
+| `texture`  | ano     | identifikátor zdroje | žádný   | Ikona jako cesta pod `textures/`. `mypack:blocks/infuse/sapphire` je `assets/mypack/textures/blocks/infuse/sapphire.png`, obrázek 16 na 16. Potřebuje ji jen klient                                  |
+| `items`    | ne      | seznam objektů       | žádný   | Předměty, které se počítají jako tato infuze. Každý má `item`, zapsaný jako v ostatních složkách balíčku, a `amount` 1 nebo více. Špatný předmět nebo množství se zaloguje a ten předmět se přeskočí |
+
+Jméno typu ve hře je jazykový klíč `infuse.<name>`, který dá jazykový soubor balíčku. Server potřebuje soubor také, protože uložený stroj nebo předmět jmenuje svůj typ a Mekanism při načtení hledá právě toto jméno. Chyba v jednom typu se zaloguje a neruší ostatní.
+
 ## Módy s hroby
 
 *další módy*

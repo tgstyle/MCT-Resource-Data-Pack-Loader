@@ -1,0 +1,10 @@
+{
+  "id": "ie:arc_furnace",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.crafting.ArcFurnaceRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["output:stack", "input:ingredient", "slag:stack", "time:int", "energy:int", "additives:list:ingredient"]
+  },
+  "list": { "field": "recipeList", "input": ["getItemInputs()"], "output": ["output", "getItemOutputs()", "slag"] }
+}

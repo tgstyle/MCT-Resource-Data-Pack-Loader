@@ -1,0 +1,10 @@
+{
+  "id": "ic2:fluid_heat_generator",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "fluidHeatGenerator#addFluid",
+    "args": ["fluidName:string", "amount:int", "heat:int"]
+  },
+  "list": { "field": "fluidHeatGenerator.burnProperties", "by": "key", "input": ["toString()"], "output": [] }
+}

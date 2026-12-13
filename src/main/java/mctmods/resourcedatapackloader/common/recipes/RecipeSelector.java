@@ -32,11 +32,15 @@ import net.minecraftforge.registries.IForgeRegistry;
 public final class RecipeSelector {
     public static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("names", "namespaces", "regex", "types", "inputs", "outputs", "groups", "paths", "match"));
     private static final List<String> JUDGED = Collections.unmodifiableList(Arrays.asList("names", "namespaces", "regex", "inputs", "outputs", "groups"));
+    private static final String CRAFTING = "minecraft:crafting";
     private static final Set<ResourceLocation> UNREADABLE = new LinkedHashSet<>();
     private final List<ItemStack> outputs = new ArrayList<>();
     private final Set<String> outputOres = new LinkedHashSet<>();
     private final List<Pattern> patterns = new ArrayList<>();
     private final List<String> inputTexts = new ArrayList<>();
+    private final List<String> inputNameTexts = new ArrayList<>();
+    private final List<String> outputNameTexts = new ArrayList<>();
+    private final List<Pattern> typeGlobs = new ArrayList<>();
     private ItemSelection inputs = new ItemSelection("Recipe selector input", "matches");
     private boolean resolved;
     private final Set<String> names = new LinkedHashSet<>();
@@ -73,7 +77,14 @@ public final class RecipeSelector {
         }
     }
 
-    public boolean selectsNothing() { return names.isEmpty() && namePrefixes.isEmpty() && spacePrefixes.isEmpty() && outputs.isEmpty() && outputOres.isEmpty() && patterns.isEmpty() && inputTexts.isEmpty() && groups.isEmpty(); }
+    public boolean selectsNothing() { return names.isEmpty() && namePrefixes.isEmpty() && spacePrefixes.isEmpty() && outputs.isEmpty() && outputOres.isEmpty() && outputNameTexts.isEmpty() && patterns.isEmpty() && inputTexts.isEmpty() && inputNameTexts.isEmpty() && groups.isEmpty() && typeGlobs.isEmpty(); }
+
+    public boolean selectsType(String type) {
+        for (Pattern glob : typeGlobs) {
+            if (glob.matcher(type).matches()) { return true; }
+        }
+        return false;
+    }
 
     int invalid() { return invalid; }
 
@@ -90,7 +101,10 @@ public final class RecipeSelector {
         for (JsonElement element : array(json, "namespaces")) { spacePrefixes.add(element.getAsString() + ":"); }
         for (JsonElement element : array(json, "outputs")) { readOutput(key, element.getAsString()); }
         for (String regex : Json.strings(json, "regex")) { readPattern(key, regex); }
-        inputTexts.addAll(Json.strings(json, "inputs"));
+        for (String text : Json.strings(json, "inputs")) {
+            if (isNameText(text)) { inputNameTexts.add(text); }
+            else { inputTexts.add(text); }
+        }
         groups.addAll(Json.strings(json, "groups"));
         for (String member : JUDGED) {
             if (!Json.strings(json, member).isEmpty()) { listed.add(member); }
@@ -100,10 +114,23 @@ public final class RecipeSelector {
         badMatch = !all && !"any".equals(match);
         if (badMatch) { ContentLog.LOGGER.error("{} has match '{}', which is not any or all, so it selects nothing", key, match); }
         if (!Json.strings(json, "paths").isEmpty()) { ContentLog.LOGGER.error("{} lists paths, but 1.12.2 reads ingredients from the recipe object, so they are ignored", key); }
-        typesListed = !Json.strings(json, "types").isEmpty();
-        if (typesListed) { ContentLog.LOGGER.error("{} lists types, but 1.12.2 has no recipe types, so they are ignored", key); }
-        if (all && typesListed) { ContentLog.LOGGER.error("{} lists types with match all, but 1.12.2 has no recipe types, so it selects nothing", key); }
+        for (String type : Json.strings(json, "types")) { typeGlobs.add(Pattern.compile(globRegex(type))); }
+        typesListed = !typeGlobs.isEmpty();
         resolved = false;
+    }
+
+    public static boolean isNameText(String text) { return !text.startsWith("#") && (!text.contains(":") || text.regionMatches(true, 0, "gas:", 0, 4)); }
+
+    private static String globRegex(String glob) {
+        StringBuilder regex = new StringBuilder();
+        int from = 0;
+        for (int star = glob.indexOf('*'); star >= 0; star = glob.indexOf('*', from)) {
+            if (star > from) { regex.append(Pattern.quote(glob.substring(from, star))); }
+            regex.append(".*");
+            from = star + 1;
+        }
+        if (from < glob.length()) { regex.append(Pattern.quote(glob.substring(from))); }
+        return regex.toString();
     }
 
     private void resolveInputs() {
@@ -118,6 +145,10 @@ public final class RecipeSelector {
             outputOres.add(ore);
             return;
         }
+        if (isNameText(value)) {
+            outputNameTexts.add(value);
+            return;
+        }
         ItemStack stack = ContentStacks.parse(key, value, 1);
         if (!stack.isEmpty()) { outputs.add(stack); }
     }
@@ -129,12 +160,46 @@ public final class RecipeSelector {
 
     public boolean selects(ResourceLocation id, @Nullable IRecipe recipe) { return judge(id, recipe, null); }
 
+    public boolean selectsEntry(String type, List<ItemStack> inputStacks, List<String> inputNames, List<ItemStack> outputStacks, List<String> outputNames) {
+        if (badMatch || !typesListed || !selectsType(type)) { return false; }
+        if (!all) { return true; }
+        if (listed.contains("names") || listed.contains("namespaces") || listed.contains("regex") || listed.contains("groups")) { return false; }
+        if (listed.contains("inputs") && !hitsInputs(inputStacks, inputNames)) { return false; }
+        return !listed.contains("outputs") || hitsOutputs(outputStacks, outputNames);
+    }
+
+    private boolean hitsInputs(List<ItemStack> stacks, List<String> names) {
+        if (!inputTexts.isEmpty()) {
+            resolveInputs();
+            for (ItemStack stack : stacks) {
+                if (inputs.matches(stack)) { return true; }
+            }
+        }
+        return namesHit(inputNameTexts, names);
+    }
+
+    private boolean hitsOutputs(List<ItemStack> stacks, List<String> names) {
+        for (ItemStack stack : stacks) {
+            if (makes(stack)) { return true; }
+        }
+        return namesHit(outputNameTexts, names);
+    }
+
+    private static boolean namesHit(List<String> texts, List<String> names) {
+        for (String text : texts) {
+            for (String name : names) {
+                if (text.equalsIgnoreCase(name)) { return true; }
+            }
+        }
+        return false;
+    }
+
     boolean selectsCrafted(ResourceLocation id, IRecipe recipe, ItemStack crafted) { return judge(id, recipe, crafted); }
 
     boolean selectsResultOf(ItemStack stack) {
         if (badMatch) { return false; }
-        if (!all) { return makes(stack); }
-        return !selectsNothing() && !typesListed && listed.size() == 1 && listed.contains("outputs") && makes(stack);
+        if (!all) { return selectsType(CRAFTING) || makes(stack); }
+        return !selectsNothing() && (!typesListed || selectsType(CRAFTING)) && listed.size() == 1 && listed.contains("outputs") && makes(stack);
     }
 
     private boolean makes(ItemStack output) {
@@ -153,14 +218,15 @@ public final class RecipeSelector {
         if (badMatch) { return false; }
         String name = id.toString();
         if (!all) {
+            if (selectsType(CRAFTING)) { return true; }
             if (hitsName(name) || hitsNamespace(name) || hitsPattern(name)) { return true; }
             return recipe != null && (hitsOutput(id, recipe, crafted) || hitsInput(id, recipe) || hitsGroup(id, recipe));
         }
-        if (selectsNothing() || typesListed) { return false; }
+        if (selectsNothing() || (typesListed && !selectsType(CRAFTING))) { return false; }
         for (String member : listed) {
             if (!hits(member, name, id, recipe, crafted)) { return false; }
         }
-        return !listed.isEmpty();
+        return !listed.isEmpty() || typesListed;
     }
 
     private boolean hits(String member, String name, ResourceLocation id, @Nullable IRecipe recipe, @Nullable ItemStack crafted) {

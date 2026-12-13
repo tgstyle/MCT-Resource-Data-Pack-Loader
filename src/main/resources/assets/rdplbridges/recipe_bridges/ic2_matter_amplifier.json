@@ -1,0 +1,10 @@
+{
+  "id": "ic2:matter_amplifier",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "matterAmplifier#addRecipe",
+    "args": ["input:lookup:ic2.core.util.ConfigUtil.asRecipeInputWithAmount", "amplification:int", "metadata:lookup:net.minecraft.nbt.JsonToNBT.getTagFromJson|func_180713_a", "replace:boolean"]
+  },
+  "list": { "field": "matterAmplifier.recipes", "input": ["getInput().getInputs()"], "output": [] }
+}

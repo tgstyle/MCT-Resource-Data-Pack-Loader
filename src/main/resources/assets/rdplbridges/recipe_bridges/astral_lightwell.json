@@ -1,0 +1,16 @@
+{
+  "id": "astralsorcery:lightwell",
+  "requires": ["astralsorcery"],
+  "class": "hellfirepvp.astralsorcery.common.base.WellLiquefaction",
+  "add": {
+    "method": "registerLiquefaction",
+    "args": [
+      "catalyst:stack",
+      "fluid:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid",
+      "productionMultiplier:float",
+      "shatterMultiplier:float",
+      { "name": "color", "kind": "object", "class": "java.awt.Color", "args": ["rgb:int"] }
+    ]
+  },
+  "list": { "field": "registeredLiquefactions", "input": ["catalyst"], "output": ["producing.getName()"] }
+}

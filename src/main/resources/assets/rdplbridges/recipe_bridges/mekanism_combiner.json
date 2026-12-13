@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:combiner",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.RecipeHandler",
+  "add": { "method": "addCombinerRecipe", "args": ["input:stack", "extra:stack?", "output:stack"] },
+  "list": { "field": "Recipe.COMBINER", "get": "get", "input": ["recipeInput.itemStack", "recipeInput.extraStack"], "output": "recipeOutput.output" }
+}

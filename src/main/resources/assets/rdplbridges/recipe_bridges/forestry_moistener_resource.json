@@ -1,0 +1,10 @@
+{
+  "id": "forestry:moistener_resource",
+  "requires": ["forestry"],
+  "class": "forestry.api.fuels.FuelManager",
+  "add": {
+    "new": "forestry.api.fuels.MoistenerFuel",
+    "args": ["item:stack", "product:stack", "stage:int", "moistenerValue:int"]
+  },
+  "list": { "field": "moistenerResource", "key": "field:item", "input": ["item"], "output": ["product"] }
+}

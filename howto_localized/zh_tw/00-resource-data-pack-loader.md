@@ -144,6 +144,8 @@
 - [CoFH World](10-other-mods.md#cofh-world)
 - [Lost Cities](10-other-mods.md#lost-cities)
 - [Blast Plaster 整合](10-other-mods.md#blast-plaster-整合)
+- [Tinkers' Construct 材料](10-other-mods.md#tinkers-construct-材料)
+- [Mekanism 注入類型](10-other-mods.md#mekanism-注入類型)
 - [墓碑模組](10-other-mods.md#墓碑模組)
 
 **參考資料**

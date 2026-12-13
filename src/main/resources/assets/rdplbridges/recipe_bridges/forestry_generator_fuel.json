@@ -1,0 +1,10 @@
+{
+  "id": "forestry:generator_fuel",
+  "requires": ["forestry"],
+  "class": "forestry.api.fuels.FuelManager",
+  "add": {
+    "new": "forestry.api.fuels.GeneratorFuel",
+    "args": ["fuel:fluid", "eu:int", "rate:int"]
+  },
+  "list": { "field": "generatorFuel", "key": "field:fuelConsumed.getFluid()", "input": ["fuelConsumed"] }
+}

@@ -278,7 +278,7 @@ public final class Json {
 
     private static String label(String kind) { return Character.toUpperCase(kind.charAt(0)) + kind.substring(1); }
 
-    public static boolean isString(JsonElement value) { return value.isJsonPrimitive() && value.getAsJsonPrimitive().isString(); }
+    public static boolean isString(@Nullable JsonElement value) { return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString(); }
 
     public static String text(JsonObject object, String key) { return JsonUtils.isJsonPrimitive(object, key) ? object.get(key).getAsString() : ""; }
 
@@ -313,7 +313,7 @@ public final class Json {
         return fallback;
     }
 
-    @Nullable public static String text(JsonElement value) { return isString(value) ? value.getAsString() : null; }
+    @Nullable public static String text(@Nullable JsonElement value) { return isString(value) ? value.getAsString() : null; }
 
     @Nullable public static Float number(String owner, String path, JsonElement value, boolean whole) {
         if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {

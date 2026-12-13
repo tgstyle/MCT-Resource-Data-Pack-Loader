@@ -146,6 +146,78 @@ Todas las claves, mostradas a la vez. Un archivo real escribe solo las que neces
 
 No son claves de pack: el registro de depuración de Blast Plaster y su emparejamiento de troncos con hojas (la identificación de árboles debe ser una única respuesta en todo el juego). Ambos permanecen en la propia configuración de Blast Plaster.
 
+## Materiales de Tinkers' Construct
+
+*otros mods*
+
+`<namespace>/tinker_materials/*.json`
+
+El nombre del archivo lo eliges tú, solo se lee la carpeta, y varios archivos se apilan. Un archivo añade materiales a Tinkers' Construct, o a su versión Antique, y se lee al arrancar, antes de que Tinkers termine de cargarse, para que los moldes de piezas y las recetas de fundición que Tinkers construye a partir del fluido de un material lo incluyan. Los archivos con un `requires` que no se cumple se omiten.
+
+```json
+{
+  "requires": ["tconstruct"],
+  "materials": [
+    {
+      "id": "ruby",
+      "color": "#E0115F",
+      "head": { "durability": 300, "speed": 6.0, "attack": 3.0, "level": 2 },
+      "handle": { "modifier": 1.1, "durability": 50 },
+      "extra": { "durability": 80 },
+      "bow": { "drawSpeed": 1.0, "range": 1.0, "damage": 0.0 },
+      "traits": ["dense"],
+      "ore": "ingotRuby",
+      "fluid": "ruby"
+    }
+  ]
+}
+```
+
+| Clave      | Obligatorio | Valor                               | Por defecto | Qué hace                                                                                                                                                         |
+| ---------- | ----------- | ----------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | no          | lista de texto                      | ninguno     | Ids de mod, espacios de nombres de pack u opciones `config:` que deben estar presentes                                                                           |
+| `id`       | sí          | texto                               | ninguno     | El id del material, en minúsculas y sin espacios. Un id que Tinkers ya tiene se registra y se omite                                                              |
+| `color`    | no          | `#RRGGBB`                           | blanco      | El color del material en el render de herramientas                                                                                                               |
+| `head`     | no          | objeto                              | ninguno     | Estadísticas de cabeza: `durability` (por defecto 100), `speed` (1.0), `attack` (1.0) y `level`, el nivel de minado (0). Si se omite, el material no hace cabeza |
+| `handle`   | no          | objeto                              | ninguno     | Estadísticas de mango: `modifier`, un multiplicador de durabilidad (1.0), y `durability` (0). Si se omite, el material no hace mango                             |
+| `extra`    | no          | objeto                              | ninguno     | Estadísticas de pieza extra: `durability` (0). Si se omite, el material no hace pieza extra                                                                      |
+| `bow`      | no          | objeto                              | ninguno     | Estadísticas de arco: `drawSpeed` (1.0), `range` (1.0) y `damage` (0.0). Si se omite, el material no hace pieza de arco                                          |
+| `traits`   | no          | lista de texto                      | ninguno     | Ids de rasgos de Tinkers que el material tiene por defecto. Un rasgo desconocido se registra y se omite; los demás siguen aplicando                              |
+| `ore`      | no          | nombre del diccionario de minerales | ninguno     | El ítem de lingote del material y el ítem que se muestra para él. Escribe el nombre completo, como `ingotRuby`                                                   |
+| `fluid`    | no          | nombre de fluido                    | ninguno     | Un fluido registrado que hace el material fundible. Un fluido que no está registrado omite el material entero                                                    |
+
+El nombre que se muestra para un material es la clave de idioma `material.<id>`, que da el archivo de idioma del pack. RDPL no añade ninguna receta de fundición para el lingote; Tinkers construye el molde de la pieza a partir del propio fluido. El fluido tiene que estar registrado antes de que RDPL lea el archivo, lo que ocurre con un fluido de un pack, pero esto no se ha comprobado en una partida. Con `vanillaClients` en `true` no se registra nada de aquí, como con cualquier otro contenido que añade al juego.
+
+## Tipos de infusión de Mekanism
+
+*otros mods*
+
+`<namespace>/infusion_types/*.json`
+
+El nombre del archivo lo eliges tú, solo se lee la carpeta, y varios archivos se apilan. Un archivo añade tipos de infusión a Mekanism, las clases de infusión que acepta el Infusor Metalúrgico, y puede hacer que ciertos ítems sean fuente de uno. Los tipos se registran al arrancar, antes de que se carguen las texturas de bloque, así que el icono se toma del pack sin ningún paso adicional. Los puentes de recetas del propio mod llegan al nuevo tipo por su nombre, como `mekanism:metallurgic_infuser` lo hace mediante `infuse`.
+
+```json
+{
+  "requires": ["mekanism"],
+  "types": [
+    {
+      "name": "sapphire",
+      "texture": "mypack:blocks/infuse/sapphire",
+      "items": [ { "item": "mypack:sapphire_dust", "amount": 10 } ]
+    }
+  ]
+}
+```
+
+| Clave      | Obligatorio | Valor                | Por defecto | Qué hace                                                                                                                                                                                                   |
+| ---------- | ----------- | -------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | no          | lista de texto       | ninguno     | Ids de mod, espacios de nombres de pack u opciones `config:` que deben estar presentes                                                                                                                     |
+| `name`     | sí          | texto                | ninguno     | El nombre del tipo. Un nombre que Mekanism ya tiene se registra y se omite                                                                                                                                 |
+| `texture`  | sí          | ubicación de recurso | ninguno     | El icono, como la ruta bajo `textures/`. `mypack:blocks/infuse/sapphire` es `assets/mypack/textures/blocks/infuse/sapphire.png`, una imagen de 16 por 16. Solo lo necesita el cliente                      |
+| `items`    | no          | lista de objetos     | ninguno     | Ítems que cuentan como este tipo de infusión. Cada uno tiene un `item`, escrito como en otras carpetas del pack, y un `amount` de 1 o más. Un ítem o cantidad incorrectos se registran y ese ítem se omite |
+
+El nombre del tipo en el juego es la clave de idioma `infuse.<name>`, que da el archivo de idioma del pack. Un servidor también necesita el archivo, ya que una máquina o un ítem guardado nombra su tipo y Mekanism busca ese nombre al cargarse. Un error en un tipo se registra y no detiene a los demás.
+
 ## Mods de tumbas
 
 *otros mods*

@@ -1,0 +1,7 @@
+{
+  "id": "pyrotech:worktable_whitelist",
+  "requires": ["pyrotech"],
+  "class": "com.codetaylor.mc.pyrotech.modules.tech.basic.recipe.WorktableRecipe",
+  "add": { "method": "whitelistVanillaRecipe", "args": ["recipe:string"] },
+  "list": { "field": "WHITELIST", "input": ["toString()"], "output": [] }
+}

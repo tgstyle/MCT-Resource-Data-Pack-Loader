@@ -1,0 +1,10 @@
+{
+  "id": "forestry:fabricator",
+  "requires": ["forestry"],
+  "class": "forestry.api.recipes.RecipeManagers",
+  "add": {
+    "method": "fabricatorManager#addRecipe",
+    "args": ["plan:stack", "molten:fluid", "result:stack", "pattern:pattern"]
+  },
+  "list": { "field": "fabricatorManager.recipes", "input": ["plan", "molten", "ingredients"], "output": ["result"] }
+}

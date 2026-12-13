@@ -1,0 +1,10 @@
+{
+  "id": "ic2classic:fluid_generator",
+  "requires": ["ic2", "class:ic2.api.classic.recipe.ClassicRecipes"],
+  "class": "ic2.api.classic.recipe.ClassicRecipes",
+  "add": {
+    "method": "fluidGenerator#addEntry",
+    "args": ["fluid:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid", "burnTicks:int", "euPerTick:float"]
+  },
+  "list": { "field": "fluidGenerator.registry", "input": ["getFluid().getName()"], "output": [] }
+}

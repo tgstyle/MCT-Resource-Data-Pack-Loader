@@ -1,0 +1,15 @@
+{
+  "id": "astralsorcery:infusion_low",
+  "requires": ["astralsorcery"],
+  "class": "hellfirepvp.astralsorcery.common.crafting.infusion.InfusionRecipeRegistry",
+  "add": {
+    "method": "registerLowConsumptionInfusion",
+    "args": ["output:stack", "input:stack"],
+    "then": [
+      { "method": "setLiquidStarlightConsumptionChance", "args": ["consumptionChance:float?"] },
+      { "method": "setCanBeSupportedByChalices", "args": ["chalices:boolean?"] }
+    ]
+  },
+  "list": { "field": "recipes", "input": ["getInput().getApplicableItems()"], "output": ["getOutputForMatching()"] },
+  "refresh": [{ "method": "compileRecipes" }]
+}

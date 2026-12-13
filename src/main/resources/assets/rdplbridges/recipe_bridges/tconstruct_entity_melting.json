@@ -1,0 +1,10 @@
+{
+  "id": "tconstruct:entity_melting",
+  "requires": ["tconstruct"],
+  "class": "slimeknights.tconstruct.library.TinkerRegistry",
+  "add": {
+    "method": "registerEntityMelting",
+    "args": ["entity:entity", "fluid:fluid"]
+  },
+  "list": { "field": "entityMeltingRegistry", "output": ["copy()"] }
+}

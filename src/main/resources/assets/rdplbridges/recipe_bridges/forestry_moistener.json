@@ -1,0 +1,10 @@
+{
+  "id": "forestry:moistener",
+  "requires": ["forestry"],
+  "class": "forestry.api.recipes.RecipeManagers",
+  "add": {
+    "method": "moistenerManager#addRecipe",
+    "args": ["resource:stack", "product:stack", "timePerItem:int"]
+  },
+  "list": { "field": "moistenerManager.recipes", "input": ["resource"], "output": ["product"] }
+}

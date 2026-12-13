@@ -1,0 +1,16 @@
+{
+  "id": "ic2:electrolyzer",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "electrolyzer#addRecipe",
+    "args": [
+      "input:string",
+      "inputAmount:int",
+      "euPerTick:int",
+      "ticksNeeded:int",
+      { "name": "outputs", "kind": "objects", "class": "ic2.api.recipe.IElectrolyzerRecipeManager$ElectrolyzerOutput", "args": ["fluidName:string", "fluidAmount:int", "tankDirection:enum"] }
+    ]
+  },
+  "list": { "field": "electrolyzer.fluidMap", "by": "key", "input": ["toString()"], "output": [] }
+}

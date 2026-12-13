@@ -1,0 +1,7 @@
+{
+  "id": "actuallyadditions:treasure_chest",
+  "requires": ["actuallyadditions"],
+  "class": "de.ellpeck.actuallyadditions.api.ActuallyAdditionsAPI",
+  "add": { "method": "addTreasureChestLoot", "args": ["output:stack", "chance:int", "minAmount:int", "maxAmount:int"] },
+  "list": { "field": "TREASURE_CHEST_LOOT", "output": ["returnItem"] }
+}

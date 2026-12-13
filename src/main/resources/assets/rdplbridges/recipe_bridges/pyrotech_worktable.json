@@ -1,0 +1,11 @@
+{
+  "id": "pyrotech:worktable",
+  "requires": ["pyrotech"],
+  "class": "com.codetaylor.mc.pyrotech.modules.tech.basic.ModuleTechBasic$Registries",
+  "add": {
+    "new": "com.codetaylor.mc.pyrotech.modules.tech.basic.recipe.WorktableRecipe",
+    "args": ["recipe:crafting", "tool:ingredient?=null", "toolDamage:int?=0", "stages:stages?=null"],
+    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+  },
+  "list": { "field": "WORKTABLE_RECIPE", "kind": "forge_registry", "input": ["getRecipe().getIngredients()"], "output": ["getOutput()"] }
+}

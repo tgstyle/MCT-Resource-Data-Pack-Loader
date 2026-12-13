@@ -1,0 +1,10 @@
+{
+  "id": "forestry:fermenter_fuel",
+  "requires": ["forestry"],
+  "class": "forestry.api.fuels.FuelManager",
+  "add": {
+    "new": "forestry.api.fuels.FermenterFuel",
+    "args": ["item:stack", "fermentPerCycle:int", "burnDuration:int"]
+  },
+  "list": { "field": "fermenterFuel", "key": "field:item", "input": ["item"] }
+}

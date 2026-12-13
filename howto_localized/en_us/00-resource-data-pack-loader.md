@@ -144,6 +144,8 @@ Fifteen working examples. Drop any of them straight into `rdploader` and look at
 - [CoFH World](10-other-mods.md#cofh-world)
 - [Lost Cities](10-other-mods.md#lost-cities)
 - [Blast Plaster integration](10-other-mods.md#blast-plaster-integration)
+- [Tinkers' Construct materials](10-other-mods.md#tinkers-construct-materials)
+- [Mekanism infusion types](10-other-mods.md#mekanism-infusion-types)
 - [Grave mods](10-other-mods.md#grave-mods)
 
 **Reference**

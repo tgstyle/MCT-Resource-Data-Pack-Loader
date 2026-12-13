@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:osmium_compressor",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.RecipeHandler",
+  "add": { "method": "addOsmiumCompressorRecipe", "args": ["input:stack", "output:stack"] },
+  "list": { "field": "Recipe.OSMIUM_COMPRESSOR", "get": "get", "input": "recipeInput.itemStack", "output": "recipeOutput.output" }
+}

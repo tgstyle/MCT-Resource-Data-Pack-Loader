@@ -1,0 +1,7 @@
+{
+  "id": "immersivepetroleum:distillation",
+  "requires": ["immersivepetroleum"],
+  "class": "flaxbeard.immersivepetroleum.api.crafting.DistillationRecipe",
+  "add": { "method": "addRecipe", "args": ["fluidOutputs:list:fluid", "itemOutputs:list:stack", "input:fluid", "energy:int", "time:int", "chances:list:float"] },
+  "list": { "field": "recipeList", "input": ["input"], "output": ["fluidOutput", "itemOutput"] }
+}

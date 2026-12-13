@@ -1,0 +1,1 @@
+{ "id": "ic2classic:canner", "requires": ["ic2", "class:ic2.api.classic.recipe.machine.ICannerRegistry"], "adapter": "ic2classic_native", "machine": "canning" }

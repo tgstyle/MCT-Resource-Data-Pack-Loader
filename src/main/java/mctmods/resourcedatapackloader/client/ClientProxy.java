@@ -34,9 +34,11 @@ import mctmods.resourcedatapackloader.client.util.PackListClient;
 import mctmods.resourcedatapackloader.client.util.PouchKey;
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.core.config.Config;
+import mctmods.resourcedatapackloader.core.integration.jei.JeiRestart;
 
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.Loader;
 
 public class ClientProxy {
     public static void init() {
@@ -84,6 +86,8 @@ public class ClientProxy {
         ContentSkyRenderers.reload();
         BedrockModels.reload();
     }
+
+    public static void restartViewer() { if (Loader.isModLoaded("jei")) { Minecraft.getMinecraft().addScheduledTask(JeiRestart::restart); } }
 
     public static boolean onClientThread() { return Minecraft.getMinecraft().isCallingFromMinecraftThread(); }
 }

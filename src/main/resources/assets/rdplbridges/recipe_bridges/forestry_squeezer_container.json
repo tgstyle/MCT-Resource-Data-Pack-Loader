@@ -1,0 +1,10 @@
+{
+  "id": "forestry:squeezer_container",
+  "requires": ["forestry"],
+  "class": "forestry.factory.recipes.SqueezerRecipeManager",
+  "add": {
+    "new": "forestry.factory.recipes.SqueezerContainerRecipe",
+    "args": ["container:stack", "time:int", "remnants:stack", "chance:float"]
+  },
+  "list": { "field": "containerRecipes", "key": "field:emptyContainer", "input": ["emptyContainer"], "output": ["remnants"] }
+}

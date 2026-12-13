@@ -1,0 +1,7 @@
+{
+  "id": "actuallyadditions:ball_of_fur",
+  "requires": ["actuallyadditions"],
+  "class": "de.ellpeck.actuallyadditions.api.ActuallyAdditionsAPI",
+  "add": { "method": "addBallOfFurReturnItem", "args": ["output:stack", "chance:int"] },
+  "list": { "field": "BALL_OF_FUR_RETURN_ITEMS", "output": ["returnItem"] }
+}

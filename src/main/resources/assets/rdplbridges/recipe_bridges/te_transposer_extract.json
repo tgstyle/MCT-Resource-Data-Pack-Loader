@@ -1,0 +1,11 @@
+{
+  "id": "thermalexpansion:transposer_extract",
+  "requires": ["thermalexpansion"],
+  "class": "cofh.thermalexpansion.util.managers.machine.TransposerManager",
+  "add": {
+    "method": "addExtractRecipe",
+    "args": ["energy:int", "input:stack", "output:stack", "fluid:fluid", "chance:int", "reversible:boolean"]
+  },
+  "list": { "field": "recipeMapExtract", "input": "input", "output": ["output", "fluid"] },
+  "refresh": { "method": "refresh", "args": [] }
+}

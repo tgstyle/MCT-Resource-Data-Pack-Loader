@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:sawmill",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.RecipeHandler",
+  "add": { "method": "addPrecisionSawmillRecipe", "args": ["input:stack", "primary:stack", "secondary:stack?", "chance:float?"] },
+  "list": { "field": "Recipe.PRECISION_SAWMILL", "get": "get", "input": "recipeInput.ingredient", "output": ["recipeOutput.primaryOutput", "recipeOutput.secondaryOutput"] }
+}

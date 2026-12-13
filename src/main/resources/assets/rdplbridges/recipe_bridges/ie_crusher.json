@@ -1,0 +1,11 @@
+{
+  "id": "ie:crusher",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.crafting.CrusherRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["output:stack", "input:ingredient", "energy:int"],
+    "then": [{ "method": "addToSecondaryOutput", "args": ["secondary:list:stack", "chance:list:float"] }]
+  },
+  "list": { "field": "recipeList", "input": ["getItemInputs()"], "output": ["output", "getItemOutputs()", "secondaryOutput"] }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "tconstruct:alloy",
+  "requires": ["tconstruct"],
+  "class": "slimeknights.tconstruct.library.TinkerRegistry",
+  "add": {
+    "method": "registerAlloy",
+    "args": ["result:fluid", "inputs:list:fluid"]
+  },
+  "list": { "field": "alloyRegistry", "input": ["getFluids()"], "output": ["getResult()"] }
+}

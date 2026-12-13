@@ -1,0 +1,7 @@
+{
+  "id": "industrialforegoing:ore_fermenter",
+  "requires": ["industrialforegoing"],
+  "class": "com.buuz135.industrial.api.recipe.ore.OreFluidEntryFermenter",
+  "add": { "new": "com.buuz135.industrial.api.recipe.ore.OreFluidEntryFermenter", "args": ["input:fluid", "output:fluid"] },
+  "list": { "field": "ORE_FLUID_FERMENTER", "input": ["getInput()"], "output": ["getOutput()"] }
+}

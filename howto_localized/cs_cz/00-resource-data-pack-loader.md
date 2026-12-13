@@ -144,6 +144,8 @@ Patnáct funkčních příkladů. Kterýkoli z nich stačí vložit rovnou do `r
 - [CoFH World](10-other-mods.md#cofh-world)
 - [Lost Cities](10-other-mods.md#lost-cities)
 - [Integrace Blast Plaster](10-other-mods.md#integrace-blast-plaster)
+- [Materiály pro Tinkers' Construct](10-other-mods.md#materiály-pro-tinkers-construct)
+- [Typy infuzí Mekanism](10-other-mods.md#typy-infuzí-mekanism)
 - [Módy s hroby](10-other-mods.md#módy-s-hroby)
 
 **Reference**

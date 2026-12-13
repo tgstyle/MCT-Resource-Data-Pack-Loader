@@ -92,6 +92,8 @@ A lista `requires` de qualquer definição pode então nomear uma opção com um
 
 Uma entrada `file:` condiciona a existência de um ficheiro ou pasta na pasta do jogo, para ligar conteúdo a algo fora dos pacotes do próprio RDPL, como o pacote de recursos de outro mod: `"requires": ["file:config/StarMaker/resources/0_jackspace2_celestialpack.zip"]` regista o conteúdo apenas enquanto esse ficheiro exato estiver instalado. O caminho é relativo à pasta do jogo, escrito sempre com barras normais, e não pode conter `..`.
 
+Uma entrada `class:` condiciona a presença de uma classe Java, pelo nome completo: `"requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"]` regista o conteúdo apenas enquanto essa classe for encontrada. Serve para distinguir dois mods que partilham o mesmo id de mod, como o IC2 e o IC2 Classic, por uma classe que só um deles tem. A classe é procurada sem ser executada, e a resposta fica guardada durante a sessão.
+
 ### Herdar definições
 
 *como funcionam as definições*

@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:thermal_evaporation",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.RecipeHandler",
+  "add": { "method": "addThermalEvaporationRecipe", "args": ["input:fluid", "output:fluid"] },
+  "list": { "field": "Recipe.THERMAL_EVAPORATION_PLANT", "get": "get", "input": "recipeInput.ingredient", "output": "recipeOutput.output" }
+}

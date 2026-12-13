@@ -1,0 +1,7 @@
+{
+  "id": "industrialforegoing:ore_washer",
+  "requires": ["industrialforegoing"],
+  "class": "com.buuz135.industrial.api.recipe.ore.OreFluidEntryRaw",
+  "add": { "new": "com.buuz135.industrial.api.recipe.ore.OreFluidEntryRaw", "args": ["ore:string", "input:fluid", "output:fluid"] },
+  "list": { "field": "ORE_RAW_ENTRIES", "input": ["ore", "getInput()"], "output": ["getOutput()"] }
+}

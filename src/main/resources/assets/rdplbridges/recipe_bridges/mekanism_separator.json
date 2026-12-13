@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:separator",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.RecipeHandler",
+  "add": { "method": "addElectrolyticSeparatorRecipe", "args": ["fluid:fluid", "energy:float", { "name": "left", "kind": "object", "class": "mekanism.api.gas.GasStack", "args": ["gas:lookup:mekanism.api.gas.GasRegistry.getGas", "amount:int"] }, { "name": "right", "kind": "object", "class": "mekanism.api.gas.GasStack", "args": ["gas:lookup:mekanism.api.gas.GasRegistry.getGas", "amount:int"] }] },
+  "list": { "field": "Recipe.ELECTROLYTIC_SEPARATOR", "get": "get", "input": "recipeInput.ingredient", "output": ["recipeOutput.leftGas", "recipeOutput.rightGas"] }
+}

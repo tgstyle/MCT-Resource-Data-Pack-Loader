@@ -1,0 +1,10 @@
+{
+  "id": "immersivetech:solar_tower",
+  "requires": ["immersivetech"],
+  "class": "mctmods.immersivetechnology.common.recipes.SolarTowerRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["fluidOutput:fluid", "fluidInput:fluid", "time:int", "requiredTemp:float?"]
+  },
+  "list": { "field": "recipeList", "input": ["fluidInput"], "output": ["fluidOutput"] }
+}

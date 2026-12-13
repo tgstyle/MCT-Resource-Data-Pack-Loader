@@ -1,0 +1,7 @@
+{
+  "id": "actuallyadditions:nether_lens",
+  "requires": ["actuallyadditions"],
+  "class": "de.ellpeck.actuallyadditions.api.ActuallyAdditionsAPI",
+  "add": { "method": "addMiningLensNetherOre", "args": ["output:string", "weight:int"] },
+  "list": { "field": "NETHERRACK_ORES", "output": ["name"] }
+}

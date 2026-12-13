@@ -1,0 +1,11 @@
+{
+  "id": "thermalexpansion:reactant_elemental",
+  "requires": ["thermalexpansion"],
+  "class": "cofh.thermalexpansion.util.managers.dynamo.ReactantManager",
+  "add": {
+    "method": "addElementalReaction",
+    "args": ["reactant:stack", "fluid:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid", "energy:int"]
+  },
+  "list": { "field": "reactionMap", "input": "reactant" },
+  "refresh": { "method": "refresh", "args": [] }
+}

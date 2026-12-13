@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:prc",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.RecipeHandler",
+  "add": { "method": "addPRCRecipe", "args": ["solid:stack", "fluid:fluid", { "name": "gas", "kind": "object", "class": "mekanism.api.gas.GasStack", "args": ["gas:lookup:mekanism.api.gas.GasRegistry.getGas", "amount:int"] }, "outSolid:stack", { "name": "outGas", "kind": "object", "class": "mekanism.api.gas.GasStack", "args": ["gas:lookup:mekanism.api.gas.GasRegistry.getGas", "amount:int"] }, "energy:float", "ticks:int"] },
+  "list": { "field": "Recipe.PRESSURIZED_REACTION_CHAMBER", "get": "get", "input": ["recipeInput.theSolid", "recipeInput.theFluid", "recipeInput.theGas"], "output": ["recipeOutput.itemOutput", "recipeOutput.gasOutput"] }
+}

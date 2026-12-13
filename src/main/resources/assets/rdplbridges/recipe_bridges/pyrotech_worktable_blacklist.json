@@ -1,0 +1,7 @@
+{
+  "id": "pyrotech:worktable_blacklist",
+  "requires": ["pyrotech"],
+  "class": "com.codetaylor.mc.pyrotech.modules.tech.basic.recipe.WorktableRecipe",
+  "add": { "method": "blacklistVanillaRecipe", "args": ["recipe:string"] },
+  "list": { "field": "BLACKLIST", "input": ["toString()"], "output": [] }
+}

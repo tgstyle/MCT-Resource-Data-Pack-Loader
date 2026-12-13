@@ -146,6 +146,78 @@ Blast Plaster（本模组的依赖）负责爆炸后的行为：逐方块修复�
 
 不属于资源包键的：Blast Plaster 的调试日志，以及它的原木与树叶配对（树木的识别必须在整个游戏中只有一个答案）。这两项都保留在 Blast Plaster 自己的配置中。
 
+## Tinkers' Construct 材料
+
+*其他模组*
+
+`<namespace>/tinker_materials/*.json`
+
+文件名可以自己选，只读取该文件夹，多个文件会叠加。文件为 Tinkers' Construct（或其 Antique 版本）添加材料，并在 Tinkers 完成加载之前于启动时读取，因此部件的浇铸，以及 Tinkers 根据材料流体构建的冶炼配方，都会包含它们。`requires` 不满足的文件会被跳过。
+
+```json
+{
+  "requires": ["tconstruct"],
+  "materials": [
+    {
+      "id": "ruby",
+      "color": "#E0115F",
+      "head": { "durability": 300, "speed": 6.0, "attack": 3.0, "level": 2 },
+      "handle": { "modifier": 1.1, "durability": 50 },
+      "extra": { "durability": 80 },
+      "bow": { "drawSpeed": 1.0, "range": 1.0, "damage": 0.0 },
+      "traits": ["dense"],
+      "ore": "ingotRuby",
+      "fluid": "ruby"
+    }
+  ]
+}
+```
+
+| 键         | 必需 | 值           | 默认值 | 作用                                                                                                                 |
+| ---------- | ---- | ------------ | ------ | -------------------------------------------------------------------------------------------------------------------- |
+| `requires` | 否   | 文本列表     | 无     | 必须存在的模组 ID、整合包命名空间或 `config:` 选项                                                                   |
+| `id`       | 是   | 文本         | 无     | 材料的 ID，小写且不含空格。Tinkers 已有的 ID 会记录日志并跳过                                                        |
+| `color`    | 否   | `#RRGGBB`    | 白色   | 工具渲染中材料的颜色                                                                                                 |
+| `head`     | 否   | 对象         | 无     | 头部属性：`durability`（默认 100）、`speed`（1.0）、`attack`（1.0）和 `level`，即挖掘等级（0）。不写则该材料没有头部 |
+| `handle`   | 否   | 对象         | 无     | 手柄属性：`modifier`，即耐久倍率（1.0），以及 `durability`（0）。不写则该材料没有手柄                                |
+| `extra`    | 否   | 对象         | 无     | 额外部件属性：`durability`（0）。不写则该材料没有额外部件                                                            |
+| `bow`      | 否   | 对象         | 无     | 弓的属性：`drawSpeed`（1.0）、`range`（1.0）和 `damage`（0.0）。不写则该材料没有弓部件                               |
+| `traits`   | 否   | 文本列表     | 无     | 材料默认具有的 Tinkers 特质 ID。未知特质会记录日志并跳过，其余特质仍然生效                                           |
+| `ore`      | 否   | 矿物词典名称 | 无     | 材料的锭物品，也是其显示的物品。写完整名称，如 `ingotRuby`                                                           |
+| `fluid`    | 否   | 流体名称     | 无     | 使材料可浇铸的已注册流体。未注册的流体会跳过整个材料                                                                 |
+
+材料显示的名称是语言键 `material.<id>`，由资源包自己的语言文件提供。RDPL 不为锭添加熔炼配方，部件的浇铸配方由 Tinkers 根据流体自己构建。流体必须在 RDPL 读取文件之前注册，资源包中的流体满足这一点，但这一点尚未在实际运行中验证。`vanillaClients` 设为 `true` 时，这里的内容都不会注册，与其他向游戏添加内容的设置一致。
+
+## Mekanism 灌注类型
+
+*其他模组*
+
+`<namespace>/infusion_types/*.json`
+
+文件名可以自己选，只读取该文件夹，多个文件会叠加。文件为 Mekanism 添加灌注类型，即金属灌注器接受的灌注种类，并可使某些物品成为其来源。类型在启动时注册，早于方块纹理拼接，因此图标无需其他步骤即可从资源包中取得。模组自带的配方桥通过名称引用新类型，例如 `mekanism:metallurgic_infuser` 通过 `infuse` 引用它。
+
+```json
+{
+  "requires": ["mekanism"],
+  "types": [
+    {
+      "name": "sapphire",
+      "texture": "mypack:blocks/infuse/sapphire",
+      "items": [ { "item": "mypack:sapphire_dust", "amount": 10 } ]
+    }
+  ]
+}
+```
+
+| 键         | 必需 | 值       | 默认值 | 作用                                                                                                                                                              |
+| ---------- | ---- | -------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | 否   | 文本列表 | 无     | 必须存在的模组 ID、整合包命名空间或 `config:` 选项                                                                                                                |
+| `name`     | 是   | 文本     | 无     | 类型的名称。Mekanism 已有的名称会记录日志并跳过                                                                                                                   |
+| `texture`  | 是   | 资源位置 | 无     | 图标，写作 `textures/` 下的路径。`mypack:blocks/infuse/sapphire` 即 `assets/mypack/textures/blocks/infuse/sapphire.png`，是一张 16 乘 16 的图片。只有客户端需要它 |
+| `items`    | 否   | 对象列表 | 无     | 算作该灌注类型的物品。每个对象有 `item`（写法与其他资源包文件夹相同）和 `amount`（1 或更大）。物品或数量有误会记录日志，并跳过该物品                              |
+
+类型在游戏中的名称是语言键 `infuse.<name>`，由资源包的语言文件提供。服务器同样需要此文件，因为已保存的机器或物品会写明其类型，Mekanism 加载时按该名称查找。某个类型出错只会记录日志，不影响其他类型。
+
 ## 墓碑模组
 
 *其他模组*

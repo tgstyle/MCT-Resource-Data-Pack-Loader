@@ -1,0 +1,1 @@
+{ "id": "armorplus:champion_bench", "requires": ["armorplus"], "adapter": "armorplus_native", "machine": "champion_bench" }

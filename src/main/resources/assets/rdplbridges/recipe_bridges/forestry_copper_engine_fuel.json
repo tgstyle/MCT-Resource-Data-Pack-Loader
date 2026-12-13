@@ -1,0 +1,10 @@
+{
+  "id": "forestry:copper_engine_fuel",
+  "requires": ["forestry"],
+  "class": "forestry.api.fuels.FuelManager",
+  "add": {
+    "new": "forestry.api.fuels.EngineCopperFuel",
+    "args": ["fuel:stack", "powerPerCycle:int", "burnDuration:int"]
+  },
+  "list": { "field": "copperEngineFuel", "key": "field:fuel", "input": ["fuel"] }
+}

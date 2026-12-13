@@ -1,0 +1,1 @@
+{ "id": "astralsorcery:research", "requires": ["astralsorcery"], "adapter": "astralsorcery_native", "machine": "research" }

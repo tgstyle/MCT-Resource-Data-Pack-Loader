@@ -1,0 +1,10 @@
+{
+  "id": "immersivetech:distiller",
+  "requires": ["immersivetech"],
+  "class": "mctmods.immersivetechnology.common.recipes.DistillerRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["fluidOutput:fluid", "fluidInput:fluid", "itemOutput:stack", "energy:int", "time:int", "chance:float"]
+  },
+  "list": { "field": "recipeList", "input": ["fluidInput"], "output": ["fluidOutput", "itemOutput"] }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:oxidizer",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.RecipeHandler",
+  "add": { "method": "addChemicalOxidizerRecipe", "args": ["input:stack", { "name": "output", "kind": "object", "class": "mekanism.api.gas.GasStack", "args": ["gas:lookup:mekanism.api.gas.GasRegistry.getGas", "amount:int"] }] },
+  "list": { "field": "Recipe.CHEMICAL_OXIDIZER", "get": "get", "input": "recipeInput.ingredient", "output": "recipeOutput.output" }
+}

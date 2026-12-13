@@ -1,0 +1,10 @@
+{
+  "id": "ic2classic:rare_earth",
+  "requires": ["ic2", "class:ic2.api.classic.recipe.ClassicRecipes"],
+  "class": "ic2.api.classic.recipe.ClassicRecipes",
+  "add": {
+    "method": "earthExtractor#registerValue",
+    "args": ["value:float", "items:list:stack"]
+  },
+  "list": { "field": "earthExtractor.recipeMap", "by": "key", "input": ["toStack()"], "output": [] }
+}

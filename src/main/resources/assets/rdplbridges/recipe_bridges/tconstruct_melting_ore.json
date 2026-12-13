@@ -1,0 +1,10 @@
+{
+  "id": "tconstruct:melting_ore",
+  "requires": ["tconstruct"],
+  "class": "slimeknights.tconstruct.library.TinkerRegistry",
+  "add": {
+    "method": "registerMelting",
+    "args": ["input:string", "fluid:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid", "amount:int"]
+  },
+  "list": { "field": "meltingRegistry", "input": ["input.getInputs()"], "output": ["getResult()"] }
+}

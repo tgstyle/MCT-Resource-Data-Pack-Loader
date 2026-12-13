@@ -146,6 +146,78 @@ Every key, shown at once. A real file writes only the ones it needs.
 
 Not pack keys: Blast Plaster's debug logging and its log-to-leaves pairing (tree identification must be one answer game-wide). Both stay in Blast Plaster's own config.
 
+## Tinkers' Construct materials
+
+*other mods*
+
+`<namespace>/tinker_materials/*.json`
+
+The file name is yours to choose, only the folder is read, and several files stack. A file adds materials to Tinkers' Construct, or to its Antique build, and is read at start-up before Tinkers finishes loading, so the part casts and the smeltery recipes Tinkers builds from a material's fluid include it. Files with a `requires` that is not met are skipped.
+
+```json
+{
+  "requires": ["tconstruct"],
+  "materials": [
+    {
+      "id": "ruby",
+      "color": "#E0115F",
+      "head": { "durability": 300, "speed": 6.0, "attack": 3.0, "level": 2 },
+      "handle": { "modifier": 1.1, "durability": 50 },
+      "extra": { "durability": 80 },
+      "bow": { "drawSpeed": 1.0, "range": 1.0, "damage": 0.0 },
+      "traits": ["dense"],
+      "ore": "ingotRuby",
+      "fluid": "ruby"
+    }
+  ]
+}
+```
+
+| Key        | Required | Value               | Default | What it does                                                                                                                                         |
+| ---------- | -------- | ------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | no       | list of text        | none    | Mod ids, pack namespaces or `config:` options that must be present                                                                                   |
+| `id`       | yes      | text                | none    | The material's id, lowercase with no spaces. An id Tinkers already has is logged and skipped                                                         |
+| `color`    | no       | `#RRGGBB`           | white   | The material's color in tool rendering                                                                                                               |
+| `head`     | no       | object              | none    | Head stats: `durability` (default 100), `speed` (1.0), `attack` (1.0) and `level`, the mining level (0). Leave it out and the material makes no head |
+| `handle`   | no       | object              | none    | Handle stats: `modifier`, a durability multiplier (1.0), and `durability` (0). Leave it out and the material makes no handle                         |
+| `extra`    | no       | object              | none    | Extra part stats: `durability` (0). Leave it out and the material makes no extra part                                                                |
+| `bow`      | no       | object              | none    | Bow stats: `drawSpeed` (1.0), `range` (1.0) and `damage` (0.0). Leave it out and the material makes no bow part                                      |
+| `traits`   | no       | list of text        | none    | Ids of Tinkers traits the material has by default. An unknown trait is logged and skipped, the rest still apply                                      |
+| `ore`      | no       | ore dictionary name | none    | The ingot item of the material and the item shown for it. Give the full name, such as `ingotRuby`                                                    |
+| `fluid`    | no       | fluid name          | none    | A registered fluid that makes the material castable. A fluid that is not registered skips the whole material                                         |
+
+The name shown for a material is the lang key `material.<id>`, which the pack's own lang file gives. RDPL adds no smeltery melting recipe for the ingot; Tinkers builds the part casting from the fluid itself. The fluid has to be registered before RDPL reads the file, which a fluid from a pack is, but this has not been checked in a run. With `vanillaClients` set to `true` nothing here is registered, as with any other content that adds to the game.
+
+## Mekanism infusion types
+
+*other mods*
+
+`<namespace>/infusion_types/*.json`
+
+The file name is yours to choose, only the folder is read, and several files stack. A file adds infusion types to Mekanism, the kinds of infusion the Metallurgic Infuser takes, and can make items a source of one. Types are registered at start-up, before the block textures are stitched, so the icon is picked up from the pack with no other step. The mod's own recipe bridges then reach the new type by its name, as `mekanism:metallurgic_infuser` does through `infuse`.
+
+```json
+{
+  "requires": ["mekanism"],
+  "types": [
+    {
+      "name": "sapphire",
+      "texture": "mypack:blocks/infuse/sapphire",
+      "items": [ { "item": "mypack:sapphire_dust", "amount": 10 } ]
+    }
+  ]
+}
+```
+
+| Key        | Required | Value             | Default | What it does                                                                                                                                                                |
+| ---------- | -------- | ----------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | no       | list of text      | none    | Mod ids, pack namespaces or `config:` options that must be present                                                                                                          |
+| `name`     | yes      | text              | none    | The type's name. A name Mekanism already has is logged and skipped                                                                                                          |
+| `texture`  | yes      | resource location | none    | The icon, as the path under `textures/`. `mypack:blocks/infuse/sapphire` is `assets/mypack/textures/blocks/infuse/sapphire.png`, a 16 by 16 image. Only the client needs it |
+| `items`    | no       | list of objects   | none    | Items that count as this infusion. Each has an `item`, written as in other pack folders, and an `amount` of 1 or more. A bad item or amount is logged and that item skipped |
+
+The type's name in the game is the lang key `infuse.<name>`, which the pack's lang file gives. A server needs the file too, since a saved machine or item names its type and Mekanism looks that name up when it loads. An error in one type is logged and does not stop the others.
+
 ## Grave mods
 
 *other mods*

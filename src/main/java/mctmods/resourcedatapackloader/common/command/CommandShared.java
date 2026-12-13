@@ -42,6 +42,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
 import mctmods.resourcedatapackloader.common.potions.BrewingRecipes;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
+import mctmods.resourcedatapackloader.common.recipes.bridge.RecipeBridges;
 import mctmods.resourcedatapackloader.common.schedules.PackSchedules;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
@@ -143,6 +144,7 @@ public final class CommandShared {
         SyncDataEvents.reloaded(server);
         ZoneRules.load();
         RecipeLocks.reload();
+        RecipeBridges.reload();
         BrewingRecipes.reload();
         ContentItemLocks.load();
         ContentWeights.load();

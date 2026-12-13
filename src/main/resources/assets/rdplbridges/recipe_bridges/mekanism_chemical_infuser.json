@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:chemical_infuser",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.RecipeHandler",
+  "add": { "method": "addChemicalInfuserRecipe", "args": [{ "name": "left", "kind": "object", "class": "mekanism.api.gas.GasStack", "args": ["gas:lookup:mekanism.api.gas.GasRegistry.getGas", "amount:int"] }, { "name": "right", "kind": "object", "class": "mekanism.api.gas.GasStack", "args": ["gas:lookup:mekanism.api.gas.GasRegistry.getGas", "amount:int"] }, { "name": "output", "kind": "object", "class": "mekanism.api.gas.GasStack", "args": ["gas:lookup:mekanism.api.gas.GasRegistry.getGas", "amount:int"] }] },
+  "list": { "field": "Recipe.CHEMICAL_INFUSER", "get": "get", "input": ["recipeInput.leftGas", "recipeInput.rightGas"], "output": "recipeOutput.output" }
+}

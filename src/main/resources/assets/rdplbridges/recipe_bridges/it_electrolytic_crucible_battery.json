@@ -1,0 +1,10 @@
+{
+  "id": "immersivetech:electrolytic_crucible_battery",
+  "requires": ["immersivetech"],
+  "class": "mctmods.immersivetechnology.common.recipes.ElectrolyticCrucibleBatteryRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["fluidOutput0:fluid", "fluidOutput1:fluid", "fluidOutput2:fluid", "itemOutput:stack", "fluidInput0:fluid", "energy:int", "time:int"]
+  },
+  "list": { "field": "recipeList", "input": ["fluidInput0"], "output": ["fluidOutput0", "fluidOutput1", "fluidOutput2", "itemOutput"] }
+}

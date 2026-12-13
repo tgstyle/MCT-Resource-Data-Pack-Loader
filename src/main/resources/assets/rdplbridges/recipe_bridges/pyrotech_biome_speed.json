@@ -1,0 +1,1 @@
+{ "id": "pyrotech:biome_speed", "requires": ["pyrotech"], "adapter": "pyrotech_native", "machine": "biome_speed" }

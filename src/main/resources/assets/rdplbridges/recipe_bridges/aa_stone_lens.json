@@ -1,0 +1,7 @@
+{
+  "id": "actuallyadditions:stone_lens",
+  "requires": ["actuallyadditions"],
+  "class": "de.ellpeck.actuallyadditions.api.ActuallyAdditionsAPI",
+  "add": { "method": "addMiningLensStoneOre", "args": ["output:string", "weight:int"] },
+  "list": { "field": "STONE_ORES", "output": ["name"] }
+}

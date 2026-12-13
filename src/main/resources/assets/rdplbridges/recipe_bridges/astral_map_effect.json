@@ -1,0 +1,1 @@
+{ "id": "astralsorcery:constellation_map_effect", "requires": ["astralsorcery"], "adapter": "astralsorcery_native", "machine": "map_effect" }

@@ -1,0 +1,15 @@
+{
+  "id": "ic2:centrifuge",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "centrifuge#addRecipe",
+    "args": ["input:lookup:ic2.core.util.ConfigUtil.asRecipeInputWithAmount", "metadata:lookup:net.minecraft.nbt.JsonToNBT.getTagFromJson|func_180713_a", "replace:boolean", "outputs:list:stack"]
+  },
+  "list": { "field": "centrifuge.recipes", "input": ["getInput().getInputs()"], "output": ["getOutput()"] },
+  "refresh": [
+    { "method": "centrifuge.recipeCache#clear" },
+    { "method": "centrifuge.uncacheableRecipes#clear" },
+    { "each": "centrifuge.recipes.values()", "method": "centrifuge#addToCache", "args": ["recipe:each"] }
+  ]
+}

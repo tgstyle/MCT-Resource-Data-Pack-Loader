@@ -1,0 +1,10 @@
+{
+  "id": "forestry:squeezer",
+  "requires": ["forestry"],
+  "class": "forestry.api.recipes.RecipeManagers",
+  "add": {
+    "method": "squeezerManager#addRecipe",
+    "args": ["timePerItem:int", "resources:stack", "liquid:fluid", "remnants:stack?", "chance:int?"]
+  },
+  "list": { "field": "squeezerManager.recipes", "input": ["resources"], "output": ["fluidOutput", "remnants"] }
+}

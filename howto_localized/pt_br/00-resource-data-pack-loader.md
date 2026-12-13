@@ -144,6 +144,8 @@ Quinze exemplos funcionais. Coloque qualquer um deles direto em `rdploader` e ve
 - [CoFH World](10-other-mods.md#cofh-world)
 - [Lost Cities](10-other-mods.md#lost-cities)
 - [Integração com Blast Plaster](10-other-mods.md#integração-com-blast-plaster)
+- [Materiais do Tinkers' Construct](10-other-mods.md#materiais-do-tinkers-construct)
+- [Tipos de infusão do Mekanism](10-other-mods.md#tipos-de-infusão-do-mekanism)
 - [Mods de túmulos](10-other-mods.md#mods-de-túmulos)
 
 **Referência**

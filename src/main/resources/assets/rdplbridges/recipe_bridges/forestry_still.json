@@ -1,0 +1,10 @@
+{
+  "id": "forestry:still",
+  "requires": ["forestry"],
+  "class": "forestry.api.recipes.RecipeManagers",
+  "add": {
+    "method": "stillManager#addRecipe",
+    "args": ["timePerUnit:int", "input:fluid", "output:fluid"]
+  },
+  "list": { "field": "stillManager.recipes", "input": ["input"], "output": ["output"] }
+}

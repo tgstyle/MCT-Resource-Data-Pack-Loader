@@ -1,0 +1,10 @@
+{
+  "id": "botania:rune_altar",
+  "requires": ["botania"],
+  "class": "vazkii.botania.api.BotaniaAPI",
+  "add": {
+    "method": "registerRuneAltarRecipe",
+    "args": ["output:stack", "mana:int", "inputs:list:ingredient"]
+  },
+  "list": { "field": "runeAltarRecipes", "input": ["getInputs()"], "output": ["getOutput()"] }
+}

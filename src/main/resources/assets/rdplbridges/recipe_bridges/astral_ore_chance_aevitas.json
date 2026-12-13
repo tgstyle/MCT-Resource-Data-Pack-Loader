@@ -1,0 +1,1 @@
+{ "id": "astralsorcery:aevitas_ore_perk", "requires": ["astralsorcery"], "adapter": "astralsorcery_native", "machine": "aevitas_ore_perk" }

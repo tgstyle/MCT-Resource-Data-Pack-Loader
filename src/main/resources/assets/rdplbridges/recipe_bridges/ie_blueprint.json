@@ -1,0 +1,10 @@
+{
+  "id": "ie:blueprint",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.crafting.BlueprintCraftingRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["category:string", "output:stack", "inputs:list:ingredient"]
+  },
+  "list": { "field": "recipeList", "input": ["getItemInputs()"], "output": ["output", "getItemOutputs()"] }
+}

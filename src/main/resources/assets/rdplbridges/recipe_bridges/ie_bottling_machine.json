@@ -1,0 +1,10 @@
+{
+  "id": "ie:bottling_machine",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.crafting.BottlingMachineRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["output:stack", "input:ingredient", "fluid:fluid"]
+  },
+  "list": { "field": "recipeList", "input": ["getItemInputs()", "getFluidInputs()"], "output": ["output", "getItemOutputs()"] }
+}

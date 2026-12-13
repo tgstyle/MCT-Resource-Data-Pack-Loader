@@ -1,0 +1,10 @@
+{
+  "id": "thermalexpansion:factorizer_reverse",
+  "requires": ["thermalexpansion"],
+  "class": "cofh.thermalexpansion.util.managers.device.FactorizerManager",
+  "add": {
+    "method": "addRecipe",
+    "args": ["input:stack", "output:stack", "reverse:boolean"]
+  },
+  "list": { "field": "recipeMapReverse", "input": "input", "output": "output" }
+}

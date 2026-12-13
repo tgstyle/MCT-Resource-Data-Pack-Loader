@@ -1,0 +1,10 @@
+{
+  "id": "forestry:hygroregulator",
+  "requires": ["forestry"],
+  "class": "forestry.api.recipes.RecipeManagers",
+  "add": {
+    "method": "hygroregulatorManager#addRecipe",
+    "args": ["resource:fluid", "transferTime:int", "tempChange:float", "humidChange:float"]
+  },
+  "list": { "field": "hygroregulatorManager.recipes", "input": ["liquid"], "output": [] }
+}

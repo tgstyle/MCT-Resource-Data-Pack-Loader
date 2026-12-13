@@ -1,0 +1,10 @@
+{
+  "id": "ie:blast_furnace",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.crafting.BlastFurnaceRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["output:stack", "input:ingredient", "time:int", "slag:stack"]
+  },
+  "list": { "field": "recipeList", "input": ["input"], "output": ["output", "slag"] }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "thermalexpansion:furnace_pyrolysis",
+  "requires": ["thermalexpansion"],
+  "class": "cofh.thermalexpansion.util.managers.machine.FurnaceManager",
+  "add": {
+    "method": "addRecipePyrolysis",
+    "args": ["energy:int", "input:stack", "output:stack", "creosote:int"]
+  },
+  "list": { "field": "recipeMapPyrolysis", "input": "input", "output": "output" }
+}

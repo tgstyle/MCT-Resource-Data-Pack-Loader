@@ -1,0 +1,1 @@
+{ "id": "enderio:sagmill", "requires": ["enderio"], "adapter": "enderio_xml", "machine": "sagmilling" }

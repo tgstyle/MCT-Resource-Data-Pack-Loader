@@ -1,0 +1,10 @@
+{
+  "id": "ic2:canner_bottle",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "cannerBottle#addRecipe",
+    "args": ["container:lookup:ic2.core.util.ConfigUtil.asRecipeInputWithAmount", "fill:lookup:ic2.core.util.ConfigUtil.asRecipeInputWithAmount", "output:stack"]
+  },
+  "list": { "field": "cannerBottle.recipes", "input": ["getInput().container.getInputs()", "getInput().fill.getInputs()"], "output": ["getOutput()"] }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "ic2:fermenter",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "fermenter#addRecipe",
+    "args": ["input:string", "inputAmount:int", "heat:int", "output:string", "outputAmount:int"]
+  },
+  "list": { "field": "fermenter.fluidMap", "by": "key", "input": ["toString()"], "output": [] }
+}

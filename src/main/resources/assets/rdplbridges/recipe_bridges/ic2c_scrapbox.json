@@ -1,0 +1,15 @@
+{
+  "id": "ic2classic:scrapbox",
+  "requires": ["ic2", "class:ic2.api.classic.recipe.ClassicRecipes"],
+  "class": "ic2.api.classic.recipe.ClassicRecipes",
+  "add": {
+    "method": "scrapboxDrops#addDrop",
+    "args": ["drop:stack", "chance:float"]
+  },
+  "list": { "field": "scrapboxDrops.drops", "input": [], "output": ["drop"] },
+  "refresh": {
+    "method": "scrapboxDrops#removeDrop",
+    "args": [{ "name": "stale", "kind": "object", "class": "ic2.core.item.recipe.ScrapBoxManager$Drop", "args": ["stack:stack", "chance:float"] }]
+  },
+  "refresh_with": { "stale": { "stack": "minecraft:barrier", "chance": 0.0001 } }
+}

@@ -1,0 +1,1 @@
+{ "id": "astralsorcery:treasure_shrine", "requires": ["astralsorcery"], "adapter": "astralsorcery_native", "machine": "treasure_shrine" }

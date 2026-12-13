@@ -1,0 +1,1 @@
+{ "id": "astralsorcery:mineralis_ritual", "requires": ["astralsorcery"], "adapter": "astralsorcery_native", "machine": "mineralis_ritual" }

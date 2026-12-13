@@ -1,0 +1,10 @@
+{
+  "id": "tconstruct:smeltery_fuel",
+  "requires": ["tconstruct"],
+  "class": "slimeknights.tconstruct.library.TinkerRegistry",
+  "add": {
+    "method": "registerSmelteryFuel",
+    "args": ["fluid:fluid", "duration:int"]
+  },
+  "list": { "field": "smelteryFuels", "by": "key", "input": ["copy()"] }
+}

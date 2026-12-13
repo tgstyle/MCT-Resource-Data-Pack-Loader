@@ -1,0 +1,1 @@
+{ "id": "betterwithmods:anvil", "requires": ["betterwithmods"], "adapter": "betterwithmods_native", "machine": "anvil" }

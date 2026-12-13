@@ -1,0 +1,10 @@
+{
+  "id": "ic2classic:electrolyzer_discharge",
+  "requires": ["ic2", "class:ic2.api.classic.recipe.ClassicRecipes"],
+  "class": "ic2.api.classic.recipe.ClassicRecipes",
+  "add": {
+    "method": "electrolyzer#addDischargeRecipe",
+    "args": ["output:stack", "input:stack", "energy:int", "id:string"]
+  },
+  "list": { "field": "electrolyzer.dischargeMap", "input": ["getOutput()"], "output": ["getInput()"] }
+}

@@ -66,7 +66,7 @@ public final class ContentStacks {
         }
     }
 
-    @Nullable private static Item find(String name) {
+    @Nullable public static Item find(String name) {
         ResourceLocation location = new ResourceLocation(name);
         Item found = Registries.find(ForgeRegistries.ITEMS, location);
         if (found != null) { return found; }

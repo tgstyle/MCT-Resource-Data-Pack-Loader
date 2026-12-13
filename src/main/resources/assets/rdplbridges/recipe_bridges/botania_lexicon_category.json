@@ -1,0 +1,14 @@
+{
+  "id": "botania:lexicon_category",
+  "requires": ["botania"],
+  "class": "vazkii.botania.api.BotaniaAPI",
+  "add": {
+    "new": "vazkii.botania.api.lexicon.LexiconCategory",
+    "args": ["name:string"],
+    "then": [
+      { "method": "setIcon", "args": [{ "name": "icon", "kind": "object", "class": "net.minecraft.util.ResourceLocation", "args": ["path:string"] }] },
+      { "method": "setPriority", "args": ["priority:int"] }
+    ]
+  },
+  "list": { "field": "categories", "input": ["unlocalizedName"], "output": [] }
+}

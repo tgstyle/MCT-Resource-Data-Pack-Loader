@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.command;
 
+import mctmods.resourcedatapackloader.client.ClientProxy;
 import mctmods.resourcedatapackloader.common.cards.CardRules;
 import static mctmods.resourcedatapackloader.common.command.CommandShared.biomeAt;
 import static mctmods.resourcedatapackloader.common.command.CommandShared.biomeFind;
@@ -39,6 +40,7 @@ import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.integration.cubicchunks.CubicChunksWorlds;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.SideUtils;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
 import java.util.ArrayList;
@@ -519,6 +521,7 @@ public class ServerCommands extends CommandBase {
         rescan(sender);
         server.reload();
         CommandShared.refield(server);
+        if (SideUtils.isClient()) { ClientProxy.restartViewer(); }
         int packs = PackManager.get().getPacks().size();
         send(sender, TextFormatting.GREEN, Lang.tr(sender, "rdpl.command.serverreloaded", packs, elapsed(start)));
         send(sender, TextFormatting.GRAY, Lang.tr(sender, "rdpl.command.serverrecipes"));

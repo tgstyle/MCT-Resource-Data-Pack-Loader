@@ -1,0 +1,10 @@
+{
+  "id": "ie:coke_oven",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.crafting.CokeOvenRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["output:stack", "input:ingredient", "time:int", "creosote:int"]
+  },
+  "list": { "field": "recipeList", "input": ["input"], "output": ["output"] }
+}

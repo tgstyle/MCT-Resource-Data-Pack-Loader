@@ -144,6 +144,8 @@
 - [CoFH World](10-other-mods.md#cofh-world)
 - [Lost Cities](10-other-mods.md#lost-cities)
 - [Інтеграція з Blast Plaster](10-other-mods.md#інтеграція-з-blast-plaster)
+- [Матеріали Tinkers’ Construct](10-other-mods.md#матеріали-tinkers-construct)
+- [Типи інфузій Mekanism](10-other-mods.md#типи-інфузій-mekanism)
 - [Моди з могилами](10-other-mods.md#моди-з-могилами)
 
 **Довідник**

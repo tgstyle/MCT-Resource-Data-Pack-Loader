@@ -1,0 +1,1 @@
+{ "id": "extrautils2:grid_power", "requires": ["extrautils2"], "adapter": "extrautils2_native", "machine": "grid_power" }

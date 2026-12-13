@@ -1,0 +1,10 @@
+{
+  "id": "botania:orechid",
+  "requires": ["botania"],
+  "class": "vazkii.botania.api.BotaniaAPI",
+  "add": {
+    "method": "addOreWeight",
+    "args": ["ore:string", "weight:int"]
+  },
+  "list": { "field": "oreWeights", "by": "key", "input": ["toString()"], "output": [] }
+}

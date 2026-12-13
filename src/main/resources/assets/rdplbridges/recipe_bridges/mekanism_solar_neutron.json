@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:solar_neutron",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.RecipeHandler",
+  "add": { "method": "addSolarNeutronRecipe", "args": [{ "name": "input", "kind": "object", "class": "mekanism.api.gas.GasStack", "args": ["gas:lookup:mekanism.api.gas.GasRegistry.getGas", "amount:int"] }, { "name": "output", "kind": "object", "class": "mekanism.api.gas.GasStack", "args": ["gas:lookup:mekanism.api.gas.GasRegistry.getGas", "amount:int"] }] },
+  "list": { "field": "Recipe.SOLAR_NEUTRON_ACTIVATOR", "get": "get", "input": "recipeInput.ingredient", "output": "recipeOutput.output" }
+}

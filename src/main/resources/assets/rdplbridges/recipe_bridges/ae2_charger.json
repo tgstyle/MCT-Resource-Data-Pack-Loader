@@ -1,0 +1,10 @@
+{
+  "id": "appliedenergistics2:charger",
+  "requires": ["appliedenergistics2"],
+  "class": "appeng.core.Api",
+  "add": {
+    "method": "INSTANCE.registries().charger()#addChargeRate",
+    "args": ["item:lookup:net.minecraft.item.Item.getByNameOrId|func_111206_d", "rate:float"]
+  },
+  "list": { "field": "INSTANCE.registries().charger().chargeRates", "by": "key", "input": ["delegate.get()"], "output": [] }
+}

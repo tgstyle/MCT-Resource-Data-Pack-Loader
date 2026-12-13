@@ -1,0 +1,10 @@
+{
+  "id": "astralsorcery:fountain",
+  "requires": ["astralsorcery"],
+  "class": "hellfirepvp.astralsorcery.common.base.FluidRarityRegistry",
+  "add": {
+    "new": "hellfirepvp.astralsorcery.common.base.FluidRarityRegistry$FluidRarityEntry",
+    "args": ["fluid:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid", "rarity:int", "guaranteedAmount:int", "additionalRandomAmount:int"]
+  },
+  "list": { "field": "rarityList", "input": ["fluid.getName()"], "output": [] }
+}

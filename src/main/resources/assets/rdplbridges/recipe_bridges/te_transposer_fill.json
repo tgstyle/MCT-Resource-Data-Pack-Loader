@@ -1,0 +1,11 @@
+{
+  "id": "thermalexpansion:transposer_fill",
+  "requires": ["thermalexpansion"],
+  "class": "cofh.thermalexpansion.util.managers.machine.TransposerManager",
+  "add": {
+    "method": "addFillRecipe",
+    "args": ["energy:int", "input:stack", "output:stack", "fluid:fluid", "reversible:boolean"]
+  },
+  "list": { "field": "recipeMapFill", "input": ["input", "fluid"], "output": "output" },
+  "refresh": { "method": "refresh", "args": [] }
+}

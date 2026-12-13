@@ -92,6 +92,8 @@
 
 `file:` 항목은 게임 폴더 아래에 파일이나 폴더가 존재하는지로 조건을 걸며, 다른 모드의 리소스 팩처럼 RDPL 자체 팩 바깥의 무언가에 콘텐츠를 연결할 때 씁니다. `"requires": ["file:config/StarMaker/resources/0_jackspace2_celestialpack.zip"]`는 바로 그 파일이 설치된 동안에만 콘텐츠를 등록합니다. 경로는 게임 폴더 기준 상대 경로이고, 항상 슬래시를 쓰며, `..`를 포함할 수 없습니다.
 
+`class:` 항목은 전체 이름으로 지정한 Java 클래스가 있는지로 조건을 겁니다. `"requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"]`는 그 클래스를 찾을 수 있는 동안에만 콘텐츠를 등록합니다. 같은 모드 id를 쓰는 두 모드, 예를 들어 IC2와 IC2 Classic은 한쪽에만 있는 클래스로 구분합니다. 클래스는 실행하지 않고 찾아보며, 그 결과는 세션 동안 저장됩니다.
+
 ### 정의 상속
 
 *정의의 작동 방식*

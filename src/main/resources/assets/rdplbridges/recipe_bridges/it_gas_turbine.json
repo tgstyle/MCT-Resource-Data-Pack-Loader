@@ -1,0 +1,10 @@
+{
+  "id": "immersivetech:gas_turbine",
+  "requires": ["immersivetech"],
+  "class": "mctmods.immersivetechnology.common.recipes.GasTurbineRecipe",
+  "add": {
+    "method": "addFuel",
+    "args": ["fluidOutput:fluid", "fluidInput:fluid", "time:int", "torque:float?"]
+  },
+  "list": { "field": "recipeList", "input": ["fluidInput"], "output": ["fluidOutput"] }
+}

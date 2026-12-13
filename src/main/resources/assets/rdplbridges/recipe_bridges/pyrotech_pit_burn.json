@@ -1,0 +1,16 @@
+{
+  "id": "pyrotech:pit_burn",
+  "requires": ["pyrotech"],
+  "class": "com.codetaylor.mc.pyrotech.modules.tech.refractory.ModuleTechRefractory$Registries",
+  "add": {
+    "new": "com.codetaylor.mc.pyrotech.modules.tech.refractory.recipe.PitBurnRecipe",
+    "args": [
+      "output:stack",
+      { "name": "inputMatcher", "kind": "object", "class": "com.codetaylor.mc.pyrotech.library.util.BlockMetaMatcher", "args": ["block:block", "meta:int"] },
+      "burnStages:int", "totalBurnTimeTicks:int", "fluidProduced:fluid?", "failureChance:float", "failureItems:list:stack",
+      "requiresRefractoryBlocks:boolean", "fluidLevelAffectsFailureChance:boolean"
+    ],
+    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+  },
+  "list": { "field": "BURN_RECIPE", "kind": "forge_registry", "input": ["getInputMatcher().getBlock()"], "output": ["getOutput()"] }
+}

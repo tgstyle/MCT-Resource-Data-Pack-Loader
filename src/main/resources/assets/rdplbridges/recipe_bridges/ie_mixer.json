@@ -1,0 +1,10 @@
+{
+  "id": "ie:mixer",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.crafting.MixerRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["fluidOutput:fluid", "fluidInput:fluid", "itemInputs:list:ingredient", "energy:int"]
+  },
+  "list": { "field": "recipeList", "input": ["getItemInputs()", "getFluidInputs()"], "output": ["getFluidOutputs()"] }
+}

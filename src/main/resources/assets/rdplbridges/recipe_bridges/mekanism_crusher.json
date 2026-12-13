@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:crusher",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.RecipeHandler",
+  "add": { "method": "addCrusherRecipe", "args": ["input:stack", "output:stack"] },
+  "list": { "field": "Recipe.CRUSHER", "get": "get", "input": "recipeInput.ingredient", "output": "recipeOutput.output" }
+}

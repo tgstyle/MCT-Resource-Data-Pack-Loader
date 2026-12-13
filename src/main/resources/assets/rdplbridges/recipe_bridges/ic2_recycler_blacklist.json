@@ -1,0 +1,15 @@
+{
+  "id": "ic2:recycler_blacklist",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "recyclerBlacklist#add",
+    "args": ["input:lookup:ic2.core.util.ConfigUtil.asRecipeInputWithAmount"]
+  },
+  "list": { "field": "recyclerBlacklist.recipes", "input": ["getInput().getInputs()"], "output": [] },
+  "refresh": [
+    { "method": "recyclerBlacklist.recipeCache#clear" },
+    { "method": "recyclerBlacklist.uncacheableRecipes#clear" },
+    { "each": "recyclerBlacklist.recipes.values()", "method": "recyclerBlacklist#addToCache", "args": ["recipe:each"] }
+  ]
+}

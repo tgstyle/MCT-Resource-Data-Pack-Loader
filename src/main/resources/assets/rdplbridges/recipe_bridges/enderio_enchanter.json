@@ -1,0 +1,1 @@
+{ "id": "enderio:enchanter", "requires": ["enderio"], "adapter": "enderio_xml", "machine": "enchanting" }

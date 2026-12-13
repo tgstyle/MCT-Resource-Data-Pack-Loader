@@ -1,0 +1,10 @@
+{
+  "id": "botania:magnet_item",
+  "requires": ["botania"],
+  "class": "vazkii.botania.api.BotaniaAPI",
+  "add": {
+    "method": "blacklistItemFromMagnet",
+    "args": ["item:stack"]
+  },
+  "list": { "field": "magnetBlacklist", "input": ["toString()"], "output": [] }
+}

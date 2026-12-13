@@ -1,0 +1,1 @@
+{ "id": "extendedcrafting:ender", "requires": ["extendedcrafting"], "adapter": "extendedcrafting_native", "machine": "ender" }

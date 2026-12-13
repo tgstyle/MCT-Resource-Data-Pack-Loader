@@ -1,0 +1,10 @@
+{
+  "id": "immersivetech:boiler_liquid",
+  "requires": ["immersivetech"],
+  "class": "mctmods.immersivetechnology.common.recipes.BoilerLiquidRecipe",
+  "add": {
+    "method": "addFuel",
+    "args": ["fluidInput:fluid", "time:int", "heatPerTick:float", "targetHeat:float"]
+  },
+  "list": { "field": "fuelList", "input": ["fluidInput"] }
+}

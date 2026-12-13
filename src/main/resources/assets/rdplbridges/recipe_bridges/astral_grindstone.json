@@ -1,0 +1,12 @@
+{
+  "id": "astralsorcery:grindstone",
+  "requires": ["astralsorcery"],
+  "class": "hellfirepvp.astralsorcery.common.crafting.grindstone.GrindstoneRecipeRegistry",
+  "add": {
+    "method": "registerGrindstoneRecipe",
+    "args": [
+      { "name": "recipe", "kind": "object", "class": "hellfirepvp.astralsorcery.common.crafting.grindstone.GrindstoneRecipe", "args": ["input:stack", "output:stack", "chance:int", "doubleChance:float"] }
+    ]
+  },
+  "list": { "field": "recipes", "input": ["input.getApplicableItems()"], "output": ["getOutputForMatching()"] }
+}

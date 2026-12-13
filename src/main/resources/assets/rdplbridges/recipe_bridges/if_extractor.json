@@ -1,0 +1,7 @@
+{
+  "id": "industrialforegoing:extractor",
+  "requires": ["industrialforegoing"],
+  "class": "com.buuz135.industrial.api.extractor.ExtractorEntry",
+  "add": { "new": "com.buuz135.industrial.api.extractor.ExtractorEntry", "args": ["input:stack", "output:fluid", "breakChance:float?"] },
+  "list": { "field": "EXTRACTOR_ENTRIES", "input": ["getItemStack()"], "output": ["getFluidStack()"], "sort": "-getFluidStack().amount" }
+}

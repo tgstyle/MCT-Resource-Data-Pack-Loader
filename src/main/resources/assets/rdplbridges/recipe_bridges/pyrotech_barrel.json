@@ -1,0 +1,11 @@
+{
+  "id": "pyrotech:barrel",
+  "requires": ["pyrotech"],
+  "class": "com.codetaylor.mc.pyrotech.modules.tech.basic.ModuleTechBasic$Registries",
+  "add": {
+    "new": "com.codetaylor.mc.pyrotech.modules.tech.basic.recipe.BarrelRecipe",
+    "args": ["output:fluid", "inputs:list:ingredient", "fluid:fluid", "time:int"],
+    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+  },
+  "list": { "field": "BARREL_RECIPE", "kind": "forge_registry", "input": ["getInputItems()", "getInputFluid()"], "output": ["getOutput()"] }
+}

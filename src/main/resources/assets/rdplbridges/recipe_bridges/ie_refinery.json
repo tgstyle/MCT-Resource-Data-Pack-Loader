@@ -1,0 +1,10 @@
+{
+  "id": "ie:refinery",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.crafting.RefineryRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["output:fluid", "input0:fluid", "input1:fluid", "energy:int"]
+  },
+  "list": { "field": "recipeList", "input": ["getFluidInputs()"], "output": ["getFluidOutputs()"] }
+}

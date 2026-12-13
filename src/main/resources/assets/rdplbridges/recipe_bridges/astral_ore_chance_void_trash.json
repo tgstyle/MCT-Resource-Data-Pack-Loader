@@ -1,0 +1,1 @@
+{ "id": "astralsorcery:perk_void_trash_replacement", "requires": ["astralsorcery"], "adapter": "astralsorcery_native", "machine": "perk_void_trash_replacement" }

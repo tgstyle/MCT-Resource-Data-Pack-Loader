@@ -2,6 +2,8 @@ package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.recipes.bridge.BridgeMatch;
+import mctmods.resourcedatapackloader.common.recipes.bridge.RecipeBridge;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
@@ -63,6 +65,10 @@ final class SwapEntry {
     boolean inScope(ResourceLocation key) {
         IRecipe recipe = ForgeRegistries.RECIPES.getValue(key);
         return (!scoped || scope.selects(key, recipe)) && !except.selects(key, recipe);
+    }
+
+    boolean inBridgeScope(RecipeBridge bridge, Object entry) {
+        return (!scoped || BridgeMatch.matches(bridge, entry, scope)) && !BridgeMatch.matches(bridge, entry, except);
     }
 
     Ingredient ingredient(ItemStack[] kept) { return new SwapIngredient(kept, to, ore); }

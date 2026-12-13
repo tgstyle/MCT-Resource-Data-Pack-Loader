@@ -1,0 +1,10 @@
+{
+  "id": "tconstruct:drying_ore",
+  "requires": ["tconstruct"],
+  "class": "slimeknights.tconstruct.library.TinkerRegistry",
+  "add": {
+    "method": "registerDryingRecipe",
+    "args": ["input:string", "output:stack", "time:int"]
+  },
+  "list": { "field": "dryingRegistry", "input": ["input.getInputs()"], "output": ["getResult()"] }
+}

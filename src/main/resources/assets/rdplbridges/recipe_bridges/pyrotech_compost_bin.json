@@ -1,0 +1,11 @@
+{
+  "id": "pyrotech:compost_bin",
+  "requires": ["pyrotech"],
+  "class": "com.codetaylor.mc.pyrotech.modules.tech.basic.ModuleTechBasic$Registries",
+  "add": {
+    "new": "com.codetaylor.mc.pyrotech.modules.tech.basic.recipe.CompostBinRecipe",
+    "args": ["output:stack", "input:stack", "value:int?"],
+    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+  },
+  "list": { "field": "COMPOST_BIN_RECIPE", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] }
+}

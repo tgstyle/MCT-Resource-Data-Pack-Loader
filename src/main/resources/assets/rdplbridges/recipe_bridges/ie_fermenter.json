@@ -1,0 +1,10 @@
+{
+  "id": "ie:fermenter",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.crafting.FermenterRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["fluidOutput:fluid", "itemOutput:stack", "input:ingredient", "energy:int"]
+  },
+  "list": { "field": "recipeList", "input": ["getItemInputs()"], "output": ["itemOutput", "getItemOutputs()", "getFluidOutputs()"] }
+}

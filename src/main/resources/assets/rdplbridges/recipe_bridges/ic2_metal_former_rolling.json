@@ -1,0 +1,15 @@
+{
+  "id": "ic2:metal_former_rolling",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "metalformerRolling#addRecipe",
+    "args": ["input:lookup:ic2.core.util.ConfigUtil.asRecipeInputWithAmount", "metadata:lookup:net.minecraft.nbt.JsonToNBT.getTagFromJson|func_180713_a", "replace:boolean", "outputs:list:stack"]
+  },
+  "list": { "field": "metalformerRolling.recipes", "input": ["getInput().getInputs()"], "output": ["getOutput()"] },
+  "refresh": [
+    { "method": "metalformerRolling.recipeCache#clear" },
+    { "method": "metalformerRolling.uncacheableRecipes#clear" },
+    { "each": "metalformerRolling.recipes.values()", "method": "metalformerRolling#addToCache", "args": ["recipe:each"] }
+  ]
+}

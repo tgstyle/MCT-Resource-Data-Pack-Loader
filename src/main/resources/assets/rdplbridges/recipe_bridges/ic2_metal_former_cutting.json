@@ -1,0 +1,15 @@
+{
+  "id": "ic2:metal_former_cutting",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "metalformerCutting#addRecipe",
+    "args": ["input:lookup:ic2.core.util.ConfigUtil.asRecipeInputWithAmount", "metadata:lookup:net.minecraft.nbt.JsonToNBT.getTagFromJson|func_180713_a", "replace:boolean", "outputs:list:stack"]
+  },
+  "list": { "field": "metalformerCutting.recipes", "input": ["getInput().getInputs()"], "output": ["getOutput()"] },
+  "refresh": [
+    { "method": "metalformerCutting.recipeCache#clear" },
+    { "method": "metalformerCutting.uncacheableRecipes#clear" },
+    { "each": "metalformerCutting.recipes.values()", "method": "metalformerCutting#addToCache", "args": ["recipe:each"] }
+  ]
+}

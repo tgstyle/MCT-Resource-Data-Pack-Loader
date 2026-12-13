@@ -1,0 +1,9 @@
+{
+  "id": "ie:excavator",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.tool.ExcavatorHandler",
+  "add": { "method": "addMineral", "args": ["name:string", "weight:int", "failChance:float", "ores:list:string", "chances:list:float"] },
+  "list": { "field": "mineralList", "by": "key", "input": ["name"], "output": ["ores"] },
+  "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] },
+  "refresh_with": { "mute": false }
+}

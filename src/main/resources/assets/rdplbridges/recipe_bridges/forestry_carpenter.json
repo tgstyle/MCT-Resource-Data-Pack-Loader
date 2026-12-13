@@ -1,0 +1,10 @@
+{
+  "id": "forestry:carpenter",
+  "requires": ["forestry"],
+  "class": "forestry.api.recipes.RecipeManagers",
+  "add": {
+    "method": "carpenterManager#addRecipe",
+    "args": ["packagingTime:int", "liquid:fluid?", "box:stack", "product:stack", "materials:pattern"]
+  },
+  "list": { "field": "carpenterManager.recipes", "input": ["box", "liquid", "internal.getRawIngredients()"], "output": ["internal.getOutput()"] }
+}

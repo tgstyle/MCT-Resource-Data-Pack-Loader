@@ -1,0 +1,11 @@
+{
+  "id": "avaritia:compressor",
+  "requires": ["avaritia"],
+  "class": "morph.avaritia.recipe.AvaritiaRecipeManager",
+  "add": {
+    "new": "morph.avaritia.recipe.compressor.CompressorRecipe",
+    "args": ["output:stack", "cost:int", "absolute:boolean?=false", "ingredients:list:ingredient"],
+    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+  },
+  "list": { "field": "COMPRESSOR_RECIPES", "key": "field:getRegistryName()", "input": ["getIngredients()"], "output": ["getResult()"] }
+}

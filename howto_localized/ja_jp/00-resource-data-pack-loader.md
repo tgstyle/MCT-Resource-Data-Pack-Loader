@@ -144,6 +144,8 @@
 - [CoFH World](10-other-mods.md#cofh-world)
 - [Lost Cities](10-other-mods.md#lost-cities)
 - [Blast Plasterとの連携](10-other-mods.md#blast-plasterとの連携)
+- [Tinkers' Construct の素材](10-other-mods.md#tinkers-construct-の素材)
+- [Mekanism の注入の種類](10-other-mods.md#mekanism-の注入の種類)
 - [墓Mod](10-other-mods.md#墓mod)
 
 **リファレンス**

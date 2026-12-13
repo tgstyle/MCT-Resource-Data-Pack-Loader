@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:washer",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.RecipeHandler",
+  "add": { "method": "addChemicalWasherRecipe", "args": [{ "name": "input", "kind": "object", "class": "mekanism.api.gas.GasStack", "args": ["gas:lookup:mekanism.api.gas.GasRegistry.getGas", "amount:int"] }, { "name": "output", "kind": "object", "class": "mekanism.api.gas.GasStack", "args": ["gas:lookup:mekanism.api.gas.GasRegistry.getGas", "amount:int"] }] },
+  "list": { "field": "Recipe.CHEMICAL_WASHER", "get": "get", "input": "recipeInput.ingredient", "output": "recipeOutput.output" }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "ie:blast_fuel",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.crafting.BlastFurnaceRecipe",
+  "add": {
+    "method": "addBlastFuel",
+    "args": ["fuel:ingredient", "burnTime:int"]
+  },
+  "list": { "field": "blastFuels", "input": ["input"] }
+}

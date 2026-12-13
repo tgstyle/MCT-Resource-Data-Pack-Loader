@@ -1,0 +1,10 @@
+{
+  "id": "botania:orechid_ignem",
+  "requires": ["botania"],
+  "class": "vazkii.botania.api.BotaniaAPI",
+  "add": {
+    "method": "addOreWeightNether",
+    "args": ["ore:string", "weight:int"]
+  },
+  "list": { "field": "oreWeightsNether", "by": "key", "input": ["toString()"], "output": [] }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "ic2:ore_washing",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "oreWashing#addRecipe",
+    "args": ["input:lookup:ic2.core.util.ConfigUtil.asRecipeInputWithAmount", "metadata:lookup:net.minecraft.nbt.JsonToNBT.getTagFromJson|func_180713_a", "replace:boolean", "outputs:list:stack"]
+  },
+  "list": { "field": "oreWashing.recipes", "input": ["getInput().getInputs()"], "output": ["getOutput()"] },
+  "refresh": [
+    { "method": "oreWashing.recipeCache#clear" },
+    { "method": "oreWashing.uncacheableRecipes#clear" },
+    { "each": "oreWashing.recipes.values()", "method": "oreWashing#addToCache", "args": ["recipe:each"] }
+  ]
+}

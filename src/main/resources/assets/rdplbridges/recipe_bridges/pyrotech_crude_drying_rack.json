@@ -1,0 +1,16 @@
+{
+  "id": "pyrotech:crude_drying_rack",
+  "requires": ["pyrotech"],
+  "class": "com.codetaylor.mc.pyrotech.modules.tech.basic.ModuleTechBasic$Registries",
+  "add": {
+    "new": "com.codetaylor.mc.pyrotech.modules.tech.basic.recipe.CrudeDryingRackRecipe",
+    "args": ["output:stack", "input:ingredient", "time:int"],
+    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+  },
+  "list": { "field": "CRUDE_DRYING_RACK_RECIPE", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] },
+  "inherit": [
+    { "when": "inherit", "into": "pyrotech:drying_rack", "from": "add", "transform": { "class": "com.codetaylor.mc.pyrotech.modules.tech.basic.init.recipe.DryingRackRecipesAdd", "field": "INHERIT_TRANSFORMER" }, "prefix": "crude_drying_rack" },
+    { "when": "inherit", "into": "pyrotech:stone_oven", "from": "previous", "transform": { "class": "com.codetaylor.mc.pyrotech.modules.tech.machine.init.recipe.StoneOvenRecipesAdd", "field": "INHERIT_TRANSFORMER" }, "prefix": "drying_rack" },
+    { "when": "inherit", "into": "pyrotech:brick_oven", "from": "previous", "transform": { "class": "com.codetaylor.mc.pyrotech.modules.tech.machine.init.recipe.BrickOvenRecipesAdd", "field": "INHERIT_TRANSFORMER" }, "prefix": "stone_oven" }
+  ]
+}

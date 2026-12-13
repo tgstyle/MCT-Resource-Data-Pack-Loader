@@ -1,0 +1,1 @@
+{ "id": "armorplus:workbench", "requires": ["armorplus"], "adapter": "armorplus_native", "machine": "workbench" }

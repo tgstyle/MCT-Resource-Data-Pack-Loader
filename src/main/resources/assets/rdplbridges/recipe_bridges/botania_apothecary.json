@@ -1,0 +1,10 @@
+{
+  "id": "botania:apothecary",
+  "requires": ["botania"],
+  "class": "vazkii.botania.api.BotaniaAPI",
+  "add": {
+    "method": "registerPetalRecipe",
+    "args": ["output:stack", "inputs:list:ingredient"]
+  },
+  "list": { "field": "petalRecipes", "input": ["getInputs()"], "output": ["getOutput()"] }
+}

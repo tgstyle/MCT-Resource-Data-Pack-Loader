@@ -1,0 +1,1 @@
+{ "id": "avaritia:extreme_crafting", "requires": ["avaritia"], "adapter": "avaritia_native", "machine": "extreme_crafting" }

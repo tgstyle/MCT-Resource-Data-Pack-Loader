@@ -92,6 +92,8 @@
 
 `file:` 条目以游戏文件夹下某个文件或文件夹是否存在作为条件，用于把内容与 RDPL 自身资源包之外的东西挂钩，比如另一个模组的资源包：`"requires": ["file:config/StarMaker/resources/0_jackspace2_celestialpack.zip"]` 仅在恰好安装了该文件时才注册内容。路径相对于游戏文件夹，始终使用正斜杠，且不能包含 `..`。
 
+`class:` 条目以某个完整类名的 Java 类是否存在作为条件：`"requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"]` 仅在能找到该类时才注册内容。它用一个只有其中一个模组才有的类，来区分两个共用同一模组 ID 的模组，比如 IC2 与 IC2 Classic。查找类时不会运行它，结果在本次会话中保存。
+
 ### 继承定义
 
 *定义如何工作*

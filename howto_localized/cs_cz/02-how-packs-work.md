@@ -92,6 +92,8 @@ Při spuštění se soubory voleb balíčku stanou jedním skutečným konfigura
 
 Položka `file:` podmiňuje existenci souboru nebo složky ve složce hry, pro navázání obsahu na něco mimo vlastní balíčky RDPL, například balíček zdrojů jiného módu: `"requires": ["file:config/StarMaker/resources/0_jackspace2_celestialpack.zip"]` zaregistruje obsah jen tehdy, když je přesně tento soubor nainstalovaný. Cesta je relativní ke složce hry, vždy s lomítky dopředu, a nesmí obsahovat `..`.
 
+Položka `class:` podmiňuje přítomnost třídy Javy, zadané celým názvem: `"requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"]` zaregistruje obsah jen tehdy, když se tato třída dá najít. Rozliší dva módy, které sdílejí jedno id módu, jako IC2 a IC2 Classic, podle třídy, kterou má jen jeden z nich. Třída se hledá bez spuštění a výsledek se drží po celou relaci.
+
 ### Dědění definic
 
 *jak fungují definice*

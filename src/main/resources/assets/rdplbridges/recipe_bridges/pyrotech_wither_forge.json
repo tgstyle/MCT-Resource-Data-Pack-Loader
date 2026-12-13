@@ -1,0 +1,16 @@
+{
+  "id": "pyrotech:wither_forge",
+  "requires": ["pyrotech"],
+  "class": "com.codetaylor.mc.pyrotech.modules.tech.bloomery.ModuleTechBloomery$Registries",
+  "add": {
+    "new": "com.codetaylor.mc.pyrotech.modules.tech.bloomery.recipe.WitherForgeRecipe",
+    "args": [
+      "output:stack", "input:ingredient", "burnTimeTicks:int", "experience:float", "failureChance:float",
+      "bloomYieldMin:int", "bloomYieldMax:int", "slagCount:int", "slagItem:stack",
+      { "name": "failureItems", "kind": "objects", "class": "com.codetaylor.mc.pyrotech.modules.tech.bloomery.recipe.BloomeryRecipeBase$FailureItem", "args": ["itemStack:stack", "weight:int"] },
+      "anvilTiers:list:enum", "langKey:string?"
+    ],
+    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+  },
+  "list": { "field": "WITHER_FORGE_RECIPE", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] }
+}

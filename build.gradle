@@ -237,6 +237,8 @@ dependencies {
     if (companion('rtg')) { runtimeOnly deobf("curse.maven:${common.rtgn_version}") }
     if (companion('lostcities')) { runtimeOnly deobf("curse.maven:${common.lstc_version}") }
     if (companion('customspawner')) { runtimeOnly deobf("curse.maven:${common.cmsp_version}") }
+    if (companion('immersiveengineering')) { runtimeOnly deobf("curse.maven:${common.imme_version}") }
+    if (companion('mekanism')) { runtimeOnly deobf("curse.maven:${common.mkce_version}") }
     if (companion('quark')) {
         runtimeOnly deobf("curse.maven:${common.quar_version}")
     }

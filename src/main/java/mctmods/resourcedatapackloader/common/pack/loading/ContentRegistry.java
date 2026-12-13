@@ -210,6 +210,7 @@ public final class ContentRegistry {
 
     public static boolean holds(List<String> requires, ResourceLocation key) {
         for (String modid : requires) {
+            if (modid.startsWith(ClassRequires.PREFIX)) { if (ClassRequires.holds(modid, key)) { continue; } return false; }
             if (modid.startsWith(FILE_PREFIX)) {
                 String asked = modid.substring(FILE_PREFIX.length()).replace('\\', '/');
                 if (asked.contains("..") || asked.startsWith("/") || asked.contains(":")) {

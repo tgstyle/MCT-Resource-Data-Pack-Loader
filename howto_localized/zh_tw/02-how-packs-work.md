@@ -92,6 +92,8 @@
 
 `file:` 項目則以遊戲資料夾下是否存在某個檔案或資料夾作為條件，用來把內容與 RDPL 自己的資源包以外的東西連動，例如另一個模組的資源包：`"requires": ["file:config/StarMaker/resources/0_jackspace2_celestialpack.zip"]` 只會在安裝了那個確切的檔案時才註冊該內容。路徑是相對於遊戲資料夾，一律使用正斜線，且不得含有 `..`。
 
+`class:` 項目以 Java 類別是否存在作為條件，要寫完整名稱：`"requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"]` 只會在找得到該類別時才註冊該內容。它能分辨兩個共用同一個模組 id 的模組，例如 IC2 與 IC2 Classic，方法是找一個只有其中一方才有的類別。查找時不會執行該類別，結果會在本次遊戲期間保留。
+
 ### 繼承定義
 
 *定義如何運作*

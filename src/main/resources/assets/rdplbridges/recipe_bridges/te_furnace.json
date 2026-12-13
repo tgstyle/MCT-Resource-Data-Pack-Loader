@@ -1,0 +1,10 @@
+{
+  "id": "thermalexpansion:furnace",
+  "requires": ["thermalexpansion"],
+  "class": "cofh.thermalexpansion.util.managers.machine.FurnaceManager",
+  "add": {
+    "method": "addRecipe",
+    "args": ["energy:int", "input:stack", "output:stack"]
+  },
+  "list": { "field": "recipeMap", "input": "input", "output": "output" }
+}

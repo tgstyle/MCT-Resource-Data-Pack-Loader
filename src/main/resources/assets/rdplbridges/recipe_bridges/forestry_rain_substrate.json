@@ -1,0 +1,10 @@
+{
+  "id": "forestry:rain_substrate",
+  "requires": ["forestry"],
+  "class": "forestry.api.fuels.FuelManager",
+  "add": {
+    "new": "forestry.api.fuels.RainSubstrate",
+    "args": ["item:stack", "duration:int?", "speed:float"]
+  },
+  "list": { "field": "rainSubstrate", "key": "field:item", "input": ["item"] }
+}

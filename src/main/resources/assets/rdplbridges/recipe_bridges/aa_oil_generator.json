@@ -1,0 +1,7 @@
+{
+  "id": "actuallyadditions:oil_generator",
+  "requires": ["actuallyadditions"],
+  "class": "de.ellpeck.actuallyadditions.api.ActuallyAdditionsAPI",
+  "add": { "method": "addOilGenRecipe", "args": ["fluidName:string", "genAmount:int", "genTime:int"] },
+  "list": { "field": "OIL_GENERATOR_RECIPES", "input": ["fluidName"] }
+}

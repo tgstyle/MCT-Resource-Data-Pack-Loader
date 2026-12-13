@@ -1,0 +1,1 @@
+{ "id": "ic2classic:massfab_amplifier", "requires": ["ic2", "class:ic2.api.classic.recipe.ClassicRecipes"], "adapter": "ic2classic_native", "machine": "amplifier" }

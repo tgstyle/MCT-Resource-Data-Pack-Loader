@@ -1,0 +1,10 @@
+{
+  "id": "ic2:canner_enrich",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "cannerEnrich#addRecipe",
+    "args": ["fluid:fluid", "additive:lookup:ic2.core.util.ConfigUtil.asRecipeInputWithAmount", "output:fluid"]
+  },
+  "list": { "field": "cannerEnrich.recipes", "input": ["getInput().fluid", "getInput().additive.getInputs()"], "output": ["getOutput()"] }
+}

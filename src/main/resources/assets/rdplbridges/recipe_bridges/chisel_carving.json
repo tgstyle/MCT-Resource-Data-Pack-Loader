@@ -1,0 +1,1 @@
+{ "id": "chisel:carving", "requires": ["chisel"], "adapter": "chisel_native", "machine": "carving" }

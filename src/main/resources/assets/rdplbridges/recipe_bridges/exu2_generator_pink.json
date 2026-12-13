@@ -1,0 +1,1 @@
+{ "id": "extrautils2:generator_pink", "requires": ["extrautils2"], "adapter": "extrautils2_native", "machine": "pink" }

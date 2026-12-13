@@ -146,6 +146,78 @@ Alle Schlüssel auf einmal. Eine echte Datei schreibt nur die, die sie braucht.
 
 Keine Pack-Schlüssel: Blast Plasters Debug-Log und seine Holz-zu-Laub-Paarung (die Baumerkennung muss eine Antwort für das ganze Spiel sein). Beides bleibt in Blast Plasters eigener Config.
 
+## Tinkers' Construct-Materialien
+
+*andere mods*
+
+`<namespace>/tinker_materials/*.json`
+
+Die Datei heißt, wie du willst; nur der Ordner wird gelesen, und mehrere Dateien addieren sich. Eine Datei fügt Materialien zu Tinkers' Construct hinzu, oder zu dessen Antique-Version, und wird beim Start gelesen, bevor Tinkers fertig geladen ist, damit die Gussteile und die Schmelzofenrezepte, die Tinkers aus der Flüssigkeit eines Materials baut, es einschließen. Dateien mit einem `requires`, das nicht erfüllt ist, werden übersprungen.
+
+```json
+{
+  "requires": ["tconstruct"],
+  "materials": [
+    {
+      "id": "ruby",
+      "color": "#E0115F",
+      "head": { "durability": 300, "speed": 6.0, "attack": 3.0, "level": 2 },
+      "handle": { "modifier": 1.1, "durability": 50 },
+      "extra": { "durability": 80 },
+      "bow": { "drawSpeed": 1.0, "range": 1.0, "damage": 0.0 },
+      "traits": ["dense"],
+      "ore": "ingotRuby",
+      "fluid": "ruby"
+    }
+  ]
+}
+```
+
+| Schlüssel  | Pflicht | Wert                | Standard | Was er bewirkt                                                                                                                                            |
+| ---------- | ------- | ------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | nein    | Liste von Text      | keiner   | Mod-IDs, Pack-Namespaces oder `config:`-Optionen, die vorhanden sein müssen                                                                               |
+| `id`       | ja      | Text                | keiner   | Die ID des Materials, klein geschrieben und ohne Leerzeichen. Eine ID, die Tinkers schon hat, wird protokolliert und übersprungen                         |
+| `color`    | nein    | `#RRGGBB`           | weiß     | Die Farbe des Materials bei der Darstellung der Werkzeuge                                                                                                 |
+| `head`     | nein    | Objekt              | keiner   | Kopfwerte: `durability` (Standard 100), `speed` (1.0), `attack` (1.0) und `level`, die Abbaustufe (0). Fehlt das Objekt, bekommt das Material keinen Kopf |
+| `handle`   | nein    | Objekt              | keiner   | Griffwerte: `modifier`, ein Haltbarkeitsmultiplikator (1.0), und `durability` (0). Fehlt das Objekt, bekommt das Material keinen Griff                    |
+| `extra`    | nein    | Objekt              | keiner   | Werte für Zusatzteile: `durability` (0). Fehlt das Objekt, bekommt das Material kein Zusatzteil                                                           |
+| `bow`      | nein    | Objekt              | keiner   | Bogenwerte: `drawSpeed` (1.0), `range` (1.0) und `damage` (0.0). Fehlt das Objekt, bekommt das Material kein Bogenteil                                    |
+| `traits`   | nein    | Liste von Text      | keiner   | IDs von Tinkers-Eigenschaften, die das Material standardmäßig hat. Eine unbekannte Eigenschaft wird protokolliert und übersprungen, die übrigen gelten    |
+| `ore`      | nein    | Ore-Dictionary-Name | keiner   | Das Barrenitem des Materials und das Item, das dafür angezeigt wird. Den vollen Namen angeben, etwa `ingotRuby`                                           |
+| `fluid`    | nein    | Flüssigkeitsname    | keiner   | Eine registrierte Flüssigkeit, die das Material gießbar macht. Eine nicht registrierte Flüssigkeit überspringt das ganze Material                         |
+
+Der Name, der für ein Material angezeigt wird, ist der Lang-Schlüssel `material.<id>`, den die Lang-Datei des Packs setzt. RDPL fügt kein Schmelzrezept für den Barren hinzu; Tinkers baut das Gussrezept des Teils selbst aus der Flüssigkeit. Die Flüssigkeit muss registriert sein, bevor RDPL die Datei liest, was eine Flüssigkeit aus einem Pack ist, doch das ist in einem Lauf noch nicht geprüft. Mit `vanillaClients` auf `true` wird hier nichts registriert, wie bei jedem anderen Inhalt, der dem Spiel etwas hinzufügt.
+
+## Mekanism-Infusionstypen
+
+*andere mods*
+
+`<namespace>/infusion_types/*.json`
+
+Die Datei heißt, wie du willst; nur der Ordner wird gelesen, und mehrere Dateien addieren sich. Eine Datei fügt Mekanism Infusionstypen hinzu, also die Arten von Infusion, die der Metallurgische Infuser annimmt, und kann Items zu einer Quelle davon machen. Typen werden beim Start registriert, bevor die Blocktexturen zusammengefügt werden, daher wird das Icon ohne weiteren Schritt aus dem Pack übernommen. Die Rezeptbrücken des Mods erreichen den neuen Typ danach über seinen Namen, wie `mekanism:metallurgic_infuser` über `infuse`.
+
+```json
+{
+  "requires": ["mekanism"],
+  "types": [
+    {
+      "name": "sapphire",
+      "texture": "mypack:blocks/infuse/sapphire",
+      "items": [ { "item": "mypack:sapphire_dust", "amount": 10 } ]
+    }
+  ]
+}
+```
+
+| Schlüssel  | Pflicht | Wert               | Standard | Was er bewirkt                                                                                                                                                                                                                                |
+| ---------- | ------- | ------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | nein    | Liste von Text     | keiner   | Mod-IDs, Pack-Namespaces oder `config:`-Optionen, die vorhanden sein müssen                                                                                                                                                                   |
+| `name`     | ja      | Text               | keiner   | Der Name des Typs. Ein Name, den Mekanism schon hat, wird protokolliert und übersprungen                                                                                                                                                      |
+| `texture`  | ja      | Ressourcenpfad     | keiner   | Das Icon als Pfad unter `textures/`. `mypack:blocks/infuse/sapphire` ist `assets/mypack/textures/blocks/infuse/sapphire.png`, ein 16 mal 16 großes Bild. Nur der Client braucht es                                                            |
+| `items`    | nein    | Liste von Objekten | keiner   | Items, die als diese Infusion zählen. Jedes hat ein `item`, geschrieben wie in anderen Pack-Ordnern, und eine `amount` von 1 oder mehr. Ein fehlerhaftes Item oder eine fehlerhafte Menge wird protokolliert und nur dieses Item übersprungen |
+
+Der Name des Typs im Spiel ist der Lang-Schlüssel `infuse.<name>`, den die Lang-Datei des Packs setzt. Ein Server braucht die Datei ebenfalls, denn eine gespeicherte Maschine oder ein gespeichertes Item nennt ihren Typ, und Mekanism sucht diesen Namen beim Laden nach. Ein Fehler in einem Typ wird protokolliert und hält die anderen nicht auf.
+
 ## Grab-Mods
 
 *andere mods*

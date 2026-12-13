@@ -1,0 +1,16 @@
+{
+  "id": "armorplus:lava_infuser",
+  "requires": ["armorplus"],
+  "class": "com.sofodev.armorplus.api.lavainfuser.LavaInfuserManager",
+  "add": {
+    "method": "INSTANCE#addInfusingRecipe",
+    "args": ["input:stack", "output:stack", "xp:float?=0"]
+  },
+  "list": { "field": "INSTANCE.recipes", "input": ["input"], "output": ["output"] },
+  "refresh": [
+    { "method": "INSTANCE.infusingList#clear" },
+    { "method": "INSTANCE.experienceList#clear" },
+    { "each": "INSTANCE.recipes", "method": "INSTANCE.infusingList#put", "args": ["in:each.input", "out:each.output"] },
+    { "each": "INSTANCE.recipes", "method": "INSTANCE.experienceList#put", "args": ["out:each.output", "xp:each.xp"] }
+  ]
+}

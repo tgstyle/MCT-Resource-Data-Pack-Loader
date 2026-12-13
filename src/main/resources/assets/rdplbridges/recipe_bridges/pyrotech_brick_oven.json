@@ -1,0 +1,11 @@
+{
+  "id": "pyrotech:brick_oven",
+  "requires": ["pyrotech"],
+  "class": "com.codetaylor.mc.pyrotech.modules.tech.machine.ModuleTechMachine$Registries",
+  "add": {
+    "new": "com.codetaylor.mc.pyrotech.modules.tech.machine.recipe.BrickOvenRecipe",
+    "args": ["output:stack", "input:ingredient", "time:int?"],
+    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+  },
+  "list": { "field": "BRICK_OVEN_RECIPES", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] }
+}

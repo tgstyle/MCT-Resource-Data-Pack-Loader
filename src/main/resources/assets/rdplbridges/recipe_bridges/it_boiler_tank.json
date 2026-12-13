@@ -1,0 +1,10 @@
+{
+  "id": "immersivetech:boiler_tank",
+  "requires": ["immersivetech"],
+  "class": "mctmods.immersivetechnology.common.recipes.BoilerTankRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["fluidOutput:fluid", "fluidInput:fluid", "time:int", "requiredHeat:float"]
+  },
+  "list": { "field": "recipeList", "input": ["fluidInput"], "output": ["fluidOutput"] }
+}

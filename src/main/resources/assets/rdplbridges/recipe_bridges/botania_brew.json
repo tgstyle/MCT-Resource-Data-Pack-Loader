@@ -1,0 +1,23 @@
+{
+  "id": "botania:brew",
+  "requires": ["botania"],
+  "class": "vazkii.botania.api.BotaniaAPI",
+  "add": {
+    "method": "registerBrew",
+    "args": [
+      {
+        "name": "brew",
+        "kind": "object",
+        "class": "vazkii.botania.api.brew.Brew",
+        "args": [
+          "key:string",
+          "name:string",
+          "color:int",
+          "cost:int",
+          { "name": "effects", "kind": "objects", "class": "net.minecraft.potion.PotionEffect", "args": ["potion:lookup:net.minecraft.potion.Potion.getPotionFromResourceLocation|func_180142_b", "duration:int", "amplifier:int"] }
+        ]
+      }
+    ]
+  },
+  "list": { "field": "brewMap", "by": "key", "input": ["toString()"], "output": [] }
+}

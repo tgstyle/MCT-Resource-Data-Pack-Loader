@@ -1,0 +1,14 @@
+{
+  "id": "pyrotech:stone_oven",
+  "requires": ["pyrotech"],
+  "class": "com.codetaylor.mc.pyrotech.modules.tech.machine.ModuleTechMachine$Registries",
+  "add": {
+    "new": "com.codetaylor.mc.pyrotech.modules.tech.machine.recipe.StoneOvenRecipe",
+    "args": ["output:stack", "input:ingredient", "time:int?"],
+    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+  },
+  "list": { "field": "STONE_OVEN_RECIPES", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] },
+  "inherit": [
+    { "when": "inherit", "into": "pyrotech:brick_oven", "from": "add", "transform": { "class": "com.codetaylor.mc.pyrotech.modules.tech.machine.init.recipe.BrickOvenRecipesAdd", "field": "INHERIT_TRANSFORMER" }, "prefix": "stone_oven" }
+  ]
+}

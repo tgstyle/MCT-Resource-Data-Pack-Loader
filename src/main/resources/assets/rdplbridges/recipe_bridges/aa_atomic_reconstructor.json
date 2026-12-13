@@ -1,0 +1,7 @@
+{
+  "id": "actuallyadditions:atomic_reconstructor",
+  "requires": ["actuallyadditions"],
+  "class": "de.ellpeck.actuallyadditions.api.ActuallyAdditionsAPI",
+  "add": { "method": "addReconstructorLensConversionRecipe", "args": ["input:stack", "output:stack", "energyUse:int"] },
+  "list": { "field": "RECONSTRUCTOR_LENS_CONVERSION_RECIPES", "input": ["input.getMatchingStacks|func_193365_a()"], "output": ["output"] }
+}

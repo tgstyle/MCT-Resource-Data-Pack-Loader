@@ -1,0 +1,10 @@
+{
+  "id": "ie:squeezer",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.crafting.SqueezerRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["fluidOutput:fluid", "itemOutput:stack", "input:ingredient", "energy:int"]
+  },
+  "list": { "field": "recipeList", "input": ["getItemInputs()"], "output": ["itemOutput", "getItemOutputs()", "getFluidOutputs()"] }
+}

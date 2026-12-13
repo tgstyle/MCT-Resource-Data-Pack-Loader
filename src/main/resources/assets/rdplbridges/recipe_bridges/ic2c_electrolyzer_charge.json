@@ -1,0 +1,10 @@
+{
+  "id": "ic2classic:electrolyzer_charge",
+  "requires": ["ic2", "class:ic2.api.classic.recipe.ClassicRecipes"],
+  "class": "ic2.api.classic.recipe.ClassicRecipes",
+  "add": {
+    "method": "electrolyzer#addChargeRecipe",
+    "args": ["input:stack", "output:stack", "energy:int", "id:string"]
+  },
+  "list": { "field": "electrolyzer.chargeMap", "input": ["getInput()"], "output": ["getOutput()"] }
+}

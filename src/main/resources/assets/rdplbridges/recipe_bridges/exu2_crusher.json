@@ -1,0 +1,10 @@
+{
+  "id": "extrautils2:crusher",
+  "requires": ["extrautils2"],
+  "class": "com.rwtema.extrautils2.api.machine.XUMachineCrusher",
+  "add": {
+    "method": "addRecipe",
+    "args": ["input:stack", "output:stack", "secondary:stack?", "chance:float?"]
+  },
+  "list": { "field": "INSTANCE.recipes_registry.recipes", "input": ["inputItemStackMap.SlotItem{input}"], "output": ["outputItemStackMap.SlotItem{output}", "outputItemStackMap.SlotItem{output_secondary}"] }
+}

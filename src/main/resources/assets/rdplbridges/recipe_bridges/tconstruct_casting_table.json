@@ -1,0 +1,18 @@
+{
+  "id": "tconstruct:casting_table",
+  "requires": ["tconstruct"],
+  "class": "slimeknights.tconstruct.library.TinkerRegistry",
+  "add": {
+    "new": "slimeknights.tconstruct.library.smeltery.CastingRecipe",
+    "args": [
+      "output:stack",
+      { "name": "cast", "kind": "object", "class": "slimeknights.mantle.util.RecipeMatch$ItemCombination", "args": ["matched:int", "stacks:list:stack"], "optional": true },
+      "fluid:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid",
+      "amount:int",
+      "time:int?",
+      "consumesCast:boolean?",
+      "switchOutputs:boolean?"
+    ]
+  },
+  "list": { "field": "tableCastRegistry", "input": ["cast.getInputs()", "getFluid()"], "output": ["getResult()"] }
+}

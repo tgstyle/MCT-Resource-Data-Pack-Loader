@@ -1,0 +1,7 @@
+{
+  "id": "actuallyadditions:crusher",
+  "requires": ["actuallyadditions"],
+  "class": "de.ellpeck.actuallyadditions.api.ActuallyAdditionsAPI",
+  "add": { "method": "addCrusherRecipe", "args": ["input:stack", "outputOne:stack", "outputTwo:stack", "outputTwoChance:int"] },
+  "list": { "field": "CRUSHER_RECIPES", "input": ["input.getMatchingStacks|func_193365_a()"], "output": ["outputOne", "outputTwo"] }
+}

@@ -145,6 +145,8 @@ Quindici esempi funzionanti. Trascinane uno qualsiasi direttamente in `rdploader
 - [Lost Cities](10-other-mods.md#lost-cities)
 - [Integrazione con Blast Plaster](10-other-mods.md#integrazione-con-blast-plaster)
 - [Mod per le tombe](10-other-mods.md#mod-per-le-tombe)
+- [Materiali di Tinkers' Construct](10-other-mods.md#materiali-di-tinkers-construct)
+- [Tipi di infusione di Mekanism](10-other-mods.md#tipi-di-infusione-di-mekanism)
 
 **Riferimento**
 - [Elenchi di valori](11-reference.md#elenchi-di-valori)

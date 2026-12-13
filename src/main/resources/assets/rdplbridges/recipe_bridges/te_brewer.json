@@ -1,0 +1,11 @@
+{
+  "id": "thermalexpansion:brewer",
+  "requires": ["thermalexpansion"],
+  "class": "cofh.thermalexpansion.util.managers.machine.BrewerManager",
+  "add": {
+    "method": "addRecipe",
+    "args": ["energy:int", "input:stack", "inputFluid:fluid", "outputFluid:fluid"]
+  },
+  "list": { "field": "recipeMap", "input": ["input", "inputFluid"], "output": "outputFluid" },
+  "refresh": { "method": "refresh", "args": [] }
+}

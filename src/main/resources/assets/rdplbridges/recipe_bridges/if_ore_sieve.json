@@ -1,0 +1,7 @@
+{
+  "id": "industrialforegoing:ore_sieve",
+  "requires": ["industrialforegoing"],
+  "class": "com.buuz135.industrial.api.recipe.ore.OreFluidEntrySieve",
+  "add": { "new": "com.buuz135.industrial.api.recipe.ore.OreFluidEntrySieve", "args": ["input:fluid", "output:stack", "sieveItem:stack"] },
+  "list": { "field": "ORE_FLUID_SIEVE", "input": ["getInput()", "getSieveItem()"], "output": ["getOutput()"] }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "extendedcrafting:compression",
+  "requires": ["extendedcrafting"],
+  "class": "com.blakebr0.extendedcrafting.crafting.CompressorRecipeManager",
+  "add": {
+    "new": "com.blakebr0.extendedcrafting.crafting.CompressorRecipe",
+    "args": ["output:stack", "input:ingredient", "inputCount:int", "catalyst:stack", "consumeCatalyst:boolean?=false", "powerCost:int", "powerRate:int?"]
+  },
+  "list": { "field": "INSTANCE.recipes", "input": ["getInput()", "getCatalyst()"], "output": ["getOutput()"] }
+}

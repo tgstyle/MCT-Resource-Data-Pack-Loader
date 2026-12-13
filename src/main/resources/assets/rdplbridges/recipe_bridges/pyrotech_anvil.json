@@ -1,0 +1,16 @@
+{
+  "id": "pyrotech:anvil",
+  "requires": ["pyrotech"],
+  "class": "com.codetaylor.mc.pyrotech.modules.tech.basic.ModuleTechBasic$Registries",
+  "add": {
+    "new": "com.codetaylor.mc.pyrotech.modules.tech.basic.recipe.AnvilRecipe",
+    "args": ["output:stack", "input:ingredient", "hits:int", "type:enum", "tier:enum"],
+    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+  },
+  "list": { "field": "ANVIL_RECIPE", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] },
+  "inherit": [
+    { "when": "inherit", "into": "pyrotech:anvil", "from": "add", "transform": { "class": "com.codetaylor.mc.pyrotech.modules.tech.basic.init.recipe.AnvilIroncladRecipesAdd", "field": "INHERIT_TRANSFORMER" }, "prefix": "granite_anvil", "if": { "tier": ["granite"] } },
+    { "when": "inherit", "into": "pyrotech:anvil", "from": "previous", "transform": { "class": "com.codetaylor.mc.pyrotech.modules.tech.basic.init.recipe.AnvilObsidianRecipesAdd", "field": "INHERIT_TRANSFORMER" }, "prefix": "ironclad_anvil", "if": { "tier": ["granite"] } },
+    { "when": "inherit", "into": "pyrotech:anvil", "from": "add", "transform": { "class": "com.codetaylor.mc.pyrotech.modules.tech.basic.init.recipe.AnvilObsidianRecipesAdd", "field": "INHERIT_TRANSFORMER" }, "prefix": "ironclad_anvil", "if": { "tier": ["ironclad"] } }
+  ]
+}

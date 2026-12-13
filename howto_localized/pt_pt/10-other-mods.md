@@ -146,6 +146,78 @@ Todas as chaves, mostradas de uma vez. Um ficheiro real escreve apenas as de que
 
 Não são chaves de pacote: o registo de depuração do Blast Plaster e o seu emparelhamento de tronco para folhas (a identificação de árvores tem de ser uma única resposta em todo o jogo). Ambos ficam na config do próprio Blast Plaster.
 
+## Materiais do Tinkers' Construct
+
+*outros mods*
+
+`<namespace>/tinker_materials/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Um ficheiro acrescenta materiais ao Tinkers' Construct, ou à sua build Antique, e é lido no arranque antes de o Tinkers acabar de carregar, por isso as fundições de peças e as receitas de fundição que o Tinkers constrói a partir do fluido de um material já o incluem. Os ficheiros com um `requires` que não se cumpre são saltados.
+
+```json
+{
+  "requires": ["tconstruct"],
+  "materials": [
+    {
+      "id": "ruby",
+      "color": "#E0115F",
+      "head": { "durability": 300, "speed": 6.0, "attack": 3.0, "level": 2 },
+      "handle": { "modifier": 1.1, "durability": 50 },
+      "extra": { "durability": 80 },
+      "bow": { "drawSpeed": 1.0, "range": 1.0, "damage": 0.0 },
+      "traits": ["dense"],
+      "ore": "ingotRuby",
+      "fluid": "ruby"
+    }
+  ]
+}
+```
+
+| Chave      | Obrigatório | Valor                          | Predefinição | O que faz                                                                                                                                                            |
+| ---------- | ----------- | ------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | não         | lista de textos                | nenhum       | Ids de mods, namespaces de packs ou opções `config:` que têm de estar presentes                                                                                      |
+| `id`       | sim         | texto                          | nenhum       | O id do material, em minúsculas e sem espaços. Um id que o Tinkers já tem é registado e saltado                                                                      |
+| `color`    | não         | `#RRGGBB`                      | branco       | A cor do material no desenho das ferramentas                                                                                                                         |
+| `head`     | não         | objeto                         | nenhum       | Atributos da cabeça: `durability` (predefinição 100), `speed` (1.0), `attack` (1.0) e `level`, o nível de mineração (0). Se ficar de fora, o material não faz cabeça |
+| `handle`   | não         | objeto                         | nenhum       | Atributos do cabo: `modifier`, um multiplicador de durabilidade (1.0), e `durability` (0). Se ficar de fora, o material não faz cabo                                 |
+| `extra`    | não         | objeto                         | nenhum       | Atributos da peça extra: `durability` (0). Se ficar de fora, o material não faz peça extra                                                                           |
+| `bow`      | não         | objeto                         | nenhum       | Atributos do arco: `drawSpeed` (1.0), `range` (1.0) e `damage` (0.0). Se ficar de fora, o material não faz peça de arco                                              |
+| `traits`   | não         | lista de textos                | nenhum       | Ids dos traços do Tinkers que o material tem por predefinição. Um traço desconhecido é registado e saltado, os restantes aplicam-se                                  |
+| `ore`      | não         | nome do dicionário de minérios | nenhum       | O item de lingote do material e o item mostrado para ele. Dê o nome completo, como `ingotRuby`                                                                       |
+| `fluid`    | não         | nome de fluido                 | nenhum       | Um fluido registado que torna o material fundível. Um fluido que não está registado salta o material inteiro                                                         |
+
+O nome mostrado para um material é a chave de lang `material.<id>`, que o ficheiro de idioma do próprio pack dá. O RDPL não acrescenta nenhuma receita de fusão para o lingote; o Tinkers constrói a fundição da peça a partir do próprio fluido. O fluido tem de estar registado antes de o RDPL ler o ficheiro, o que acontece com um fluido vindo de um pack, mas isto não foi verificado numa execução. Com `vanillaClients` definido como `true` nada daqui é registado, como acontece com qualquer outro conteúdo que acrescenta ao jogo.
+
+## Tipos de infusão do Mekanism
+
+*outros mods*
+
+`<namespace>/infusion_types/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Um ficheiro acrescenta tipos de infusão ao Mekanism, os tipos que o Metallurgic Infuser aceita, e pode tornar itens numa fonte de um deles. Os tipos são registados no arranque, antes de as texturas dos blocos serem montadas, por isso o ícone é apanhado do pack sem nenhum outro passo. As pontes de receitas do próprio mod chegam ao novo tipo pelo nome, como `mekanism:metallurgic_infuser` faz através de `infuse`.
+
+```json
+{
+  "requires": ["mekanism"],
+  "types": [
+    {
+      "name": "sapphire",
+      "texture": "mypack:blocks/infuse/sapphire",
+      "items": [ { "item": "mypack:sapphire_dust", "amount": 10 } ]
+    }
+  ]
+}
+```
+
+| Chave      | Obrigatório | Valor                  | Predefinição | O que faz                                                                                                                                                                                         |
+| ---------- | ----------- | ---------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | não         | lista de textos        | nenhum       | Ids de mods, namespaces de packs ou opções `config:` que têm de estar presentes                                                                                                                   |
+| `name`     | sim         | texto                  | nenhum       | O nome do tipo. Um nome que o Mekanism já tem é registado e saltado                                                                                                                               |
+| `texture`  | sim         | localização de recurso | nenhum       | O ícone, como o caminho sob `textures/`. `mypack:blocks/infuse/sapphire` é `assets/mypack/textures/blocks/infuse/sapphire.png`, uma imagem de 16 por 16. Só o cliente precisa dela                |
+| `items`    | não         | lista de objetos       | nenhum       | Itens que contam como esta infusão. Cada um tem um `item`, escrito como nas outras pastas do pack, e um `amount` de 1 ou mais. Um item ou quantidade errados são registados e esse item é saltado |
+
+O nome do tipo no jogo é a chave de lang `infuse.<name>`, que o ficheiro de idioma do pack dá. Um servidor precisa do ficheiro também, já que uma máquina ou um item guardado nomeia o seu tipo e o Mekanism procura esse nome ao carregar. Um erro num tipo é registado e não para os outros.
+
 ## Mods de túmulos
 
 *outros mods*

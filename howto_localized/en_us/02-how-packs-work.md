@@ -92,6 +92,8 @@ Any definition's `requires` list can then name an option with a `config:` entry:
 
 A `file:` entry gates on a file or folder existing under the game folder, for coupling content to something outside RDPL's own packs, such as another mod's resource pack: `"requires": ["file:config/StarMaker/resources/0_jackspace2_celestialpack.zip"]` registers the content only while that exact file is installed. The path is relative to the game folder, always with forward slashes, and may not contain `..`.
 
+A `class:` entry gates on a Java class being present, by its full name: `"requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"]` registers the content only while that class can be found. It tells apart two mods that share one mod id, such as IC2 and IC2 Classic, by a class only one of them has. The class is looked up without running it, and the answer is kept for the session.
+
 ### Inheriting definitions
 
 *how definitions work*

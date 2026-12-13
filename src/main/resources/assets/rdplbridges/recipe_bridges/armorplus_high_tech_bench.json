@@ -1,0 +1,1 @@
+{ "id": "armorplus:high_tech_bench", "requires": ["armorplus"], "adapter": "armorplus_native", "machine": "high_tech_bench" }

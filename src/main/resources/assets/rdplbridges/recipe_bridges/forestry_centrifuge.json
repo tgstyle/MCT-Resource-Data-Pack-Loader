@@ -1,0 +1,10 @@
+{
+  "id": "forestry:centrifuge",
+  "requires": ["forestry"],
+  "class": "forestry.api.recipes.RecipeManagers",
+  "add": {
+    "method": "centrifugeManager#addRecipe",
+    "args": ["timePerItem:int", "resource:stack", "products:map:stack:float"]
+  },
+  "list": { "field": "centrifugeManager.recipes", "input": ["input"], "output": ["outputs.keySet()"] }
+}

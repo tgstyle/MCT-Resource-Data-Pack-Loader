@@ -1,0 +1,10 @@
+{
+  "id": "botania:mana_conjuration",
+  "requires": ["botania"],
+  "class": "vazkii.botania.api.BotaniaAPI",
+  "add": {
+    "method": "registerManaConjurationRecipe",
+    "args": ["output:stack", "input:ingredient", "mana:int"]
+  },
+  "list": { "field": "manaInfusionRecipes", "input": ["getInput()"], "output": ["getOutput()"] }
+}

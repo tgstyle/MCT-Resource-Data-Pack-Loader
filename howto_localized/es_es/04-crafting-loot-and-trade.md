@@ -274,10 +274,12 @@ Un nombre de ítem en `inputs` también puede ser `@tab:` seguido de la etiqueta
 | `outputs`         | no          | lista de nombres de ítem | ninguno     | Todas las recetas que fabrican alguno de estos ítems. Un nombre que empieza por `#` es un nombre del diccionario de minerales y coincide con cada receta cuyo resultado está en él                                                                                                                    |
 | `inputs`          | no          | lista de nombres de ítem | ninguno     | Todas las recetas con un ingrediente en el que encaja alguno de estos ítems. Un nombre que empieza por `#` es un nombre del diccionario de minerales                                                                                                                                                  |
 | `regex`           | no          | lista de cadenas         | ninguno     | Una expresión regular de Java que coincide con cualquier parte del nombre de la receta (se busca, no es coincidencia completa; ánclala con `^` y `$`), como `minecraft:oak_.*`                                                                                                                        |
-| `types`           | no          | lista                    | ninguno     | No disponible en 1.12.2, que no tiene tipos de receta. El registro lo indica una vez por archivo y la clave se ignora. Con `match` en `all`, un archivo que lista `types` no selecciona nada, y el registro lo indica                                                                                 |
+| `types`           | no          | lista                    | ninguno     | En 1.12.2 nombra tipos de receta: `minecraft:crafting` (con forma y sin forma), `minecraft:smelting`, un id de puente como `ie:crusher`, o un patrón como `ie:*`. Con `match` en `any`, selecciona tipos completos; con `all`, restringe las demás claves a los tipos listados                        |
 | `paths`           | no          | lista                    | ninguno     | No disponible en 1.12.2, que lee los ingredientes del objeto de receta. El registro lo indica una vez por archivo y la clave se ignora                                                                                                                                                                |
 | `groups`          | no          | lista de cadenas         | ninguno     | Cada receta cuyo `group` es uno de estos valores                                                                                                                                                                                                                                                      |
 | `match`           | no          | `any` o `all`            | `any`       | `any`: una receta se selecciona cuando coincide cualquier clave listada. `all`: solo cuando coinciden todas las claves listadas; dentro de una misma clave basta con cualquiera de sus valores. Cualquier otro valor registra una línea y no selecciona nada. Cada archivo mantiene su propio `match` |
+
+Un selector que solo tiene `types` funciona en `recipe_removals`, en el ámbito de un intercambio, en las reescrituras de recetas y en las descripciones emergentes de los bloqueos de recetas. Un pack que antes listaba `types` en 1.12.2 la tenía ignorada; ahora selecciona tipos completos con `any` y restringe con `all`. En un puente de máquina, un texto de entrada o de salida sin `:` es el nombre de un fluido, y `gas:<name>` nombra un gas de Mekanism. Un bloque en una receta, como la entrada de la Margarita pura, coincide como su ítem o por el nombre del fluido cuando es un fluido como el agua. Un selector que nombra un id de puente en `types` también elimina las recetas de máquina de ese puente, y el resumen las cuenta aparte de las recetas de fabricación.
 
 Las recetas que registró otro mod después del propio, y las de CraftTweaker, KubeJS y GroovyScript, quedan a salvo de la eliminación y del bloqueo de recetas. Un archivo con `includeScripted` en `true` las elimina también; el bloqueo de recetas sigue dejándolas a salvo. Una receta que el selector no puede leer, como la de otro mod que falla al leerse, se omite con una línea en el registro y no se selecciona.
 
@@ -348,6 +350,8 @@ El intercambio se aplica cuando termina la carga, después de que la eliminació
 
 Se reescriben las recetas de fabricación de los tipos con y sin forma de vanilla y de Forge, y también la de horno. Una receta de otro mod con su propio tipo que nombre un ítem sustituido se deja como está, y el registro nombra su tipo una vez con un ejemplo de receta. El registro lo resume: `Replaced N ingredient(s) and N result(s) in N crafting and N furnace recipe(s)`, y `Left N recipe(s) of N type(s) alone` cuando queda alguna.
 
+Los intercambios también reescriben las recetas de máquina de un puente ([Recetas de máquina](#recetas-de-máquina)). Un intercambio con alcance, uno con `recipes`, llega a un puente solo cuando su `recipes.types` lista ese id de puente, y un intercambio sin alcance llega a todos los puentes. Los nombres de mineral se dejan como están y se registran: una entrada que nombra uno se omite, y el registro dice `Left <n> entry(ies) of bridge <id> alone, they name a replaced item where RDPL cannot rewrite it`. Los fluidos y los gases nunca se reescriben y no se registran. El resumen cuenta lo cambiado como `Replaced <n> item(s) in <n> entry(ies) of bridge <id>`.
+
 Transferencia: un archivo que hace que el resultado conserve los datos de un ingrediente y tome partes de otro:
 
 ```json
@@ -405,7 +409,7 @@ Script: un archivo que hace que cada receta de palo nombrada dé 8.
 | Clave        | Obligatorio             | Valor         | Por defecto | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------ | ----------------------- | ------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `requires`   | no                      | lista de mods | ninguno     | El archivo solo se lee cuando están cargados todos estos mods                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `recipes`    | uno de este y `types`   | objeto        | ninguno     | Qué recetas, con las mismas claves y `match` que [Eliminación de recetas](#eliminación-de-recetas): `names` (un `*` final coincide con cada nombre que empieza por ese texto), `namespaces`, `regex`, una lista de expresiones que se prueban contra el id completo de la receta, como `minecraft:iron_ingot`, donde cuenta una coincidencia en cualquier parte, y también `outputs`, `inputs`, `groups` y `types`. En 1.12.2, `inputs`, `outputs` y `groups` leen la receta registrada, y `types` dentro de `recipes` se ignora. Una `regex` no válida se registra y el archivo se omite                                 |
+| `recipes`    | uno de este y `types`   | objeto        | ninguno     | Qué recetas, con las mismas claves y `match` que [Eliminación de recetas](#eliminación-de-recetas): `names` (un `*` final coincide con cada nombre que empieza por ese texto), `namespaces`, `regex`, una lista de expresiones que se prueban contra el id de la receta, como `minecraft:iron_ingot`, donde cuenta una coincidencia en cualquier parte, y también `outputs`, `inputs`, `groups` y `types`. En 1.12.2, `inputs`, `outputs` y `groups` leen la receta registrada, y `types` funciona como en [Eliminación de recetas](#eliminación-de-recetas). Una `regex` no válida se registra y el archivo se omite     |
 | `types`      | uno de este y `recipes` | lista         | ninguno     | La cadena `type` del JSON de la receta, con un `*` final para un prefijo, como en el `types` de un intercambio. Un tipo escrito sin namespace, como hace vanilla, cuenta bajo el namespace de la receta, así que `crafting_shaped` en un archivo de vanilla es `minecraft:crafting_shaped`                                                                                                                                                                                                                                                                                                                                |
 | `template`   | no                      | objeto        | ninguno     | La receta pasa a ser este objeto. En cada cadena, `{path}` se sustituye por lo que la receta antigua tiene en esa ruta con puntos, como `{result.item}` o `{ingredients.0.item}`. Una cadena que es solo un marcador toma el valor tal cual, sea un número, texto, objeto o lista. Un marcador dentro de un texto más largo necesita un solo valor; si no, la receta se deja como está y el log dice por qué. Una ruta que la receta antigua no tiene deja la receta como está. Una plantilla que no es un objeto se registra y se ignora. Las condiciones de la receta se conservan cuando la plantilla no tiene ninguna |
 | `edit`       | no                      | lista         | ninguno     | Cambios que se hacen a la receta, en orden. Véase abajo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -423,6 +427,857 @@ Script: un archivo que hace que cada receta de palo nombrada dé 8.
 Un script de reescritura se ejecuta una vez por cada receta coincidente, después de la lista `edit` y de `template` del archivo. El script tiene que evaluarse como una función, así que ponla entre paréntesis como en el ejemplo. La función recibe el JSON de la receta como texto, nada más, y devuelve texto JSON o un objeto, que pasa a ser la receta. Una receta se queda como estaba antes del script cuando la función devuelve null o nada, devuelve algo que no es un objeto JSON, devuelve una receta que no se interpreta, o falla. Un script que falla o tarda más de 50 ms no se vuelve a llamar hasta la siguiente recarga, así que las demás recetas de ese archivo se quedan como estaban. El log dice cada caso una vez por archivo y por recarga: `The script of recipe rewrite file <file> <why> (first seen on <recipe>), keeping each such recipe as it was before the script`, siendo `<why>` `failed: <message>`, `returned null`, `returned text that is not JSON`, `returned JSON that is not an object` o `returned a recipe that does not parse`. Un archivo con `script` y `scriptFile` a la vez se registra como `Recipe rewrite file <file> has more than one of script and scriptFile, ignoring both`; sus `edit` y `template` siguen aplicándose.
 
 Una edición que no puede aplicarse, porque falta la ruta para `replace` o `multiply` o el número no es un número, deja esa receta como está, y el log dice cuál. Una receta cuya forma reescrita no se interpreta se queda como estaba, y el log dice `Left <recipe> alone, its rewritten form from <file> does not parse`. Una edición con un `op` distinto de esos tres, o sin `path`, se registra y se omite. El log resume con `Edited N recipe(s) and rewrote N recipe(s) from a template`. Un archivo en `recipe_swaps` que no tiene `swaps`, `template`, `edit`, `remainder` ni `transfer` se registra como sin array de intercambios. Poner `swaps` en `false` en la configuración `recipes` desactiva las reescrituras junto con los intercambios. Una receta que ningún archivo de recetas hizo, como una que un mod registra desde código, la receta de un mod de scripts o una de las recetas especiales de vanilla (teñido de armaduras, fuegos artificiales, copia de mapas y libros, estandartes, decoración de escudos, flechas con poción, reparación, teñido de cajas de shulker), se deja como está, y el log dice `Left <recipe> alone, no recipe file made it` por cada una que nombrara un límite `recipes`. Las reescrituras se ejecutan antes de los intercambios y de las eliminaciones cuando se registran las recetas, y cada archivo de reescritura se ejecuta una vez al arrancar, así que `before_swaps` no se lee.
+
+## Recetas de máquina
+
+*fabricación, botín y comercio*
+
+Un puente de receta indica a RDPL cómo llegar a la lista de recetas de la máquina de otro mod. Es un archivo JSON en `<namespace>/recipe_bridges/`: RDPL lee la lista y llama por reflexión al método de añadir del mod. Un archivo `machine_recipes` añade y quita entradas a través de un puente, nombrado por su id.
+
+`<namespace>/machine_recipes/*.json`
+
+El nombre del archivo lo eliges tú; solo se lee la carpeta, y varios archivos se suman. Las entradas van a la lista propia de la máquina, así que así cambia un pack las recetas de máquina de un mod, como la trituradora de Immersive Engineering.
+
+```json
+{
+  "bridge": "ie:crusher",
+  "remove": [
+    { "input": "minecraft:iron_ore" }
+  ],
+  "add": [
+    { "output": "mypack:ruby_dust", "input": "mypack:ruby_ore", "energy": 6400 }
+  ]
+}
+```
+
+| Clave      | Obligatorio | Valor            | Por defecto | Qué hace                                                                                                                                                                                           |
+| ---------- | ----------- | ---------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bridge`   | sí          | id de puente     | ninguno     | El id del puente de receta, como `ie:crusher`. Un archivo sin uno se registra y se ignora                                                                                                          |
+| `add`      | no          | lista de objetos | ninguno     | Una receta por objeto. Cada clave es el nombre de un argumento de la llamada `add` del puente, como `output`, `input` y `energy` para `ie:crusher`. Un argumento opcional puede omitirse           |
+| `remove`   | no          | lista de objetos | ninguno     | Entradas que se quitan de la lista de la máquina. Cada objeto nombra `input`, `output`, o ambos, o es `{ "all": true }`, que vacía la lista. Un objeto sin ninguno de estos se registra y se omite |
+| `requires` | no          | lista de texto   | ninguno     | Ids de mod, espacios de nombres de pack u opciones `config:` que deben estar presentes, como en cualquier definición                                                                               |
+
+Un `remove` no necesita ningún método del mod: las entradas que coinciden se sacan de la lista. `{ "all": true }` vacía toda la lista antes de los demás `remove` del archivo y antes de cualquier `add`, así que un archivo puede dejar limpia una máquina y añadir solo sus propias recetas. Al recargar se devuelve cada entrada quitada. `{ "all": true }` no funciona en un puente que usa un adaptador, donde se registra y se ignora; los `remove` simples sí funcionan. Un archivo que nombra un puente cuyo mod falta se omite con una línea de información.
+
+```json
+{
+  "bridge": "mekanism:sawmill",
+  "remove": [
+    { "all": true }
+  ],
+  "add": [
+    { "input": "minecraft:log", "primary": "minecraft:planks 0*6" }
+  ]
+}
+```
+
+Un puente también es un archivo JSON. Este ejemplo inventado llega a la lista de recetas de un mod de molino:
+
+```json
+{
+  "id": "mypack:mill",
+  "requires": ["mypack"],
+  "class": "com.example.mill.MillRecipes",
+  "list": { "field": "RECIPES", "input": "input", "output": "output" },
+  "add": { "method": "addRecipe", "args": ["output:stack", "input:ingredient", "energy:int?"] }
+}
+```
+
+| Clave          | Obligatorio   | Valor                     | Por defecto | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------- | ------------- | ------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | sí            | texto `mod:name`          | ninguno     | El id que nombran los archivos `machine_recipes`. Dos packs no pueden definir el mismo id; un archivo de pack con el id de un puente incluido en RDPL sustituye al incluido                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `requires`     | no            | lista de texto            | ninguno     | Ids de mod, espacios de nombres de pack u opciones `config:` que deben estar presentes. Si no, el puente se omite                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `class`        | sí            | nombre de clase           | ninguno     | La clase que tiene el campo de la lista y la llamada de añadir, por su nombre completo. Una clase que falta, o que no puede usarse en este lado, se registra y el puente se omite                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `add`          | sí            | objeto                    | ninguno     | La llamada que añade una receta. Tiene `method` (un método de `class`) o `new` (un constructor), exactamente uno, más `args`, la lista de argumentos, y `then`, llamadas que se ejecutan sobre el objeto que devuelve la llamada. Cada llamada de `then` tiene un `method` y sus propios `args`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `list`         | sí            | objeto                    | ninguno     | Dónde están las recetas. `field` es un campo estático de `class`. `get` es un método sin argumentos que se llama sobre ese campo cuando la lista está un paso más allá. `input` y `output` nombran los campos de cada entrada que guardan sus entradas y salidas, como texto o lista de texto. `key` es `input` o `field:<name>` y es la clave de un almacén de tipo mapa, obligatoria con `new`. `by`, `kind` y `sort` se describen debajo de esta tabla                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `refresh`      | no            | objeto o lista de objetos | ninguno     | Una llamada con `method` o `new` y `args`, o una lista de llamadas de ese tipo que se ejecutan en orden, que se ejecuta después de que el puente cambie su lista. Un fallo se registra y la siguiente llamada se ejecuta igual. Una llamada puede tener también `each`, descrito debajo de esta tabla                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `refresh_with` | no            | objeto                    | ninguno     | Valores para los argumentos de la llamada `refresh`, con los nombres que tiene una entrada de `machine_recipes`. Necesita `refresh`; sin él, la clave se registra y se ignora. `{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }` es la forma en que un puente da a su llamada de refresco un booleano                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `adapter`      | no            | texto                     | ninguno     | Un adaptador incluido por nombre, que se usa en lugar de `class`, `add`, `list` y `refresh`. Los adaptadores son `enderio_xml` (véase Máquinas de Ender IO más abajo), `thermalexpansion_native` (máquinas de Thermal Expansion), `chisel_native`, `draconicevolution_native` e `industrialforegoing_native` (las tres secciones tras la de Thermal Expansion), y `appliedenergistics2_native` (máquinas de Applied Energistics 2), `ic2classic_native` (máquinas de IndustrialCraft 2 Classic), `extrautils2_native` (máquinas de Extra Utilities 2), `botania_native` (Botania), `astralsorcery_native` (Astral Sorcery), `armorplus_native` (bancos de ArmorPlus), `avaritia_native` (Mesa de Crafteo Extrema de Avaritia), `extendedcrafting_native` (mesas de Extended Crafting y Ender Crafter), `betterwithmods_native` (yunque de Better With Mods) y `pyrotech_native` (ajustes de Pyrotech); un nombre desconocido, o uno cuyo mod no está cargado, se registra y el puente se omite |
+| `machine`      | con `adapter` | texto                     | ninguno     | La máquina que alimenta el adaptador. Para `enderio_xml` es `alloying`, `sagmilling`, `enchanting` o `slicing`; los demás adaptadores enumeran las suyas en su propia sección                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+
+Un mod que guarda una caché de búsqueda junto a su lista de recetas necesita que la caché se reconstruya después de que RDPL edite la lista; si no, una receta quitada sigue funcionando. Una lista `refresh` puede hacerlo. Una llamada con `each` nombra una ruta, escrita como lo es un campo de `list`, que da una colección, y su `method` se ejecuta una vez por cada elemento. Cada argumento de una llamada así es `name:each`, que entrega el propio elemento, y `then` no está permitido en ella. Los puentes de máquinas de IC2 que vienen con RDPL vacían las dos cachés del gestor y vuelven a añadir cada receta que queda:
+
+```json
+{
+  "refresh": [
+    { "method": "macerator.recipeCache#clear" },
+    { "method": "macerator.uncacheableRecipes#clear" },
+    { "each": "macerator.recipes.values()", "method": "macerator#addToCache", "args": ["recipe:each"] }
+  ]
+}
+```
+
+Tres claves de `list` llegan a almacenes que no son una lista simple. Van junto a `field`, y `field`, `input` y `output` de la lista siguen nombrando el almacén y sus entradas.
+
+```json
+{
+  "id": "mypack:reservoir",
+  "requires": ["mypack"],
+  "class": "com.example.oil.Reservoirs",
+  "list": { "field": "reservoirList", "by": "key", "input": ["name"], "output": ["fluid"] },
+  "add": { "method": "addReservoir", "args": ["name:string", "fluid:string", "weight:int"] }
+}
+```
+
+| Clave  | Valor                                        | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `by`   | `key`                                        | El almacén es un mapa cuyas claves son las recetas y cuyos valores son solo un peso o una cantidad. Las entradas se leen, se emparejan y se quitan por clave, y un par quitado se devuelve entero al recargar. Una adición debe ir por `method`, y ese método tiene que poner el par él mismo; `new` sobre un mapa así no está soportado. Un campo que no es un mapa se registra y la clave se ignora                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `kind` | `forge_registry`                             | `field` es un registro estático de Forge. RDPL lo desbloquea, registra cada objeto añadido y quita las entradas editando las tablas propias del registro, y luego lo vuelve a bloquear si estaba bloqueado. El objeto añadido necesita un nombre de registro, así que su `add` le pone uno con una llamada `then` a `setRegistryName`. Al recargar se devuelven las entradas quitadas y se descartan las añadidas. El nombre es un texto completo `espacio:nombre`, y un `add` cuyo nombre ya está registrado se registra y se omite. Las variantes que un mod deriva por su cuenta, como las copias de ladrillo y mecánicas de Pyrotech, son `add` separados. Un registro que se guarda con el mundo y se sincroniza con los jugadores conserva las entradas añadidas: cada cliente necesita el mismo pack, y quitar el pack de un mundo existente hace que Forge pregunte por las entradas que faltan. No puede combinarse con `by` |
+| `sort` | ruta, con `-` delante para orden descendente | Una ruta, escrita como en `input` y `output`, hasta un número de cada entrada de un almacén de lista. Tras las adiciones, la lista se ordena por ella, manteniendo el orden de las entradas iguales. Una ruta que no da un número se registra y el orden se deja como está. Al recargar se deshace el orden antes de devolver las demás entradas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+
+En una ruta de `input` o `output`, un segmento puede dar varios nombres separados por `|`, como `getMatchingStacks|func_193365_a()`. RDPL los prueba en orden sobre la entrada y usa el primero que exista, como campo o como método, lo que permite que un archivo de puente funcione tanto en una copia de desarrollo como en una publicada de un mod. Los `()` al final marcan todo el segmento como llamada a método. Lo mismo vale para el tipo `lookup`, escrito `lookup:<class>.<name>|<name>`, que usa el primer método estático público de ese nombre que toma un texto. No se registra nada salvo que no exista ningún nombre.
+
+Los tipos `pattern` y `map` reciben estructuras JSON. Esta entrada de `machine_recipes` para los puentes incluidos `forestry:carpenter` y `forestry:centrifuge` escribe una cuadrícula con forma y un mapa de salidas a probabilidades:
+
+```json
+{
+  "bridge": "forestry:carpenter",
+  "add": [
+    {
+      "packagingTime": 50,
+      "box": "minecraft:paper",
+      "product": "minecraft:book",
+      "materials": { "rows": ["PP", "P "], "key": { "P": "#paper" } }
+    }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "forestry:centrifuge",
+  "add": [
+    {
+      "timePerItem": 20,
+      "resource": "minecraft:string",
+      "products": { "minecraft:wool 0": 0.5, "minecraft:feather": 0.25 }
+    }
+  ]
+}
+```
+
+Cada entrada de `args` es `name:kind`, como `output:stack`. Un `?` tras el tipo, como en `energy:int?`, marca un argumento opcional: se deja fuera cuando la entrada de `machine_recipes` no lo nombra. Un argumento opcional escrito como `null` en una entrada de `machine_recipes` pasa `null` a la llamada, para un mod que no admite ningún valor ahí; un argumento de lista no puede tomar `null`. Cuando los constructores de un mod solo aceptan la forma corta o la completa, los argumentos opcionales se dan juntos o no se dan: `chops` y `quantities` de `pyrotech:chopping_block` van los dos o no va ninguno.
+
+| Tipo         | Recibe                                                                                                                                                                                                                                                                                                                                                                                                       | Ejemplo                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `stack`      | Un nombre de ítem, con un metadato y una cantidad opcionales tras un espacio: `4*2` es metadato 4 y cantidad 2. Un nombre del diccionario de minerales, que da el primer ítem bajo él                                                                                                                                                                                                                        | `minecraft:dye 4*2`                                                                                          |
+| `ingredient` | Un ítem como en `stack`, un nombre del diccionario de minerales, o varios ítems separados por `\|`, que encajan como un solo ingrediente. Donde el constructor toma el Ingredient de Minecraft, un nombre del diccionario de minerales hace un ingrediente de mineral, y los ítems unidos con `\|` hacen uno que acepta cualquiera de ellos                                                                  | `#ingotIron` o `minecraft:coal\|minecraft:charcoal`                                                          |
+| `fluid`      | Un nombre de fluido, con una cantidad opcional en milibaldes tras un espacio. Si se omite, la cantidad es 1000                                                                                                                                                                                                                                                                                               | `water 250`                                                                                                  |
+| `int`        | Un número entero                                                                                                                                                                                                                                                                                                                                                                                             | `6400`                                                                                                       |
+| `float`      | Un número, con decimales permitidos                                                                                                                                                                                                                                                                                                                                                                          | `0.5`                                                                                                        |
+| `block`      | Un nombre de bloque. El argumento es el bloque, no un estado; un metadato se da como un argumento `int` aparte                                                                                                                                                                                                                                                                                               | `minecraft:log`                                                                                              |
+| `registry`   | Un nombre buscado en el registro de Forge que contiene la clase, escrito `registry:<class>`; la clase es el tipo de entrada del registro. Un nombre desconocido se registra y la entrada se omite. La receta tiene que añadirse antes, así que un puente que nombra entradas de otro puente debe ordenarse después de él                                                                                     | `"name:registry:<class>"`                                                                                    |
+| `crafting`   | Una receta de crafteo vanilla para una cuadrícula de 3 x 3, escrita como objeto en el formato de tabla compartido: `pattern` y `key` para una receta con forma, o `ingredients` para una sin forma, más `output` (`mod:item meta*count`). El argumento es la receta, para un parámetro que toma `IRecipe`                                                                                                    | `{ "pattern": ["XX", "XX"], "key": { "X": "minecraft:cobblestone" }, "output": "minecraft:stonebrick 0*4" }` |
+| `string`     | Un texto. Un parámetro que toma un ResourceLocation recibe el texto leído como uno                                                                                                                                                                                                                                                                                                                           | `"metal"`                                                                                                    |
+| `boolean`    | `true` o `false`                                                                                                                                                                                                                                                                                                                                                                                             | `true`                                                                                                       |
+| `enum`       | El nombre de una constante del tipo enum del parámetro, sin distinguir mayúsculas                                                                                                                                                                                                                                                                                                                            | `"HIGH"`                                                                                                     |
+| `list`       | Una lista JSON cuyas entradas toman el tipo tras los dos puntos, escrito como `list:<kind>`                                                                                                                                                                                                                                                                                                                  | `"additives:list:ingredient"`                                                                                |
+| `lookup`     | Un texto que se pasa a un método estático público, escrito como `lookup:<class>.<method>`, que recibe un texto. El objeto que devuelve es el argumento. Un resultado `null` se registra y la entrada se omite                                                                                                                                                                                                | `"gas:lookup:<class>.<method>"`                                                                              |
+| `pattern`    | Una cuadrícula con forma para un parámetro que toma `Object[]` en la forma de receta con forma de vanilla. Un objeto con `rows`, una lista de textos con una fila de la cuadrícula cada uno, y `key`, un objeto que asigna cada símbolo de un carácter usado en las filas a un `ingredient` (un ítem o un nombre del diccionario de minerales). Un espacio en una fila no necesita clave y es un hueco vacío | `{ "rows": ["II", "I "], "key": { "I": "minecraft:iron_ingot" } }`                                           |
+| `map`        | Un objeto JSON o una lista de pares, escrito como `map:<key kind>:<value kind>`. La clave es un tipo simple como `stack`; el valor puede ser cualquier tipo, así que `map:stack:float` asigna ítems a números. Como objeto, las claves son los textos de clave; como lista de pares, cada entrada es `[key, value]`                                                                                          | `"products:map:stack:float"` con `{ "minecraft:string": 0.5 }` o `[["minecraft:string", 0.5]]`               |
+| `entity`     | Un id de entidad, que se convierte en la clase de la entidad. Un id desconocido se registra y la entrada se omite. El parámetro tiene que aceptar una clase                                                                                                                                                                                                                                                  | `minecraft:zombie`                                                                                           |
+| `object`     | Escrito como objeto, no como texto: `name`, `kind` con el valor `object`, `class` y `args`. El argumento lo construye el constructor de `class` con sus propios `args`, y puede ponerse `optional`                                                                                                                                                                                                           | `{ "name": "left", "kind": "object", "class": "<class>", "args": [] }`                                       |
+| `objects`    | Escrito como objeto, igual que `object`, con `kind` con el valor `objects`. El valor `machine_recipes` es una lista JSON de objetos, y cada uno lo construye el constructor de `class` con los `args`. El argumento es un array de esa clase, para una llamada que la recibe como varargs                                                                                                                    | `{ "name": "outputs", "kind": "objects", "class": "<class>", "args": ["name:string", "amount:int"] }`        |
+
+Los puentes de Mekanism que trae RDPL usan `lookup` para sus argumentos de gas y de tipo de infusión.
+
+### Máquinas de Ender IO
+
+Ender IO lee sus recetas de XML, así que sus puentes incluidos usan el adaptador `enderio_xml` en lugar de `class`, `add` y `list`. RDPL escribe cada entrada de `add` como XML de receta de Ender IO y la entrega al cargador propio de Ender IO, y toma una entrada `remove` de la lista activa de la máquina.
+
+```json
+{
+  "bridge": "enderio:alloysmelter",
+  "remove": [
+    { "output": "enderio:item_alloy_ingot 3" }
+  ],
+  "add": [
+    { "input": ["minecraft:iron_ingot", "#dustRedstone"], "output": "mypack:red_iron", "energy": 3000, "exp": 0.2 }
+  ]
+}
+```
+
+| Puente                 | Máquina        | Claves de entrada                                                                                                                                                                                                                                |
+| ---------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `enderio:alloysmelter` | Alloy Smelter  | `input`, de uno a tres ítems; `output`, un ítem; `energy` mayor que 0; `exp` de 0 a 1, por defecto 0                                                                                                                                             |
+| `enderio:sagmill`      | SAG Mill       | `input`, un ítem; `output`, uno o más ítems; `energy` mayor que 0; `chance`, un número de 0 a 1, o una lista de ellos, uno por salida en orden, por defecto 1; `bonus`, `none`, `multiply_output` o `chance_only`, por defecto `multiply_output` |
+| `enderio:enchanter`    | Enchanter      | `input`, un ítem; `enchantment`, un id de encantamiento; `cost` mayor que 0, por defecto 1                                                                                                                                                       |
+| `enderio:slicensplice` | Slice'n'Splice | `input`, seis ítems; `output`, un ítem; `energy` mayor que 0                                                                                                                                                                                     |
+
+Un ítem se escribe como en `stack`, o como un nombre del diccionario de minerales que empieza por `#`. Una entrada con una cantidad incorrecta, un ítem o encantamiento desconocido, o un nombre de mineral sin ítems se registra y se omite antes de que Ender IO la vea, ya que Ender IO detiene el juego ante una receta que no puede leer tan tarde. El Enchanter indexa sus recetas por la entrada, así que una receta añadida cuya entrada ya usa una receta de Ender IO reemplaza a esa; al recargar, vuelve.
+
+### Máquinas de Thermal Expansion
+
+Los puentes de Thermal Expansion solo se cargan si Thermal Expansion está instalado. Sus entradas `add` usan como claves los argumentos del método de receta propio de la máquina, y una entrada `remove` saca una receta del mapa vivo de la máquina.
+
+```json
+{
+  "bridge": "thermalexpansion:pulverizer",
+  "remove": [
+    { "input": "minecraft:cobblestone", "output": "minecraft:gravel" }
+  ],
+  "add": [
+    { "energy": 4000, "input": "minecraft:iron_ore", "output": "mypack:iron_dust", "secondary": "minecraft:gravel", "chance": 10 }
+  ]
+}
+```
+
+| Puente                                | Máquina                      | Claves de entrada                                                                                                                                                                                   |
+| ------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `thermalexpansion:pulverizer`         | Pulverizer                   | `energy`, entero; `input`, un ítem; `output`, un ítem; `secondary`, un ítem, opcional; `chance`, entero, opcional                                                                                   |
+| `thermalexpansion:sawmill`            | Sawmill                      | `energy`, entero; `input`, un ítem; `output`, un ítem; `secondary`, un ítem, opcional; `chance`, entero, opcional                                                                                   |
+| `thermalexpansion:furnace`            | Redstone Furnace             | `energy`, entero; `input`, un ítem; `output`, un ítem                                                                                                                                               |
+| `thermalexpansion:furnace_pyrolysis`  | Pyrolyzer                    | `energy`, entero; `input`, un ítem; `output`, un ítem; `creosote`, entero                                                                                                                           |
+| `thermalexpansion:charger`            | Charger                      | `energy`, entero; `input`, un ítem; `output`, un ítem                                                                                                                                               |
+| `thermalexpansion:smelter`            | Induction Smelter            | `energy`, entero; `primaryInput`, un ítem; `secondaryInput`, un ítem; `primaryOutput`, un ítem; `secondaryOutput`, un ítem, opcional; `secondaryChance`, entero, opcional                           |
+| `thermalexpansion:insolator`          | Phytogenic Insolator         | `energy`, entero; `primary`, un ítem; `secondary`, un ítem; `output`, un ítem; `water`, entero, opcional; `byproduct`, un ítem, opcional; `chance`, entero, opcional; `type`, enumeración, opcional |
+| `thermalexpansion:crucible`           | Magma Crucible               | `energy`, entero; `input`, un ítem; `output`, un fluido                                                                                                                                             |
+| `thermalexpansion:brewer`             | Alchemical Imbuer            | `energy`, entero; `input`, un ítem; `inputFluid`, un fluido; `outputFluid`, un fluido                                                                                                               |
+| `thermalexpansion:compactor_plate`    | Compactor (plate)            | `energy`, entero; `input`, un ítem; `output`, un ítem; `mode`, enumeración                                                                                                                          |
+| `thermalexpansion:compactor_coin`     | Compactor (coin)             | `energy`, entero; `input`, un ítem; `output`, un ítem; `mode`, enumeración                                                                                                                          |
+| `thermalexpansion:compactor_gear`     | Compactor (gear)             | `energy`, entero; `input`, un ítem; `output`, un ítem; `mode`, enumeración                                                                                                                          |
+| `thermalexpansion:transposer_fill`    | Fluid Transposer (fill)      | `energy`, entero; `input`, un ítem; `output`, un ítem; `fluid`, un fluido; `reversible`, booleano                                                                                                   |
+| `thermalexpansion:transposer_extract` | Fluid Transposer (extract)   | `energy`, entero; `input`, un ítem; `output`, un ítem; `fluid`, un fluido; `chance`, entero; `reversible`, booleano                                                                                 |
+| `thermalexpansion:centrifuge`         | Centrifuge                   | `energy`, entero; `input`, un ítem; `output`, una lista de ítems; `chance`, una lista de enteros, opcional; `fluid`, un fluido                                                                      |
+| `thermalexpansion:centrifuge_mobs`    | Centrifuge (mobs)            | `energy`, entero; `input`, un ítem; `output`, una lista de ítems; `chance`, una lista de enteros; `fluid`, un fluido                                                                                |
+| `thermalexpansion:refinery`           | Fractionating Still          | `energy`, entero; `input`, un fluido; `output`, un fluido; `item`, un ítem, opcional; `chance`, entero, opcional                                                                                    |
+| `thermalexpansion:refinery_potion`    | Fractionating Still (potion) | `energy`, entero; `input`, un fluido; `output`, un fluido                                                                                                                                           |
+| `thermalexpansion:enchanter`          | Arcane Ensorcellator         | `energy`, entero; `primaryInput`, un ítem; `secondaryInput`, un ítem; `output`, un ítem; `experience`, entero; `type`, enumeración                                                                  |
+| `thermalexpansion:factorizer`         | Pneumatic Servo              | `input`, un ítem; `output`, un ítem; `reverse`, booleano                                                                                                                                            |
+| `thermalexpansion:factorizer_reverse` | Pneumatic Servo (reverse)    | `input`, un ítem; `output`, un ítem; `reverse`, booleano                                                                                                                                            |
+| `thermalexpansion:reactant`           | Reactant Dynamo              | `reactant`, un ítem; `fluid`, un fluido; `energy`, entero                                                                                                                                           |
+| `thermalexpansion:reactant_elemental` | Reactant Dynamo (elemental)  | `reactant`, un ítem; `fluid`, un fluido; `energy`, entero                                                                                                                                           |
+
+Una entrada `remove` se empareja por `input` y `output`, y los puentes Reactant la emparejan solo por `input` (`reactant`). Las claves marcadas como opcionales pueden omitirse; todas las demás son obligatorias.
+
+El adaptador `thermalexpansion_native` llega a una máquina de Thermal Expansion por su nombre y no por una clase, así que el puente nombra una `machine` en lugar de `class`, `add` y `list`. El puente del Magmatic Dynamo fija `"id": "thermalexpansion:magmatic"`, `"requires": ["thermalexpansion"]`, `"adapter": "thermalexpansion_native"` y `"machine": "magmatic"`; su archivo machine_recipes queda así.
+
+```json
+{
+  "bridge": "thermalexpansion:magmatic",
+  "remove": [
+    { "input": "lava" }
+  ],
+  "add": [
+    { "input": "creosote", "energy": 120000 }
+  ]
+}
+```
+
+| Máquina                | Qué contiene                                                            | Claves de `add`                                                 |
+| ---------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `extruder_igneous`     | Recetas del Igneous Extruder                                            | `energy`, `output`, `hot`, `cold`                               |
+| `extruder_sedimentary` | Recetas del Sedimentary Extruder                                        | `energy`, `output`, `hot`, `cold`                               |
+| `precipitator`         | Recetas del Precipitator                                                | `energy`, `output`, `input`                                     |
+| `fisher`               | Salidas de pesca del Fisher, con peso                                   | `output`, `weight`                                              |
+| `steam`                | Combustibles de ítem para el Steam Dynamo                               | `input`, `energy`                                               |
+| `enervation`           | Combustibles de ítem para el Enervation Dynamo                          | `input`, `energy`                                               |
+| `numismatic`           | Combustibles de ítem para el Numismatic Dynamo                          | `input`, `energy`                                               |
+| `lapidary`             | Combustibles de gema para el Lapidary Dynamo                            | `input`, `energy`                                               |
+| `gourmand`             | Combustibles de comida para el Gourmand Dynamo                          | `input`, `energy`                                               |
+| `magmatic`             | Combustibles de fluido para el Magmatic Dynamo                          | `input`, `energy`                                               |
+| `compression`          | Combustibles de fluido para el Compression Dynamo                       | `input`, `energy`                                               |
+| `coolant`              | Refrigerantes, cada uno con un valor de RF y un factor                  | `input`, `rf`, `factor`                                         |
+| `fisher_bait`          | Cebos para el Fisher, cada uno con un multiplicador                     | `input`, `multiplier`                                           |
+| `tapper_fertilizer`    | Fertilizantes para el Tapper, cada uno con un multiplicador             | `input`, `multiplier`                                           |
+| `xp_collector`         | Catalizadores para el XP Collector, cada uno con XP y un factor         | `input`, `xp`, `factor`                                         |
+| `diffuser`             | Reactivos para el Diffuser, cada uno con un amplificador y una duración | `input`, `amplifier`, `duration`                                |
+| `tapper_item`          | Salida de fluido para un ítem de entrada                                | `input`, `output` (un fluido)                                   |
+| `tapper_block`         | Salida de fluido para un bloque de entrada                              | `input`, `output` (un fluido)                                   |
+| `tapper_tree`          | Bloques de tronco y hoja que el Tapper lee de un árbol                  | `log`, `leaf` (un bloque como `modid:name` o `modid:name:meta`) |
+
+Una entrada `remove` se empareja por `input` (`output` para `fisher`, `log` para `tapper_tree`). Al recargar se restauran los valores originales. La última entrada de `fisher` y la última de `tapper_tree` no pueden eliminarse, porque Thermal Expansion se cerraría; RDPL lo registra y conserva esa entrada.
+
+### Tallado de Chisel
+
+El adaptador `chisel_native` edita los grupos de tallado de Chisel, los conjuntos de bloques que el cincel convierte unos en otros. El puente `chisel:carving` solo se carga cuando Chisel está instalado. Sus entradas son de dos tipos: una por grupo, que tiene un nombre y ninguna salida, y una por variante, que tiene salida y ningún nombre. Por eso, una entrada `remove` nombra un grupo o una variante. Chisel guarda sus grupos en varios índices enlazados, así que RDPL los cambia solo mediante las llamadas propias de Chisel.
+
+```json
+{
+  "bridge": "chisel:carving",
+  "remove": [
+    { "input": "#cobblestone" },
+    { "output": "minecraft:stonebrick:1" }
+  ],
+  "add": [
+    { "group": "mypack_marble", "output": "minecraft:stone:3" },
+    { "group": "cobblestone", "output": "minecraft:glass", "order": 40 }
+  ]
+}
+```
+
+| Clave de entrada | Dónde  | Valor                   | Qué hace                                                                                     |
+| ---------------- | ------ | ----------------------- | -------------------------------------------------------------------------------------------- |
+| `input`          | remove | `#<nombre de grupo>`    | Quita el grupo entero con sus variantes                                                      |
+| `output`         | remove | ítem                    | Quita esa variante de todos los grupos que la contienen                                      |
+| `group`          | add    | texto, obligatorio      | El nombre del grupo. Un grupo que no existe se crea                                          |
+| `output`         | add    | ítem, opcional          | La variante que se pone en el grupo. Si se omite, la entrada solo crea un grupo vacío        |
+| `order`          | add    | número entero, opcional | Dónde se ordena la variante dentro del grupo. Por defecto, el orden más alto del grupo más 1 |
+
+Una adición se rechaza y se registra cuando el grupo ya existe y no se da `output`, o cuando el grupo ya tiene ese ítem. Chisel no quita variantes de un grupo formado a partir de un nombre del diccionario de minerales, así que quitar de uno registra el propio rechazo de Chisel. Al recargar se deshace cada adición y cada quitado.
+
+### Fusión de Draconic Evolution
+
+El adaptador `draconicevolution_native` edita las recetas de Fusion Crafting. El puente `draconicevolution:fusion` solo se carga cuando Draconic Evolution está instalado. Cada receta de fusión es una entrada: sus entradas son el catalizador y los ingredientes, y su salida es el resultado. La estructura del núcleo de energía no forma parte de ella.
+
+```json
+{
+  "bridge": "draconicevolution:fusion",
+  "remove": [
+    { "output": "draconicevolution:draconic_core" }
+  ],
+  "add": [
+    { "output": "minecraft:diamond 2", "catalyst": "minecraft:diamond", "ingredients": ["#gemEmerald", "minecraft:gold_ingot"], "energy": 20000, "tier": 1 }
+  ]
+}
+```
+
+| Clave de entrada | Dónde  | Valor                                   | Qué hace                                                                                  |
+| ---------------- | ------ | --------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `input`          | remove | ítem o `#<nombre de mineral>`           | Coincide con el catalizador o con cualquier ingrediente                                   |
+| `output`         | remove | ítem                                    | Coincide con el resultado. Pon las dos claves para coincidir con ambos                    |
+| `output`         | add    | ítem, obligatorio                       | El resultado                                                                              |
+| `catalyst`       | add    | ítem, obligatorio                       | El ítem del inyector central                                                              |
+| `ingredients`    | add    | lista de ítems o `#<nombre de mineral>` | Uno o más ítems para los inyectores exteriores. Un nombre de mineral sin ítems se rechaza |
+| `energy`         | add    | número entero, 0 o más                  | La energía que cuesta cada ingrediente                                                    |
+| `tier`           | add    | número entero de 0 a 3, opcional        | `0` es básico y `3` es caótico. Por defecto es `0`                                        |
+
+Draconic Evolution puede seguir rechazando una receta, por ejemplo cuando tiene demasiados ingredientes, y ese rechazo se registra. Al recargar se devuelve lo quitado y se descarta lo añadido.
+
+### Taladro láser de Industrial Foregoing
+
+El adaptador `industrialforegoing_native` edita lo que extrae el Taladro láser. El puente `industrialforegoing:laser_drill` solo se carga cuando Industrial Foregoing está instalado. Cada entrada es una rareza de un mineral: la salida es el mineral, y no hay entradas. Tras cada cambio, RDPL reconstruye las tablas por nivel del taladro igual que lo hace Industrial Foregoing.
+
+```json
+{
+  "bridge": "industrialforegoing:laser_drill",
+  "remove": [
+    { "output": "minecraft:coal_ore" }
+  ],
+  "add": [
+    { "output": "minecraft:diamond_ore", "lens": 3, "weight": 4, "minY": 5, "maxY": 40, "whitelist": ["minecraft:plains"] }
+  ]
+}
+```
+
+| Clave de entrada | Dónde  | Valor                                      | Qué hace                                                                                                                                     |
+| ---------------- | ------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `output`         | remove | ítem o `#<nombre de mineral>`              | Quita cada rareza de ese mineral                                                                                                             |
+| `output`         | add    | ítem o `#<nombre de mineral>`, obligatorio | El mineral. Un nombre del diccionario de minerales usa su primera entrada                                                                    |
+| `lens`           | add    | número entero de 0 a 32767, obligatorio    | La lente, por su valor de metadato, que lo extrae. Si el mineral ya tiene una entrada, Industrial Foregoing conserva la lente de esa entrada |
+| `weight`         | add    | número entero, 1 o más, obligatorio        | Lo probable que es frente a los demás minerales a la misma altura                                                                            |
+| `minY`           | add    | número entero de 0 a 255, obligatorio      | La altura más baja a la que se encuentra                                                                                                     |
+| `maxY`           | add    | número entero de 0 a 255, obligatorio      | La altura más alta. `minY` no puede estar por encima de ella                                                                                 |
+| `whitelist`      | add    | lista de ids de bioma, opcional            | Los biomas en los que se encuentra. Si se omite, cualquier bioma                                                                             |
+| `blacklist`      | add    | lista de ids de bioma, opcional            | Los biomas en los que no se encuentra. Un id de bioma que no existe rechaza la entrada                                                       |
+
+Al recargar, las rarezas quitadas vuelven a su lugar y se descartan las añadidas.
+
+### Máquinas de Applied Energistics 2
+
+Los puentes de Applied Energistics 2 solo se cargan cuando Applied Energistics 2 está instalado. `appliedenergistics2:charger` es un puente sencillo. El Triturador y el Inscriptor pasan por el adaptador `appliedenergistics2_native`, así que sus archivos de puente nombran un `machine` (`grinder` o `inscriber`) en lugar de `class`, `add` y `list`.
+
+```json
+{
+  "bridge": "appliedenergistics2:grinder",
+  "remove": [
+    { "input": "minecraft:gravel" }
+  ],
+  "add": [
+    { "input": "minecraft:stick", "output": "minecraft:planks 0*2", "turns": 4, "optional": "minecraft:gravel", "optional_chance": 0.3 }
+  ]
+}
+```
+
+| Puente                          | Máquina    | Claves de entrada                                                                                                                                                                   |
+| ------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appliedenergistics2:charger`   | Cargador   | `item`, un ítem; `rate`, un número, que Applied Energistics 2 limita a 16000                                                                                                        |
+| `appliedenergistics2:grinder`   | Triturador | `input`, un ítem; `output`, un ítem; `turns`, número entero, 8 por defecto; `optional`, un ítem, opcional; `optional_chance`; `second_optional`, un ítem, opcional; `second_chance` |
+| `appliedenergistics2:inscriber` | Inscriptor | `type`, `inscribe` o `press`; `input`, una lista de ítems o nombres de mineral; `output`, un ítem; `top`, un ítem; `bottom`, un ítem                                                |
+
+Una entrada `remove` del Cargador toma `input`, el ítem, y nada más, ya que el cargador solo guarda una tasa para cada ítem. Añadir un ítem que ya tiene tasa cambia la tasa, y al recargar no se restaura la antigua. El Triturador y el Inscriptor hacen coincidir una entrada `remove` por `input` y `output`, y el `input` del Inscriptor también acepta un nombre de mineral que empiece por `#`. Una entrada `add` del Inscriptor necesita al menos uno de `top` y `bottom`. El Triturador registra `already has a recipe` cuando la entrada ya está ocupada.
+
+Una receta del Inscriptor quitada sigue en las listas de entradas aceptadas y de ítems opcionales de Applied Energistics 2, porque su API no puede vaciarlas. La receta en sí ya no se ejecuta.
+
+### Máquinas de Forestry
+
+Los puentes de Forestry solo se cargan cuando Forestry está instalado. La mayoría toman la receta o el combustible de una máquina como argumentos de su propia llamada `add`, así que una entrada nombra esos argumentos como claves. Una entrada `remove` hace coincidir la entrada y la salida de una receta, y `{ "all": true }` vacía la máquina.
+
+```json
+{
+  "bridge": "forestry:carpenter",
+  "remove": [
+    { "output": "minecraft:paper" }
+  ],
+  "add": [
+    {
+      "packagingTime": 50,
+      "liquid": "water 250",
+      "box": "minecraft:paper",
+      "product": "minecraft:book",
+      "materials": { "rows": ["PP", "P "], "key": { "P": "#paper" } }
+    }
+  ]
+}
+```
+
+| Puente                         | Máquina                             | Claves de entrada                                                                                                           |
+| ------------------------------ | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `forestry:carpenter`           | Carpintero                          | `packagingTime`, entero; `liquid`, un fluido, opcional; `box`, un ítem; `product`, un ítem; `materials`, un `pattern`       |
+| `forestry:centrifuge`          | Centrifugadora                      | `timePerItem`, entero; `resource`, un ítem; `products`, un `map:stack:float` de ítems a probabilidades                      |
+| `forestry:fabricator`          | Fabricador termiónico               | `plan`, un ítem; `molten`, un fluido; `result`, un ítem; `pattern`, un `pattern`                                            |
+| `forestry:fabricator_smelting` | Fundición del fabricador termiónico | `resource`, un ítem; `molten`, un fluido; `meltingPoint`, entero                                                            |
+| `forestry:fermenter`           | Fermentador                         | `resource`, un ítem; `fermentationValue`, entero; `modifier`, decimal; `output`, un fluido; `liquid`, un fluido, opcional   |
+| `forestry:moistener`           | Humidificador                       | `resource`, un ítem; `product`, un ítem; `timePerItem`, entero                                                              |
+| `forestry:squeezer`            | Exprimidor                          | `timePerItem`, entero; `resources`, un ítem; `liquid`, un fluido; `remnants`, un ítem, opcional; `chance`, entero, opcional |
+| `forestry:still`               | Alambique                           | `timePerUnit`, entero; `input`, un fluido; `output`, un fluido                                                              |
+| `forestry:hygroregulator`      | Higrorregulador                     | `resource`, un fluido; `transferTime`, entero; `tempChange`, decimal; `humidChange`, decimal                                |
+| `forestry:squeezer_container`  | Exprimidor (contenedores)           | `container`, un ítem; `time`, entero; `remnants`, un ítem; `chance`, decimal                                                |
+| `forestry:fermenter_fuel`      | Combustible del fermentador         | `item`, un ítem; `fermentPerCycle`, entero; `burnDuration`, entero                                                          |
+| `forestry:moistener_resource`  | Recursos del humidificador          | `item`, un ítem; `product`, un ítem; `stage`, entero; `moistenerValue`, entero                                              |
+| `forestry:rain_substrate`      | Sustratos del generador de lluvia   | `item`, un ítem; `duration`, entero, opcional; `speed`, decimal                                                             |
+| `forestry:bronze_engine_fuel`  | Combustible del motor de bronce     | `fluid`, un nombre de fluido; `powerPerCycle`, entero; `burnDuration`, entero; `dissipationMultiplier`, entero              |
+| `forestry:copper_engine_fuel`  | Combustible del motor de cobre      | `fuel`, un ítem; `powerPerCycle`, entero; `burnDuration`, entero                                                            |
+| `forestry:generator_fuel`      | Combustible del motor eléctrico     | `fuel`, un fluido; `eu`, entero; `rate`, entero                                                                             |
+
+El Carpintero y el Fabricador toman su cuadrícula como `pattern`. Sus patrones no admiten espejo, y Forestry rechaza una alternativa `|` como ingrediente, así que cada alternativa se escribe como nombre del diccionario de minerales. En el Carpintero, `liquid` puede omitirse. `remnants` y `chance` del Exprimidor van juntos: pon ambos o ninguno. Una entrada `rain_substrate` sin `duration` es un sustrato inverso que el generador de lluvia toma como su carga de disipación por defecto. En `bronze_engine_fuel` el fluido se escribe solo con su nombre, como `water`, y una entrada `remove` lo nombra igual. Las entradas por defecto de `generator_fuel` usan una pila de 1 mB, así que un pack escribe `"bio.ethanol 1"` para su combustible.
+
+El Higrorregulador y los combustibles que no tienen producto no tienen `output` que hacer coincidir, así que una entrada `remove` para ellos da solo `input`.
+
+Un `remove` omite la eliminación propia de Forestry, así que el Alambique y el Fermentador conservan en sus listas de fluidos aceptados el fluido de una receta quitada, y el tanque lo sigue aceptando. Una máquina que la configuración de Forestry desactiva no tiene lista de recetas, y su puente registra que no puede encontrarla. Las listas de combustible se llenan durante la preinicialización de Forestry, así que un puente solo las cambia después de esa fase.
+
+### Máquinas de IndustrialCraft 2
+
+IndustrialCraft 2 viene en dos versiones que comparten el id de mod `ic2`, la experimental e IndustrialCraft 2 Classic, y su código de máquinas es distinto. Los puentes de la versión experimental se describen aquí y llevan en su `requires` la entrada `class:` de [Opciones del pack](02-how-packs-work.md#opciones-del-pack), así que quedan inactivos con Classic. Los puentes de Classic están en la sección siguiente.
+
+```json
+{
+  "bridge": "ic2:macerator",
+  "remove": [
+    { "input": "minecraft:iron_ore" }
+  ],
+  "add": [
+    {
+      "input": "minecraft:cobblestone*2",
+      "metadata": "{}",
+      "replace": false,
+      "outputs": ["minecraft:gravel"]
+    }
+  ]
+}
+```
+
+Una `input` se escribe como `modid:item@meta*cantidad`, `OreDict:name*cantidad` o, para un fluido, `Fluid:name*cantidad`. Si se omite `@meta`, es la metadata 0, y `@*` coincide con cualquier metadata. La `metadata` es un texto con la forma de un compuesto NBT, como `{minHeat:1000}`, y `{}` cuando la máquina no necesita ninguno. Con `replace` en `true`, una receta existente para la misma entrada se reemplaza. Un ítem desconocido se registra y la entrada se omite.
+
+| Puente                       | Máquina                                         | Claves de entrada                                                                                        |
+| ---------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `ic2:macerator`              | Macerador                                       | `input`, `metadata`, `replace`, `outputs`, una lista de ítems                                            |
+| `ic2:extractor`              | Extractor                                       | `input`, `metadata`, `replace`, `outputs`                                                                |
+| `ic2:compressor`             | Compresor                                       | `input`, `metadata`, `replace`, `outputs`                                                                |
+| `ic2:centrifuge`             | Centrífuga térmica                              | `input`, `metadata` con `minHeat`, `replace`, `outputs`                                                  |
+| `ic2:block_cutter`           | Cortabloques                                    | `input`, `metadata` con `hardness`, `replace`, `outputs`                                                 |
+| `ic2:blast_furnace`          | Horno de explosión                              | `input`, `metadata` con `fluid` y `duration`, `replace`, `outputs`                                       |
+| `ic2:metal_former_extruding` | Formadora de metal (extrusión)                  | `input`, `metadata`, `replace`, `outputs`                                                                |
+| `ic2:metal_former_cutting`   | Formadora de metal (corte)                      | `input`, `metadata`, `replace`, `outputs`                                                                |
+| `ic2:metal_former_rolling`   | Formadora de metal (laminado)                   | `input`, `metadata`, `replace`, `outputs`                                                                |
+| `ic2:ore_washing`            | Planta de lavado de minerales                   | `input`, `metadata` con `amount`, `replace`, `outputs`                                                   |
+| `ic2:canner_bottle`          | Máquina de enlatado (llenado)                   | `container`, `fill`, ambos escritos como un `input`; `output`, un ítem                                   |
+| `ic2:canner_enrich`          | Máquina de enlatado (enriquecimiento)           | `fluid`, un fluido; `additive`, escrito como un `input`; `output`, un fluido                             |
+| `ic2:fermenter`              | Fermentador                                     | `input`, un nombre de fluido; `inputAmount`; `heat`; `output`, un nombre de fluido; `outputAmount`       |
+| `ic2:electrolyzer`           | Electrolizador                                  | `input`, un nombre de fluido; `inputAmount`; `euPerTick`; `ticksNeeded`; `outputs`, una lista de objetos |
+| `ic2:semi_fluid_generator`   | Generador semifluido                            | `fluidName`; `energyPerMb`; `energyPerTick`                                                              |
+| `ic2:fluid_heat_generator`   | Hogar de combustible líquido                    | `fluidName`; `amount`; `heat`                                                                            |
+| `ic2:liquid_heatup`          | Intercambiador de calor líquido (calentamiento) | `fluidName`, el fluido frío; `fluidOutput`; `huPerMB`                                                    |
+| `ic2:liquid_cooldown`        | Intercambiador de calor líquido (enfriamiento)  | `fluidName`, el fluido caliente; `fluidOutput`; `huPerMB`                                                |
+| `ic2:matter_amplifier`       | Amplificadores del fabricador de masa           | `input`, `amplification`, `metadata`, `replace`                                                          |
+| `ic2:recycler_blacklist`     | Lista negra del reciclador                      | `input`                                                                                                  |
+| `ic2:recycler_whitelist`     | Lista blanca del reciclador                     | `input`                                                                                                  |
+| `ic2:scrapbox_drops`         | Botines de la caja de chatarra                  | `drop`, un ítem; `weight`, un número relativo a los demás botines                                        |
+
+Las `outputs` del Electrolizador son objetos con `fluidName`, `fluidAmount` y `tankDirection`, un nombre de lado; es el tipo `objects` de la tabla de tipos de argumento de [Recetas de máquina](#recetas-de-máquina). Una entrada `remove` coincide con `input` y `output` cuando la lista de la máquina tiene ambos. El Fermentador, el Electrolizador, los combustibles de fluido, el intercambiador de calor y las listas del Reciclador no tienen salida con la que coincidir, así que sus entradas `remove` dan solo `input`, y lo mismo vale para los amplificadores del fabricador de masa. Los botines de la caja de chatarra coinciden por `output`, el ítem. Las máquinas que mantienen una caché de recetas, desde el Macerador hasta las listas del Reciclador, se refrescan tras un cambio, como se muestra en `refresh` más arriba, así que una receta quitada deja de funcionar al instante. Escribe las claves de metadata que muestra la tabla: una receta del Horno de explosión con `{}` tiene un `fluid` y un `duration` de 0 y nunca funciona.
+
+IndustrialCraft 2 no tiene almacén que un puente pueda cambiar en cuatro cosas, así que no tienen puente: las recetas del Reciclador en sí (usa las dos listas de arriba), las máquinas que vacían y llenan contenedores de fluido, el horno (lee las recetas de horno de vanilla, véase [Recetas de horno y combustibles](#recetas-de-horno-y-combustibles)) y las recetas de fabricación avanzada, que son recetas de mesa de trabajo.
+
+Los botines de la caja de chatarra no tienen refresco. Tras una eliminación, los botines restantes conservan los límites de probabilidad que tenían, así que el siguiente botín ocupa la parte de probabilidad del eliminado.
+
+### Máquinas de IndustrialCraft 2 Classic
+
+Los puentes de Classic solo se cargan con IndustrialCraft 2 Classic, que reconocen por la entrada `class:` de su `requires`. Cada entrada de `add` necesita un `id`, un nombre a tu elección para la receta; un duplicado recibe un sufijo. La máquina de enlatado y su combustible van por el adaptador `ic2classic_native`, así que sus archivos de puente nombran una `machine` en lugar de `class`, `add` y `list`.
+
+```json
+{
+  "bridge": "ic2classic:macerator",
+  "remove": [
+    { "input": "minecraft:redstone_ore" }
+  ],
+  "add": [
+    {
+      "id": "pack_gravel",
+      "input": { "stack": "minecraft:cobblestone", "amount": 2 },
+      "output": "minecraft:gravel"
+    }
+  ]
+}
+```
+
+| Puente                              | Máquina                               | Claves de entrada                                                                                                        |
+| ----------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `ic2classic:macerator`              | Macerador                             | `id`; `input`, un objeto con `stack` y `amount`; `output`, un ítem                                                       |
+| `ic2classic:compressor`             | Compresor                             | `id`, `input`, `output`                                                                                                  |
+| `ic2classic:extractor`              | Extractor                             | `id`, `input`, `output`                                                                                                  |
+| `ic2classic:sawmill`                | Aserradero                            | `id`, `input`, `output`                                                                                                  |
+| `ic2classic:massfab_amplifier`      | Amplificadores del fabricador de masa | `input`, un ítem; `amplification`, número entero; `id`, opcional; la salida de materia UU la añade IC2 Classic           |
+| `ic2classic:recycler`               | Reciclador                            | `id`, `input`, `output`                                                                                                  |
+| `ic2classic:electrolyzer_charge`    | Electrolizador (carga)                | `id`; `input`, un ítem; `output`, un ítem; `energy`, número entero                                                       |
+| `ic2classic:electrolyzer_discharge` | Electrolizador (descarga)             | `id`, `input`, `output`, `energy`                                                                                        |
+| `ic2classic:fluid_generator`        | Generador de fluidos                  | `fluid`, un nombre de fluido; `burnTicks`, número entero; `euPerTick`, un número                                         |
+| `ic2classic:rare_earth`             | Extractor de tierras raras            | `value`, un número; `items`, una lista de ítems                                                                          |
+| `ic2classic:scrapbox`               | Botines de la caja de chatarra        | `drop`, un ítem; `chance`, un número                                                                                     |
+| `ic2classic:canner`                 | Máquina de enlatado                   | `container`, un ítem; `input`, un ítem o un nombre de mineral que empiece por `#`; `output`, un ítem; `amount`, opcional |
+| `ic2classic:canner_fuel`            | Combustible de la máquina de enlatado | `item`, un ítem; `amount`, bonificación opcional, 0 por defecto; `multiplier`, opcional, 0 por defecto                   |
+
+En los puentes de máquina, una entrada `remove` coincide con `input` y `output`. El Generador de fluidos y el Extractor de tierras raras dan solo `input`, y la Caja de chatarra da `output`. Un `remove` del Reciclador no puede impedir que un ítem se recicle, porque los ítems sin receta caen a chatarra en la propia máquina. Una receta del Electrolizador que funciona en los dos sentidos está en ambos puentes como una sola entrada, así que quitarla de uno deja el otro sentido. Tras un cambio en la Caja de chatarra, el puente recalcula las probabilidades de los botines por sí mismo.
+
+IndustrialCraft 2 Classic no tiene puente para el horno (lee las recetas de horno de vanilla), para las recetas de fabricación avanzada (son recetas de mesa de trabajo), para el registro de escaneo de minerales ni para el registro de teletransportadores, ninguno de los cuales es una lista de recetas de máquina.
+
+### Máquinas de Extra Utilities 2
+
+Los puentes de Extra Utilities 2 solo se cargan cuando Extra Utilities 2 está instalado. El horno, el triturador, el encantador y el resonador son puentes sencillos. Los diez generadores pasan por el adaptador `extrautils2_native`, y cada archivo de puente nombra el generador como su `machine`.
+
+```json
+{
+  "bridge": "extrautils2:crusher",
+  "remove": [
+    { "input": "minecraft:blaze_rod" }
+  ],
+  "add": [
+    { "input": "minecraft:gold_ingot", "output": "minecraft:gold_nugget 0*9", "secondary": "minecraft:gravel", "chance": 0.25 }
+  ]
+}
+```
+
+| Puente                             | Máquina                          | Claves de entrada                                                                               |
+| ---------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `extrautils2:furnace`              | Horno                            | `input`, un ítem; `output`, un ítem                                                             |
+| `extrautils2:crusher`              | Triturador                       | `input`, `output`; `secondary`, un ítem, opcional; `chance`, opcional, se omite con `secondary` |
+| `extrautils2:enchanter`            | Encantador                       | `input`, `output`; `lapis`, número entero; `energy`, número entero; `gem`, un nombre de mineral |
+| `extrautils2:resonator`            | Resonador                        | `input`, `output`; `energy`, número entero; `ownerTag`, `true` o `false`                        |
+| `extrautils2:generator_tnt`        | Generador de TNT                 | `input`, un ítem; `energy`, RF totales; `rate`, RF por tick, opcional                           |
+| `extrautils2:generator_pink`       | Generador rosa                   | `input`, `energy`, `rate?`                                                                      |
+| `extrautils2:generator_netherstar` | Generador de estrella del Nether | `input`, `energy`, `rate?`                                                                      |
+| `extrautils2:generator_ender`      | Generador ender                  | `input`, `energy`, `rate?`                                                                      |
+| `extrautils2:generator_dragon`     | Generador de dragón              | `input`, `energy`, `rate?`                                                                      |
+| `extrautils2:generator_ice`        | Generador de hielo               | `input`, `energy`, `rate?`                                                                      |
+| `extrautils2:generator_death`      | Generador de muerte              | `input`, `energy`, `rate?`                                                                      |
+| `extrautils2:generator_lava`       | Generador de lava                | `energy`, `rate`; `fluid`, un nombre de fluido; `amount`, en milibaldes (mB)                    |
+| `extrautils2:generator_redstone`   | Generador de redstone            | `energy`, `rate`; `item`, un ítem o un nombre de mineral; `count`; `fluid`; `amount`            |
+| `extrautils2:generator_slime`      | Generador de slime               | `energy`, `rate`; `item`; `count`; `item2`, un ítem con su cantidad                             |
+
+La primera tanda de generadores toma un ítem quemable. Su tiempo de combustión es `energy` dividido entre `rate`, y si no se da `rate`, es la energía dividida entre 400, con un mínimo de 1. El Generador de hielo también acepta nieve, porque es uno de sus combustibles. Los últimos tres generadores toman una receta con las entradas que se muestran, y una clave que la máquina no tiene se rechaza. Una entrada `remove` coincide con el ítem o, en el Triturador, con `input` y `output`. Las recetas incluidas del horno de Extra Utilities 2 reflejan la fundición de vanilla, así que un `remove` sobre `extrautils2:furnace` nunca coincide con ellas: quítalas por la fundición de vanilla (véase [Recetas de horno y combustibles](#recetas-de-horno-y-combustibles)) y usa el puente solo para añadir recetas exclusivas del horno. La receta por defecto del Generador rosa no tiene entradas listadas, así que un `remove` nunca la quita. El puente del Encantador se abre solo cuando Extra Utilities 2 ha preparado sus máquinas, y los generadores y las demás máquinas devuelven una receta eliminada a su lugar anterior al recargar.
+
+Seis generadores no tienen puente. El horno, el de supervivencia y el de sobrecarga usan los tiempos de combustión de vanilla, que cambian mediante un manejador de combustible de Forge. Los de poción, encantamiento y culinario calculan su salida a partir de la pila, así que no existe lista de recetas para ellos.
+
+El puente de Grid Power (`extrautils2:grid_power`) fija el multiplicador de potencia y el escalado de un generador pasivo. Cada entrada nombra un `generator`, uno de los tipos de generador pasivo de Extra Utilities 2, que se compara sin distinguir mayúsculas. Da un `multiplier`, un `scaling` o ambos. La potencia base y la potencia del nivel de cierre no se pueden cambiar. Este puente no tiene `remove`: quita la entrada del archivo, o el pack entero, y recarga, y los valores del generador vuelven a ser exactamente los que eran.
+
+```json
+{
+  "bridge": "extrautils2:grid_power",
+  "add": [
+    { "generator": "dragon", "multiplier": "solar" },
+    { "generator": "netherstar", "scaling": [80, 0.66, 160, 0.5] }
+  ]
+}
+```
+
+| Clave        | Obligatorio                     | Valor            | Por defecto             | Qué hace                                                                                                               |
+| ------------ | ------------------------------- | ---------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `generator`  | Sí                              | Texto            | Ninguno                 | El tipo de generador pasivo. El error enumera los nombres aceptados.                                                   |
+| `multiplier` | Uno de `multiplier` o `scaling` | Número o texto   | El valor antes del pack | Un número de 0 a 1000000, o uno de `constant`, `solar`, `lunar` o `wind`.                                              |
+| `scaling`    | Uno de `multiplier` o `scaling` | Array de números | El valor antes del pack | Pares de un umbral de potencia (GP, de 0 a 1000000000, creciente) y un factor (de 0 a 1), como `[80, 0.66, 160, 0.5]`. |
+
+### Botania
+
+Los puentes de Botania solo se cargan cuando Botania está instalado. La mayoría son puentes sencillos que declaran sus claves en el archivo del puente. Las flores especiales, las entradas del Léxico y las páginas del Léxico pasan por el adaptador `botania_native`, así que sus archivos de puente nombran una `machine` en lugar de `class`, `add` y `list`. Estos son los límites conocidos:
+
+- Quitar por una salida de ítem también quita las recetas del diccionario de minerales que producen ese ítem.
+- Quitar la salida de una flor especial (Petal Apothecary) quita toda receta del apotecario para una flor especial, porque las salidas coinciden sin NBT.
+- Una receta quitada sigue apareciendo en su página del Léxico.
+- La infusión de maná, la alquimia y la conjuración comparten una sola lista de recetas, así que un `remove` por salida en un puente también quita las recetas coincidentes de las otras dos.
+- Una receta cuya entrada es un contenedor de fluido nunca coincide con un selector por nombre de fluido.
+- Una flor colocada cuya clave se quitó permanece en el mundo y no hace nada.
+- Las páginas de recetas del Léxico (fabricación, infusión, runa, pétalo y élfica) toman la primera receta cuya salida coincide con el ítem y el meta de la entrada, sin NBT; una página de fabricación toma un `recipe` con el id; una página de poción toma los textos `brew` y `bottom`.
+
+```json
+{
+  "bridge": "botania:apothecary",
+  "remove": [
+    { "output": "botania:petal 0" }
+  ],
+  "add": [
+    { "output": "mypack:mossy_petal", "inputs": ["minecraft:cobblestone", "minecraft:vine"] }
+  ]
+}
+```
+
+| Puente                     | Máquina                                | Claves de entrada                                                                                                                                                                                                                                             |
+| -------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `botania:apothecary`       | Petal Apothecary                       | `output`, un ítem; `inputs`, una lista de ingredientes                                                                                                                                                                                                        |
+| `botania:brew`             | Tipos de poción                        | `brew`, un objeto con `key`, `name`, `color`, `cost` y `effects`; cada efecto tiene `potion`, `duration` y `amplifier`                                                                                                                                        |
+| `botania:brew_recipe`      | Recetas de poción                      | `brew`, la clave de un tipo de poción; `inputs`, una lista de ingredientes                                                                                                                                                                                    |
+| `botania:elven_trade`      | Intercambio élfico                     | `outputs`, una lista de ítems; `inputs`, una lista de ingredientes                                                                                                                                                                                            |
+| `botania:flower_menu`      | Menú creativo de flores                | `key`, la clave de una flor especial                                                                                                                                                                                                                          |
+| `botania:flowers`          | Flores especiales (adaptador)          | `key`; `class`, la clase de la flor; `mod`, opcional, por defecto `botania`                                                                                                                                                                                   |
+| `botania:knowledge`        | Tipos de conocimiento del Léxico       | `id`; `color`, un nombre de color; `autoUnlock`, `true` o `false`                                                                                                                                                                                             |
+| `botania:lexicon_category` | Categorías del Léxico                  | `name`; `icon`, un objeto con `path`; `priority`, un número entero                                                                                                                                                                                            |
+| `botania:lexicon_entry`    | Entradas del Léxico (adaptador)        | `name`; `category`; `icon`, opcional; `priority`, opcional, `true` o `false`; `knowledge`, opcional, un id de tipo de conocimiento                                                                                                                            |
+| `botania:lexicon_page`     | Páginas del Léxico (adaptador)         | `entry`, el nombre de la entrada del Léxico; `type`; `name`; `index`, opcional; `resource` para una imagen; `recipe` para una página de fabricación; `output` para una página de pétalo, runa, infusión o élfica; `brew` y `bottom` para una página de poción |
+| `botania:magnet_block`     | Lista negra del imán de maná (bloques) | `block`, un nombre de bloque; `meta`, un número entero                                                                                                                                                                                                        |
+| `botania:magnet_item`      | Lista negra del imán de maná (ítems)   | `item`, un ítem                                                                                                                                                                                                                                               |
+| `botania:mana_alchemy`     | Alquimia de maná                       | `output`, un ítem; `input`, un ingrediente; `mana`, un número entero                                                                                                                                                                                          |
+| `botania:mana_conjuration` | Conjuración de maná                    | `output`, un ítem; `input`, un ingrediente; `mana`, un número entero                                                                                                                                                                                          |
+| `botania:mana_infusion`    | Infusión de maná                       | `output`, un ítem; `input`, un ingrediente; `mana`, un número entero                                                                                                                                                                                          |
+| `botania:orechid`          | Orechid                                | `ore`, un nombre de mineral; `weight`, un número entero                                                                                                                                                                                                       |
+| `botania:orechid_ignem`    | Orechid Ignem                          | `ore`, un nombre de mineral; `weight`, un número entero                                                                                                                                                                                                       |
+| `botania:pure_daisy`       | Margarita pura                         | `input`, un estado de bloque; `output`, un estado de bloque; `time`, opcional, un número entero                                                                                                                                                               |
+| `botania:rune_altar`       | Altar de runas                         | `output`, un ítem; `mana`, un número entero; `inputs`, una lista de ingredientes                                                                                                                                                                              |
+
+### Mesas de crafteo
+
+Los bancos de ArmorPlus, la Mesa de Crafteo Extrema de Avaritia, la mesa de Extended Crafting y el yunque de Better With Mods comparten un mismo formato de receta. Cada puente solo se carga cuando su mod está instalado. Una receta es con forma (`pattern` y `key`) o sin forma (`ingredients`), nunca las dos cosas. Una entrada `remove` quita recetas por `output` o por `input`; `{ "all": true }` no está permitido en estos puentes. Al recargar se devuelve lo que se quitó y se descarta lo que se añadió.
+
+```json
+{
+  "bridge": "avaritia:extreme_crafting",
+  "remove": [
+    { "output": "avaritia:resource" }
+  ],
+  "add": [
+    { "pattern": ["XXX", "X X", "XXX"], "key": { "X": "minecraft:gold_ingot" }, "output": "minecraft:gold_block 0*2" },
+    { "ingredients": ["minecraft:stone", "#ingotIron"], "output": "minecraft:diamond" }
+  ]
+}
+```
+
+La mesa de trabajo de Pyrotech acepta el mismo formato de receta en `recipe`, junto con un `name`, y una herramienta opcional: `tool` es un ítem o `#<nombre de mineral>` que el jugador debe llevar consigo, y `toolDamage` es el daño que cada crafteo le hace. Los puentes `pyrotech:worktable_blacklist` y `pyrotech:worktable_whitelist` añaden un id de receta vanilla (`recipe`) a las listas de la mesa; una ruta `*` abarca un mod entero, como en `minecraft:*`. `stages`, opcional, es el árbol de etapas que el jugador necesita para usar esa receta, como en la sección de Pyrotech más abajo.
+
+```json
+{
+  "bridge": "pyrotech:worktable",
+  "add": [
+    { "name": "mypack:iron_plate", "recipe": { "ingredients": ["minecraft:iron_ingot", "minecraft:iron_ingot"], "output": "minecraft:iron_block" }, "tool": "pyrotech:iron_hammer", "toolDamage": 3 }
+  ]
+}
+```
+
+| Clave         | Dónde  | Valor                                                             | Qué hace                                                                                                                                                                                                     |
+| ------------- | ------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `input`       | remove | ítem o `#<nombre de mineral>`                                     | Coincide con cualquier ingrediente                                                                                                                                                                           |
+| `output`      | remove | ítem                                                              | Coincide con el resultado                                                                                                                                                                                    |
+| `output`      | add    | ítem como `mod:item meta*count`, obligatorio                      | El resultado y su cantidad                                                                                                                                                                                   |
+| `pattern`     | add    | lista de filas                                                    | La cuadrícula con forma, un texto por fila, con un espacio para un hueco vacío; todas las filas de la misma longitud y dentro del tamaño de la mesa                                                          |
+| `key`         | add    | objeto de nombres de un carácter a ítems o `#<nombre de mineral>` | Lo que significa cada carácter del patrón; cada clave tiene que usarse. Un nombre de mineral sin ítems se rechaza                                                                                            |
+| `ingredients` | add    | lista de ítems o `#<nombre de mineral>`                           | Las entradas sin forma, como mucho tantas como huecos tiene la mesa                                                                                                                                          |
+| `mirrored`    | add    | `true` o `false`, opcional                                        | Si el patrón reflejado también encaja; por defecto `true`. ArmorPlus encaja en ambos sentidos, sea lo que sea esto                                                                                           |
+| `tier`        | add    | número entero de 0 a 4, opcional                                  | Solo Extended Crafting: `1` Básica, `2` Avanzada, `3` Élite, `4` Definitiva; `0`, el valor por defecto, encaja en cualquier mesa lo bastante grande                                                          |
+| `shape`       | remove | `shaped` o `shapeless`, opcional                                  | Limita el remove a las recetas con forma o sin forma; por sí solo quita todas las recetas de esa forma. Las mesas de Extended Crafting no distinguen las dos, así que allí registra un error y no quita nada |
+
+| Puente                      | Mesa                                        | Cuadrícula    |
+| --------------------------- | ------------------------------------------- | ------------- |
+| `armorplus:workbench`       | Banco de trabajo de ArmorPlus               | 3 x 3         |
+| `armorplus:high_tech_bench` | Banco de alta tecnología de ArmorPlus       | 5 x 5         |
+| `armorplus:ulti_tech_bench` | Banco de ultratecnología de ArmorPlus       | 7 x 7         |
+| `armorplus:champion_bench`  | Banco campeón de ArmorPlus                  | 9 x 9         |
+| `avaritia:extreme_crafting` | Mesa de Crafteo Extrema de Avaritia         | 9 x 9         |
+| `extendedcrafting:table`    | Mesas de Extended Crafting                  | 3 x 3 a 9 x 9 |
+| `betterwithmods:anvil`      | Yunque de acero forjado de Better With Mods | 4 x 4         |
+
+Límites: el yunque de Better With Mods también fabrica toda receta vanilla que quepa, y un `remove` solo llega a la lista propia del yunque. La mesa de trabajo de Pyrotech también fabrica recetas vanilla salvo que su lista negra las oculte, y un `remove` solo llega a su propia lista. «Bloquear todo» no se ofrece; enumera las recetas vanilla o `mod:*` en su lugar.
+
+```json
+{
+  "bridge": "extendedcrafting:ender",
+  "remove": [
+    { "input": "minecraft:redstone_block" }
+  ],
+  "add": [
+    { "pattern": ["XXX", "X X", "XXX"], "key": { "X": "minecraft:iron_ingot" }, "output": "minecraft:iron_block", "time": 10 }
+  ]
+}
+```
+
+`extendedcrafting:ender` (Ender Crafter) acepta las claves de puente de mesa de arriba salvo `tier`, en una cuadrícula de 3 x 3. `time` es el tiempo de crafteo en segundos enteros, 1 o más; si se omite, lo fija la configuración del mod. Un `remove` quita recetas por `output` o por `input`.
+
+```json
+{
+  "bridge": "extendedcrafting:compression",
+  "add": [
+    { "output": "minecraft:gold_ingot 0*7", "input": "minecraft:clay_ball", "inputCount": 100, "catalyst": "minecraft:diamond", "consumeCatalyst": true, "powerCost": 10000, "powerRate": 1000 }
+  ],
+  "remove": [
+    { "output": "extendedcrafting:singularity:6" }
+  ]
+}
+```
+
+`extendedcrafting:compression` (Compressor) acepta `inputCount` ítems por crafteo, y `catalyst` va en la ranura de catalizador. `consumeCatalyst` es false por defecto. `powerCost` es el total de RF y `powerRate` los RF por tick, el valor de la configuración por defecto si se omite. Un `remove` por `input` también quita las recetas que usan ese ítem como catalizador.
+
+```json
+{
+  "bridge": "extendedcrafting:combination",
+  "add": [
+    { "input": "minecraft:iron_block", "pedestals": ["minecraft:redstone", "minecraft:gold_ingot"], "output": "minecraft:diamond", "cost": 10000, "perTick": 100 }
+  ]
+}
+```
+
+`extendedcrafting:combination` (Crafting Core) acepta `input` en el núcleo y `pedestals`, una lista de ítems o `#ore`. `cost` es el total de RF y `perTick` los RF por tick, el valor de la configuración por defecto si se omite.
+
+```json
+{
+  "bridge": "avaritia:compressor",
+  "add": [
+    { "name": "mypack:iron_compressed", "output": "minecraft:iron_block", "cost": 9, "absolute": true, "ingredients": ["#ingotIron"] }
+  ],
+  "remove": [
+    { "output": "avaritia:singularity" }
+  ]
+}
+```
+
+`avaritia:compressor` (Compresor de neutronio) acepta `cost`, el número de ítems necesario, e `ingredients`, una lista de ítems o `#ore` de los que hace falta uno. `absolute: true` omite el factor de equilibrio de Avaritia, y `name` es el nombre de la receta.
+
+```json
+{
+  "bridge": "armorplus:lava_infuser",
+  "add": [
+    { "input": "minecraft:gold_ingot", "output": "minecraft:clay_ball 0*2", "xp": 5.0 }
+  ],
+  "remove": [
+    { "output": "armorplus:lava_infused_obsidian" }
+  ]
+}
+```
+
+`armorplus:lava_infuser` acepta los ítems `input` y `output` y un `xp` opcional (por defecto 0). Un `remove` por `input` u `output` también detiene la máquina y oculta la receta de JEI.
+
+### Pyrotech
+
+Los puentes de Pyrotech solo se cargan cuando Pyrotech está instalado; `pyrotech:stages` además necesita Game Stages. Cuatro de ellos no añaden recetas: cambian los ajustes de Pyrotech como lo haría CraftTweaker, y cada entrada nombra lo que cambia con `target`. Un mismo archivo de máquina puede mezclar destinos. Un `remove` por `input` solo llega a `pyrotech:lists` y `pyrotech:fuel_modifier`, en todos sus destinos; para deshacer los demás, borra la entrada y recarga, y el ajuste vuelve a lo que era.
+
+```json
+{
+  "bridge": "pyrotech:stages",
+  "add": [
+    { "target": "drying_rack", "stages": { "and": ["chapter_1", { "not": "cursed" }] } },
+    { "target": "crate", "stages": "chapter_2" }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "pyrotech:lists",
+  "add": [
+    { "target": "campfire_fuel_whitelist", "item": "minecraft:coal_block" }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "pyrotech:biome_speed",
+  "add": [
+    { "target": "drying_rack", "biome": "minecraft:desert", "speed": 2.0 }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "pyrotech:fuel_modifier",
+  "add": [
+    { "target": "bloomery", "fuel": "minecraft:coal_block", "value": 1.5 }
+  ]
+}
+```
+
+| Nodo           | Qué hace                                       |
+| -------------- | ---------------------------------------------- |
+| `<stage name>` | El jugador necesita esa etapa.                 |
+| `and`          | Todos los nodos de una lista no vacía.         |
+| `or`           | Cualquiera de los nodos de una lista no vacía. |
+| `not`          | El nodo no debe cumplirse.                     |
+
+Los destinos de `pyrotech:stages`, una fila por módulo. Un destino lleva el nombre de su campo de configuración de Pyrotech en minúsculas, y `drying_rack_crude` aparece como `crude_drying_rack`.
+
+| Módulo          | Destinos                                                                                                                                                                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`       | `durable_rock_bag`, `simple_rock_bag`, `brick_tank`, `stone_tank`, `wood_rack`, `crate`, `durable_crate`, `shelf`, `durable_shelf`, `stash`, `durable_stash`, `faucet_stone`, `faucet_brick`                                                |
+| `hunting`       | `carcass`, `butchers_block`                                                                                                                                                                                                                 |
+| `ignition`      | `oil_lamp`                                                                                                                                                                                                                                  |
+| `tech.basic`    | `worktable`, `worktable_stone`, `soaking_pot`, `pit_kiln`, `crude_drying_rack`, `drying_rack`, `compacting_bin`, `compost_bin`, `chopping_block`, `campfire`, `anvil_ironclad`, `anvil_granite`, `anvil_obsidian`, `barrel`, `tanning_rack` |
+| `tech.bloomery` | `bloom`, `bloomery`, `wither_forge`                                                                                                                                                                                                         |
+| `tech.machine`  | `brick_crucible`, `brick_kiln`, `brick_oven`, `brick_sawmill`, `stone_crucible`, `stone_kiln`, `stone_oven`, `stone_sawmill`, `mechanical_hopper`, `mechanical_mulcher`, `trip_hammer`, `bellows`, `mechanical_bellows`                     |
+
+Para los destinos de `pyrotech:lists`, `item` es un ítem, `#<nombre de mineral>` o ítems unidos por `|`.
+
+| Destino                         | Qué hace                                                   |
+| ------------------------------- | ---------------------------------------------------------- |
+| `campfire_smelting_blacklist`   | Ítems que la hoguera no puede fundir.                      |
+| `campfire_smelting_whitelist`   | Ítems que la hoguera puede fundir.                         |
+| `stone_oven_smelting_blacklist` | Ítems que el horno de piedra no puede fundir.              |
+| `stone_oven_smelting_whitelist` | Ítems que el horno de piedra puede fundir.                 |
+| `brick_oven_smelting_blacklist` | Ítems que el horno de ladrillo no puede fundir.            |
+| `brick_oven_smelting_whitelist` | Ítems que el horno de ladrillo puede fundir.               |
+| `campfire_fuel_whitelist`       | Ítems que la hoguera puede quemar.                         |
+| `campfire_fuel_blacklist`       | Ítems que la hoguera no puede quemar; la lista negra gana. |
+
+`speed` en `pyrotech:biome_speed` es un número, 1.0 es lo normal. Un bioma desconocido registra un error.
+
+`value` en `pyrotech:fuel_modifier` multiplica la quema. Las entradas se comprueban en orden y cuenta la primera que encaja.
+
+«Bloquear todo» no tiene puente.
+
+### Astral Sorcery
+
+Los puentes de Astral Sorcery solo se cargan cuando Astral Sorcery está instalado. La mayoría son puentes sencillos que declaran sus claves en el archivo del puente. El altar, el efecto del mapa de constelaciones, los cuatro puentes de probabilidad de mineral y el puente de investigación pasan por el adaptador `astralsorcery_native`, así que sus archivos de puente nombran una `machine` en lugar de `class`, `add` y `list`. Estos son los límites conocidos:
+
+- Cada cambio de Astral también debe estar en el pack del cliente: el diario, JEI y los ids de receta vienen del registro del propio cliente, y ningún paquete los sincroniza.
+- Los cambios de infusión reasignan los ids de receta guardados en los altares de infusión colocados.
+- La infusión no puede fijar «consume multiple».
+- El `constellation` de la transmutación de luz solo acepta constelaciones mayores.
+- Las adiciones al altar no pueden fijar un tiempo de fabricación, y los cambios del altar no pasan a JEI.
+- Quitar investigaciones solo funciona en un cliente; un servidor dedicado registra una línea y la omite.
+- Las constelaciones, los objetos de firma y el árbol de perks no se pueden añadir ni quitar.
+
+```json
+{
+  "bridge": "astralsorcery:infusion",
+  "remove": [
+    { "output": "minecraft:emerald" }
+  ],
+  "add": [
+    { "output": "mypack:star_crystal", "input": "minecraft:quartz", "consumptionChance": 0.5 }
+  ]
+}
+```
+
+| Puente                                      | Máquina                                             | Claves de entrada                                                                                                                                                                                                                  |
+| ------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `astralsorcery:altar`                       | Altar de luz estelar (adaptador)                    | `tier`, uno de `discovery`, `attunement`, `constellation` o `trait`; `id`; `output`; `rows`; `key`; `outer`, opcional; `starlight`, opcional; `constellation`, opcional; `attunement_slots`, `constellation_slots` y `trait_slots` |
+| `astralsorcery:chalice_interaction`         | Interacción de cáliz con líquidos                   | `probability`, un número entero; `fluid1` y `fluid2`, nombres de fluido; `action`, un objeto con `chance1`, `chance2` y `result`                                                                                                   |
+| `astralsorcery:fountain`                    | Fuente                                              | `fluid`, un nombre de fluido; `rarity`, un número entero; `guaranteedAmount`, un número entero; `additionalRandomAmount`, un número entero                                                                                         |
+| `astralsorcery:grindstone`                  | Piedra de amolar                                    | `recipe`, un objeto con `input`, un ítem; `output`, un ítem; `chance`, un número entero; `doubleChance`, un número                                                                                                                 |
+| `astralsorcery:infusion`                    | Infusión estelar                                    | `output`, un ítem; `input`, un ítem; `consumptionChance`, opcional, un número; `chalices`, opcional, `true` o `false`                                                                                                              |
+| `astralsorcery:infusion_low`                | Infusión de bajo consumo                            | `output`, un ítem; `input`, un ítem; `consumptionChance`, opcional, un número; `chalices`, opcional, `true` o `false`                                                                                                              |
+| `astralsorcery:light_transmutation`         | Transmutación de luz                                | `transmutation`, un objeto con `input`, un estado de bloque; `output`, un estado de bloque; `cost`, un número; `constellation`, opcional, el nombre de una constelación mayor                                                      |
+| `astralsorcery:lightwell`                   | Pozo de luz                                         | `catalyst`, un ítem; `fluid`, un nombre de fluido; `productionMultiplier` y `shatterMultiplier`, números; `color`, un objeto con `rgb`                                                                                             |
+| `astralsorcery:constellation_map_effect`    | Efecto del mapa de constelaciones (adaptador)       | `constellation`; `enchantments`, una lista de `enchantment`, `min`, `max` y `ignoreCompatibility` opcional; `potions`, una lista de `potion`, `min` y `max`                                                                        |
+| `astralsorcery:aevitas_ore_perk`            | Mejora de mineral de Aevitas (adaptador)            | `ore`; `weight`, un número entero                                                                                                                                                                                                  |
+| `astralsorcery:mineralis_ritual`            | Ritual de Mineralis (adaptador)                     | `ore`; `weight`, un número entero                                                                                                                                                                                                  |
+| `astralsorcery:treasure_shrine`             | Santuario del tesoro (adaptador)                    | `ore`; `weight`, un número entero                                                                                                                                                                                                  |
+| `astralsorcery:perk_void_trash_replacement` | Mejora de reemplazo de basura del vacío (adaptador) | `ore`; `weight`, un número entero                                                                                                                                                                                                  |
+| `astralsorcery:research`                    | Nodos de investigación (adaptador)                  | `input`, el nombre de un nodo de investigación; solo `remove`, ya que un `add` se rechaza                                                                                                                                          |
 
 ## Bloqueos de recetas
 
@@ -461,7 +1316,7 @@ El nombre del archivo lo eliges tú, solo se lee la carpeta, y varios archivos s
 | `groups`                    | no          | lista de cadenas         | ninguno     | Cada receta cuyo `group` es uno de estos valores                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `regex`                     | no          | lista de cadenas         | ninguno     | Una expresión regular de Java que coincide con cualquier parte del nombre de la receta (se busca, no es coincidencia completa; ánclala con `^` y `$`)                                                                                                                                                                                                                                                                                                                                                   |
 | `match`                     | no          | `any` o `all`            | `any`       | `any`: una receta queda bloqueada cuando coincide cualquier clave listada. `all`: solo cuando coinciden todas las claves listadas; dentro de una misma clave basta con cualquiera de sus valores. Cualquier otro valor registra una línea y no selecciona nada, así que el archivo se omite                                                                                                                                                                                                             |
-| `types`                     | no          | lista                    | ninguno     | No disponible en 1.12.2, que no tiene tipos de receta. El registro lo indica una vez por archivo y la clave se ignora. Con `match` en `all`, un archivo que lista `types` no selecciona nada, y el registro lo indica                                                                                                                                                                                                                                                                                   |
+| `types`                     | no          | lista                    | ninguno     | En 1.12.2 nombra tipos de receta: `minecraft:crafting` (con forma y sin forma), `minecraft:smelting`, un id de puente como `ie:crusher`, o un patrón como `ie:*`. Con `match` en `any`, selecciona tipos completos; con `all`, restringe las demás claves a los tipos listados                                                                                                                                                                                                                          |
 | `paths`                     | no          | lista                    | ninguno     | No disponible en 1.12.2, que lee los ingredientes del objeto de receta. El registro lo indica una vez por archivo y la clave se ignora                                                                                                                                                                                                                                                                                                                                                                  |
 | `team`, `notTeam`           | no          | texto o lista            | ninguno     | El equipo del marcador en el que el jugador debe estar (uno de ellos, en una lista), o en el que no debe estar. `anyTeam` (`true`) exige que el jugador esté en algún equipo, y `tag` exige cada etiqueta de marcador indicada, puesta con `/tag`, de modo que una fase de `RdplApi` pueda abrir el bloqueo                                                                                                                                                                                             |
 | `scoreOf`                   | no          | `player` o `team`        | `player`    | De quién lee `objective` la fila: la del propio jugador, o la fila del equipo del jugador, que es donde los archivos de puntuación escriben los totales de equipo                                                                                                                                                                                                                                                                                                                                       |

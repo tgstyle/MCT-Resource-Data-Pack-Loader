@@ -1,0 +1,10 @@
+{
+  "id": "botania:pure_daisy",
+  "requires": ["botania"],
+  "class": "vazkii.botania.api.BotaniaAPI",
+  "add": {
+    "method": "registerPureDaisyRecipe",
+    "args": ["input:blockstate", "output:blockstate", "time:int?"]
+  },
+  "list": { "field": "pureDaisyRecipes", "input": ["getInput()"], "output": ["getOutputState()"] }
+}

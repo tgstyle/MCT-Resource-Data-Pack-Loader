@@ -1,0 +1,10 @@
+{
+  "id": "forestry:fermenter",
+  "requires": ["forestry"],
+  "class": "forestry.api.recipes.RecipeManagers",
+  "add": {
+    "method": "fermenterManager#addRecipe",
+    "args": ["resource:stack", "fermentationValue:int", "modifier:float", "output:fluid", "liquid:fluid?"]
+  },
+  "list": { "field": "fermenterManager.recipes", "input": ["resource", "resourceOreName"], "output": ["output.getName()"] }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "botania:flower_menu",
+  "requires": ["botania"],
+  "class": "vazkii.botania.api.BotaniaAPI",
+  "add": {
+    "method": "addSubTileToCreativeMenu",
+    "args": ["key:string"]
+  },
+  "list": { "field": "subtilesForCreativeMenu", "input": ["toString()"], "output": [] }
+}

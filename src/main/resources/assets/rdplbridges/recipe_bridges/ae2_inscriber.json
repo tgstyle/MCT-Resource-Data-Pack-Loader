@@ -1,0 +1,1 @@
+{ "id": "appliedenergistics2:inscriber", "requires": ["appliedenergistics2"], "adapter": "appliedenergistics2_native", "machine": "inscriber" }

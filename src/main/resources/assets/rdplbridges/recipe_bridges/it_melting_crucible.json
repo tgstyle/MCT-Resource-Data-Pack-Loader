@@ -1,0 +1,10 @@
+{
+  "id": "immersivetech:melting_crucible",
+  "requires": ["immersivetech"],
+  "class": "mctmods.immersivetechnology.common.recipes.MeltingCrucibleRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["fluidOutput:fluid", "itemInput:ingredient", "time:int", "requiredTemp:float?"]
+  },
+  "list": { "field": "recipeList", "input": ["itemInput.stack", "itemInput.stackList", "itemInput.oreName"], "output": ["fluidOutput"] }
+}

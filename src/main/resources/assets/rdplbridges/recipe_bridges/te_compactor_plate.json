@@ -1,0 +1,11 @@
+{
+  "id": "thermalexpansion:compactor_plate",
+  "requires": ["thermalexpansion"],
+  "class": "cofh.thermalexpansion.util.managers.machine.CompactorManager",
+  "add": {
+    "method": "addRecipe",
+    "args": ["energy:int", "input:stack", "output:stack", "mode:enum"]
+  },
+  "list": { "field": "recipeMapPlate", "input": "input", "output": "output" },
+  "refresh": { "method": "refresh", "args": [] }
+}

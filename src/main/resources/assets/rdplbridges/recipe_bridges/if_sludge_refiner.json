@@ -1,0 +1,7 @@
+{
+  "id": "industrialforegoing:sludge_refiner",
+  "requires": ["industrialforegoing"],
+  "class": "com.buuz135.industrial.api.recipe.SludgeEntry",
+  "add": { "new": "com.buuz135.industrial.api.recipe.SludgeEntry", "args": ["output:stack", "weight:int"] },
+  "list": { "field": "SLUDGE_RECIPES", "output": ["getStack()"] }
+}

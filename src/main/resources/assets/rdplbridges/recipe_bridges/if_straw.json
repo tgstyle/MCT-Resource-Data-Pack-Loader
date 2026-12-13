@@ -1,0 +1,14 @@
+{
+  "id": "industrialforegoing:straw",
+  "requires": ["industrialforegoing"],
+  "class": "com.buuz135.industrial.registry.IFRegistries",
+  "add": {
+    "new": "com.buuz135.industrial.utils.apihandlers.straw.PotionStrawHandler",
+    "args": ["fluid:string"],
+    "then": [
+      { "method": "setRegistryName", "args": ["name:string"] },
+      { "method": "addPotion", "args": ["potion:lookup:net.minecraft.potion.Potion.getPotionFromResourceLocation", "duration:int", "amplifier:int"] }
+    ]
+  },
+  "list": { "field": "STRAW_HANDLER_REGISTRY", "kind": "forge_registry", "input": ["fluidName"] }
+}

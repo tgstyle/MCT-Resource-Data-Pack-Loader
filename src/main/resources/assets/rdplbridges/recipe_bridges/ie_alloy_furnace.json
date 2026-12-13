@@ -1,0 +1,10 @@
+{
+  "id": "ie:alloy_furnace",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.crafting.AlloyRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["output:stack", "input0:ingredient", "input1:ingredient", "time:int"]
+  },
+  "list": { "field": "recipeList", "input": ["input0", "input1"], "output": ["output"] }
+}

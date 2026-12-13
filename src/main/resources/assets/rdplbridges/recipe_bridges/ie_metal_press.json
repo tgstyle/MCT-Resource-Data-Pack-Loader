@@ -1,0 +1,10 @@
+{
+  "id": "ie:metal_press",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.crafting.MetalPressRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": ["output:stack", "input:ingredient", "mold:stack", "energy:int"]
+  },
+  "list": { "field": "recipeList", "input": ["getItemInputs()"], "output": ["output", "getItemOutputs()"] }
+}

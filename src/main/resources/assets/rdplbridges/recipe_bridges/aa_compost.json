@@ -1,0 +1,7 @@
+{
+  "id": "actuallyadditions:compost",
+  "requires": ["actuallyadditions"],
+  "class": "de.ellpeck.actuallyadditions.api.ActuallyAdditionsAPI",
+  "add": { "method": "addCompostRecipe", "args": ["input:stack", "inputDisplay:lookup:net.minecraft.block.Block.getBlockFromName|func_149684_b", "output:stack", "outputDisplay:lookup:net.minecraft.block.Block.getBlockFromName|func_149684_b"] },
+  "list": { "field": "COMPOST_RECIPES", "input": ["input.getMatchingStacks|func_193365_a()"], "output": ["output"] }
+}

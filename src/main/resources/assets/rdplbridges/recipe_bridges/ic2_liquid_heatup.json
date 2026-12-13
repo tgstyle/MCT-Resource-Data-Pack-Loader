@@ -1,0 +1,10 @@
+{
+  "id": "ic2:liquid_heatup",
+  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
+  "class": "ic2.api.recipe.Recipes",
+  "add": {
+    "method": "liquidHeatupManager#addFluid",
+    "args": ["fluidName:string", "fluidOutput:string", "huPerMB:int"]
+  },
+  "list": { "field": "liquidHeatupManager.map", "by": "key", "input": ["toString()"], "output": [] }
+}
