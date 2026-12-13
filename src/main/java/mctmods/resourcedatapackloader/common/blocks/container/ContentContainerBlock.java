@@ -13,6 +13,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVarian
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.util.block.Detectors;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -49,6 +50,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -67,20 +69,34 @@ public final class ContentContainerBlock extends LineCompat.ContainerBase implem
     private final AmountDef expDrop;
 
     public ContentContainerBlock(BlockDef def, BlockVariant variant, Properties properties) {
-        super(properties);
+        super(Detectors.arm(def, properties));
+        Detectors.disarm();
         ContainerDef held = def.container() == null ? ContentContainers.FALLBACK : def.container();
         this.container = variant.rows() == 0 && variant.columns() == 0 ? held : held.sized(variant.rows() == 0 ? held.rows() : variant.rows(), variant.columns() == 0 ? held.columns() : variant.columns());
         this.def = def;
         this.shape = ContentBlock.shape(def);
         this.expDrop = ContentBlock.expRange(def);
-        registerDefaultState(stateDefinition.any().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        registerDefaultState(Detectors.initial(def, stateDefinition.any().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH)));
     }
 
     @Override public ContainerDef container() { return container; }
 
     @Override public BlockDef getDef() { return def; }
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(HorizontalDirectionalBlock.FACING); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(HorizontalDirectionalBlock.FACING);
+        Detectors.declare(builder);
+    }
+
+    @Override protected void onPlace(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (!old.is(this)) { Detectors.placed(def, level, pos, state); }
+    }
+
+    @Override protected void neighborChanged(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Block from, @Nullable Orientation orientation, boolean moving) {
+        super.neighborChanged(state, level, pos, from, orientation, moving);
+        Detectors.neighborChanged(def, level, pos, state);
+    }
 
     @Override @Nonnull public BlockState getStateForPlacement(@Nonnull BlockPlaceContext context) { return defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, context.getHorizontalDirection().getOpposite()); }
 

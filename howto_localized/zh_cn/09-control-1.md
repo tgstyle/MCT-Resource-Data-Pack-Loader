@@ -383,12 +383,23 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 同时设置了 `script` 和 `scriptFile` 的条目会被跳过，并在日志中记为错误。条目至少需要 `runs`、`cancel` 和脚本中的一项，否则会被跳过并记入日志。`when` 未通过时，`runs`、`cancel` 和脚本都会被跳过。
 
+`detector_change` 条目，位于 `assets/<namespace>/scripts/events/` 中：
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 过滤键：
 
 | 键            | 值                         | 匹配                                       |
 | ------------- | -------------------------- | ------------------------------------------ |
 | `dimension`   | 维度 ID，或其列表          | 事件发生的维度                             |
 | `block`       | 方块 ID，或 `#` 形式       | 被放置或破坏的方块                         |
+| `detector`    | 检测器名称，或其列表       | 发生变化的方块的 `detector` 名称           |
 | `entity`      | 实体 ID                    | 事件所涉及的实体                           |
 | `item`        | 物品 ID，或 `#` 形式       | 玩家、攻击者或放置者主手中的物品，见下文   |
 | `command`     | 命令名                     | 命令名，用于 `command_run`                 |
@@ -434,6 +445,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `server_started`    | 服务器已启动                                                                                                                                       | `rdpl`（主世界）                                                                                                   | 否                     |
 | `server_stopping`   | 服务器即将停止                                                                                                                                     | `rdpl`（主世界）                                                                                                   | 否                     |
 | `level_tick`        | 每 `every` 刻（20）一次，在每个维度中                                                                                                              | `rdpl`、`tick`、`dimension`                                                                                        | 否                     |
+| `detector_change`   | 带有 `detector` 键的包方块，其红石能量开启或关闭时触发。过滤键：`detector`、`dimension`、`block`、`biomes`、`caveRegions`                          | `rdpl`、`pos`、`state`、`detector`、`powered`                                                                      | 否                     |
 | `block_random_tick` | 方块获得一次随机刻                                                                                                                                 | `rdpl`、`pos`、`state`                                                                                             | 否                     |
 | `block_fall_start`  | 方块开始下落                                                                                                                                       | `rdpl`、`pos`、`state`、`entity`                                                                                   | 否                     |
 | `block_fall_end`    | 下落的方块落地，并在其落点放置。方块在下落中破碎时不会触发                                                                                         | `rdpl`、`pos`、`state`、`entity`                                                                                   | 否                     |
@@ -462,6 +474,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `player_tick` 和 `server_tick` 默认每 20 刻运行一次，除非 `every` 另有设定。
 - 被取消的 `projectile_hit` 会让弹射物继续飞行：它不会被移除，不造成伤害，也不会嵌入目标中。该条目会对弹射物穿过的每个实体或方块各运行一次；同一目标内之后的刻会被取消，不会再次运行。厚墙会对弹射物穿过的每个方块各运行一次。
 - `server_tick` 为整个服务器运行一次，使用主世界的时钟，没有玩家，而不是每名玩家运行一次。
+- `detector_change` 在世界刻结束时触发，位于方块的 `powered` 状态改变之后。`state` 为翻转后检测器的状态，`powered` 为新值。它没有玩家，也无法取消，因此需要玩家的 `runs` 会被拒绝。紧挨着电源放置的检测器不会因其已有的电源而触发。
 
 新增类型（`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`）的脚本若失败或超过时间限制，会被关闭直到下次重新加载，日志中会写明 `Script <name> is turned off until the next reload`。旧类型的脚本则继续运行。
 

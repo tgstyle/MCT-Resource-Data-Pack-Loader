@@ -58,6 +58,7 @@
   "container": { "rows": 3, "columns": 9 },
   "bell": { "swing": true, "sound": "minecraft:block.note_block.bell" },
   "randomTick": { "becomes": "mypack:cooled_rock", "chance": 0.05, "sound": "minecraft:block.fire.extinguish" },
+  "detector": "gate_sensor",
   "variants": {
     "ruby_ore": {
       "hardness": 3.0,
@@ -174,6 +175,9 @@
 | `contactDamage.skipsFireImmune` | 否                                  | 布林值                                            | `true`                                                                                             | `true` 讓免疫火焰的生物免受傷害。`false` 則連它也會受傷                                                                                                                                                                                                                                                                                           |
 | `contactDamage.sneakSafe`       | 否                                  | 布林值                                            | `false`                                                                                            | `true` 讓潛行中的玩家免受傷害。`false` 則連他們也會受傷                                                                                                                                                                                                                                                                                           |
 | `randomTick`                    | 否                                  | 物件                                              | 無                                                                                                 | 方塊在自身的隨機刻時變成另一個方塊。`becomes` 是變成的方塊狀態（必填），`chance` 是每次隨機刻的機率（`0` 到 `1`，預設 `1`），`sound` 是變化時在方塊處播放的聲音（預設無）。世界的 `randomTickSpeed` 必須大於 0。適用於一般方塊及以其為基礎的類型，不適用於植物、流體或其他有自身刻的類型。帶 `spreadsOnto` 的方塊照舊蔓延                         |
+| `detector`                      | 否                                  | 名稱，例如 `gate_sensor`                          | 無                                                                                                 | 使方塊回報紅石變化。它會取得 `powered` 方塊狀態，隨紅石能量到達與離開而開啟及關閉，並觸發 `detector_change` 事件。僅適用於 `basic`、`ore` 與 `container` 方塊。否則 RDPL 會記錄錯誤並忽略 `detector`                                                                                                                                              |
+
+使用 `detector` 的方塊會把紅石變化回報給腳本，即[`detector_change` 事件](09-control-1.md#腳本事件)。它的 `powered` 狀態會隨世界儲存，因此重新啟動不會遺失任何東西。兩種狀態都以方塊狀態檔已指定的變體繪製，且兩者使用同一個模型，所以方塊狀態檔不需要 `powered` 變體。放在已供電處的偵測器會記錄為供電狀態，但不會觸發事件。對已放置的方塊新增 `detector`，會以未供電的狀態載入，並在下一次鄰近更新時回報。從包中移除 `detector` 後，每個偵測器都會以一般方塊載入，沒有 `powered` 狀態。
 
 ### 壓縮層
 

@@ -58,6 +58,7 @@
   "container": { "rows": 3, "columns": 9 },
   "bell": { "swing": true, "sound": "minecraft:block.note_block.bell" },
   "randomTick": { "becomes": "mypack:cooled_rock", "chance": 0.05, "sound": "minecraft:block.fire.extinguish" },
+  "detector": "gate_sensor",
   "variants": {
     "ruby_ore": {
       "hardness": 3.0,
@@ -174,6 +175,9 @@
 | `contactDamage.skipsFireImmune` | いいえ                                              | 真偽値                                                     | `true`                                                                                             | `true` なら火に耐性のある生き物はダメージを受けません。`false` なら受けます                                                                                                                                                                                                                                                                                                                                                                                       |
 | `contactDamage.sneakSafe`       | いいえ                                              | 真偽値                                                     | `false`                                                                                            | `true` ならスニーク中のプレイヤーはダメージを受けません。`false` なら受けます                                                                                                                                                                                                                                                                                                                                                                                     |
 | `randomTick`                    | いいえ                                              | オブジェクト                                               | なし                                                                                               | ブロックが自身のランダムティックで別のブロックに変わります。`becomes` は変わった後のブロック状態（必須）、`chance` はランダムティックごとの確率（`0`〜`1`、デフォルト `1`）、`sound` は変わるときにブロックで鳴る音（デフォルトはなし）です。ワールドの `randomTickSpeed` は 0 より大きい必要があります。普通のブロックとそれを元にした種類に効き、植物、流体、独自のティックを持つほかの種類には効きません。`spreadsOnto` のあるブロックは今までどおり広がります |
+| `detector`                      | いいえ                                              | 名前（例 `gate_sensor`）                                   | なし                                                                                               | ブロックがレッドストーンの変化を報告するようにします。`powered` ブロックステートを持ち、レッドストーンの電力が届いたり離れたりするたびにオンとオフが切り替わり、`detector_change` イベントを発火します。`basic`、`ore`、`container` のブロックにだけ効きます。それ以外では RDPL がエラーをログに残し、`detector` を無視します                                                                                                                                     |
+
+`detector` を持つブロックは、レッドストーンの変化をスクリプトに報告し、[`detector_change` イベント](09-control-1.md#スクリプトイベント)として届けます。その `powered` ブロックステートはワールドと一緒に保存されるため、再起動しても失われません。どちらの状態も、ブロックステートファイルがすでに指定しているバリアントで描画され、モデルは両方で同じなので、ブロックステートに `powered` のバリアントは必要ありません。ブロックの隣でレッドストーンの電力が来ている場合は、発火せずに powered として記録されます。すでに置かれているブロックに `detector` を足すと、電力なしで読み込まれ、次の隣接ブロックの更新で報告します。パックから `detector` を取り除くと、すべての検出器は `powered` ブロックステートを持たない普通のブロックとして読み込まれます。
 
 ### 圧縮レイヤー
 

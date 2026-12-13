@@ -96,6 +96,8 @@ public final class ContentBlockTypes {
 
     private ContentBlockTypes() {}
 
+    public static boolean detects(String type) { return BASIC.equals(type) || ORE.equals(type) || CONTAINER.equals(type); }
+
     public static boolean plant(String type) { return PLANTS.contains(type); }
 
     public static boolean borrowsModel(String type) { return STAIRS.equals(type) || WALL.equals(type); }

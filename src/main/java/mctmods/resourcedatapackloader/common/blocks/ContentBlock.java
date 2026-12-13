@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.block.Detectors;
 import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
 import mctmods.resourcedatapackloader.common.util.dimension.GrassSpread;
 import mctmods.resourcedatapackloader.common.util.ticks.RandomBecomes;
@@ -46,6 +47,8 @@ import net.minecraft.world.level.block.TallFlowerBlock;
 import net.minecraft.world.level.block.TallGrassBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -58,10 +61,27 @@ public class ContentBlock extends Block implements IContentBlock, LineCompat.ITr
     private final AmountDef expDrop;
 
     public ContentBlock(BlockDef def, Properties properties) {
-        super(properties);
+        super(Detectors.arm(def, properties));
+        Detectors.disarm();
         this.def = def;
         this.shape = shape(def);
         this.expDrop = expRange(def);
+        registerDefaultState(Detectors.initial(def, defaultBlockState()));
+    }
+
+    @Override protected void createBlockStateDefinition(@Nonnull StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        Detectors.declare(builder);
+    }
+
+    @Override protected void onPlace(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (!old.is(this)) { Detectors.placed(def, level, pos, state); }
+    }
+
+    @Override protected void neighborChanged(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Block from, @Nullable Orientation orientation, boolean moving) {
+        super.neighborChanged(state, level, pos, from, orientation, moving);
+        Detectors.neighborChanged(def, level, pos, state);
     }
 
     @Nullable public static VoxelShape shape(BlockDef def) {

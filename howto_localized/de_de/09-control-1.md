@@ -383,12 +383,23 @@ Der Dateiname ist frei wählbar, gelesen wird nur der Ordner, und mehrere Dateie
 
 Ein Eintrag mit `script` und `scriptFile` zugleich wird übersprungen und als Fehler ins Log geschrieben. Ein Eintrag braucht mindestens eines von `runs`, `cancel` und einem Skript, sonst wird er übersprungen und ins Log geschrieben. Schlägt `when` fehl, werden `runs`, `cancel` und das Skript alle übersprungen.
 
+Ein `detector_change`-Eintrag, in `assets/<namespace>/scripts/events/`:
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 Filterschlüssel:
 
 | Schlüssel     | Wert                                | Trifft                                                                           |
 | ------------- | ----------------------------------- | -------------------------------------------------------------------------------- |
 | `dimension`   | Dimensions-ID oder eine Liste davon | Die Dimension, in der das Ereignis geschieht                                     |
 | `block`       | Block-ID oder eine `#`-Form         | Der Block, der gesetzt oder abgebaut wird                                        |
+| `detector`    | Detektorname oder eine Liste davon  | Der `detector`-Name des Blocks, der sich geändert hat                            |
 | `entity`      | Entitäts-ID                         | Die Entität, um die es im Ereignis geht                                          |
 | `item`        | Item-ID oder eine `#`-Form          | Das Item in der Haupthand des Spielers, Angreifers oder Platzierers, siehe unten |
 | `command`     | Befehlsname                         | Der Befehlsname, für `command_run`                                               |
@@ -434,6 +445,7 @@ Ereignisarten:
 | `server_started`    | Der Server ist gestartet                                                                                                                                                                                                | `rdpl` (die Oberwelt)                                                                                                                           | Nein                                             |
 | `server_stopping`   | Der Server wird gleich angehalten                                                                                                                                                                                       | `rdpl` (die Oberwelt)                                                                                                                           | Nein                                             |
 | `level_tick`        | Alle `every` Ticks (20), in jeder Dimension                                                                                                                                                                             | `rdpl`, `tick`, `dimension`                                                                                                                     | Nein                                             |
+| `detector_change`   | Ein Packblock mit einem `detector`-Schlüssel sieht, wie sein Redstone-Strom an- oder ausgeht. Filter: `detector`, `dimension`, `block`, `biomes`, `caveRegions`                                                         | `rdpl`, `pos`, `state`, `detector`, `powered`                                                                                                   | Nein                                             |
 | `block_random_tick` | Ein Block erhält einen Zufallstick                                                                                                                                                                                      | `rdpl`, `pos`, `state`                                                                                                                          | Nein                                             |
 | `block_fall_start`  | Ein Block beginnt zu fallen                                                                                                                                                                                             | `rdpl`, `pos`, `state`, `entity`                                                                                                                | Nein                                             |
 | `block_fall_end`    | Ein fallender Block landet und wird an seiner Landestelle platziert. Er löst es nicht aus, wenn der Block stattdessen zerbricht                                                                                         | `rdpl`, `pos`, `state`, `entity`                                                                                                                | Nein                                             |
@@ -460,6 +472,7 @@ Weitere Details dieser Arten:
 - `player_tick` und `server_tick` laufen alle 20 Ticks, sofern `every` nichts anderes angibt.
 - Ein abgebrochenes `projectile_hit` lässt das Projektil weiterfliegen: Es wird nicht entfernt, verursacht keinen Schaden und bleibt nicht stecken. Der Eintrag läuft einmal für jede Entität oder jeden Block, den das Projektil durchquert; spätere Ticks innerhalb desselben Ziels werden abgebrochen, ohne ihn erneut auszuführen. Eine dicke Wand führt ihn einmal für jeden Block aus, den das Projektil durchquert.
 - `server_tick` läuft einmal für den Server, nicht einmal pro Spieler, nach der Uhr der Oberwelt, und hat keinen Spieler.
+- `detector_change` löst am Ende des Welt-Ticks aus, nachdem sich der `powered`-Zustand des Blocks geändert hat. `state` ist der Zustand des Detektors nach dem Umschalten, und `powered` ist der neue Wert. Es hat keinen Spieler und kann nicht abgebrochen werden, daher wird ein `runs`, das einen Spieler braucht, abgelehnt. Ein Detektor, der neben einer Stromquelle platziert wird, löst für den Strom, den er bereits hatte, nicht aus.
 
 Ein Skript einer neuen Art (`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`), das fehlschlägt oder die Zeitgrenze überschreitet, wird bis zum nächsten Neuladen abgeschaltet, und das Log sagt `Script <name> is turned off until the next reload`. Skripte der älteren Arten laufen weiter.
 

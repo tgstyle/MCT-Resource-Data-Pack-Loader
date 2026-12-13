@@ -47,10 +47,10 @@ public final class ContentGeneratedModels {
         switch (type) {
             case ContentBlockTypes.CONTAINER -> {
                 ContainerDef held = def.container();
-                if (held != null && held.drawn()) { blockstate(namespace, name, singleVariant(drawnModel(held))); }
+                if (held != null && held.drawn()) { blockstate(namespace, name, detecting(def, singleVariant(drawnModel(held)))); }
                 else {
                     model(def, namespace, name, cube(def, texture, "cube_all"));
-                    blockstate(namespace, name, held != null && held.facing() ? facingStates(main) : singleVariant(main));
+                    blockstate(namespace, name, detecting(def, held != null && held.facing() ? facingStates(main) : singleVariant(main)));
                 }
             }
             case ContentBlockTypes.BELL -> {
@@ -248,7 +248,7 @@ public final class ContentGeneratedModels {
                 String top = texture(namespace, name + "_top");
                 String bottom = texture(namespace, name + "_bottom");
                 model(def, namespace, name, top == null && bottom == null ? cube(def, texture, "cube_all") : bottomTop(def, texture, top, bottom));
-                blockstate(namespace, name, ContentBlockTypes.PORTWAY.equals(type) ? portwayStates(def.portway(), main) : ContentBlockTypes.SEASON_SENSOR.equals(type) ? powerStates(main) : singleVariant(main));
+                blockstate(namespace, name, ContentBlockTypes.PORTWAY.equals(type) ? portwayStates(def.portway(), main) : ContentBlockTypes.SEASON_SENSOR.equals(type) ? powerStates(main) : detecting(def, singleVariant(main)));
             }
         }
     }
@@ -361,6 +361,17 @@ public final class ContentGeneratedModels {
         JsonObject variants = new JsonObject();
         for (int i = 0; i < FACINGS.length; i++) { variants.add("facing=" + FACINGS[i], rotated(model, (FACING_Y[i] + 90) % 360, false)); }
         return Json.obj("variants", variants);
+    }
+
+    private static JsonObject detecting(BlockDef def, JsonObject states) {
+        if (def.detector() == null) { return states; }
+        JsonObject expanded = new JsonObject();
+        for (Map.Entry<String, JsonElement> entry : states.getAsJsonObject("variants").entrySet()) {
+            String prefix = entry.getKey().isEmpty() ? "" : entry.getKey() + ",";
+            expanded.add(prefix + "powered=false", entry.getValue().deepCopy());
+            expanded.add(prefix + "powered=true", entry.getValue().deepCopy());
+        }
+        return Json.obj("variants", expanded);
     }
 
     private static JsonObject singleVariant(String model) { return Json.obj("variants", Json.obj("", Json.obj("model", model))); }

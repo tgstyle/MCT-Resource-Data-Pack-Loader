@@ -49,8 +49,9 @@ public final class EventFilter {
     public static final String TABLE = "table";
     public static final String TARGET_TYPE = "targetType";
     public static final String KEYBIND = "keybind";
-    private static final List<String> NAMED = List.of(GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON, TABLE, TARGET_TYPE, KEYBIND);
-    private static final Set<String> KEYS = Set.of(DIMENSION, BLOCK, ENTITY, ITEM, RANK, BIOMES, CAVE_REGIONS, RAID, GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON, TABLE, TARGET_TYPE, KEYBIND);
+    public static final String DETECTOR = "detector";
+    private static final List<String> NAMED = List.of(GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON, TABLE, TARGET_TYPE, KEYBIND, DETECTOR);
+    private static final Set<String> KEYS = Set.of(DIMENSION, BLOCK, ENTITY, ITEM, RANK, BIOMES, CAVE_REGIONS, RAID, GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON, TABLE, TARGET_TYPE, KEYBIND, DETECTOR);
     public static final EventFilter ALL = new EventFilter(Collections.emptyList(), null, null, null, null, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyMap());
     private final Map<String, List<String>> named;
     private final List<String> dimensions;
