@@ -1374,7 +1374,7 @@ Every other street setting, from the road blocks to lamps, bridges, tunnels and 
 
 An entry with `"retrogen": true` is generated into chunks that were saved before you added it. Each chunk records what it has had, so nothing is done twice.
 
-The entry flag only marks an entry as eligible. Catching up is enabled by the `retrogen` setting, which a pack can set in its `settings` block or a player can set in the config, and it is `false` by default. Alongside it, `adoptExistingChunks` decides what happens the first time an old chunk is seen: `true`, the chunk is stamped as though this pack had already generated it and is never caught up; `false`, it is caught up like any other. Setting `retrogen` to `true` while `adoptExistingChunks` is also `true` does nothing, because every old chunk is written off before it can be queued. To fill an existing world, set `retrogen` to `true` and `adoptExistingChunks` to `false` together. `retrogenChunksPerTick` in the config, default `2`, is how many old chunks are caught up each tick.
+The entry flag only marks an entry as eligible. Catching up is applied when the `retrogen` setting is `true`, which a pack sets in its `settings` block, and it is `false` by default. Alongside it, `adoptExistingChunks` decides what happens the first time an old chunk is seen: `true`, the chunk is stamped as though this pack had already generated it and is never caught up; `false`, it is caught up like any other. Setting `retrogen` to `true` while `adoptExistingChunks` is also `true` does nothing, because every old chunk is written off before it can be queued. To fill an existing world, set `retrogen` to `true` and `adoptExistingChunks` to `false` together. `retrogenChunksPerTick` in the config, default `2`, is how many old chunks are caught up each tick.
 
 ```json
 {
@@ -1396,7 +1396,7 @@ Changing `retrogenKey` in the config makes every chunk eligible again, which add
 
 Making a world's land ahead of time, so nobody generates chunks while playing: no chunk lag, a known size on disk, and one wait up front instead of a stuttering first hour.
 
-The first 12 chunks around the spawn are always taken in hand, whatever a pack or the config says, because the game makes exactly that much itself before anyone joins. `pregenOnNewWorld` sets how much further to reach, and the command runs one by hand.
+The first 12 chunks around the spawn are always taken in hand, whatever a pack says, because the game makes exactly that much itself before anyone joins. `pregenOnNewWorld` sets how much further to reach, and the command runs one by hand.
 
 `/rdplserver pregen <radius>` makes every chunk within that many chunks of where it is run. `status` says how far along it is and `stop` ends it. The land is asked of the game's own chunk system, `pregenChunksInFlight` chunks at a time, one region file of 32 by 32 chunks at a time, the regions taken in rings from the middle and the chunks of a whole region along a Hilbert curve, with each region finished before the next is begun, and comes back lit and finished, so there is no lighting pass to run afterward.
 

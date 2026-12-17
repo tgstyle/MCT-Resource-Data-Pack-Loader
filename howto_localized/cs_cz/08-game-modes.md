@@ -268,7 +268,7 @@ Když kolo skončí nebo se vynuluje, všichni sražení jsou okamžitě uvolně
 
 *týmy*
 
-Blok, který hráč položí, může patřit straně hráče, nebo přímo hráči. Vlastněné bloky jsou základ pro zábory a nájezdy; samy o sobě nemění nic, co hráč vidí. Klíče patří do kategorie `ownership` v konfiguraci nebo do `settings` šablony světa a `control.ownership` rozhodne, který z nich platí ([Vrstva ovládání](09-control-1.md#vrstva-ovládání)).
+Blok, který hráč položí, může patřit straně hráče, nebo přímo hráči. Vlastněné bloky jsou základ pro zábory a nájezdy; samy o sobě nemění nic, co hráč vidí. Klíče patří do `settings` šablony světa a `control.ownership` v konfiguraci rozhodne, zda se čtou ([Vrstva ovládání](09-control-1.md#vrstva-ovládání)).
 
 ```json
 {
@@ -298,7 +298,7 @@ Blok zůstane vlastněný jen tak dlouho, dokud na tom místě stojí tentýž b
 
 *týmy*
 
-Strana nebo hráč může zabírat chunky půdy. Zabraný chunk zůstává vlastníkovi, dokud není uvolněn, a níže popsané ochrany rozhodují, co v něm mohou ostatní dělat. Když je `methods` prázdné, nic se nedá zabrat a nic z této části nefunguje. Klíče patří do kategorie `claims` v konfiguraci nebo do `settings` šablony světa a `control.claims` rozhodne, který z nich platí ([Vrstva ovládání](09-control-1.md#vrstva-ovládání)). Zábor chrání každý blok v něm, vlastněný nebo ne; vlastněné bloky se sledují zvlášť.
+Strana nebo hráč může zabírat chunky půdy. Zabraný chunk zůstává vlastníkovi, dokud není uvolněn, a níže popsané ochrany rozhodují, co v něm mohou ostatní dělat. Když je `methods` prázdné, nic se nedá zabrat a nic z této části nefunguje. Klíče patří do `settings` šablony světa a `control.claims` v konfiguraci rozhodne, zda se čtou ([Vrstva ovládání](09-control-1.md#vrstva-ovládání)). Zábor chrání každý blok v něm, vlastněný nebo ne; vlastněné bloky se sledují zvlášť.
 
 ```json
 {

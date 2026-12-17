@@ -45,7 +45,7 @@ public final class ContentWelcome {
         if (greetingFor(player, event.getTo(), false) != null) { welcome(player); }
     }
 
-    private static List<String> entries() { return ContentControl.list(ContentControl.CHUNKS, KEY, Config.chunks.welcomeSays()); }
+    private static List<String> entries() { return ContentControl.list(ContentControl.CHUNKS, KEY, List.of(Config.WELCOME)); }
 
     public static void welcome(ServerPlayer player) {
         greet(player);

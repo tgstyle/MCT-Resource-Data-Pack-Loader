@@ -11,7 +11,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentCity
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.piece.ContentCityPlotPiece;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.CityCrown;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeons;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -102,12 +101,12 @@ public final class ContentStructureSearch {
 
     public static List<String> aliases() { return List.copyOf(ALIASES.keySet()); }
 
-    private static int level(String key, int fallback) { return Mth.clamp(ContentControl.number(ContentControl.COMMANDS, key, fallback), 0, CommandShared.OPERATOR + 1); }
+    private static int level(String key) { return Mth.clamp(ContentControl.number(ContentControl.COMMANDS, key, 3), 0, CommandShared.OPERATOR + 1); }
 
-    public static int levelFor(String place, String key, int fallback) { return listedLevel("gotoPlaceLevels", Config.commands.gotoPlaceLevels(), place, level(key, fallback)); }
+    public static int levelFor(String place, String key) { return listedLevel("gotoPlaceLevels", place, level(key)); }
 
-    public static int listedLevel(String key, List<String> global, String name, int fallback) {
-        for (String entry : ContentControl.list(ContentControl.COMMANDS, key, global)) {
+    public static int listedLevel(String key, String name, int fallback) {
+        for (String entry : ContentControl.list(ContentControl.COMMANDS, key, List.of())) {
             String[] sides = Settings.split(entry);
             if (sides == null || sides[0].isEmpty()) {
                 ContentLog.LOGGER.errorOnce(WARNED, entry, "{} entry '{}' is not written as name=level, so it is left out", key, entry);
@@ -122,10 +121,10 @@ public final class ContentStructureSearch {
     }
 
     public static int lowestLevel() {
-        int lowest = Math.min(CommandShared.OPERATOR, level("gotoLevel", Config.commands.gotoLevel()));
-        lowest = Math.min(lowest, level("gotoNextLevel", Config.commands.gotoNextLevel()));
-        lowest = Math.min(lowest, level("gotoBackLevel", Config.commands.gotoBackLevel()));
-        for (String entry : ContentControl.list(ContentControl.COMMANDS, "gotoPlaceLevels", Config.commands.gotoPlaceLevels())) {
+        int lowest = Math.min(CommandShared.OPERATOR, level("gotoLevel"));
+        lowest = Math.min(lowest, level("gotoNextLevel"));
+        lowest = Math.min(lowest, level("gotoBackLevel"));
+        for (String entry : ContentControl.list(ContentControl.COMMANDS, "gotoPlaceLevels", List.of())) {
             String[] sides = Settings.split(entry);
             if (sides == null || sides[0].isEmpty()) { continue; }
             Integer asked = Settings.clamped(sides[1], 0, CommandShared.OPERATOR + 1);

@@ -14,7 +14,6 @@ import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentVoidWorld;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentWorldShape;
 import mctmods.resourcedatapackloader.common.zones.ZoneRules;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.Summary;
 
 import java.util.Locale;
@@ -42,10 +41,10 @@ public final class ContentSpawning {
 
     public static void applyCaps() {
         if (ContentControl.off(ContentControl.SPAWNING)) { return; }
-        cap(MobCategory.MONSTER, ContentControl.number(ContentControl.SPAWNING, ContentSpawnSwitch.CAP_KEYS.get(0), Config.worldgen.monsterCap()));
-        cap(MobCategory.CREATURE, ContentControl.number(ContentControl.SPAWNING, ContentSpawnSwitch.CAP_KEYS.get(1), Config.worldgen.creatureCap()));
-        cap(MobCategory.AMBIENT, ContentControl.number(ContentControl.SPAWNING, ContentSpawnSwitch.CAP_KEYS.get(2), Config.worldgen.ambientCap()));
-        cap(MobCategory.WATER_CREATURE, ContentControl.number(ContentControl.SPAWNING, ContentSpawnSwitch.CAP_KEYS.get(3), Config.worldgen.waterCreatureCap()));
+        cap(MobCategory.MONSTER, ContentControl.number(ContentControl.SPAWNING, ContentSpawnSwitch.CAP_KEYS.get(0), -1));
+        cap(MobCategory.CREATURE, ContentControl.number(ContentControl.SPAWNING, ContentSpawnSwitch.CAP_KEYS.get(1), -1));
+        cap(MobCategory.AMBIENT, ContentControl.number(ContentControl.SPAWNING, ContentSpawnSwitch.CAP_KEYS.get(2), -1));
+        cap(MobCategory.WATER_CREATURE, ContentControl.number(ContentControl.SPAWNING, ContentSpawnSwitch.CAP_KEYS.get(3), -1));
     }
 
     private static void cap(MobCategory category, int wanted) {
@@ -100,7 +99,7 @@ public final class ContentSpawning {
             return;
         }
         if (!spawner) {
-            int lightCap = LIGHT_CAP.get(() -> ContentControl.number(ContentControl.SPAWNING, "monsterSpawnLight", Config.worldgen.monsterSpawnLight()));
+            int lightCap = LIGHT_CAP.get(() -> ContentControl.number(ContentControl.SPAWNING, "monsterSpawnLight", -1));
             if (lightCap >= 0 && level.getBrightness(LightLayer.BLOCK, pos) > lightCap) {
                 deny(event);
                 return;
@@ -133,7 +132,7 @@ public final class ContentSpawning {
 
     private static boolean deniedAboveWindow(Mob mob) {
         if (mob instanceof Enemy || mob.getY() <= ContentWorldShape.VANILLA_MAX) { return false; }
-        return !SKY_ANIMALS.get(() -> ContentControl.flag(ContentControl.SPAWNING, "skyAnimals", Config.worldgen.skyAnimals()));
+        return !SKY_ANIMALS.get(() -> ContentControl.flag(ContentControl.SPAWNING, "skyAnimals", true));
     }
 
     private static void deny(MobSpawnEvent.PositionCheck event) { event.setResult(Event.Result.DENY); }
@@ -156,10 +155,10 @@ public final class ContentSpawning {
             if (wanted >= 0.0F) { return wanted; }
         }
         float[] rates = RATES.get(() -> new float[] {
-                ContentControl.decimal(ContentControl.SPAWNING, ContentSpawnSwitch.RATE_KEYS.get(0), Config.worldgen.surfaceDayMonsterRate()),
-                ContentControl.decimal(ContentControl.SPAWNING, ContentSpawnSwitch.RATE_KEYS.get(1), Config.worldgen.surfaceNightMonsterRate()),
-                ContentControl.decimal(ContentControl.SPAWNING, ContentSpawnSwitch.RATE_KEYS.get(2), Config.worldgen.undergroundDayMonsterRate()),
-                ContentControl.decimal(ContentControl.SPAWNING, ContentSpawnSwitch.RATE_KEYS.get(3), Config.worldgen.undergroundNightMonsterRate()) });
+                ContentControl.decimal(ContentControl.SPAWNING, ContentSpawnSwitch.RATE_KEYS.get(0), 1.0F),
+                ContentControl.decimal(ContentControl.SPAWNING, ContentSpawnSwitch.RATE_KEYS.get(1), 1.0F),
+                ContentControl.decimal(ContentControl.SPAWNING, ContentSpawnSwitch.RATE_KEYS.get(2), 1.0F),
+                ContentControl.decimal(ContentControl.SPAWNING, ContentSpawnSwitch.RATE_KEYS.get(3), 1.0F) });
         if (sky) { return day ? rates[0] : rates[1]; }
         return day ? rates[2] : rates[3];
     }

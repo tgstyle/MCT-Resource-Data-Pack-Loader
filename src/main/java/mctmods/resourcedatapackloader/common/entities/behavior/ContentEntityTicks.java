@@ -3,7 +3,6 @@ package mctmods.resourcedatapackloader.common.entities.behavior;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pregen.ContentPregen;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -59,17 +58,17 @@ public final class ContentEntityTicks {
     private static Slowing slowing() { return SLOWING.get(ContentEntityTicks::readSlowing); }
 
     private static Slowing readSlowing() {
-        boolean on = !ContentControl.off(ContentControl.ENTITIES) && ContentControl.flag(ContentControl.ENTITIES, "slowDistantEntities", Config.entities.slowDistantEntities());
-        int rate = Math.max(1, ContentControl.number(ContentControl.ENTITIES, "slowRate", Config.entities.slowRate()));
-        int recheck = Math.max(1, ContentControl.number(ContentControl.ENTITIES, "slowRecheck", Config.entities.slowRecheck()));
-        double distance = Math.max(64, ContentControl.number(ContentControl.ENTITIES, "slowDistance", Config.entities.slowDistance()));
+        boolean on = !ContentControl.off(ContentControl.ENTITIES) && ContentControl.flag(ContentControl.ENTITIES, "slowDistantEntities", true);
+        int rate = Math.max(1, ContentControl.number(ContentControl.ENTITIES, "slowRate", 4));
+        int recheck = Math.max(1, ContentControl.number(ContentControl.ENTITIES, "slowRecheck", 20));
+        double distance = Math.max(64, ContentControl.number(ContentControl.ENTITIES, "slowDistance", 192));
         Set<String> kinds = new HashSet<>();
-        for (String kind : ContentControl.list(ContentControl.ENTITIES, "slowedKinds", Config.entities.slowedKinds())) {
+        for (String kind : ContentControl.list(ContentControl.ENTITIES, "slowedKinds", List.of("items", "experience"))) {
             String lowered = Settings.lower(kind);
             if (KINDS.contains(lowered)) { kinds.add(lowered); }
             else { ContentLog.LOGGER.error("slowedKinds names '{}', which is not one of {}, so nothing is slowed for it. Anything that thinks for itself is already given a slower pace without being named, and machines are never slowed", kind, KINDS); }
         }
-        Set<String> spared = Settings.lower(ContentControl.list(ContentControl.ENTITIES, "neverSlowed", Config.entities.neverSlowed()));
+        Set<String> spared = Settings.lower(ContentControl.list(ContentControl.ENTITIES, "neverSlowed", List.of()));
         if (on && rate > 1) { ContentLog.LOGGER.debug("Entities more than {} block(s) from every player are given one tick in {}", (int) distance, rate); }
         return new Slowing(on, rate, recheck, distance * distance, kinds, spared);
     }

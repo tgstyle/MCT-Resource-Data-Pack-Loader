@@ -5,7 +5,6 @@ import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.worldgen.WorldgenJson;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import com.google.gson.JsonArray;
@@ -51,8 +50,8 @@ public final class ContentSeams {
     private static final String BEDROCK_ROOF = "bedrock_roof";
     private static final Map<Level, Map<UUID, BlockPos>> STOOD = new WeakHashMap<>();
     private static final Set<ResourceLocation> MISSING = new LinkedHashSet<>();
-    private static final ContentDimensionSetting<ResourceLocation> BELOW = new ContentDimensionSetting<>("worldBelow", Config.worldgen::worldBelow, ContentSeams::dimension, "which is not a dimension id");
-    private static final ContentDimensionSetting<ResourceLocation> ABOVE = new ContentDimensionSetting<>("worldAbove", Config.worldgen::worldAbove, ContentSeams::dimension, "which is not a dimension id");
+    private static final ContentDimensionSetting<ResourceLocation> BELOW = new ContentDimensionSetting<>("worldBelow", ContentSeams::dimension, "which is not a dimension id");
+    private static final ContentDimensionSetting<ResourceLocation> ABOVE = new ContentDimensionSetting<>("worldAbove", ContentSeams::dimension, "which is not a dimension id");
 
     private ContentSeams() {}
 
@@ -64,7 +63,7 @@ public final class ContentSeams {
 
     public static boolean opensCeiling(String dimension) { return above(dimension) != null && opensBedrock(); }
 
-    private static boolean opensBedrock() { return !ContentControl.flag(ContentControl.TERRAIN, "worldSeamBedrock", Config.worldgen.worldSeamBedrock()); }
+    private static boolean opensBedrock() { return !ContentControl.flag(ContentControl.TERRAIN, "worldSeamBedrock", false); }
 
     public static void openBedrock(JsonObject settings, String dimension) {
         boolean floor = opensFloor(dimension);
@@ -91,7 +90,7 @@ public final class ContentSeams {
         if (below == null && above == null) { return; }
         int floor = level.getMinBuildHeight();
         int ceiling = ceiling(level);
-        boolean carryEntities = ContentControl.flag(ContentControl.TERRAIN, "worldSeamEntities", Config.worldgen.worldSeamEntities());
+        boolean carryEntities = ContentControl.flag(ContentControl.TERRAIN, "worldSeamEntities", true);
         List<Entity> falling = null;
         List<Entity> rising = null;
         Iterable<? extends Entity> scanned = carryEntities ? level.getAllEntities() : level.players();

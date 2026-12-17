@@ -68,7 +68,7 @@ public final class ContentPregenHold {
         private Held(ServerPlayer player, GameType before) {
             this.player = player;
             this.before = before;
-            this.warning = ContentPregenProgress.defaulted("pregenSpectatingSays", Config.chunks.pregenSpectatingSays(), Config.PREGEN_SPECTATING, "rdpl.pregen.spectating", player);
+            this.warning = ContentPregenProgress.defaulted("pregenSpectatingSays", Config.PREGEN_SPECTATING, "rdpl.pregen.spectating", player);
             rebase(player);
         }
 

@@ -409,7 +409,7 @@ Qualquer lançamento pode terminar com `store <objective>`, que grava o seu núm
 
 *comandos*
 
-**Abrir `goto`.** Cada parte de `/rdplserver` precisa de um operador, nível 3, exceto `intro`, `team` e `round`, que qualquer jogador pode executar, como na 1.12.2, e `game`, cujas partes têm [níveis próprios](#quem-pode-usar-game). As três formas de `goto` são a única coisa que um pacote decide: cada uma tem um nível de permissão próprio que um pacote ou a config pode baixar, separadamente das outras duas e do resto do comando. Um pacote que queira `reset` ao alcance dos jogadores põe-no num bloco de comandos ou numa função, que corre no nível 3.
+**Abrir `goto`.** Cada parte de `/rdplserver` precisa de um operador, nível 3, exceto `intro`, `team` e `round`, que qualquer jogador pode executar, como na 1.12.2, e `game`, cujas partes têm [níveis próprios](#quem-pode-usar-game). As três formas de `goto` são a única coisa que um pacote decide: cada uma tem um nível de permissão próprio que um pacote pode baixar, separadamente das outras duas e do resto do comando. Um pacote que queira `reset` ao alcance dos jogadores põe-no num bloco de comandos ou numa função, que corre no nível 3.
 
 `<namespace>/worldtemplates/*.json`
 

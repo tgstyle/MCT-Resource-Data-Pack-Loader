@@ -3,8 +3,8 @@ package mctmods.resourcedatapackloader.common.ownership;
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.BlockSelection;
-import mctmods.resourcedatapackloader.core.config.Config;
 
+import java.util.List;
 import net.minecraft.world.level.block.Block;
 
 public final class OwnershipSettings {
@@ -74,13 +74,13 @@ public final class OwnershipSettings {
 
     private static View build() {
         View built = new View();
-        built.blocks = new BlockSelection("ownership", "tags", ContentControl.list(GROUP, "blocks", Config.ownership.blocks()), ResourceDataPackLoader.id("ownership"));
-        built.who = ContentControl.choice(GROUP, "who", Config.ownership.who(), Who.TEAM);
-        built.joinTeam = ContentControl.choice(GROUP, "onJoinTeam", Config.ownership.onJoinTeam(), JoinTeam.KEEP);
-        built.dissolve = ContentControl.choice(GROUP, "onDissolve", Config.ownership.onDissolve(), Dissolve.KEEP);
-        built.removeAs = ContentControl.choice(GROUP, "removeAs", Config.ownership.removeAs(), RemoveAs.DROP);
-        built.perTick = ContentControl.ranged(GROUP, "dissolvePerTick", Config.ownership.dissolvePerTick(), 1, 100000);
-        built.checkTicks = ContentControl.ranged(GROUP, "checkTicks", Config.ownership.checkTicks(), 1, 1200);
+        built.blocks = new BlockSelection("ownership", "tags", ContentControl.list(GROUP, "blocks", List.of()), ResourceDataPackLoader.id("ownership"));
+        built.who = ContentControl.choice(GROUP, "who", "team", Who.TEAM);
+        built.joinTeam = ContentControl.choice(GROUP, "onJoinTeam", "keep", JoinTeam.KEEP);
+        built.dissolve = ContentControl.choice(GROUP, "onDissolve", "keep", Dissolve.KEEP);
+        built.removeAs = ContentControl.choice(GROUP, "removeAs", "drop", RemoveAs.DROP);
+        built.perTick = ContentControl.ranged(GROUP, "dissolvePerTick", 64, 1, 100000);
+        built.checkTicks = ContentControl.ranged(GROUP, "checkTicks", 20, 1, 1200);
         built.teamSource = ContentControl.choice(GROUP, "teamSource", "scoreboard", TeamSource.SCOREBOARD);
         built.onFtbTeamDeleted = ContentControl.choice(GROUP, "onFtbTeamDeleted", "follow", FtbDeleted.FOLLOW);
         return built;

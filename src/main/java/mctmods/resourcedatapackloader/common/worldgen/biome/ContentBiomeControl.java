@@ -13,7 +13,6 @@ import mctmods.resourcedatapackloader.common.util.worldgen.BiomeFilter;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.common.worldgen.placement.SeaLevelFilter;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.GameData;
 import mctmods.resourcedatapackloader.core.util.IdNames;
@@ -69,22 +68,22 @@ public final class ContentBiomeControl {
         return blockBiomes() || !filters().names().isEmpty();
     }
 
-    private static boolean blockBiomes() { return ContentControl.flag(ContentControl.BIOMES, "blockBiomes", Config.worldgen.blockBiomes()); }
+    private static boolean blockBiomes() { return ContentControl.flag(ContentControl.BIOMES, "blockBiomes", false); }
 
     private static Filters filters() { return FILTERS.get(ContentBiomeControl::readFilters); }
 
     private static Filters readFilters() {
         String owner = ContentControl.sourceName();
-        List<BiomeFilter> whitelist = BiomeFilter.read(owner, "biomeWhitelist", ContentControl.biomeList(ContentControl.BIOMES, "biomeWhitelist", Config.worldgen.biomeWhitelist()), true);
-        List<BiomeFilter> names = BiomeFilter.read(owner, "biomeNames", ContentControl.biomeList(ContentControl.BIOMES, "biomeNames", Config.worldgen.biomeNames()), false);
+        List<BiomeFilter> whitelist = BiomeFilter.read(owner, "biomeWhitelist", ContentControl.biomeList(ContentControl.BIOMES, "biomeWhitelist", List.of("minecraft")), true);
+        List<BiomeFilter> names = BiomeFilter.read(owner, "biomeNames", ContentControl.biomeList(ContentControl.BIOMES, "biomeNames", List.of()), false);
         return new Filters(whitelist, names);
     }
 
     public static boolean blocksIn(String dimension) { return enabled() && appliesTo(dimension); }
 
     private static boolean appliesTo(String dimension) {
-        List<String> listed = ContentControl.list(ContentControl.BIOMES, "blockBiomeDimensions", Config.worldgen.blockBiomeDimensions());
-        return DimensionValues.listed(dimension, listed, ContentControl.flag(ContentControl.BIOMES, "blockBiomeDimensionsAreBlacklist", Config.worldgen.blockBiomeDimensionsAreBlacklist()));
+        List<String> listed = ContentControl.list(ContentControl.BIOMES, "blockBiomeDimensions", List.of("minecraft:overworld"));
+        return DimensionValues.listed(dimension, listed, ContentControl.flag(ContentControl.BIOMES, "blockBiomeDimensionsAreBlacklist", false));
     }
 
     public static boolean everythingBlocked() {
@@ -132,7 +131,7 @@ public final class ContentBiomeControl {
         for (int count : BLOCKED.values()) { points += count; }
         WorldTemplateDef template = ContentWorldTemplates.active();
         Summary.info("biomes.blocked." + dimension, "Blocked " + BLOCKED.size() + " biome(s) out of " + dimension + ", " + points + " climate point(s), replaced " + (template == null || template.voidOnly() ? "with " + VOID : "by world template " + template.key() + "'s roles and fallback"));
-        if (ContentControl.flag(ContentControl.BIOMES, "logBlockedBiomes", Config.worldgen.logBlockedBiomes())) {
+        if (ContentControl.flag(ContentControl.BIOMES, "logBlockedBiomes", true)) {
             Map<String, Integer> byMod = new LinkedHashMap<>();
             for (String biome : BLOCKED.keySet()) { byMod.merge(biome.substring(0, Math.max(0, biome.indexOf(':'))), 1, Integer::sum); }
             for (Map.Entry<String, Integer> mod : byMod.entrySet()) { ContentLog.LOGGER.debug("  blocked {} biome(s) from {}", mod.getValue(), mod.getKey()); }
@@ -142,7 +141,7 @@ public final class ContentBiomeControl {
 
     private static boolean allowed(ResourceLocation biome) {
         Filters filters = filters();
-        boolean blacklist = ContentControl.flag(ContentControl.BIOMES, "biomeNamesAreBlacklist", Config.worldgen.biomeNamesAreBlacklist());
+        boolean blacklist = ContentControl.flag(ContentControl.BIOMES, "biomeNamesAreBlacklist", true);
         if (!filters.names().isEmpty() && BiomeFilter.any(filters.names(), biome) == blacklist) { return false; }
         if (!blockBiomes()) { return true; }
         return BiomeFilter.any(filters.whitelist(), biome);

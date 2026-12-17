@@ -1,7 +1,5 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
-import mctmods.resourcedatapackloader.core.config.Config;
-
 import java.util.Collections;
 import net.minecraft.world.item.ItemStack;
 
@@ -10,7 +8,7 @@ public final class FurnaceBlocking {
 
     private FurnaceBlocking() {}
 
-    public static void reload() { BLOCKING.reload(Config.recipes.furnaceWhitelist(), Config.recipes.blockedFurnaceMods(), Config.recipes.blockFurnaceRecipes()); }
+    public static void reload() { BLOCKING.reload(); }
 
     public static boolean blocks(ItemStack result) {
         String owner = RecipeBlocking.owner(result);

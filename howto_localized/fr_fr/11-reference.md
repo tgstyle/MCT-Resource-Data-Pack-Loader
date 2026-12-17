@@ -409,7 +409,7 @@ Tout lancer peut finir par `store <objective>`, qui écrit son nombre dans le sc
 
 *commandes*
 
-**Ouvrir `goto`.** Chaque partie de `/rdplserver` demande un opérateur, niveau 3, sauf `intro`, `team` et `round`, que n'importe quel joueur peut exécuter, comme en 1.12.2, et `game`, dont les parties ont [leurs propres niveaux](#qui-peut-utiliser-game). Les trois formes de `goto` sont la seule chose qu'un pack décide : chacune porte son propre niveau de permission qu'un pack ou la configuration peut abaisser, séparément des deux autres et du reste de la commande. Un pack qui veut que `reset` soit accessible aux joueurs le place sur un bloc de commande ou dans une fonction, qui s'exécute au niveau 3.
+**Ouvrir `goto`.** Chaque partie de `/rdplserver` demande un opérateur, niveau 3, sauf `intro`, `team` et `round`, que n'importe quel joueur peut exécuter, comme en 1.12.2, et `game`, dont les parties ont [leurs propres niveaux](#qui-peut-utiliser-game). Les trois formes de `goto` sont la seule chose qu'un pack décide : chacune porte son propre niveau de permission qu'un pack peut abaisser, séparément des deux autres et du reste de la commande. Un pack qui veut que `reset` soit accessible aux joueurs le place sur un bloc de commande ou dans une fonction, qui s'exécute au niveau 3.
 
 `<namespace>/worldtemplates/*.json`
 

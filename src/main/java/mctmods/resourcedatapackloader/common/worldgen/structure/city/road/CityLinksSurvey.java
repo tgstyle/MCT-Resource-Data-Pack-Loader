@@ -11,7 +11,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.City
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.CityRails;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.CityLinks.Trunk;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentTerrain;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
@@ -72,13 +71,13 @@ final class CityLinksSurvey {
         DECISIONS.clear();
     }
 
-    private static int least() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkLeast", Config.worldgen.villageRailLinkLeast())); }
+    private static int least() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkLeast", 128)); }
 
-    private static int most() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkMost", Config.worldgen.villageRailLinkMost())); }
+    private static int most() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkMost", 1024)); }
 
-    private static int bridgeMost() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkBridgeMost", Config.worldgen.villageRailLinkBridgeMost())); }
+    private static int bridgeMost() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkBridgeMost", 96)); }
 
-    private static int tunnelMost() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkTunnelMost", Config.worldgen.villageRailLinkTunnelMost())); }
+    private static int tunnelMost() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkTunnelMost", 192)); }
 
     private static int crowd(boolean buried) { return 2 * CityPlan.railWidth(buried) + 2 * (CityRails.railHalf(CityLinks.carriedUnderground()) + 1); }
 

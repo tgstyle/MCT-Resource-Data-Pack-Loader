@@ -5,7 +5,6 @@ import mctmods.resourcedatapackloader.common.locate.ContentLocate;
 import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
 import mctmods.resourcedatapackloader.common.pregen.ContentPregen;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeons;
-import mctmods.resourcedatapackloader.core.config.Config;
 
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -38,14 +37,14 @@ final class CommandPlaces {
         known.addAll(ContentDungeons.locateNames(source.getLevel()));
         known.addAll(ContentStructureSearch.aliases());
         for (ResourceLocation biome : source.registryAccess().registryOrThrow(Registries.BIOME).keySet()) { known.add(biome.toString()); }
-        known.removeIf(place -> !mayGo(source, ContentStructureSearch.levelFor(place, "gotoLevel", Config.commands.gotoLevel())));
+        known.removeIf(place -> !mayGo(source, ContentStructureSearch.levelFor(place, "gotoLevel")));
         return SharedSuggestionProvider.suggest(known, suggestions);
     }
 
     static boolean mayGo(CommandSourceStack source, int level) { return source.hasPermission(level) || !(source.source instanceof ServerPlayer) && source.hasPermission(CommandShared.MODERATOR); }
 
-    @Nullable private static ServerPlayer guard(CommandSourceStack source, String place, String key, int fallback) {
-        if (!mayGo(source, ContentStructureSearch.levelFor(place, key, fallback))) {
+    @Nullable private static ServerPlayer guard(CommandSourceStack source, String place, String key) {
+        if (!mayGo(source, ContentStructureSearch.levelFor(place, key))) {
             CommandShared.refuse(source, CommandShared.tr("rdpl.command.gotodenied", place));
             return null;
         }
@@ -62,13 +61,13 @@ final class CommandPlaces {
         String line = typed.trim().replaceAll("\\s+", " ");
         int cut = line.lastIndexOf(' ');
         String last = cut < 0 ? "" : line.substring(cut + 1);
-        if (NEXT.equals(last)) { return goTo(source, line.substring(0, cut), "gotoNextLevel", Config.commands.gotoNextLevel(), true); }
+        if (NEXT.equals(last)) { return goTo(source, line.substring(0, cut), "gotoNextLevel", true); }
         if (BACK.equals(last)) { return goBack(source, line.substring(0, cut)); }
-        return goTo(source, line, "gotoLevel", Config.commands.gotoLevel(), false);
+        return goTo(source, line, "gotoLevel", false);
     }
 
-    static int goTo(CommandSourceStack source, String asked, String key, int fallback, boolean next) {
-        ServerPlayer player = guard(source, asked, key, fallback);
+    static int goTo(CommandSourceStack source, String asked, String key, boolean next) {
+        ServerPlayer player = guard(source, asked, key);
         if (player == null) { return 0; }
         ServerLevel level = source.getLevel();
         String place = ContentStructureSearch.named(asked);
@@ -98,7 +97,7 @@ final class CommandPlaces {
     }
 
     static int goBack(CommandSourceStack source, String asked) {
-        ServerPlayer player = guard(source, asked, "gotoBackLevel", Config.commands.gotoBackLevel());
+        ServerPlayer player = guard(source, asked, "gotoBackLevel");
         if (player == null) { return 0; }
         String place = ContentStructureSearch.named(asked);
         ResourceKey<Biome> biome = biomeOf(source, source.getLevel(), place);

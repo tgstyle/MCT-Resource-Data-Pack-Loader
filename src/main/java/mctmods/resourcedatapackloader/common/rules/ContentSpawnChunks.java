@@ -4,10 +4,10 @@ import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentWorldShape;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import java.util.List;
 import java.util.function.BiConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerChunkCache;
@@ -38,8 +38,8 @@ public final class ContentSpawnChunks {
     private static int blocks() { return Mth.clamp(asked(), 0, MOST_BLOCKS); }
 
     private static int asked() {
-        int asked = ContentControl.number(ContentControl.CHUNKS, "spawnChunkRadius", Config.chunks.spawnChunkRadius());
-        for (String entry : ContentControl.list(ContentControl.CHUNKS, "spawnChunkRadii", Config.chunks.spawnChunkRadii())) {
+        int asked = ContentControl.number(ContentControl.CHUNKS, "spawnChunkRadius", 128);
+        for (String entry : ContentControl.list(ContentControl.CHUNKS, "spawnChunkRadii", List.of())) {
             String[] sides = Settings.split(entry);
             Integer blocks = sides != null && !sides[0].isEmpty() ? ContentDimensions.height(sides[1]) : null;
             if (blocks == null) { ContentLog.LOGGER.errorOnce(ContentWorldShape.WARNED, "spawnChunkRadii:" + entry, "spawnChunkRadii entry '{}' is not written as dimension=blocks, ignoring it", entry); }

@@ -348,7 +348,7 @@ public final class ContentControl {
 
     public static String sourceName() {
         WorldTemplateDef template = ContentWorldTemplates.active();
-        return template == null || template.settings() == null ? "The config" : "World template " + template.key();
+        return template == null || template.settings() == null ? "The built-in default" : "World template " + template.key();
     }
 
     public static Map<String, JsonObject> biomeEntries() {
@@ -411,7 +411,7 @@ public final class ContentControl {
     }
 
     private static <T> T rejected(String key, String wanted, T fallback) {
-        ContentLog.LOGGER.errorOnce(WARNED, key, "The active world template sets '{}' to something that is not {}, using the global value instead", key, wanted);
+        ContentLog.LOGGER.errorOnce(WARNED, key, "The active world template sets '{}' to something that is not {}, using the default instead", key, wanted);
         return fallback;
     }
 

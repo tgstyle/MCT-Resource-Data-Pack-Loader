@@ -65,11 +65,6 @@ public final class ConfigCore {
 
     public static int number(ForgeConfigSpec.IntValue value) { return Config.loaded() ? value.get() : number(path(value), value.getDefault()); }
 
-    public static float decimal(ForgeConfigSpec.DoubleValue value) {
-        if (Config.loaded()) { return value.get().floatValue(); }
-        return read(path(value)) instanceof Number number ? number.floatValue() : value.getDefault().floatValue();
-    }
-
     public static List<String> strings(ForgeConfigSpec.ConfigValue<List<? extends String>> value) { return Config.loaded() ? List.copyOf(value.get()) : strings(path(value), List.copyOf(value.getDefault())); }
 
     private static String path(ForgeConfigSpec.ConfigValue<?> value) { return String.join(".", value.getPath()); }
