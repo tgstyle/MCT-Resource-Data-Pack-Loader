@@ -36,7 +36,6 @@ import mctmods.resourcedatapackloader.common.worldgen.feature.ContentOreControl;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentOreVein;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentGeneratorControl;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.integration.cubicchunks.CubicChunksWorlds;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -183,9 +182,9 @@ public class ServerCommands extends CommandBase {
         return parsed == null ? -1 : parsed;
     }
 
-    private static int neededFor(String place, String key, int fallback) { return listedLevel(GOTO_PLACE_LEVELS, Config.commands.gotoPlaceLevels, place, level(key, fallback)); }
+    private static int neededFor(String place, String key) { return listedLevel(GOTO_PLACE_LEVELS, new String[0], place, level(key, 3)); }
 
-    public static int locateLevel() { return level("locateLevel", Config.commands.locateLevel); }
+    public static int locateLevel() { return level("locateLevel", 2); }
 
     public static void point(EntityPlayerMP player, String asked, Consumer<BlockPos> found) {
         World world = player.world;
@@ -204,9 +203,9 @@ public class ServerCommands extends CommandBase {
 
     private static int gotoLevelOf(String key) {
         switch (key) {
-            case GOTO_LEVEL: return level(key, Config.commands.gotoLevel);
-            case GOTO_NEXT_LEVEL: return level(key, Config.commands.gotoNextLevel);
-            case GOTO_BACK_LEVEL: return level(key, Config.commands.gotoBackLevel);
+            case GOTO_LEVEL:
+            case GOTO_NEXT_LEVEL:
+            case GOTO_BACK_LEVEL: return level(key, 3);
             default: return OPERATOR;
         }
     }
@@ -220,7 +219,7 @@ public class ServerCommands extends CommandBase {
 
     private static int lowestGotoLevel() {
         int keyed = lowest(Arrays.asList(GOTO_LEVEL, GOTO_NEXT_LEVEL, GOTO_BACK_LEVEL), ServerCommands::gotoLevelOf);
-        return Math.min(keyed, lowest(Arrays.asList(ContentControl.list(ContentControl.COMMANDS, GOTO_PLACE_LEVELS, Config.commands.gotoPlaceLevels)), ServerCommands::placeLevelOf));
+        return Math.min(keyed, lowest(Arrays.asList(ContentControl.list(ContentControl.COMMANDS, GOTO_PLACE_LEVELS, new String[0])), ServerCommands::placeLevelOf));
     }
 
     private static List<String> forOperator() {
@@ -268,7 +267,7 @@ public class ServerCommands extends CommandBase {
             known.addAll(ContentLocate.names(sender.getEntityWorld()));
             known.addAll(ContentDungeons.locateNames(sender.getEntityWorld()));
             known.addAll(biomeNames());
-            known.removeIf(place -> { int needed = neededFor(place, GOTO_LEVEL, Config.commands.gotoLevel); return needed > 0 && !sender.canUseCommand(needed, getName()); });
+            known.removeIf(place -> { int needed = neededFor(place, GOTO_LEVEL); return needed > 0 && !sender.canUseCommand(needed, getName()); });
             return getListOfStringsMatchingLastWord(args, known);
         }
         if (args.length == 3 && "goto".equals(args[0])) { return getListOfStringsMatchingLastWord(args, Arrays.asList("next", "back")); }
@@ -282,9 +281,9 @@ public class ServerCommands extends CommandBase {
             if (args.length < 2) { throw new WrongUsageException(getUsage(sender)); }
             String place = placeOf(args);
             String direction = directionOf(args);
-            if ("next".equals(direction)) { allowGoto(sender, neededFor(place, GOTO_NEXT_LEVEL, Config.commands.gotoNextLevel)); }
-            else if ("back".equals(direction)) { allowGoto(sender, neededFor(place, GOTO_BACK_LEVEL, Config.commands.gotoBackLevel)); }
-            else { allowGoto(sender, neededFor(place, GOTO_LEVEL, Config.commands.gotoLevel)); }
+            if ("next".equals(direction)) { allowGoto(sender, neededFor(place, GOTO_NEXT_LEVEL)); }
+            else if ("back".equals(direction)) { allowGoto(sender, neededFor(place, GOTO_BACK_LEVEL)); }
+            else { allowGoto(sender, neededFor(place, GOTO_LEVEL)); }
         }
         else { allow(sender, CommandLevels.of(args)); }
         if (args.length == 1 && "reload".equals(args[0])) { reload(server, sender); }

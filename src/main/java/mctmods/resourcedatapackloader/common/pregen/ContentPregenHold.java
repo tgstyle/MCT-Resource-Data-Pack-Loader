@@ -10,7 +10,6 @@ import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -52,6 +51,7 @@ public final class ContentPregenHold {
     private static long beats;
     private static String lastSaid = "";
     static volatile String progress = "";
+    private static final String[] DEFAULT_WELCOME = {"Welcome to your World!"};
 
     private static boolean online(MinecraftServer server, UUID id) {
         for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
@@ -61,13 +61,13 @@ public final class ContentPregenHold {
     }
 
     private static boolean welcomeAtDefault() {
-        String[] entries = ContentControl.list(ContentControl.CHUNKS, ContentControl.WELCOME_SAYS, Config.chunks.welcomeSays);
-        return entries.length == ContentPregenProgress.SHIPPED.welcomeSays.length && entries.length == 1 && entries[0].trim().equals(ContentPregenProgress.SHIPPED.welcomeSays[0]);
+        String[] entries = ContentControl.list(ContentControl.CHUNKS, ContentControl.WELCOME_SAYS, DEFAULT_WELCOME);
+        return entries.length == DEFAULT_WELCOME.length && entries[0].trim().equals(DEFAULT_WELCOME[0]);
     }
 
     static String greetingFor(int dimension, boolean fallBack) {
         String everywhere = null;
-        for (String entry : ContentControl.list(ContentControl.CHUNKS, ContentControl.WELCOME_SAYS, Config.chunks.welcomeSays)) {
+        for (String entry : ContentControl.list(ContentControl.CHUNKS, ContentControl.WELCOME_SAYS, DEFAULT_WELCOME)) {
             String[] parts = Settings.split(entry);
             Integer named = null;
             if (parts != null) {
@@ -96,7 +96,7 @@ public final class ContentPregenHold {
         private Held(EntityPlayerMP player, GameType before) {
             this.before = before;
             this.connection = player.connection;
-            this.warning = ContentPregenProgress.defaulted(ContentControl.PREGEN_SPECTATING_SAYS, Config.chunks.pregenSpectatingSays, ContentPregenProgress.SHIPPED.pregenSpectatingSays, "rdpl.pregen.spectating", player);
+            this.warning = ContentPregenProgress.defaulted(ContentControl.PREGEN_SPECTATING_SAYS, ContentPregenProgress.DEFAULT_SPECTATING, "rdpl.pregen.spectating", player);
             rebase(player);
         }
 

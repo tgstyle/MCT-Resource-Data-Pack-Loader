@@ -1075,7 +1075,7 @@ Each building seats one block above the road it fronts, read from the laid road 
 
 Farms keep vanilla's own ground level. Lamp posts stand at the grade of the road they light rather than the shoulder beside it, with ground filled under them where the road rides above the verge, and vanilla's own torch posts are left out of the layout since these replace them. Ground is filled beneath each building down to the nearest resting surface in the same material it rests on, walls and doorways are opened out of hillsides, dirt is lifted off roofs, and any tree standing in a structure is felled whole, its leaves going with its wood while every leaf a standing branch still owns is left alone. Mansions and the scattered features (temples, huts, igloos) are held to the same flat-ground standard before they may place.
 
-It reshapes the terrain itself as it is made, so a world generated with it `true` differs from one generated with it `false`, the same warning modern versions carry, and it is `false` unless a pack or the config asks.
+It reshapes the terrain itself as it is made, so a world generated with it `true` differs from one generated with it `false`, the same warning modern versions carry, and it is `false` unless a pack asks.
 
 ### Bedrock
 

@@ -14,7 +14,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardP
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardRails;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardRailsGrade;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardLinks.Trunk;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.Longs;
 
@@ -36,13 +35,13 @@ final class BeardLinksSurvey {
 
     private BeardLinksSurvey() {}
 
-    private static int least() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkLeast", Config.worldgen.villageRailLinkLeast)); }
+    private static int least() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkLeast", 128)); }
 
-    private static int most() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkMost", Config.worldgen.villageRailLinkMost)); }
+    private static int most() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkMost", 1024)); }
 
-    private static int bridgeMost() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkBridgeMost", Config.worldgen.villageRailLinkBridgeMost)); }
+    private static int bridgeMost() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkBridgeMost", 96)); }
 
-    private static int tunnelMost() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkTunnelMost", Config.worldgen.villageRailLinkTunnelMost)); }
+    private static int tunnelMost() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkTunnelMost", 192)); }
 
     static final class Node {
         final int cellX;

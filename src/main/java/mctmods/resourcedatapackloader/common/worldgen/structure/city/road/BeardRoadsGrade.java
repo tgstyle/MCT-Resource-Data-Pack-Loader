@@ -7,7 +7,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.BeardGrade;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentBeard;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardPlots;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardRails;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
 
@@ -123,7 +122,7 @@ public final class BeardRoadsGrade {
             for (int i = 0; i < anchored.length; i++) { anchored[i] = plaza[i] && !aproned[i]; }
             int raised = piece == null ? 0 : CityLayout.lift(world, piece, alongX, rowLeast, acrossLeast, acrossMost, profile, bridged, anchored);
             if (raised > 0 && ContentLog.LOGGER.debugEnabled()) { ContentLog.LOGGER.debug("Raised {} row(s) of the road at {}, {} onto the deck its city map draws there", raised, startX, startZ); }
-            int decked = BeardGrade.deckDrops(profile, ground, bridged, authority, Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathBridgeDrop", Config.worldgen.villagePathBridgeDrop)));
+            int decked = BeardGrade.deckDrops(profile, ground, bridged, authority, Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathBridgeDrop", 0)));
             if (decked > 0 && ContentLog.LOGGER.debugEnabled()) { ContentLog.LOGGER.debug("Decked {} row(s) of the road at {}, {} where its grade stands clear of the ground, so the drop is bridged rather than filled", decked, startX, startZ); }
             boolean[] unmoved = new boolean[profile.length];
             for (int i = 0; i < unmoved.length; i++) { unmoved[i] = (authority[i] && !(aproned[i] && bridged[i])) || (square[i] && !decks[i]); }

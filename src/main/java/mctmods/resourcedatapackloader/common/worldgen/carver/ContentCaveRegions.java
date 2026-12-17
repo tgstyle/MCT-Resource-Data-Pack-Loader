@@ -13,7 +13,6 @@ import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentImprint;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentCascade;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.integration.CompatHandler;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Maps;
@@ -101,8 +100,8 @@ public final class ContentCaveRegions {
             CaveRegionDef cached = held == NONE ? null : (CaveRegionDef) held;
             return clampBand(cached, y);
         }
-        int cellsXZ = Math.max(16, ContentControl.number(ContentControl.TERRAIN, "caveRegionCells", Config.worldgen.caveRegionCells));
-        int cellsY = Math.max(16, ContentControl.number(ContentControl.TERRAIN, "caveRegionCellsY", Config.worldgen.caveRegionCellsY));
+        int cellsXZ = Math.max(16, ContentControl.number(ContentControl.TERRAIN, "caveRegionCells", 128));
+        int cellsY = Math.max(16, ContentControl.number(ContentControl.TERRAIN, "caveRegionCellsY", 64));
         CaveRegionDef found = resolve(world.getSeed(), defs, qx, qy, qz, cellsXZ >> 2, cellsY >> 2);
         Maps.bound(memo, MEMO_LIMIT);
         memo.put(memoKey, found == null ? NONE : found);
@@ -149,7 +148,7 @@ public final class ContentCaveRegions {
     private static long center(long cellHash, int shift, int cell, int span) { return cell * (long) span + Math.floorMod(cellHash >>> shift, span); }
 
     @Nullable private static CaveRegionDef regionForCell(long cellHash, int centerY, List<CaveRegionDef> defs) {
-        int plain = Math.max(0, ContentControl.number(ContentControl.TERRAIN, "caveRegionPlainWeight", Config.worldgen.caveRegionPlainWeight));
+        int plain = Math.max(0, ContentControl.number(ContentControl.TERRAIN, "caveRegionPlainWeight", 4));
         int total = plain;
         for (CaveRegionDef def : defs) {
             if (GenHeights.within(centerY, def.minHeight, def.maxHeight)) { total += def.weight; }
@@ -177,8 +176,8 @@ public final class ContentCaveRegions {
             }
         }
         if (!any) { return; }
-        int cellsXZ = Math.max(16, ContentControl.number(ContentControl.TERRAIN, "caveRegionCells", Config.worldgen.caveRegionCells));
-        int cellsY = Math.max(16, ContentControl.number(ContentControl.TERRAIN, "caveRegionCellsY", Config.worldgen.caveRegionCellsY));
+        int cellsXZ = Math.max(16, ContentControl.number(ContentControl.TERRAIN, "caveRegionCells", 128));
+        int cellsY = Math.max(16, ContentControl.number(ContentControl.TERRAIN, "caveRegionCellsY", 64));
         int spanXZ = cellsXZ >> 2;
         int spanY = cellsY >> 2;
         int blockX0 = ChunkOrigin.base(chunkX);

@@ -16,7 +16,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardP
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoads;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoadsTunnels;
 import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.Longs;
 
@@ -298,7 +297,7 @@ public final class ContentVillageDecor {
 
     private static void load(World world) {
         JsonObject was = ContentControl.roadKeys(null);
-        try { CHOICES.load(ContentControl.list(ContentControl.VILLAGES, NAME, Config.worldgen.villageDecor)); }
+        try { CHOICES.load(ContentControl.list(ContentControl.VILLAGES, NAME, new String[0])); }
         finally { ContentControl.roadKeys(was); }
         REPLAYS.clear();
         widest = reachOf(world);

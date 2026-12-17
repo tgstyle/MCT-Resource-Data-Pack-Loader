@@ -3,7 +3,6 @@ package mctmods.resourcedatapackloader.common.worldgen.placement;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomeControl;
 import mctmods.resourcedatapackloader.common.worldgen.structure.ContentStructures;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -170,15 +169,15 @@ public final class ContentStructurePlacement {
     private static void load() {
         if (loaded) { return; }
         loaded = true;
-        numbers(SPACING, "structureSpacing", Config.worldgen.structureSpacing);
-        numbers(SEPARATION, "structureSeparation", Config.worldgen.structureSeparation);
-        numbers(SPAWN_DISTANCE, "structureMinDistanceFromSpawn", Config.worldgen.structureMinDistanceFromSpawn);
-        numbers(MOST, "structureMost", Config.worldgen.structureMost);
-        pins(Config.worldgen.structureAt);
-        lists(Config.worldgen.structureBiomes);
-        spawnLists(Config.worldgen.structureSpawns);
-        spawnerLists(Config.worldgen.structureSpawners);
-        flags(Config.worldgen.structureBiomesAreBlacklist);
+        numbers(SPACING, "structureSpacing");
+        numbers(SEPARATION, "structureSeparation");
+        numbers(SPAWN_DISTANCE, "structureMinDistanceFromSpawn");
+        numbers(MOST, "structureMost");
+        pins();
+        lists();
+        spawnLists();
+        spawnerLists();
+        flags();
         if (!SPACING.isEmpty() || !BIOMES.isEmpty()) { Summary.info("structures.placement", "Structure placement changed for " + union() + " by pack or config"); }
     }
 
@@ -190,9 +189,9 @@ public final class ContentStructurePlacement {
         return keys;
     }
 
-    private static void numbers(Map<String, Integer> into, String setting, String[] fallback) {
+    private static void numbers(Map<String, Integer> into, String setting) {
         into.clear();
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, setting, fallback)) {
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, setting, new String[0])) {
             String[] parts = split(entry, setting);
             if (parts == null) { continue; }
             try { into.put(parts[0], Integer.parseInt(parts[1].trim())); }
@@ -212,9 +211,9 @@ public final class ContentStructurePlacement {
         return null;
     }
 
-    private static void pins(String[] fallback) {
+    private static void pins() {
         AT.clear();
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureAt", fallback)) {
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureAt", new String[0])) {
             String[] parts = split(entry, "structureAt");
             if (parts == null) { continue; }
             String[] coords = parts[1].split(",");
@@ -227,18 +226,18 @@ public final class ContentStructurePlacement {
         }
     }
 
-    private static void flags(String[] fallback) {
+    private static void flags() {
         BLACKLISTS.clear();
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureBiomesAreBlacklist", fallback)) {
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureBiomesAreBlacklist", new String[0])) {
             String[] parts = split(entry, "structureBiomesAreBlacklist");
             if (parts == null) { continue; }
             BLACKLISTS.put(parts[0], Boolean.parseBoolean(parts[1].trim()));
         }
     }
 
-    private static void lists(String[] fallback) {
+    private static void lists() {
         BIOMES.clear();
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureBiomes", fallback)) {
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureBiomes", new String[0])) {
             String[] parts = split(entry, "structureBiomes");
             if (parts == null) { continue; }
             Set<String> names = new LinkedHashSet<>(BIOMES.getOrDefault(parts[0], Collections.emptySet()));
@@ -278,9 +277,9 @@ public final class ContentStructurePlacement {
         }
     }
 
-    private static void spawnLists(String[] fallback) {
+    private static void spawnLists() {
         SPAWNS.clear();
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureSpawns", fallback)) {
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureSpawns", new String[0])) {
             String[] parts = split(entry, "structureSpawns");
             if (parts == null) { continue; }
             List<String> made = new ArrayList<>();
@@ -292,9 +291,9 @@ public final class ContentStructurePlacement {
         }
     }
 
-    private static void spawnerLists(String[] fallback) {
+    private static void spawnerLists() {
         SPAWNERS.clear();
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureSpawners", fallback)) {
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureSpawners", new String[0])) {
             String[] parts = split(entry, "structureSpawners");
             if (parts == null) { continue; }
             List<ResourceLocation> made = new ArrayList<>();

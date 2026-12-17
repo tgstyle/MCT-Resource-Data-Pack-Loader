@@ -8,7 +8,6 @@ import mctmods.resourcedatapackloader.common.util.world.Coords;
 import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
 import mctmods.resourcedatapackloader.common.util.worldgen.Noise3D;
 import mctmods.resourcedatapackloader.common.util.worldgen.SeededRandom;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.address.AddressTools;
@@ -68,11 +67,11 @@ public class DeepGeneration {
         boolean voidDimension = voidDimension(world);
         int dimension = world.provider.getDimension();
         this.extensionBottom = extensionBottom;
-        this.deepStone = parseState(scoped("deepStone", Config.worldgen.deepStone), "deepStone");
+        this.deepStone = parseState(scoped("deepStone", ""), "deepStone");
         this.sky = new DeepSky(this, world, offsetBlocks);
-        this.caveScope = choice(scoped("noiseCaves", Config.worldgen.noiseCaves), "noiseCaves", SCOPES, 0);
+        this.caveScope = choice(scoped("noiseCaves", "off"), "noiseCaves", SCOPES, 0);
         int salt = 100;
-        for (String spec : Settings.forDimension(ContentControl.lines(ContentControl.TERRAIN, "oreVeins", Config.worldgen.oreVeins), dimension, !voidDimension, "oreVeins")) {
+        for (String spec : Settings.forDimension(ContentControl.lines(ContentControl.TERRAIN, "oreVeins", new String[0]), dimension, !voidDimension, "oreVeins")) {
             Vein vein = Vein.parse(spec, seed, salt);
             if (vein != null) { veins.add(vein); }
             salt += 10;
@@ -92,7 +91,7 @@ public class DeepGeneration {
         this.pillarRare = new Field(seed, 12, 128, 128, 1, 1.5D);
         this.pillarThick = new Field(seed, 13, 128, 128, 1, 1.5D);
         this.surfaceDepth = new Field(seed, 14, 16, 16, 1, 1.0D);
-        this.ravines = Boolean.parseBoolean(scoped("deepRavines", String.valueOf(Config.worldgen.deepRavines)))
+        this.ravines = Boolean.parseBoolean(scoped("deepRavines", "false"))
                 ? new DeepRavines(this, seed, Coords.blockToCube(offsetBlocks) - 1) : null;
         this.aquifer = new RubicAquifer(world, seed, genFloor + 10, offsetBlocks, barrierState(), this);
         ContentLog.LOGGER.info("Deep and sky settings for dimension {}: deepStone={} noiseCaves={} deepRavines={} oreVeins={} skyStone={} skyShape={}",
@@ -113,7 +112,7 @@ public class DeepGeneration {
 
     public static boolean reworksBand(World world) {
         if (!GenHeights.rubic(world)) { return false; }
-        return "world".equalsIgnoreCase(scoped(world, "noiseCaves", Config.worldgen.noiseCaves));
+        return "world".equalsIgnoreCase(scoped(world, "noiseCaves", "off"));
     }
 
     public boolean wantsDeep() { return deepStone != null || caveScope > 0 || !veins.isEmpty() || ravines != null; }

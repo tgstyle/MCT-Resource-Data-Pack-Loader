@@ -14,7 +14,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentBear
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.BeardKeep;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardPlots;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardRails;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
@@ -252,7 +251,7 @@ public final class BeardRoadsEnds {
     }
 
     @Nullable static DeadEndCap deadEndCap(World world, List<StructureComponent> nearby, StructureComponent piece, boolean alongX) {
-        String[] wanted = ContentControl.list(ContentControl.VILLAGES, "villagePathDeadEnds", Config.worldgen.villagePathDeadEnds);
+        String[] wanted = ContentControl.list(ContentControl.VILLAGES, "villagePathDeadEnds", new String[0]);
         if (wanted.length == 0) { return null; }
         IBlockState walk = BeardRoads.sidewalkBlock(Blocks.AIR.getDefaultState());
         IBlockState rail = BeardRoads.bridgeBarrierBlock(Blocks.AIR.getDefaultState());

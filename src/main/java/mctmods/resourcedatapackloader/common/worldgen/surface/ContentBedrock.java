@@ -7,7 +7,6 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeFilter;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -34,18 +33,20 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 public final class ContentBedrock {
     public static final int MAX_LAYERS = 5;
     private static final TemplateMemo<Rules> RULES = new TemplateMemo<>();
+    private static final int[] DIMENSIONS = { 0 };
+    private static final String[] FILLERS = { "-1=minecraft:netherrack", "1=minecraft:end_stone" };
 
     private static final class Rules {
         final Set<Integer> dimensions = new HashSet<>();
-        final List<BiomeFilter> biomeNames = BiomeFilter.read(ContentControl.sourceName(), "flatBedrockBiomes", ContentControl.biomeList(ContentControl.BEDROCK, "flatBedrockBiomes", Config.worldgen.flatBedrockBiomes), false);
+        final List<BiomeFilter> biomeNames = BiomeFilter.read(ContentControl.sourceName(), "flatBedrockBiomes", ContentControl.biomeList(ContentControl.BEDROCK, "flatBedrockBiomes", new String[0]), false);
         final List<BiomeDictionary.Type> biomeTypes = new ArrayList<>();
         final Map<Integer, IBlockState> byDimension = new HashMap<>();
         @Nullable final IBlockState configured;
 
         Rules() {
-            for (int dimension : ContentControl.numbers(ContentControl.BEDROCK, "flatBedrockDimensions", Config.worldgen.flatBedrockDimensions)) { dimensions.add(dimension); }
-            for (String name : ContentControl.list(ContentControl.BEDROCK, "flatBedrockBiomeTypes", Config.worldgen.flatBedrockBiomeTypes)) { biomeTypes.add(BiomeDictionary.Type.getType(name.trim())); }
-            for (String entry : ContentControl.list(ContentControl.BEDROCK, "flatBedrockFillers", Config.worldgen.flatBedrockFillers)) {
+            for (int dimension : ContentControl.numbers(ContentControl.BEDROCK, "flatBedrockDimensions", DIMENSIONS)) { dimensions.add(dimension); }
+            for (String name : ContentControl.list(ContentControl.BEDROCK, "flatBedrockBiomeTypes", new String[0])) { biomeTypes.add(BiomeDictionary.Type.getType(name.trim())); }
+            for (String entry : ContentControl.list(ContentControl.BEDROCK, "flatBedrockFillers", FILLERS)) {
                 String[] parts = Settings.pair(entry, "flatBedrockFillers", "dimension=block");
                 if (parts == null) { continue; }
                 String number = parts[0];
@@ -54,7 +55,7 @@ public final class ContentBedrock {
                 try { byDimension.put(Integer.parseInt(number), state); }
                 catch (NumberFormatException ex) { ContentLog.LOGGER.error("flatBedrockFillers entry '{}' does not start with a dimension number, ignoring it", entry); }
             }
-            configured = state(ContentControl.text(ContentControl.BEDROCK, "flatBedrockFiller", Config.worldgen.flatBedrockFiller).trim());
+            configured = state(ContentControl.text(ContentControl.BEDROCK, "flatBedrockFiller", "").trim());
             Summary.info("bedrock", "Flattening bedrock to " + layers() + " layer(s) in "
                     + (dimensions.isEmpty() ? "every dimension" : "dimension(s) " + dimensions));
         }
@@ -66,12 +67,12 @@ public final class ContentBedrock {
 
     public static boolean enabled() {
         if (ContentControl.off(ContentControl.BEDROCK)) { return false; }
-        return ContentControl.flag(ContentControl.BEDROCK, "flatBedrock", Config.worldgen.flatBedrock);
+        return ContentControl.flag(ContentControl.BEDROCK, "flatBedrock", false);
     }
 
-    public static int layers() { return MathHelper.clamp(ContentControl.number(ContentControl.BEDROCK, "bedrockLayers", Config.worldgen.bedrockLayers), 1, MAX_LAYERS); }
+    public static int layers() { return MathHelper.clamp(ContentControl.number(ContentControl.BEDROCK, "bedrockLayers", 1), 1, MAX_LAYERS); }
 
-    public static boolean roofWanted() { return ContentControl.flag(ContentControl.BEDROCK, "flatBedrockRoof", Config.worldgen.flatBedrockRoof); }
+    public static boolean roofWanted() { return ContentControl.flag(ContentControl.BEDROCK, "flatBedrockRoof", false); }
 
     @SubscribeEvent(priority = EventPriority.LOWEST) public static void onPopulate(PopulateChunkEvent.Pre event) {
         if (!enabled()) { return; }
@@ -85,7 +86,7 @@ public final class ContentBedrock {
     public static boolean appliesTo(int dimension) {
         Set<Integer> dimensions = rules().dimensions;
         if (dimensions.isEmpty()) { return true; }
-        return Listing.allows(dimensions.contains(dimension), ContentControl.flag(ContentControl.BEDROCK, "flatBedrockDimensionsAreBlacklist", Config.worldgen.flatBedrockDimensionsAreBlacklist));
+        return Listing.allows(dimensions.contains(dimension), ContentControl.flag(ContentControl.BEDROCK, "flatBedrockDimensionsAreBlacklist", false));
     }
 
     public static void flatten(World world, int chunkX, int chunkZ, int dimension) {
@@ -110,7 +111,7 @@ public final class ContentBedrock {
     private static void pass(World world, int baseX, int baseZ, BlockPos.MutableBlockPos pos, IBlockState filler, IBlockState bedrock, int fillerFrom, int fillerTo, int bedrockFrom, int bedrockTo) {
         Rules rules = rules();
         boolean filtered = filtered(rules);
-        boolean blacklist = ContentControl.flag(ContentControl.BEDROCK, "flatBedrockBiomesAreBlacklist", Config.worldgen.flatBedrockBiomesAreBlacklist);
+        boolean blacklist = ContentControl.flag(ContentControl.BEDROCK, "flatBedrockBiomesAreBlacklist", false);
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 if (filtered && biomeSkipped(world, pos, baseX + x, baseZ + z, rules, blacklist)) { continue; }

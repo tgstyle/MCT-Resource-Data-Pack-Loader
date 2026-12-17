@@ -279,7 +279,7 @@ Quand une manche se termine ou est réinitialisée, tous ceux qui sont à terre 
 
 *équipes*
 
-Un bloc posé par un joueur peut appartenir à l'équipe du joueur ou au joueur lui-même. Les blocs possédés sont la base sur laquelle reposent les revendications et les raids ; à eux seuls, ils ne changent rien de visible pour un joueur. Les clés vont dans la catégorie `ownership` de la configuration ou dans `settings` d'un modèle de monde, et `control.ownership` décide laquelle l'emporte ([La couche de contrôle](09-control-1.md#la-couche-de-contrôle)).
+Un bloc posé par un joueur peut appartenir à l'équipe du joueur ou au joueur lui-même. Les blocs possédés sont la base sur laquelle reposent les revendications et les raids ; à eux seuls, ils ne changent rien de visible pour un joueur. Les clés vont dans `settings` d'un modèle de monde, et `control.ownership` de la configuration décide si elles sont lues ([La couche de contrôle](09-control-1.md#la-couche-de-contrôle)).
 
 ```json
 {
@@ -309,7 +309,7 @@ Un bloc reste possédé tant que le même bloc est toujours là. Un bloc cassé,
 
 *équipes*
 
-Une équipe ou un joueur peut revendiquer des chunks de terrain. Un chunk revendiqué reste à son propriétaire jusqu'à ce qu'il soit libéré, et les protections ci-dessous décident de ce que les autres peuvent y faire. Si `methods` est vide, rien ne peut être revendiqué et rien de cette section ne fonctionne. Les clés vont dans la catégorie `claims` de la configuration ou dans `settings` d'un modèle de monde, et `control.claims` décide laquelle l'emporte ([La couche de contrôle](09-control-1.md#la-couche-de-contrôle)). Une revendication protège chaque bloc qu'elle contient, possédé ou non ; les blocs possédés sont suivis à part.
+Une équipe ou un joueur peut revendiquer des chunks de terrain. Un chunk revendiqué reste à son propriétaire jusqu'à ce qu'il soit libéré, et les protections ci-dessous décident de ce que les autres peuvent y faire. Si `methods` est vide, rien ne peut être revendiqué et rien de cette section ne fonctionne. Les clés vont dans `settings` d'un modèle de monde, et `control.claims` de la configuration décide si elles sont lues ([La couche de contrôle](09-control-1.md#la-couche-de-contrôle)). Une revendication protège chaque bloc qu'elle contient, possédé ou non ; les blocs possédés sont suivis à part.
 
 ```json
 {

@@ -9,7 +9,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.Bear
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.BeardKeep;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardPlots;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoads;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.function.IntUnaryOperator;
@@ -40,31 +39,31 @@ public final class BeardSewers {
 
     private BeardSewers() {}
 
-    public static IBlockState lining() { return BeardRoads.pathBlock("villageSewerBlock", Config.worldgen.villageSewerBlock, Blocks.AIR.getDefaultState()); }
+    public static IBlockState lining() { return BeardRoads.pathBlock("villageSewerBlock", "", Blocks.AIR.getDefaultState()); }
 
     public static boolean off() { return lining().getBlock() == Blocks.AIR; }
 
-    private static int depth() { return Math.max(4, ContentControl.number(ContentControl.VILLAGES, "villageSewerDepth", Config.worldgen.villageSewerDepth)); }
+    private static int depth() { return Math.max(4, ContentControl.number(ContentControl.VILLAGES, "villageSewerDepth", 8)); }
 
-    private static int height() { return Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villageSewerHeight", Config.worldgen.villageSewerHeight)); }
+    private static int height() { return Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villageSewerHeight", 3)); }
 
     private static int width() {
-        int asked = Math.max(3, ContentControl.number(ContentControl.VILLAGES, "villageSewerWidth", Config.worldgen.villageSewerWidth));
+        int asked = Math.max(3, ContentControl.number(ContentControl.VILLAGES, "villageSewerWidth", 5));
         return (asked & 1) == 0 ? asked + 1 : asked;
     }
 
-    private static IBlockState water() { return BeardRoads.pathBlock("villageSewerWaterBlock", Config.worldgen.villageSewerWaterBlock, Blocks.AIR.getDefaultState()); }
+    private static IBlockState water() { return BeardRoads.pathBlock("villageSewerWaterBlock", "minecraft:water", Blocks.AIR.getDefaultState()); }
 
-    private static IBlockState walk() { return BeardRoads.pathBlock("villageSewerWalkBlock", Config.worldgen.villageSewerWalkBlock, lining()); }
+    private static IBlockState walk() { return BeardRoads.pathBlock("villageSewerWalkBlock", "", lining()); }
 
-    private static IBlockState light() { return BeardRoads.pathBlock("villageSewerLightBlock", Config.worldgen.villageSewerLightBlock, Blocks.AIR.getDefaultState()); }
+    private static IBlockState light() { return BeardRoads.pathBlock("villageSewerLightBlock", "", Blocks.AIR.getDefaultState()); }
 
-    private static int lightRun() { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villageSewerLightRun", Config.worldgen.villageSewerLightRun)); }
+    private static int lightRun() { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villageSewerLightRun", 8)); }
 
-    private static IBlockState ladder() { return BeardRoads.pathBlock("villageSewerLadderBlock", Config.worldgen.villageSewerLadderBlock, Blocks.AIR.getDefaultState()); }
+    private static IBlockState ladder() { return BeardRoads.pathBlock("villageSewerLadderBlock", "", Blocks.AIR.getDefaultState()); }
 
     private static IBlockState cover() {
-        IBlockState asked = BeardRoads.pathBlock("villageSewerCoverBlock", Config.worldgen.villageSewerCoverBlock, Blocks.AIR.getDefaultState());
+        IBlockState asked = BeardRoads.pathBlock("villageSewerCoverBlock", "", Blocks.AIR.getDefaultState());
         if (asked.getBlock() != Blocks.AIR && asked.getMaterial() == Material.IRON && !warned) {
             warned = true;
             ContentLog.LOGGER.error("villageSewerCoverBlock '{}' is iron, which no player can open by hand, so the manholes will be shut to anyone without a redstone signal", asked.getBlock().getRegistryName());
@@ -73,9 +72,9 @@ public final class BeardSewers {
         return asked.withProperty(BlockTrapDoor.HALF, BlockTrapDoor.DoorHalf.TOP);
     }
 
-    private static IBlockState vine() { return BeardRoads.pathBlock("villageSewerVineBlock", Config.worldgen.villageSewerVineBlock, Blocks.AIR.getDefaultState()); }
+    private static IBlockState vine() { return BeardRoads.pathBlock("villageSewerVineBlock", "", Blocks.AIR.getDefaultState()); }
 
-    private static int vineChance() { return MathHelper.clamp(ContentControl.number(ContentControl.VILLAGES, "villageSewerVineChance", Config.worldgen.villageSewerVineChance), 0, 100); }
+    private static int vineChance() { return MathHelper.clamp(ContentControl.number(ContentControl.VILLAGES, "villageSewerVineChance", 20), 0, 100); }
 
     private static IBlockState clinging(IBlockState vine, EnumFacing wall) {
         PropertyBool side = BlockVine.getPropertyFor(wall);
@@ -168,9 +167,9 @@ public final class BeardSewers {
         put(world, at.setPos(x, floor + 2 + height, z), lamp ? kit.light : kit.lining, kit);
     }
 
-    private static BeardRoads.Palette moss() { return BeardRoads.pathPalette("villageSewerMossBlock", Config.worldgen.villageSewerMossBlock, Blocks.AIR.getDefaultState()); }
+    private static BeardRoads.Palette moss() { return BeardRoads.pathPalette("villageSewerMossBlock", "", Blocks.AIR.getDefaultState()); }
 
-    private static int mossChance() { return MathHelper.clamp(ContentControl.number(ContentControl.VILLAGES, "villageSewerMossChance", Config.worldgen.villageSewerMossChance), 0, 100); }
+    private static int mossChance() { return MathHelper.clamp(ContentControl.number(ContentControl.VILLAGES, "villageSewerMossChance", 25), 0, 100); }
 
     private static void put(World world, BlockPos.MutableBlockPos at, IBlockState laid, Kit kit) {
         if (BeardKeep.holds(at.getX(), at.getY(), at.getZ())) { return; }
@@ -231,7 +230,7 @@ public final class BeardSewers {
         return false;
     }
 
-    private static boolean wellEntranceOff() { return !ContentControl.flag(ContentControl.VILLAGES, "villageSewerWellEntrance", Config.worldgen.villageSewerWellEntrance); }
+    private static boolean wellEntranceOff() { return !ContentControl.flag(ContentControl.VILLAGES, "villageSewerWellEntrance", true); }
 
     private static final int LOOP = 5;
 

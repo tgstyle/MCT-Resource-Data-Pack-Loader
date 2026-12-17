@@ -18,7 +18,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardR
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoadsDecks;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoadsPaving;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoadsTunnels;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
@@ -84,16 +83,16 @@ public final class BeardRailsLay {
         final BeardRoads.Palette linings;
 
         Dress(boolean sub, boolean alongX) {
-            bed = BeardRoads.pathBlock(sub ? "villageSubwayBedBlock" : "villageRailBedBlock", sub ? Config.worldgen.villageSubwayBedBlock : Config.worldgen.villageRailBedBlock, Blocks.GRAVEL.getDefaultState());
-            tie = BeardRoads.pathBlock(sub ? "villageSubwayTieBlock" : "villageRailTieBlock", sub ? Config.worldgen.villageSubwayTieBlock : Config.worldgen.villageRailTieBlock, Blocks.PLANKS.getDefaultState());
-            track = BeardRails.oriented(BeardRoads.pathBlock(sub ? "villageSubwayBlock" : "villageRailBlock", sub ? Config.worldgen.villageSubwayBlock : Config.worldgen.villageRailBlock, Blocks.RAIL.getDefaultState()), alongX);
-            powered = powered(BeardRails.oriented(BeardRoads.pathBlock(sub ? "villageSubwayPowerBlock" : "villageRailPowerBlock", sub ? Config.worldgen.villageSubwayPowerBlock : Config.worldgen.villageRailPowerBlock, Blocks.GOLDEN_RAIL.getDefaultState()), alongX));
-            powerBase = BeardRoads.pathBlock(sub ? "villageSubwayPowerBase" : "villageRailPowerBase", sub ? Config.worldgen.villageSubwayPowerBase : Config.worldgen.villageRailPowerBase, Blocks.REDSTONE_BLOCK.getDefaultState());
+            bed = BeardRoads.pathBlock(sub ? "villageSubwayBedBlock" : "villageRailBedBlock", "", Blocks.GRAVEL.getDefaultState());
+            tie = BeardRoads.pathBlock(sub ? "villageSubwayTieBlock" : "villageRailTieBlock", "", Blocks.PLANKS.getDefaultState());
+            track = BeardRails.oriented(BeardRoads.pathBlock(sub ? "villageSubwayBlock" : "villageRailBlock", "", Blocks.RAIL.getDefaultState()), alongX);
+            powered = powered(BeardRails.oriented(BeardRoads.pathBlock(sub ? "villageSubwayPowerBlock" : "villageRailPowerBlock", "", Blocks.GOLDEN_RAIL.getDefaultState()), alongX));
+            powerBase = BeardRoads.pathBlock(sub ? "villageSubwayPowerBase" : "villageRailPowerBase", "", Blocks.REDSTONE_BLOCK.getDefaultState());
             shoulderBlock = BeardRails.shoulderBlock(sub);
-            light = BeardRoads.pathBlock(sub ? "villageSubwayTunnelLightBlock" : "villageRailTunnelLightBlock", sub ? Config.worldgen.villageSubwayTunnelLightBlock : Config.worldgen.villageRailTunnelLightBlock, Blocks.AIR.getDefaultState());
-            supports = BeardRoads.pathPalette("villageRailSupportBlock", Config.worldgen.villageRailSupportBlock, Blocks.LOG.getDefaultState());
-            decks = BeardRoads.pathPalette("villageRailDeckBlock", Config.worldgen.villageRailDeckBlock, Blocks.PLANKS.getDefaultState());
-            barriers = BeardRoads.pathPalette("villageRailBarrierBlock", Config.worldgen.villageRailBarrierBlock, Blocks.AIR.getDefaultState());
+            light = BeardRoads.pathBlock(sub ? "villageSubwayTunnelLightBlock" : "villageRailTunnelLightBlock", "", Blocks.AIR.getDefaultState());
+            supports = BeardRoads.pathPalette("villageRailSupportBlock", "", Blocks.LOG.getDefaultState());
+            decks = BeardRoads.pathPalette("villageRailDeckBlock", "", Blocks.PLANKS.getDefaultState());
+            barriers = BeardRoads.pathPalette("villageRailBarrierBlock", "", Blocks.AIR.getDefaultState());
             linings = BeardRails.tunnelBlocks(sub);
         }
     }
@@ -387,7 +386,7 @@ public final class BeardRailsLay {
 
     private static int bridgeFrame(World world, BlockPos.MutableBlockPos at, StructureBoundingBox clip, boolean alongX, int row, int acrossLeast, int acrossMost, int level) {
         BeardRoads.Palette posts = BeardRails.frameBlocks();
-        BeardRoads.Palette beams = ContentControl.text(ContentControl.VILLAGES, "villageRailBridgeFrameTopBlock", Config.worldgen.villageRailBridgeFrameTopBlock, BeardBiome.building()).trim().isEmpty() ? posts : BeardRoads.pathPalette("villageRailBridgeFrameTopBlock", Config.worldgen.villageRailBridgeFrameTopBlock, posts.first());
+        BeardRoads.Palette beams = ContentControl.text(ContentControl.VILLAGES, "villageRailBridgeFrameTopBlock", "", BeardBiome.building()).trim().isEmpty() ? posts : BeardRoads.pathPalette("villageRailBridgeFrameTopBlock", "", posts.first());
         int height = BeardRails.frameHeight();
         int laid = 0;
         for (int across = acrossLeast; across <= acrossMost; across++) {

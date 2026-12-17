@@ -58,15 +58,12 @@ import zone.rong.mixinbooter.IEarlyMixinLoader;
                 Config.packs.rootDirectory, Config.packs.overrideResourcePacks, Config.packs.warnOnCaseMismatch, Config.packs.logContents, Config.packs.traceUnresolvedVariables);
         LOGGER.info("Config content: load={} sounds={} fuels={} oreDictionary={} potions={} brewing={} villagers={} biomes={}",
                 Config.content.load, Config.content.sounds, Config.content.fuels, Config.content.oreDictionary, Config.content.potions, Config.content.brewing, Config.content.villagers, Config.content.biomes);
-        LOGGER.info("Config recipes: furnace={} removals={} disableOverrides={} skipMissingItems={} tolerateMissingInAdvancements={} blockRecipes={} recipeMatch={} blockFurnaceRecipes={}",
-                Config.recipes.furnace, Config.recipes.removals, Config.recipes.disableOverrides, Config.recipes.skipMissingItems, Config.recipes.tolerateMissingInAdvancements, Config.recipes.blockRecipes, Config.recipes.recipeMatch, Config.recipes.blockFurnaceRecipes);
+        LOGGER.info("Config recipes: furnace={} removals={} disableOverrides={} skipMissingItems={} tolerateMissingInAdvancements={}",
+                Config.recipes.furnace, Config.recipes.removals, Config.recipes.disableOverrides, Config.recipes.skipMissingItems, Config.recipes.tolerateMissingInAdvancements);
         LOGGER.info("Config data: lootInjections={} functions={} registryRemaps={}",
                 Config.data.lootInjections, Config.data.functions, Config.data.registryRemaps);
-        LOGGER.info("Config worldgen: load={} retrogen={} adoptExistingChunks={} retrogenKey='{}' retrogenChunksPerTick={} blockOres={} oreWhitelist={} oreTypes={} oreTypesAreBlacklist={} flatBedrock={} flatBedrockRetrogen={} blockBiomes={} biomeNames={} biomeNamesAreBlacklist={} worldgenDebug={} readCofhWorldFiles={}",
-                Config.worldgen.load, Config.worldgen.retrogen, Config.worldgen.adoptExistingChunks, Config.worldgen.retrogenKey, Config.worldgen.retrogenChunksPerTick, Config.worldgen.blockOres, Arrays.toString(Config.worldgen.oreWhitelist), Arrays.toString(Config.worldgen.oreTypes), Config.worldgen.oreTypesAreBlacklist, Config.worldgen.flatBedrock, Config.worldgen.flatBedrockRetrogen, Config.worldgen.blockBiomes, Arrays.toString(Config.worldgen.biomeNames), Config.worldgen.biomeNamesAreBlacklist, Config.worldgen.worldgenDebug, Config.worldgen.readCofhWorldFiles);
-        LOGGER.info("Config terrain: generatorOptions='{}'", Config.worldgen.generatorOptions);
-        LOGGER.info("Config chunks: spawnChunkRadius={} spawnChunkRadii={} hurryWritesAbove={} pregenKeepLoaded={} pregenMillisPerRound={} pregenPauseAbove={}",
-                Config.chunks.spawnChunkRadius, Arrays.toString(Config.chunks.spawnChunkRadii), Config.chunks.hurryWritesAbove, Config.chunks.pregenKeepLoaded, Config.chunks.pregenMillisPerRound, Config.chunks.pregenPauseAbove);
+        LOGGER.info("Config worldgen: load={} retrogenKey='{}' retrogenChunksPerTick={} worldgenDebug={} readCofhWorldFiles={}",
+                Config.worldgen.load, Config.worldgen.retrogenKey, Config.worldgen.retrogenChunksPerTick, Config.worldgen.worldgenDebug, Config.worldgen.readCofhWorldFiles);
         LOGGER.info("Config compat: fixTinkersModelErrors={}", Config.compat.fixTinkersModelErrors);
         LOGGER.info("Config client: loadingScreenPercent={}", Config.client.loadingScreenPercent);
         LOGGER.info("Config tweaks: promptLeafDecay={} lenientPaths={}", Config.tweaks.promptLeafDecay, Config.tweaks.lenientPaths);

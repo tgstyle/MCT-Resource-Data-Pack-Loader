@@ -5,9 +5,7 @@ import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.dimension.ContentWorldProvider;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
-import mctmods.resourcedatapackloader.core.config.Config;
 
-import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.world.World;
@@ -18,10 +16,10 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 public final class ContentPhysics {
     private static final double VANILLA_TERMINAL = 3.92;
-    private static final ContentDimensionSetting<Double> GRAVITY = scale("worldGravity", () -> Config.worldgen.worldGravity);
-    private static final ContentDimensionSetting<Double> FALL_DAMAGE = scale("worldFallDamage", () -> Config.worldgen.worldFallDamage);
-    private static final ContentDimensionSetting<Double> JUMP = scale("worldJumpStrength", () -> Config.worldgen.worldJumpStrength);
-    private static final ContentDimensionSetting<Double> TERMINAL = scale("worldTerminalVelocity", () -> Config.worldgen.worldTerminalVelocity);
+    private static final ContentDimensionSetting<Double> GRAVITY = scale("worldGravity");
+    private static final ContentDimensionSetting<Double> FALL_DAMAGE = scale("worldFallDamage");
+    private static final ContentDimensionSetting<Double> JUMP = scale("worldJumpStrength");
+    private static final ContentDimensionSetting<Double> TERMINAL = scale("worldTerminalVelocity");
 
     private ContentPhysics() {}
 
@@ -76,7 +74,7 @@ public final class ContentPhysics {
         if (falling.motionY < cap) { falling.motionY = cap; }
     }
 
-    private static ContentDimensionSetting<Double> scale(String key, Supplier<String[]> configured) { return new ContentDimensionSetting<>(key, configured, ContentPhysics::positive, "which is not a number above zero"); }
+    private static ContentDimensionSetting<Double> scale(String key) { return new ContentDimensionSetting<>(key, ContentPhysics::positive, "which is not a number above zero"); }
 
     private static double factor(ContentDimensionSetting<Double> scale, int dimension, double own) {
         Double found = scale.at(dimension, own > 0.0D ? own : null);

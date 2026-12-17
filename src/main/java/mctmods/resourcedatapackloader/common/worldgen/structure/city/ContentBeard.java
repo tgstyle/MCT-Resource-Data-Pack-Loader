@@ -28,7 +28,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardL
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoads;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoadsEnds;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoadsPaving;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
@@ -246,11 +245,11 @@ public final class ContentBeard {
         return world.getBlockState(at.setPos(x, y, z - 1)).getMaterial().isSolid() && world.getBlockState(at.setPos(x, y, z + 1)).getMaterial().isSolid();
     }
 
-    public static IBlockState lampBlock() { return BeardRoads.pathBlock("villagePathLampBlock", Config.worldgen.villagePathLampBlock, Blocks.AIR.getDefaultState()); }
+    public static IBlockState lampBlock() { return BeardRoads.pathBlock("villagePathLampBlock", "minecraft:fence", Blocks.AIR.getDefaultState()); }
 
-    public static IBlockState lampTop() { return BeardRoads.pathBlock("villagePathLampTopBlock", Config.worldgen.villagePathLampTopBlock, Blocks.AIR.getDefaultState()); }
+    public static IBlockState lampTop() { return BeardRoads.pathBlock("villagePathLampTopBlock", "minecraft:wool:15", Blocks.AIR.getDefaultState()); }
 
-    public static int lampHeight() { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villagePathLampHeight", Config.worldgen.villagePathLampHeight)); }
+    public static int lampHeight() { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villagePathLampHeight", 3)); }
 
     public static void wellPlaza(StructureStart start, StructureComponent piece, World world, StructureBoundingBox clip) { BeardPlaza.wellPlaza(start, piece, world, clip); }
 
@@ -491,5 +490,5 @@ public final class ContentBeard {
 
     public static boolean idle(World world) { return !wanted() || BeardSurface.unreadable(world); }
 
-    public static boolean wanted() { return WANTED.get(() -> ContentControl.flag(ContentControl.STRUCTURES, "terrainAdaptation", Config.worldgen.terrainAdaptation)); }
+    public static boolean wanted() { return WANTED.get(() -> ContentControl.flag(ContentControl.STRUCTURES, "terrainAdaptation", false)); }
 }

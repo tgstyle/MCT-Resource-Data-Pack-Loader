@@ -19,7 +19,7 @@ La registrazione avviene alla priorità più bassa che Forge offre, quindi se un
 Il namespace che scegli è, a tutti gli effetti pratici, un id di mod. Nulla viene caricato come mod e non compare mai nell'elenco delle mod, ma tutto ciò che legge un id di mod legge il tuo:
 
 - I nomi di registro sono `mypack:ruby_ore`, esattamente come quelli di una mod, e vengono scritti in ogni mondo salvato che li contiene.
-- Le whitelist di minerali, biomi, generatori e ricette nella configurazione lo riconoscono, quindi `oreWhitelist = mypack` conserva i tuoi minerali e blocca quelli di tutti gli altri.
+- Le whitelist di minerali, biomi, generatori e ricette nei `settings` di un [modello di mondo](06-the-world-1.md#modelli-di-mondo) lo riconoscono, quindi `"oreWhitelist": ["mypack"]` conserva i tuoi minerali e blocca quelli di tutti gli altri.
 - `/rdpl which`, `/rdplserver oregen` e i report raggruppano tutti per namespace.
 - JEI, il dizionario dei minerali e le ricerche di altre mod lo vedono allo stesso modo.
 

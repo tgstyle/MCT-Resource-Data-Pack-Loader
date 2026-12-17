@@ -138,19 +138,19 @@ public final class ContentVillages {
         loaded = false;
     }
 
-    private static Set<String> names() { return NAMED.get(() -> Settings.lower(ContentControl.list(ContentControl.STRUCTURES, "villagePieces", Config.worldgen.villagePieces))); }
+    private static Set<String> names() { return NAMED.get(() -> Settings.lower(ContentControl.list(ContentControl.STRUCTURES, "villagePieces", new String[0]))); }
 
     private static boolean named(ResourceLocation key) { return names().contains(key.toString().toLowerCase(Locale.ROOT)) || names().contains(key.getPath().toLowerCase(Locale.ROOT)); }
 
     private static boolean missing(VillageDef def) { return !ContentRegistry.available(def.requires, def.registryName); }
 
     public static int plotsLeast() {
-        int least = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePlotsLeast", Config.worldgen.villagePlotsLeast));
+        int least = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePlotsLeast", 0));
         int most = plotsMost();
         return most > 0 ? Math.min(least, most) : least;
     }
 
-    public static int plotsMost() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePlotsMost", Config.worldgen.villagePlotsMost)); }
+    public static int plotsMost() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePlotsMost", 0)); }
 
     public static int plots(List<StructureComponent> components) {
         int count = 0;
@@ -163,7 +163,7 @@ public final class ContentVillages {
     }
 
     public static void sizeBlock(World world, StructureVillagePieces.Start start) {
-        if (BLOCK_SIZES.stale()) { BLOCK_SIZES.load(ContentControl.list(ContentControl.VILLAGES, BLOCK_SIZES_KEY, Config.worldgen.villageBlockSizes)); }
+        if (BLOCK_SIZES.stale()) { BLOCK_SIZES.load(ContentControl.list(ContentControl.VILLAGES, BLOCK_SIZES_KEY, new String[0])); }
         if (BLOCK_SIZES.isEmpty() || !(start instanceof IVillageBlock)) { return; }
         StructureBoundingBox well = start.getBoundingBox();
         WeightedPicks.Pick chosen = BLOCK_SIZES.pick(SeededRandom.at(world, well.minX, well.minZ));
@@ -235,7 +235,7 @@ public final class ContentVillages {
         BLOCKS.clear();
         REPLACEMENTS.clear();
         RULES.clear();
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, BLOCKS_KEY, Config.worldgen.villageBlocks)) {
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, BLOCKS_KEY, new String[0])) {
             VillageRule rule = rule(entry);
             if (rule == null) { continue; }
             if (rule.plain()) {
@@ -296,7 +296,7 @@ public final class ContentVillages {
         return listed;
     }
 
-    private static boolean blacklist() { return ContentControl.flag(ContentControl.STRUCTURES, "villagePiecesAreBlacklist", Config.worldgen.villagePiecesAreBlacklist); }
+    private static boolean blacklist() { return ContentControl.flag(ContentControl.STRUCTURES, "villagePiecesAreBlacklist", true); }
 
     public static boolean blocked(VillageDef def) {
         BARRED_READ.get(() -> {

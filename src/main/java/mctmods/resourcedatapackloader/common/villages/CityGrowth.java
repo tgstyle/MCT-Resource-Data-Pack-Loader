@@ -3,7 +3,6 @@ package mctmods.resourcedatapackloader.common.villages;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.world.StructureBoxes;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoads;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.Longs;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
@@ -100,7 +99,7 @@ public final class CityGrowth {
     }
 
     static int backRowsFrom(List<StructureComponent> components, int from, Random rand) {
-        if (!ContentControl.flag(ContentControl.VILLAGES, "villagePlotsBackRow", Config.worldgen.villagePlotsBackRow)) { return 0; }
+        if (!ContentControl.flag(ContentControl.VILLAGES, "villagePlotsBackRow", true)) { return 0; }
         int most = ContentVillages.plotsMost();
         int built = ContentVillages.plots(components);
         int seated = 0;

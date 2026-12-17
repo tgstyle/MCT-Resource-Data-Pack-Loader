@@ -6,7 +6,6 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pregen.IVoidMemory;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomeControl;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.text.Listing;
@@ -32,11 +31,13 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 
 public final class ContentVoidWorld {
+    private static final int[] DIMENSIONS = { 0 };
+
     private ContentVoidWorld() {}
 
     public static boolean enabled() {
         if (ContentControl.off(ContentControl.VOID)) { return false; }
-        return ContentControl.flag(ContentControl.VOID, "voidWorld", Config.worldgen.voidWorld) || ContentBiomeControl.everythingBlocked();
+        return ContentControl.flag(ContentControl.VOID, "voidWorld", false) || ContentBiomeControl.everythingBlocked();
     }
 
     public static Chunk emptyChunk(World world, int chunkX, int chunkZ) {
@@ -55,9 +56,9 @@ public final class ContentVoidWorld {
 
     public static void record(IVoidMemory memory) { memory.rdpl$recordVoid(enabled(), dimensions(), blacklist()); }
 
-    private static int[] dimensions() { return ContentControl.numbers(ContentControl.VOID, "voidWorldDimensions", Config.worldgen.voidWorldDimensions); }
+    private static int[] dimensions() { return ContentControl.numbers(ContentControl.VOID, "voidWorldDimensions", DIMENSIONS); }
 
-    private static boolean blacklist() { return ContentControl.flag(ContentControl.VOID, "voidWorldDimensionsAreBlacklist", Config.worldgen.voidWorldDimensionsAreBlacklist); }
+    private static boolean blacklist() { return ContentControl.flag(ContentControl.VOID, "voidWorldDimensionsAreBlacklist", false); }
 
     @Nullable private static IVoidMemory memory() {
         WorldServer overworld = DimensionManager.getWorld(0);
@@ -76,19 +77,19 @@ public final class ContentVoidWorld {
     }
 
     private static void platform(World world, BlockPos center) {
-        String block = ContentControl.text(ContentControl.VOID, "voidPlatformBlock", Config.worldgen.voidPlatformBlock);
+        String block = ContentControl.text(ContentControl.VOID, "voidPlatformBlock", "minecraft:stone");
         IBlockState state = ContentStates.parse(block, "voidPlatformBlock");
         if (state == null) {
             ContentLog.LOGGER.error("voidPlatformBlock '{}' is not a registered block, using stone", block);
             state = Blocks.STONE.getDefaultState();
         }
-        int reach = Math.max(0, (ContentControl.number(ContentControl.VOID, "voidPlatformSize", Config.worldgen.voidPlatformSize) - 1) / 2);
+        int reach = Math.max(0, (ContentControl.number(ContentControl.VOID, "voidPlatformSize", 9) - 1) / 2);
         for (int x = -reach; x <= reach; x++) {
             for (int z = -reach; z <= reach; z++) { world.setBlockState(center.add(x, 0, z), state, BlockFlags.UPDATE_CLIENTS); }
         }
     }
 
-    private static BlockPos center() { return new BlockPos(0, MathHelper.clamp(ContentControl.number(ContentControl.VOID, "voidPlatformHeight", Config.worldgen.voidPlatformHeight), 1, 250), 0); }
+    private static BlockPos center() { return new BlockPos(0, MathHelper.clamp(ContentControl.number(ContentControl.VOID, "voidPlatformHeight", 64), 1, 250), 0); }
 
     @SubscribeEvent public static void onWorldLoad(WorldEvent.Load event) {
         World world = event.getWorld();

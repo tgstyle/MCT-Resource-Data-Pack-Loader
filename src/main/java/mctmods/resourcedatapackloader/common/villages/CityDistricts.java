@@ -13,7 +13,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardR
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoads;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoadsGrade;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoadsTunnels;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
@@ -138,7 +137,7 @@ public final class CityDistricts {
                     }
                 });
             }
-            if (components.size() == before && !tied && ContentControl.flag(ContentControl.VILLAGES, "villageTieStreets", Config.worldgen.villageTieStreets)) {
+            if (components.size() == before && !tied && ContentControl.flag(ContentControl.VILLAGES, "villageTieStreets", true)) {
                 tied = true;
                 if (tieStreet(components, mark, district, rand, wellX, wellZ)) { continue; }
             }

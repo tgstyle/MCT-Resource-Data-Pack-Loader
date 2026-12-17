@@ -279,7 +279,7 @@ Quando uma ronda termina ou é reposta, todos os caídos são libertados de imed
 
 *equipas*
 
-Um bloco colocado por um jogador pode pertencer ao lado do jogador ou ao próprio jogador. Os blocos próprios são a base sobre a qual assentam as reivindicações e as invasões; por si só, não mudam nada que o jogador veja. As chaves vão na categoria `ownership` da configuração ou em `settings` de um modelo de mundo, e `control.ownership` decide qual prevalece ([A camada de controlo](09-control-1.md#a-camada-de-controlo)).
+Um bloco colocado por um jogador pode pertencer ao lado do jogador ou ao próprio jogador. Os blocos próprios são a base sobre a qual assentam as reivindicações e as invasões; por si só, não mudam nada que o jogador veja. As chaves vão em `settings` de um modelo de mundo, e `control.ownership` na configuração decide se são lidas ([A camada de controlo](09-control-1.md#a-camada-de-controlo)).
 
 ```json
 {
@@ -309,7 +309,7 @@ Um bloco mantém-se próprio apenas enquanto o mesmo bloco continuar ali. Um blo
 
 *equipas*
 
-Uma equipa ou um jogador pode reclamar chunks de terreno. Um chunk reclamado fica com o seu dono até ser libertado, e as proteções abaixo decidem o que os outros podem fazer dentro dele. Com `methods` vazio, nada pode ser reclamado e nada disto faz trabalho. As chaves vão na categoria `claims` do config ou nos `settings` de um template de mundo, e `control.claims` decide qual prevalece ([A camada de controlo](09-control-1.md#a-camada-de-controlo)). Um reclamo protege todos os blocos dentro dele, próprios ou não; os blocos próprios são seguidos à parte.
+Uma equipa ou um jogador pode reclamar chunks de terreno. Um chunk reclamado fica com o seu dono até ser libertado, e as proteções abaixo decidem o que os outros podem fazer dentro dele. Com `methods` vazio, nada pode ser reclamado e nada disto faz trabalho. As chaves vão em `settings` de um modelo de mundo, e `control.claims` na configuração decide se são lidas ([A camada de controlo](09-control-1.md#a-camada-de-controlo)). Um reclamo protege todos os blocos dentro dele, próprios ou não; os blocos próprios são seguidos à parte.
 
 ```json
 {

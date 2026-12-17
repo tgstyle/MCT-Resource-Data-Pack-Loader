@@ -4,7 +4,6 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.ServerTicks;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.PredictedChunk;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -40,6 +39,7 @@ public final class ContentEntityTicks {
     private static final String EXPERIENCE = "experience";
     private static final String PROJECTILES = "projectiles";
     private static final List<String> KINDS = Collections.unmodifiableList(Arrays.asList(ITEMS, EXPERIENCE, PROJECTILES));
+    private static final String[] DEFAULT_SLOWED_KINDS = { "items", "experience" };
     private static final Map<World, Long2BooleanOpenHashMap> FAR = new HashMap<>();
     private static final Map<World, Long> CHECKED = new HashMap<>();
     private static final int SNAPSHOT = 100;
@@ -93,10 +93,10 @@ public final class ContentEntityTicks {
     private static final TemplateMemo<Slowing> SLOWING = new TemplateMemo<>();
 
     private static final class Slowing {
-        final boolean on = !ContentControl.off(ContentControl.ENTITIES) && ContentControl.flag(ContentControl.ENTITIES, "slowDistantEntities", Config.entities.slowDistantEntities);
-        final int rate = ContentControl.number(ContentControl.ENTITIES, "slowRate", Config.entities.slowRate);
-        final int recheck = ContentControl.number(ContentControl.ENTITIES, "slowRecheck", Config.entities.slowRecheck);
-        final double reach = square(ContentControl.number(ContentControl.ENTITIES, "slowDistance", Config.entities.slowDistance));
+        final boolean on = !ContentControl.off(ContentControl.ENTITIES) && ContentControl.flag(ContentControl.ENTITIES, "slowDistantEntities", true);
+        final int rate = ContentControl.number(ContentControl.ENTITIES, "slowRate", 4);
+        final int recheck = ContentControl.number(ContentControl.ENTITIES, "slowRecheck", 20);
+        final double reach = square(ContentControl.number(ContentControl.ENTITIES, "slowDistance", 192));
 
         private static double square(double blocks) { return blocks * blocks; }
     }
@@ -172,7 +172,7 @@ public final class ContentEntityTicks {
 
     private static Set<String> slowedKinds() {
         return KINDS_SLOWED.get(() -> {
-            Set<String> kinds = Settings.lower(ContentControl.list(ContentControl.ENTITIES, "slowedKinds", Config.entities.slowedKinds));
+            Set<String> kinds = Settings.lower(ContentControl.list(ContentControl.ENTITIES, "slowedKinds", DEFAULT_SLOWED_KINDS));
             for (String kind : kinds) {
                 if (KINDS.contains(kind)) { continue; }
                 ContentLog.LOGGER.error("slowedKinds names '{}', which is not one of {}, so nothing is slowed for it. Anything that thinks for itself is already given a slower pace without being named, and machines are never slowed", kind, KINDS);
@@ -197,7 +197,7 @@ public final class ContentEntityTicks {
         }
         if (entity.hasCustomName() || entity.isGlowing()) { return true; }
         if (entity instanceof EntityLivingBase && !((EntityLivingBase) entity).getActivePotionEffects().isEmpty()) { return true; }
-        Set<String> spared = SPARED.get(() -> Settings.lower(ContentControl.list(ContentControl.ENTITIES, "neverSlowed", Config.entities.neverSlowed)));
+        Set<String> spared = SPARED.get(() -> Settings.lower(ContentControl.list(ContentControl.ENTITIES, "neverSlowed", new String[0])));
         if (spared.isEmpty()) { return false; }
         ResourceLocation name = EntityList.getKey(entity);
         return name != null && spared.contains(name.toString());

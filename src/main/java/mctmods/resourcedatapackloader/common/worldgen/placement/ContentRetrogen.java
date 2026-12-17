@@ -66,11 +66,11 @@ public final class ContentRetrogen {
                 + "#" + Config.worldgen.flatBedrockRetrogenKey;
     }
 
-    public static boolean retrogenWanted() { return ContentControl.flag(ContentControl.CHUNKS, "retrogen", Config.worldgen.retrogen); }
+    public static boolean retrogenWanted() { return ContentControl.flag(ContentControl.CHUNKS, "retrogen", false); }
 
-    private static boolean adoptWanted() { return ContentControl.flag(ContentControl.CHUNKS, "adoptExistingChunks", Config.worldgen.adoptExistingChunks); }
+    private static boolean adoptWanted() { return ContentControl.flag(ContentControl.CHUNKS, "adoptExistingChunks", false); }
 
-    public static boolean bedrockWanted() { return ContentBedrock.enabled() && ContentControl.flag(ContentControl.BEDROCK, "flatBedrockRetrogen", Config.worldgen.flatBedrockRetrogen); }
+    public static boolean bedrockWanted() { return ContentBedrock.enabled() && ContentControl.flag(ContentControl.BEDROCK, "flatBedrockRetrogen", false); }
 
     public static boolean wanted() {
         if (bedrockWanted() || ContentReplacements.wanted()) { return true; }

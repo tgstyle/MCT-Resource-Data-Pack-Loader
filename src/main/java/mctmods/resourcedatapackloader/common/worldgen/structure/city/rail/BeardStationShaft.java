@@ -8,7 +8,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentBear
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.BeardKeep;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoads;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.IRoadLayout;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
@@ -39,9 +38,9 @@ final class BeardStationShaft {
 
     private BeardStationShaft() {}
 
-    private static IBlockState stationLight() { return BeardRoads.pathBlock("villageSubwayTunnelLightBlock", Config.worldgen.villageSubwayTunnelLightBlock, Blocks.AIR.getDefaultState()); }
+    private static IBlockState stationLight() { return BeardRoads.pathBlock("villageSubwayTunnelLightBlock", "", Blocks.AIR.getDefaultState()); }
 
-    private static int stationLightRun() { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villageSubwayTunnelLightRun", Config.worldgen.villageSubwayTunnelLightRun)); }
+    private static int stationLightRun() { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villageSubwayTunnelLightRun", 8)); }
 
     private static int wall(int near, int way) { return way > 0 ? near - 1 : near + BeardStations.WIDE; }
 
@@ -87,9 +86,9 @@ final class BeardStationShaft {
         if (graded + freed > 0 && ContentLog.LOGGER.debugEnabled()) { ContentLog.LOGGER.debug("Graded {} block(s) between the street edge at {} and the subway stairwell wall at {} over rows {} to {} and cut {} off the hillside standing over the stairwell mouth, so it is walked into at y {}", graded, edge, wall, row, row + BeardStations.RUN, freed, surface); }
     }
 
-    private static int stationFoot() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageSubwayStationFoot", Config.worldgen.villageSubwayStationFoot)); }
+    private static int stationFoot() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageSubwayStationFoot", 4)); }
 
-    private static int stationRepeat() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageSubwayStationRepeat", Config.worldgen.villageSubwayStationRepeat)); }
+    private static int stationRepeat() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageSubwayStationRepeat", 12)); }
 
     private static int railing(World world, StructureBoundingBox clip, Template held, PlacementSettings how, BlockPos origin, int surface, BlockPos.MutableBlockPos at) {
         BeardRoads.Palette rails = BeardStations.railingBlocks();

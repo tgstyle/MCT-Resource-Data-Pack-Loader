@@ -878,7 +878,7 @@ Cualquier tirada puede terminar con `store <objective>`, que escribe su número 
 
 *comandos*
 
-**Abrir `goto` a más gente.** Todo `/rdplserver` necesita un operador, nivel 3, salvo `intro` y `team`, que son comandos propios del jugador y siempre de nivel 0, y `card`, que es de nivel 2 para que un bloque de comandos pueda mostrar una tarjeta, y `game`, cuyas partes llevan [niveles propios](#quién-puede-usar-game). Las tres formas de `goto` son lo único que decide un pack: cada una lleva un nivel de permiso propio que un pack o la configuración pueden bajar, por separado de las otras dos y del resto del comando.
+**Abrir `goto` a más gente.** Todo `/rdplserver` necesita un operador, nivel 3, salvo `intro` y `team`, que son comandos propios del jugador y siempre de nivel 0, y `card`, que es de nivel 2 para que un bloque de comandos pueda mostrar una tarjeta, y `game`, cuyas partes llevan [niveles propios](#quién-puede-usar-game). Las tres formas de `goto` son lo único que decide un pack: cada una lleva un nivel de permiso propio que un pack puede bajar, por separado de las otras dos y del resto del comando.
 
 `<namespace>/worldtemplates/*.json`
 

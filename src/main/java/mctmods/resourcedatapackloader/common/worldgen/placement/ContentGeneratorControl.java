@@ -5,7 +5,6 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.rubic.Rubic;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentVoidWorld;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.Blocked;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -37,6 +36,8 @@ public final class ContentGeneratorControl {
     private static final Map<Class<?>, String> OWNERS = new HashMap<>();
     private static final Map<Class<?>, String> KINDS = new HashMap<>();
     private static final Set<String> REPORTED = new HashSet<>();
+    private static final String[] WHITELIST = { "minecraft" };
+    private static final int[] DIMENSIONS = { 0 };
     private static Set<String> whitelist;
     private static Set<String> named;
     private static Set<String> kinds;
@@ -56,15 +57,15 @@ public final class ContentGeneratorControl {
     public static boolean enabled() {
         if (ContentControl.off(ContentControl.GENERATORS)) { return false; }
         return blockAll()
-                || ContentControl.list(ContentControl.GENERATORS, "blockedGenerators", Config.worldgen.blockedGenerators).length > 0
-                || ContentControl.list(ContentControl.GENERATORS, "generatorTypes", Config.worldgen.generatorTypes).length > 0;
+                || ContentControl.list(ContentControl.GENERATORS, "blockedGenerators", new String[0]).length > 0
+                || ContentControl.list(ContentControl.GENERATORS, "generatorTypes", new String[0]).length > 0;
     }
 
     public static void load() {
-        whitelist = Settings.lower(ContentControl.list(ContentControl.GENERATORS, "generatorWhitelist", Config.worldgen.generatorWhitelist));
-        named = Settings.lower(ContentControl.list(ContentControl.GENERATORS, "blockedGenerators", Config.worldgen.blockedGenerators));
+        whitelist = Settings.lower(ContentControl.list(ContentControl.GENERATORS, "generatorWhitelist", WHITELIST));
+        named = Settings.lower(ContentControl.list(ContentControl.GENERATORS, "blockedGenerators", new String[0]));
         kinds = new LinkedHashSet<>();
-        for (String name : ContentControl.list(ContentControl.GENERATORS, "generatorTypes", Config.worldgen.generatorTypes)) {
+        for (String name : ContentControl.list(ContentControl.GENERATORS, "generatorTypes", new String[0])) {
             String kind = Settings.lower(name);
             if (kind.isEmpty()) { continue; }
             if (invalid(kind)) {
@@ -74,7 +75,7 @@ public final class ContentGeneratorControl {
             kinds.add(kind);
         }
         mapped = new LinkedHashMap<>();
-        for (String entry : ContentControl.list(ContentControl.GENERATORS, "generatorTypeMap", Config.worldgen.generatorTypeMap)) {
+        for (String entry : ContentControl.list(ContentControl.GENERATORS, "generatorTypeMap", new String[0])) {
             String[] parts = Settings.pair(entry, "generatorTypeMap", "pattern=type");
             if (parts == null) { continue; }
             String pattern = parts[0].toLowerCase(Locale.ROOT);
@@ -86,7 +87,7 @@ public final class ContentGeneratorControl {
             mapped.put(pattern, kind);
         }
         dimensions = new HashSet<>();
-        for (int dimension : ContentControl.numbers(ContentControl.GENERATORS, "blockGeneratorDimensions", Config.worldgen.blockGeneratorDimensions)) { dimensions.add(dimension); }
+        for (int dimension : ContentControl.numbers(ContentControl.GENERATORS, "blockGeneratorDimensions", DIMENSIONS)) { dimensions.add(dimension); }
         KINDS.clear();
         BLOCKED.clear();
         REPORTED.clear();
@@ -129,9 +130,9 @@ public final class ContentGeneratorControl {
 
     public static Map<String, Integer> blocked() { return BLOCKED.map(); }
 
-    private static boolean blockAll() { return ContentControl.flag(ContentControl.GENERATORS, "blockWorldGenerators", Config.worldgen.blockWorldGenerators); }
+    private static boolean blockAll() { return ContentControl.flag(ContentControl.GENERATORS, "blockWorldGenerators", false); }
 
-    private static boolean typesAreBlacklist() { return ContentControl.flag(ContentControl.GENERATORS, "generatorTypesAreBlacklist", Config.worldgen.generatorTypesAreBlacklist); }
+    private static boolean typesAreBlacklist() { return ContentControl.flag(ContentControl.GENERATORS, "generatorTypesAreBlacklist", true); }
 
     private static boolean kindBlocked(String kind) {
         if (kinds.isEmpty()) { return false; }
@@ -162,12 +163,12 @@ public final class ContentGeneratorControl {
 
     private static boolean outOfScope(World world) {
         if (dimensions.isEmpty()) { return false; }
-        return Listing.blocks(dimensions.contains(world.provider.getDimension()), ContentControl.flag(ContentControl.GENERATORS, "blockGeneratorDimensionsAreBlacklist", Config.worldgen.blockGeneratorDimensionsAreBlacklist));
+        return Listing.blocks(dimensions.contains(world.provider.getDimension()), ContentControl.flag(ContentControl.GENERATORS, "blockGeneratorDimensionsAreBlacklist", false));
     }
 
     private static void count(String owner, IWorldGenerator generator, String kind) {
         BLOCKED.count(owner + " " + kind);
-        if (!ContentControl.flag(ContentControl.GENERATORS, "logBlockedGenerators", Config.worldgen.logBlockedGenerators)) { return; }
+        if (!ContentControl.flag(ContentControl.GENERATORS, "logBlockedGenerators", true)) { return; }
         if (REPORTED.add(owner + "/" + generator.getClass().getName())) { ContentLog.LOGGER.info("Blocking {} world generator {} from {}. Use /{} generators to see running totals", kind, generator.getClass().getSimpleName(), owner, CommandShared.NAME); }
     }
 

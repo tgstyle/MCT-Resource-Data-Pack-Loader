@@ -4,7 +4,6 @@ import mctmods.resourcedatapackloader.common.rubic.server.interfaces.IRubicPlaye
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentTerrain;
 import mctmods.resourcedatapackloader.core.RDPLMixinPlugin;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
 
@@ -46,18 +45,18 @@ public final class ContentServer {
 
     private ContentServer() {}
 
-    private static String text(String key, String fallback) {
+    private static String text(String key) {
         if (ContentControl.off(ContentControl.SERVER)) { return ""; }
-        return ContentControl.text(ContentControl.SERVER, key, fallback).trim();
+        return ContentControl.text(ContentControl.SERVER, key, "").trim();
     }
 
-    private static int number(String key, int fallback) {
+    private static int number(String key) {
         if (ContentControl.off(ContentControl.SERVER)) { return -1; }
-        return ContentControl.number(ContentControl.SERVER, key, fallback);
+        return ContentControl.number(ContentControl.SERVER, key, -1);
     }
 
-    @Nullable private static Boolean choice(String key, String fallback) {
-        String held = text(key, fallback);
+    @Nullable private static Boolean choice(String key) {
+        String held = text(key);
         if (held.isEmpty()) { return null; }
         if ("true".equalsIgnoreCase(held)) { return Boolean.TRUE; }
         if ("false".equalsIgnoreCase(held)) { return Boolean.FALSE; }
@@ -65,7 +64,7 @@ public final class ContentServer {
         return null;
     }
 
-    public static String worldGameMode() { return text("worldGameMode", Config.worldgen.worldGameMode); }
+    public static String worldGameMode() { return text("worldGameMode"); }
 
     public static boolean hardcoreAsked() { return worldGameMode().equalsIgnoreCase("hardcore"); }
 
@@ -96,47 +95,47 @@ public final class ContentServer {
         dedicated.saveProperties();
     }
 
-    public static boolean lanCommands() { return ContentControl.off(ContentControl.SERVER) || ContentControl.flag(ContentControl.SERVER, "worldLanCommands", Config.worldgen.worldLanCommands); }
+    public static boolean lanCommands() { return ContentControl.off(ContentControl.SERVER) || ContentControl.flag(ContentControl.SERVER, "worldLanCommands", true); }
 
     @Nullable public static EnumDifficulty difficultyFor(int dimension) {
         if (ContentControl.off(ContentControl.SERVER)) { return null; }
-        return DIFFICULTY.at(dimension, ContentControl.lines(ContentControl.SERVER, "worldDifficulty", Config.worldgen.worldDifficulty));
+        return DIFFICULTY.at(dimension, ContentControl.lines(ContentControl.SERVER, "worldDifficulty", new String[0]));
     }
 
     @Nullable public static EnumDifficulty difficultyFrom(String name) { return Enums.byName(EnumDifficulty.class, name); }
 
-    @Nullable public static Boolean forceGameMode() { return choice("worldForceGameMode", Config.worldgen.worldForceGameMode); }
+    @Nullable public static Boolean forceGameMode() { return choice("worldForceGameMode"); }
 
-    @Nullable public static Boolean pvp() { return choice("worldPvp", Config.worldgen.worldPvp); }
+    @Nullable public static Boolean pvp() { return choice("worldPvp"); }
 
-    @Nullable public static Boolean flight() { return choice("worldFlight", Config.worldgen.worldFlight); }
+    @Nullable public static Boolean flight() { return choice("worldFlight"); }
 
     public static boolean off(@Nullable Boolean choice) { return Boolean.FALSE.equals(choice); }
 
-    @Nullable public static Boolean nether() { return choice("worldNether", Config.worldgen.worldNether); }
+    @Nullable public static Boolean nether() { return choice("worldNether"); }
 
-    @Nullable public static Boolean commandBlocks() { return choice("worldCommandBlocks", Config.worldgen.worldCommandBlocks); }
+    @Nullable public static Boolean commandBlocks() { return choice("worldCommandBlocks"); }
 
-    @Nullable public static Boolean structures() { return choice("worldStructures", Config.worldgen.worldStructures); }
+    @Nullable public static Boolean structures() { return choice("worldStructures"); }
 
-    @Nullable public static Boolean spawnMonsters() { return choice("worldSpawnMonsters", Config.worldgen.worldSpawnMonsters); }
+    @Nullable public static Boolean spawnMonsters() { return choice("worldSpawnMonsters"); }
 
-    @Nullable public static Boolean spawnAnimals() { return choice("worldSpawnAnimals", Config.worldgen.worldSpawnAnimals); }
+    @Nullable public static Boolean spawnAnimals() { return choice("worldSpawnAnimals"); }
 
-    @Nullable public static Boolean spawnNpcs() { return choice("worldSpawnNpcs", Config.worldgen.worldSpawnNpcs); }
+    @Nullable public static Boolean spawnNpcs() { return choice("worldSpawnNpcs"); }
 
-    public static String motd() { return text("worldMotd", Config.worldgen.worldMotd); }
+    public static String motd() { return text("worldMotd"); }
 
-    public static int spawnProtection() { return number("worldSpawnProtection", Config.worldgen.worldSpawnProtection); }
+    public static int spawnProtection() { return number("worldSpawnProtection"); }
 
-    public static int idleTimeout() { return number("worldIdleTimeout", Config.worldgen.worldIdleTimeout); }
+    public static int idleTimeout() { return number("worldIdleTimeout"); }
 
-    public static int maxSize() { return number("worldMaxSize", Config.worldgen.worldMaxSize); }
+    public static int maxSize() { return number("worldMaxSize"); }
 
-    public static int viewDistance() { return number("worldViewDistance", Config.worldgen.worldViewDistance); }
+    public static int viewDistance() { return number("worldViewDistance"); }
 
     public static int buildHeight() {
-        int asked = number("worldBuildHeight", Config.worldgen.worldBuildHeight);
+        int asked = number("worldBuildHeight");
         return asked < 0 ? -1 : MathHelper.clamp((asked + 8) / 16 * 16, 64, 256);
     }
 

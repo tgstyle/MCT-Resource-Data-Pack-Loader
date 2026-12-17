@@ -1075,7 +1075,7 @@ Jedes Gebäude sitzt einen Block über dem Weg, an dem es steht, abgelesen vom g
 
 Felder behalten Vanillas eigene Bodenhöhe. Laternenpfähle stehen auf der Höhe des Weges, den sie beleuchten, statt auf dem Seitenstreifen daneben, mit aufgefülltem Boden darunter, wo der Weg über dem Randstreifen liegt, und Vanillas eigene Fackelpfosten bleiben aus dem Grundriss heraus, weil diese sie ersetzen. Unter jedem Gebäude wird bis zur nächsten tragenden Fläche mit demselben Material aufgefüllt, auf dem es steht, Wände und Türöffnungen werden aus Hängen herausgeschnitten, Erde wird von Dächern gehoben, und jeder Baum, der in einer Struktur steht, wird ganz gefällt, seine Blätter gehen mit seinem Holz, während jedes Blatt, das noch zu einem stehenden Ast gehört, in Ruhe gelassen wird. Herrenhäuser und die verstreuten Bauwerke (Tempel, Hütten, Iglus) müssen dieselbe Anforderung an flachen Boden erfüllen, bevor sie gesetzt werden dürfen.
 
-Es formt das Gelände selbst beim Entstehen um, eine Welt, die mit `true` generiert wurde, unterscheidet sich also von einer, die mit `false` generiert wurde – dieselbe Warnung, die moderne Versionen mitbringen –, und es ist `false`, solange ein Pack oder die Config nicht darum bittet.
+Es formt das Gelände selbst beim Entstehen um, eine Welt, die mit `true` generiert wurde, unterscheidet sich also von einer, die mit `false` generiert wurde – dieselbe Warnung, die moderne Versionen mitbringen –, und es ist `false`, solange ein Pack nicht darum bittet.
 
 ### Grundgestein
 

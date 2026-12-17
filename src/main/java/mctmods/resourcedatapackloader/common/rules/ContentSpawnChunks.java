@@ -1,7 +1,6 @@
 package mctmods.resourcedatapackloader.common.rules;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -57,8 +56,8 @@ public final class ContentSpawnChunks {
             everywhere = VANILLA;
             return;
         }
-        everywhere = clamp(ContentControl.number(ContentControl.CHUNKS, "spawnChunkRadius", Config.chunks.spawnChunkRadius));
-        for (String entry : ContentControl.list(ContentControl.CHUNKS, "spawnChunkRadii", Config.chunks.spawnChunkRadii)) {
+        everywhere = clamp(ContentControl.number(ContentControl.CHUNKS, "spawnChunkRadius", 128));
+        for (String entry : ContentControl.list(ContentControl.CHUNKS, "spawnChunkRadii", new String[0])) {
             String[] parts = Settings.pair(entry, "spawnChunkRadii", "dimension=blocks");
             if (parts == null) { continue; }
             Integer dimension = Settings.clamped(parts[0], Integer.MIN_VALUE, Integer.MAX_VALUE);

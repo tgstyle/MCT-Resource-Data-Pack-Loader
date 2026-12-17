@@ -878,7 +878,7 @@ Any roll can end with `store <objective>`, which writes its number to the sender
 
 *commands*
 
-**Opening `goto` up.** Every part of `/rdplserver` needs an operator, level 3, apart from `intro` and `team`, which are a player's own commands and always level 0, and `card`, which is level 2 so a command block can show a card, and `game`, whose parts carry [levels of their own](#who-may-use-game). The three `goto` forms are the one thing a pack decides: each carries a permission level of its own that a pack or the config may lower, separately from the other two and from the rest of the command.
+**Opening `goto` up.** Every part of `/rdplserver` needs an operator, level 3, apart from `intro` and `team`, which are a player's own commands and always level 0, and `card`, which is level 2 so a command block can show a card, and `game`, whose parts carry [levels of their own](#who-may-use-game). The three `goto` forms are the one thing a pack decides: each carries a permission level of its own that a pack may lower, separately from the other two and from the rest of the command.
 
 `<namespace>/worldtemplates/*.json`
 

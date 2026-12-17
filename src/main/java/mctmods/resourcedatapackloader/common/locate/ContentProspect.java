@@ -10,7 +10,6 @@ import mctmods.resourcedatapackloader.common.util.world.Coords;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentOreVein;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
@@ -103,7 +102,7 @@ public final class ContentProspect {
 
     private static boolean load() {
         ENTRIES.clear();
-        for (String entry : ContentControl.list(ContentControl.ORES, KEY, Config.worldgen.prospectItems)) { parse(entry); }
+        for (String entry : ContentControl.list(ContentControl.ORES, KEY, new String[0])) { parse(entry); }
         if (!ENTRIES.isEmpty()) { ContentLog.LOGGER.debug("{} item(s) prospect for veins when a sneaking player breaks a block with them", ENTRIES.size()); }
         return !ENTRIES.isEmpty();
     }
@@ -134,7 +133,7 @@ public final class ContentProspect {
 
     @SubscribeEvent public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
         if (!event.getEntityPlayer().isSneaking() || idle() || holding(event.getEntityPlayer().getHeldItemMainhand()) == null) { return; }
-        int slow = Math.max(1, ContentControl.number(ContentControl.ORES, "prospectSlow", Config.worldgen.prospectSlow));
+        int slow = Math.max(1, ContentControl.number(ContentControl.ORES, "prospectSlow", 2));
         if (slow > 1) { event.setNewSpeed(event.getOriginalSpeed() / slow); }
     }
 
@@ -145,14 +144,14 @@ public final class ContentProspect {
         Entry entry = holding(held);
         if (entry == null) { return; }
         read(player, event.getWorld(), event.getPos(), entry);
-        int wear = Math.max(WEAR, ContentControl.number(ContentControl.ORES, "prospectWear", Config.worldgen.prospectWear));
+        int wear = Math.max(WEAR, ContentControl.number(ContentControl.ORES, "prospectWear", 2));
         if (held.isItemStackDamageable()) { held.damageItem(wear - 1, player); }
         if (!drops()) { event.setExpToDrop(0); }
     }
 
-    private static boolean drops() { return ContentControl.flag(ContentControl.ORES, "prospectDrops", Config.worldgen.prospectDrops); }
+    private static boolean drops() { return ContentControl.flag(ContentControl.ORES, "prospectDrops", false); }
 
-    private static boolean blacklist() { return ContentControl.flag(ContentControl.ORES, "prospectItemsAreBlacklist", Config.worldgen.prospectItemsAreBlacklist); }
+    private static boolean blacklist() { return ContentControl.flag(ContentControl.ORES, "prospectItemsAreBlacklist", false); }
 
     @SubscribeEvent public static void onHarvest(BlockEvent.HarvestDropsEvent event) {
         EntityPlayer harvester = event.getHarvester();

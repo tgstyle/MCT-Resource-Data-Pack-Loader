@@ -1159,7 +1159,7 @@ rdpl.schedule(40, function () { rdpl.sound("minecraft:block.note.pling"); });
 
 *scripts*
 
-這些設定位於設定檔的 `scripts` 分類，`scriptLevel` 則位於 `commands`。
+這些設定位於設定檔的 `scripts` 分類，`scriptLevel` 則位於 `commands`。`commandLevels` 不在設定檔中，它放在[世界範本](06-the-world-1.md#世界範本)的 `settings` 中。
 
 ```json
 {
@@ -1172,22 +1172,21 @@ rdpl.schedule(40, function () { rdpl.sound("minecraft:block.note.pling"); });
     "respectClaims": true
   },
   "commands": {
-    "scriptLevel": 2,
-    "commandLevels": ["gate=3", "weight own=0", "talk open=2"]
+    "scriptLevel": 2
   }
 }
 ```
 
-| 鍵                       | 值                      | 預設值  | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------------------ | ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `disableOnError`         | 事件種類清單，或 `none` | 空      | 腳本執行失敗或執行過久時，會在下次重新載入前停用的事件種類。留空時使用預設值：除 `block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 與 `player_login` 以外的所有種類。`none` 不停用任何腳本。列出清單時會取代預設集合                                                                                                                                                                                                                                                                                                                    |
-| `errorLogLimit`          | 整數，`0` 表示無上限    | `0`     | 日誌為一個腳本記錄的錯誤數量。達到上限時，會有一行說明該腳本已記錄那麼多錯誤，之後的錯誤在下次重新載入前不再記錄                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `timeLimitMs`            | 毫秒，至少 1            | `50`    | 一次腳本執行在被停止前可用的時間                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `tickBudgetMs`           | 毫秒，`0` 表示無上限    | `0`     | 所有腳本在一個伺服器刻中合計可用的時間上限。超過時，將開始的腳本執行會等到下一刻，到期的排程函式則在佇列中等候                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `maxScheduledPerScript`  | 整數，`0` 表示無上限    | `0`     | 一個腳本同時可等候的排程函式數量。超出的會被丟棄                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `respectClaims`          | `true` 或 `false`       | `false` | `true`：`placeStructure`、`summon`，以及 `capability` 與 `scanAt` 的位置形式，會拒絕位於腳本玩家不得建造之領地內的地點。沒有玩家時，任何領地都會拒絕。`false` 忽略領地                                                                                                                                                                                                                                                                                                                                                                                              |
-| `commands.scriptLevel`   | `0` 到 `4`              | `2`     | `rdpl.runCommand` 執行其指令時所用的權限等級。`2` 允許它執行指令方塊能執行的指令，`4` 則允許任何指令                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `commands.commandLevels` | `name=level` 清單       | 空      | `/rdplserver` 各部分的權限等級，每個部分一項 `name=level`，等級採用 `goto` 所用的刻度：`4` 讓所有人都無法使用該部分，`3` 為管理員，`2` 包含指令方塊，`0` 為任何人。未列出的部分保留自己的等級：`card`、`data`、`portway`、`environment`、`season`、`portal` 與 `talk open` 為 `2`；`intro`、`team`、`round`、`game`、`sneak`、`talk` 與 `weight own`（即讀取自己負重的 `/rdplserver weight`）為 `0`；`claim`、`unclaim` 與 `claims` 採用領地檔案的等級；其他所有部分為 `3`。`goto` 與 `game` 保留 `gotoLevel` 與 `gameLevels`。Tab 補全只會列出發送者可以執行的部分 |
+| 鍵                      | 值                      | 預設值  | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------------- | ----------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disableOnError`        | 事件種類清單，或 `none` | 空      | 腳本執行失敗或執行過久時，會在下次重新載入前停用的事件種類。留空時使用預設值：除 `block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 與 `player_login` 以外的所有種類。`none` 不停用任何腳本。列出清單時會取代預設集合                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `errorLogLimit`         | 整數，`0` 表示無上限    | `0`     | 日誌為一個腳本記錄的錯誤數量。達到上限時，會有一行說明該腳本已記錄那麼多錯誤，之後的錯誤在下次重新載入前不再記錄                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `timeLimitMs`           | 毫秒，至少 1            | `50`    | 一次腳本執行在被停止前可用的時間                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `tickBudgetMs`          | 毫秒，`0` 表示無上限    | `0`     | 所有腳本在一個伺服器刻中合計可用的時間上限。超過時，將開始的腳本執行會等到下一刻，到期的排程函式則在佇列中等候                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `maxScheduledPerScript` | 整數，`0` 表示無上限    | `0`     | 一個腳本同時可等候的排程函式數量。超出的會被丟棄                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `respectClaims`         | `true` 或 `false`       | `false` | `true`：`placeStructure`、`summon`，以及 `capability` 與 `scanAt` 的位置形式，會拒絕位於腳本玩家不得建造之領地內的地點。沒有玩家時，任何領地都會拒絕。`false` 忽略領地                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `commands.scriptLevel`  | `0` 到 `4`              | `2`     | `rdpl.runCommand` 執行其指令時所用的權限等級。`2` 允許它執行指令方塊能執行的指令，`4` 則允許任何指令                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `commandLevels`         | `name=level` 清單       | 空      | 在世界範本的 `settings` 中設定，例如 `["gate=3", "weight own=0", "talk open=2"]`。`/rdplserver` 各部分的權限等級，每個部分一項 `name=level`，等級採用 `goto` 所用的刻度：`4` 讓所有人都無法使用該部分，`3` 為管理員，`2` 包含指令方塊，`0` 為任何人。未列出的部分保留自己的等級：`card`、`data`、`portway`、`environment`、`season`、`portal` 與 `talk open` 為 `2`；`intro`、`team`、`round`、`game`、`sneak`、`talk` 與 `weight own`（即讀取自己負重的 `/rdplserver weight`）為 `0`；`claim`、`unclaim` 與 `claims` 採用領地的 `commandLevel` 設定的等級；其他所有部分為 `3`。`goto` 與 `game` 保留 `gotoLevel` 與 `gameLevels`。Tab 補全只會列出發送者可以執行的部分 |
 
 ## 控制層
 
@@ -1195,15 +1194,15 @@ rdpl.schedule(40, function () { rdpl.sound("minecraft:block.note.pling"); });
 
 所有會阻止或改變生成的項目都被分組，每個群組在設定的 `control` 類別中有一個鍵，可設為三個值：
 
-| 值        | 意義                                   |
-| --------- | -------------------------------------- |
-| `default` | 由資源包決定。設定值作為後備           |
-| `global`  | 以設定為準。資源包中的對應部分會被忽略 |
-| `off`     | 該群組完全停用，任何資源包都無法啟用   |
+| 值        | 意義                                               |
+| --------- | -------------------------------------------------- |
+| `default` | 由資源包決定。本模組自己的預設值補上它未指定的部分 |
+| `global`  | 資源包的設定會被忽略，改用本模組自己的預設值       |
+| `off`     | 該群組完全停用，任何資源包都無法啟用               |
 
-這些群組為 `ores`、`biomes`、`generators`、`structures`、`spawning`、`bedrock`、`voidWorld`、`recipes`、`terrain`、`replacements`、`villages`、`entities`、`chunks`、`blastPlaster`、`ownership`、`commands` 和 `server`。
+這些群組為 `ores`、`biomes`、`generators`、`structures`、`spawning`、`bedrock`、`voidWorld`、`recipes`、`terrain`、`replacements`、`villages`、`entities`、`chunks`、`blastPlaster`、`ownership`、`claims`、`commands` 和 `server`。
 
-設定依 **生態域 → 世界範本 → 設定** 的順序解析。世界範本的 `settings` 區段使用與設定相同的鍵名，因此資源包設定它們的方式和你自己設定的一樣：
+設定依 **生態域 → 世界範本 → 預設值** 的順序解析。設定檔只決定誰勝出，設定本身放在世界範本的 `settings` 區段中。舊版也會從設定檔讀取它們：留在那裡的值會被忽略，因此請把它移到世界範本：
 
 `<namespace>/worldtemplates/*.json`
 
@@ -1219,6 +1218,6 @@ rdpl.schedule(40, function () { rdpl.sound("minecraft:block.note.pling"); });
 }
 ```
 
-群組的控制為 `default` 時這些設定優先，為 `global` 時會被忽略，為 `off` 時則不論任何資源包怎麼說，整個群組都不起作用。
+群組的控制為 `default` 時這些設定優先，為 `global` 時會被忽略並改用預設值，為 `off` 時則不論任何資源包怎麼說，整個群組都不起作用。
 
 [目錄](../../HOWTO.md#繁體中文) · [← 上一頁](08-game-modes.md) · [下一頁 →](09-control-2.md)

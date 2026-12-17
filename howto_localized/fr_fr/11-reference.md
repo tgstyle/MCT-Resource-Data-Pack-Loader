@@ -878,7 +878,7 @@ Tout lancer peut finir par `store <objective>`, qui écrit son nombre dans le sc
 
 *commandes*
 
-**Ouvrir `goto`.** Chaque partie de `/rdplserver` demande un opérateur, niveau 3, sauf `intro` et `team`, qui sont des commandes propres au joueur et toujours de niveau 0, et `card`, de niveau 2 pour qu'un bloc de commande puisse afficher une carte, et `game`, dont les parties ont [leurs propres niveaux](#qui-peut-utiliser-game). Les trois formes de `goto` sont la seule chose qu'un pack décide : chacune porte un niveau de permission qui lui est propre, qu'un pack ou la configuration peut abaisser, indépendamment des deux autres et du reste de la commande.
+**Ouvrir `goto`.** Chaque partie de `/rdplserver` demande un opérateur, niveau 3, sauf `intro` et `team`, qui sont des commandes propres au joueur et toujours de niveau 0, et `card`, de niveau 2 pour qu'un bloc de commande puisse afficher une carte, et `game`, dont les parties ont [leurs propres niveaux](#qui-peut-utiliser-game). Les trois formes de `goto` sont la seule chose qu'un pack décide : chacune porte un niveau de permission qui lui est propre, qu'un pack peut abaisser, indépendamment des deux autres et du reste de la commande.
 
 `<namespace>/worldtemplates/*.json`
 

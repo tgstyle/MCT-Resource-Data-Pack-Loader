@@ -1075,7 +1075,7 @@ Cada edifício assenta um bloco acima da estrada para onde dá, lida a partir da
 
 As quintas mantêm o nível do terreno do próprio vanilla. Os postes de iluminação ficam ao nível da estrada que iluminam e não ao da berma ao lado, com terreno enchido por baixo onde a estrada fica acima da berma, e os postes de tochas do próprio vanilla são deixados fora da disposição, já que estes os substituem. O terreno é enchido sob cada edifício até à superfície de apoio mais próxima, no mesmo material em que assenta, as paredes e as portas são abertas nas encostas, a terra é retirada dos telhados e qualquer árvore que esteja dentro de uma estrutura é abatida por inteiro, com as folhas a irem com a madeira, enquanto todas as folhas que um ramo em pé ainda possui são deixadas. As mansões e as características dispersas (templos, cabanas, iglus) estão sujeitas ao mesmo critério de terreno plano antes de poderem ser colocadas.
 
-Remodela o próprio terreno à medida que este é criado, por isso um mundo gerado com `terrainAdaptation` a `true` difere de um gerado com `false`, o mesmo aviso que as versões modernas apresentam, e vem com `false` a menos que um pacote ou a config o peça.
+Remodela o próprio terreno à medida que este é criado, por isso um mundo gerado com `terrainAdaptation` a `true` difere de um gerado com `false`, o mesmo aviso que as versões modernas apresentam, e vem com `false` a menos que um pacote o peça.
 
 ### Rocha-mãe
 

@@ -17,7 +17,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardR
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardStations;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardLinksSurvey.Link;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardLinksSurvey.Node;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.Longs;
@@ -62,19 +61,19 @@ public final class BeardLinks {
 
     private BeardLinks() {}
 
-    public static boolean on() { return ContentControl.flag(ContentControl.VILLAGES, "villageRailLinks", Config.worldgen.villageRailLinks) && (BeardRails.lines(false) > 0 || BeardRails.lines(true) > 0); }
+    public static boolean on() { return ContentControl.flag(ContentControl.VILLAGES, "villageRailLinks", false) && (BeardRails.lines(false) > 0 || BeardRails.lines(true) > 0); }
 
     static boolean carriedUnderground() { return BeardRails.lines(false) <= 0; }
 
-    private static String stationShape() { return Settings.lower(ContentControl.text(ContentControl.VILLAGES, "villageRailLinkStation", Config.worldgen.villageRailLinkStation)); }
+    private static String stationShape() { return Settings.lower(ContentControl.text(ContentControl.VILLAGES, "villageRailLinkStation", "both")); }
 
-    private static int stationLength() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkStationLength", Config.worldgen.villageRailLinkStationLength)); }
+    private static int stationLength() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkStationLength", 16)); }
 
-    private static int platformWidth() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkPlatformWidth", Config.worldgen.villageRailLinkPlatformWidth)); }
+    private static int platformWidth() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkPlatformWidth", 3)); }
 
     private static boolean stations() { return !stationShape().isEmpty() && !stationShape().startsWith("n") && stationLength() > 0 && platformWidth() > 0; }
 
-    public static BeardRoads.Palette platformBlocks() { return BeardRoads.pathPalette("villageRailLinkPlatformBlock", Config.worldgen.villageRailLinkPlatformBlock, Blocks.STONEBRICK.getDefaultState()); }
+    public static BeardRoads.Palette platformBlocks() { return BeardRoads.pathPalette("villageRailLinkPlatformBlock", "", Blocks.STONEBRICK.getDefaultState()); }
 
     public static BeardRoads.Palette railing() { return BeardStations.railingBlocks(); }
 

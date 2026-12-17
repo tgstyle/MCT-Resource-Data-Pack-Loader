@@ -279,7 +279,7 @@ Quando uma rodada termina ou é reiniciada, todos os caídos são liberados na h
 
 *equipes*
 
-Um bloco colocado por um jogador pode pertencer ao lado do jogador ou ao próprio jogador. Blocos próprios são a base sobre a qual reivindicações e invasões são construídas; por si sós, não mudam nada que o jogador veja. As chaves vão na categoria `ownership` da configuração ou em `settings` de um modelo de mundo, e `control.ownership` decide qual prevalece ([A camada de controle](09-control-1.md#a-camada-de-controle)).
+Um bloco colocado por um jogador pode pertencer ao lado do jogador ou ao próprio jogador. Blocos próprios são a base sobre a qual reivindicações e invasões são construídas; por si sós, não mudam nada que o jogador veja. As chaves vão em `settings` de um modelo de mundo, e `control.ownership` na configuração decide se elas são lidas ([A camada de controle](09-control-1.md#a-camada-de-controle)).
 
 ```json
 {
@@ -309,7 +309,7 @@ Um bloco continua próprio apenas enquanto o mesmo bloco estiver ali. Um bloco q
 
 *equipes*
 
-Uma equipe ou um jogador pode reivindicar chunks de terreno. Um chunk reivindicado permanece com o seu dono até ser liberado, e as proteções abaixo decidem o que os outros podem fazer nele. Com `methods` vazio, nada pode ser reivindicado e nada disso funciona. As chaves ficam na categoria `claims` do config ou em `settings` de um template de mundo, e `control.claims` decide qual prevalece ([A camada de controle](09-control-1.md#a-camada-de-controle)). Uma reivindicação protege todos os blocos dentro dela, próprios ou não; os blocos próprios são rastreados à parte.
+Uma equipe ou um jogador pode reivindicar chunks de terreno. Um chunk reivindicado permanece com o seu dono até ser liberado, e as proteções abaixo decidem o que os outros podem fazer nele. Com `methods` vazio, nada pode ser reivindicado e nada disso funciona. As chaves ficam em `settings` de um template de mundo, e `control.claims` na configuração decide se elas são lidas ([A camada de controle](09-control-1.md#a-camada-de-controle)). Uma reivindicação protege todos os blocos dentro dela, próprios ou não; os blocos próprios são rastreados à parte.
 
 ```json
 {

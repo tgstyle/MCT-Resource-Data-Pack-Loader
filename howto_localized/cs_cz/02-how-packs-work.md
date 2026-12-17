@@ -19,7 +19,7 @@ Registrace probíhá s nejnižší prioritou, jakou Forge nabízí, takže když
 Namespace, který zvolíš, je ze všech praktických hledisek id módu. Nic se nenačítá jako mód a v seznamu módů se nikdy neobjeví, ale všechno, co čte id módu, čte i to tvoje:
 
 - Názvy v registru jsou `mypack:ruby_ore`, přesně jako u módu, a zapisují se do každého uloženého světa, který je obsahuje.
-- Whitelisty rud, biomů, generátorů a receptů v konfiguraci s ním souhlasí, takže `oreWhitelist = mypack` ponechá tvé rudy a bloky všech ostatních.
+- Whitelisty rud, biomů, generátorů a receptů v `settings` [šablony světa](06-the-world-1.md#šablony-světa) s ním souhlasí, takže `"oreWhitelist": ["mypack"]` ponechá tvé rudy a bloky všech ostatních.
 - `/rdpl which`, `/rdplserver oregen` a reporty podle něj všechno seskupují.
 - JEI, slovník rud a vyhledávání jiných módů ho vidí stejně.
 

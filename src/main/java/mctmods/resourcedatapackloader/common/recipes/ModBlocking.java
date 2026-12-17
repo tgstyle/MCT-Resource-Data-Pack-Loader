@@ -2,37 +2,29 @@ package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.Blocked;
 import mctmods.resourcedatapackloader.core.util.Summary;
 
 import java.util.Collection;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
-import java.util.function.Supplier;
 import javax.annotation.Nullable;
 
 final class ModBlocking {
+    private static final String[] WHITELIST = { "minecraft" };
     private final Blocked counts = new Blocked();
     private final TemplateMemo<Set<String>> whitelistMemo = new TemplateMemo<>();
     private final TemplateMemo<Set<String>> blockedMemo = new TemplateMemo<>();
     private final String whitelistKey;
-    private final Supplier<String[]> whitelistDefault;
     private final String blockedKey;
-    private final Supplier<String[]> blockedDefault;
     private final String flagKey;
-    private final BooleanSupplier flagDefault;
     private final String reportKey;
     private final String what;
 
-    ModBlocking(String whitelistKey, Supplier<String[]> whitelistDefault, String blockedKey, Supplier<String[]> blockedDefault, String flagKey, BooleanSupplier flagDefault, String reportKey, String what) {
+    ModBlocking(String whitelistKey, String blockedKey, String flagKey, String reportKey, String what) {
         this.whitelistKey = whitelistKey;
-        this.whitelistDefault = whitelistDefault;
         this.blockedKey = blockedKey;
-        this.blockedDefault = blockedDefault;
         this.flagKey = flagKey;
-        this.flagDefault = flagDefault;
         this.reportKey = reportKey;
         this.what = what;
     }
@@ -59,14 +51,14 @@ final class ModBlocking {
         int total = counts.total();
         if (total == 0) { return; }
         Summary.info(reportKey, "Blocked " + total + " " + what + detail);
-        if (ContentControl.flag(ContentControl.RECIPES, "logBlockedRecipes", Config.recipes.logBlockedRecipes)) { counts.report(what); }
+        if (ContentControl.flag(ContentControl.RECIPES, "logBlockedRecipes", true)) { counts.report(what); }
     }
 
-    private boolean listedOnly() { return !ContentControl.flag(ContentControl.RECIPES, flagKey, flagDefault.getAsBoolean()); }
+    private boolean listedOnly() { return !ContentControl.flag(ContentControl.RECIPES, flagKey, false); }
 
-    private Set<String> blocked() { return blockedMemo.get(() -> Settings.lower(ContentControl.list(ContentControl.RECIPES, blockedKey, blockedDefault.get()))); }
+    private Set<String> blocked() { return blockedMemo.get(() -> Settings.lower(ContentControl.list(ContentControl.RECIPES, blockedKey, new String[0]))); }
 
-    private Set<String> whitelist() { return whitelistMemo.get(() -> Settings.lower(ContentControl.list(ContentControl.RECIPES, whitelistKey, whitelistDefault.get()))); }
+    private Set<String> whitelist() { return whitelistMemo.get(() -> Settings.lower(ContentControl.list(ContentControl.RECIPES, whitelistKey, WHITELIST))); }
 
     @Nullable private String reason(Collection<String> owners) {
         Set<String> blocked = blocked();

@@ -14,7 +14,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardR
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoadsEnds;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoadsGrade;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoadsTunnels;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.Longs;
 
@@ -143,7 +142,7 @@ public final class ContentBeardLamps {
 
     private static boolean lampPost(World world, int x, int y, int z, StructureStart start, StructureComponent piece, StructureBoundingBox clip, BlockPos.MutableBlockPos at) {
         if (lampStructure(world, x, y, z)) { return true; }
-        ContentStates.Spec post = BeardRoads.pathSpec("villagePathLampBlock", Config.worldgen.villagePathLampBlock);
+        ContentStates.Spec post = BeardRoads.pathSpec("villagePathLampBlock", "minecraft:fence");
         if (post == null || post.state.getBlock() == Blocks.AIR) { return false; }
         int high = ContentBeard.lampHeight();
         Set<Long> cells = new HashSet<>();
@@ -152,13 +151,13 @@ public final class ContentBeardLamps {
             ContentStates.place(world, at.toImmutable(), post.state, post.tag);
             cells.add(Longs.packPos(x, y + step, z));
         }
-        ContentStates.Spec head = BeardRoads.pathSpec("villagePathLampTopBlock", Config.worldgen.villagePathLampTopBlock);
+        ContentStates.Spec head = BeardRoads.pathSpec("villagePathLampTopBlock", "minecraft:wool:15");
         if (head != null && head.state.getBlock() != Blocks.AIR) {
             at.setPos(x, y + high, z);
             ContentStates.place(world, at.toImmutable(), head.state, head.tag);
             cells.add(Longs.packPos(x, y + high, z));
         }
-        ContentStates.Spec side = BeardRoads.pathSpec("villagePathLampSideBlock", Config.worldgen.villagePathLampSideBlock);
+        ContentStates.Spec side = BeardRoads.pathSpec("villagePathLampSideBlock", "minecraft:torch");
         if (side != null && side.state.getBlock() != Blocks.AIR) {
             for (EnumFacing facing : EnumFacing.HORIZONTALS) {
                 at.setPos(x + facing.getXOffset(), y + high, z + facing.getZOffset());
@@ -173,7 +172,7 @@ public final class ContentBeardLamps {
     }
 
     private static boolean lampStructure(World world, int x, int y, int z) {
-        String named = ContentControl.text(ContentControl.VILLAGES, "villagePathLampStructure", Config.worldgen.villagePathLampStructure);
+        String named = ContentControl.text(ContentControl.VILLAGES, "villagePathLampStructure", "");
         if (named.isEmpty() || !(world instanceof WorldServer)) { return false; }
         WorldServer server = (WorldServer) world;
         Template loaded = server.getStructureTemplateManager().get(server.getMinecraftServer(), new ResourceLocation(named));

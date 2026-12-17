@@ -5,7 +5,6 @@ import java.util.Map;
 
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimCommand;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimSettings;
-import mctmods.resourcedatapackloader.core.config.Config;
 
 final class CommandLevels {
     private static final String KEY = "commandLevels";
@@ -34,6 +33,6 @@ final class CommandLevels {
         int fallback = ServerCommands.OPERATOR;
         if (DEFAULTS.containsKey(entry)) { fallback = DEFAULTS.get(entry); }
         else if (ClaimCommand.handles(entry)) { fallback = ClaimSettings.commandLevel(); }
-        return ServerCommands.listedLevel(KEY, Config.commands.commandLevels, entry, fallback);
+        return ServerCommands.listedLevel(KEY, new String[0], entry, fallback);
     }
 }

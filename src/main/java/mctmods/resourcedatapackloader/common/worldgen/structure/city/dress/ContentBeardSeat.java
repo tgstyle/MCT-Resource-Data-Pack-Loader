@@ -2,7 +2,6 @@ package mctmods.resourcedatapackloader.common.worldgen.structure.city.dress;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentBeard;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
@@ -136,7 +135,7 @@ public final class ContentBeardSeat {
         modesLoaded = true;
         MODES.put("villages", Mode.BEARD_THIN);
         MODES.put("mansions", Mode.BEARD_THIN);
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureAdaptation", Config.worldgen.structureAdaptation)) {
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureAdaptation", new String[0])) {
             String[] parts = Settings.split(entry);
             if (parts == null) {
                 ContentLog.LOGGER.error("structureAdaptation entry '{}' is not structure=mode, ignoring it", entry);

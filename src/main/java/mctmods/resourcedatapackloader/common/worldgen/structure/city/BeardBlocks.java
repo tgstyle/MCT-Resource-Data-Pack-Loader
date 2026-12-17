@@ -7,7 +7,6 @@ import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiome;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.BeardKeep;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardRails;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoads;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.HashSet;
@@ -88,10 +87,10 @@ public final class BeardBlocks {
         return biome.topBlock.getBlock() == Blocks.SAND;
     }
 
-    private static IBlockState vergeBlock(World world, int x, int y, int z) { return BeardRoads.pathPalette("villagePathVergeBlock", Config.worldgen.villagePathVergeBlock, Blocks.AIR.getDefaultState()).pick(world, x, y, z); }
+    private static IBlockState vergeBlock(World world, int x, int y, int z) { return BeardRoads.pathPalette("villagePathVergeBlock", "", Blocks.AIR.getDefaultState()).pick(world, x, y, z); }
 
     public static IBlockState overWater(World world, int x, int y, int z) {
-        IBlockState wet = BeardRoads.pathPalette("villagePathVergeWaterBlock", Config.worldgen.villagePathVergeWaterBlock, Blocks.PLANKS.getDefaultState()).pick(world, x, y, z);
+        IBlockState wet = BeardRoads.pathPalette("villagePathVergeWaterBlock", "minecraft:planks", Blocks.PLANKS.getDefaultState()).pick(world, x, y, z);
         return orIfAir(wet, Blocks.PLANKS::getDefaultState);
     }
 

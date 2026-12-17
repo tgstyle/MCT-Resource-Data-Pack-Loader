@@ -3,7 +3,6 @@ package mctmods.resourcedatapackloader.common.worldgen.feature;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentGeneratorControl;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.Blocked;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -29,6 +28,7 @@ public final class ContentOreControl {
     private static final ThreadLocal<String> PACK = new ThreadLocal<>();
     private static final Blocked BLOCKED = new Blocked();
     private static final Set<String> REPORTED = new HashSet<>();
+    private static final String[] WHITELIST = { "minecraft" };
     private static Set<String> whitelist;
     private static Set<String> oreTypes;
 
@@ -36,12 +36,12 @@ public final class ContentOreControl {
 
     public static boolean enabled() {
         if (ContentControl.off(ContentControl.ORES)) { return false; }
-        return blockOres() || ContentControl.list(ContentControl.ORES, "oreTypes", Config.worldgen.oreTypes).length > 0;
+        return blockOres() || ContentControl.list(ContentControl.ORES, "oreTypes", new String[0]).length > 0;
     }
 
-    private static boolean blockOres() { return ContentControl.flag(ContentControl.ORES, "blockOres", Config.worldgen.blockOres); }
+    public static boolean blockOres() { return ContentControl.flag(ContentControl.ORES, "blockOres", false); }
 
-    private static boolean oreTypesAreBlacklist() { return ContentControl.flag(ContentControl.ORES, "oreTypesAreBlacklist", Config.worldgen.oreTypesAreBlacklist); }
+    private static boolean oreTypesAreBlacklist() { return ContentControl.flag(ContentControl.ORES, "oreTypesAreBlacklist", true); }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true) public static void onGenerateMinable(OreGenEvent.GenerateMinable event) {
         String type = event.getType().name();
@@ -58,9 +58,9 @@ public final class ContentOreControl {
     }
 
     private static boolean outsideScope(int dimension) {
-        Set<Integer> allowed = SCOPE.get(() -> ContentControl.numberSet(ContentControl.ORES, "blockOreDimensions", Config.worldgen.blockOreDimensions));
+        Set<Integer> allowed = SCOPE.get(() -> ContentControl.numberSet(ContentControl.ORES, "blockOreDimensions", new int[0]));
         if (allowed.isEmpty()) { return false; }
-        return Listing.blocks(allowed.contains(dimension), SCOPE_BLACKLIST.get(() -> ContentControl.flag(ContentControl.ORES, "blockOreDimensionsAreBlacklist", Config.worldgen.blockOreDimensionsAreBlacklist)));
+        return Listing.blocks(allowed.contains(dimension), SCOPE_BLACKLIST.get(() -> ContentControl.flag(ContentControl.ORES, "blockOreDimensionsAreBlacklist", false)));
     }
 
     private static boolean typeBlocked(String type) {
@@ -80,15 +80,15 @@ public final class ContentOreControl {
     public static void denied(String type, String owner) {
         String key = owner + " " + type;
         BLOCKED.count(key);
-        if (ContentControl.flag(ContentControl.ORES, "logBlockedOres", Config.worldgen.logBlockedOres) && REPORTED.add(key)) { ContentLog.LOGGER.info("Blocking {} ore generation from {}. Use /rdplserver oregen to see running totals", type, owner); }
+        if (ContentControl.flag(ContentControl.ORES, "logBlockedOres", true) && REPORTED.add(key)) { ContentLog.LOGGER.info("Blocking {} ore generation from {}. Use /rdplserver oregen to see running totals", type, owner); }
     }
 
     public static Map<String, Integer> blocked() { return BLOCKED.map(); }
 
     private static void load() {
-        whitelist = Settings.lower(ContentControl.list(ContentControl.ORES, "oreWhitelist", Config.worldgen.oreWhitelist));
+        whitelist = Settings.lower(ContentControl.list(ContentControl.ORES, "oreWhitelist", WHITELIST));
         oreTypes = new LinkedHashSet<>();
-        for (String name : ContentControl.list(ContentControl.ORES, "oreTypes", Config.worldgen.oreTypes)) { oreTypes.add(name.toUpperCase(Locale.ROOT)); }
+        for (String name : ContentControl.list(ContentControl.ORES, "oreTypes", new String[0])) { oreTypes.add(name.toUpperCase(Locale.ROOT)); }
         if (blockOres()) { Summary.info("oregen", "Blocking ore generation except from " + (whitelist.isEmpty() ? "nothing" : whitelist)); }
         if (!oreTypes.isEmpty()) { Summary.info("oregen.types", (oreTypesAreBlacklist() ? "Blocking these ore types outright: " : "Allowing only these ore types to generate: ") + oreTypes); }
         if (!blockOres() && !whitelist.contains(IdNames.VANILLA)) { ContentLog.LOGGER.warn("oreWhitelist leaves out {}, but blockOres is off, so nothing is being blocked by mod. Turn blockOres on for the whitelist to mean anything", IdNames.VANILLA); }

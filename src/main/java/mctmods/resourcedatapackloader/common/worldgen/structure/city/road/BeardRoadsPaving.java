@@ -14,7 +14,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.Bear
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardPlots;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardRails;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardSewers;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
@@ -183,7 +182,7 @@ public final class BeardRoadsPaving {
             int depth = BeardRoadsTunnels.tunnelDepth();
             this.linings = BeardRoadsTunnels.tunnelPalette();
             this.light = BeardRoads.tunnelLightBlock();
-            int lightRun = Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villagePathTunnelLightRun", Config.worldgen.villagePathTunnelLightRun));
+            int lightRun = Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villagePathTunnelLightRun", 8));
             this.dock = BeardRoadsDecks.pierFor(world, piece, alongX, box, graded);
             this.crossed = BeardRoads.crossings(nearby, piece, box);
             for (StructureBoundingBox other : crossed) {

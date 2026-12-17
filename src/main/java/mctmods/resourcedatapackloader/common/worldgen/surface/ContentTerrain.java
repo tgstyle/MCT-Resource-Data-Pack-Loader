@@ -37,6 +37,7 @@ public final class ContentTerrain {
             "generateBopOre", "generatePoisonIvy", "generateBerryBushes", "generateThorns", "generateQuicksand",
             "generateLiquidPoison", "generateHotSprings", "generateNetherHives", "generateEndFeatures"));
     private static final List<String> BOP_SIZES = Collections.unmodifiableList(Arrays.asList("tiny", "small", "medium", "large", "huge"));
+    private static final String[] KEPT_WORLD_TYPES = { "flat", "debug_all_block_states" };
     private static final List<String> BOP_HANDED_OVER = Collections.unmodifiableList(Arrays.asList(
             "seaLevel", "useCaves", "useDungeons", "dungeonChance", "useStrongholds", "useVillages", "useMineShafts",
             "useTemples", "useMonuments", "useMansions", "useRavines", "useWaterLakes", "waterLakeChance",
@@ -44,16 +45,16 @@ public final class ContentTerrain {
 
     private ContentTerrain() {}
 
-    private static String text(String key, String fallback) {
+    private static String text(String key) {
         if (ContentControl.off(ContentControl.TERRAIN)) { return ""; }
-        return ContentControl.text(ContentControl.TERRAIN, key, fallback).trim();
+        return ContentControl.text(ContentControl.TERRAIN, key, "").trim();
     }
 
-    private static String generatorOptions() { return ContentControl.text(ContentControl.TERRAIN, "generatorOptions", Config.worldgen.generatorOptions).trim(); }
+    private static String generatorOptions() { return ContentControl.text(ContentControl.TERRAIN, "generatorOptions", "").trim(); }
 
-    public static String worldType() { return text("worldType", Config.worldgen.worldType); }
+    public static String worldType() { return text("worldType"); }
 
-    public static String worldSeed() { return text("worldSeed", Config.worldgen.worldSeed); }
+    public static String worldSeed() { return text("worldSeed"); }
 
     public static void properties(Map<String, String> asked, String levelType) {
         String seed = worldSeed();
@@ -64,18 +65,18 @@ public final class ContentTerrain {
         if (!options.isEmpty()) { asked.put("generator-settings", options); }
     }
 
-    public static String worldName() { return text("worldName", Config.worldgen.worldName); }
+    public static String worldName() { return text("worldName"); }
 
-    public static String worldSpawn() { return text("worldSpawn", Config.worldgen.worldSpawn); }
+    public static String worldSpawn() { return text("worldSpawn"); }
 
     public static int worldTime() {
         if (ContentControl.off(ContentControl.TERRAIN)) { return -1; }
-        return ContentControl.number(ContentControl.TERRAIN, "worldTime", Config.worldgen.worldTime);
+        return ContentControl.number(ContentControl.TERRAIN, "worldTime", -1);
     }
 
     public static int worldBorder() {
         if (ContentControl.off(ContentControl.TERRAIN)) { return 0; }
-        return ContentControl.number(ContentControl.TERRAIN, "worldBorder", Config.worldgen.worldBorder);
+        return ContentControl.number(ContentControl.TERRAIN, "worldBorder", 0);
     }
 
     @Nullable public static BlockPos spawnFrom(String written, int groundLevel) {
@@ -118,14 +119,14 @@ public final class ContentTerrain {
     }
 
     public static boolean keeps(String worldType) {
-        return Settings.containsIgnoreCase(ContentControl.list(ContentControl.TERRAIN, "worldTypeExceptions", Config.worldgen.worldTypeExceptions), worldType);
+        return Settings.containsIgnoreCase(ContentControl.list(ContentControl.TERRAIN, "worldTypeExceptions", KEPT_WORLD_TYPES), worldType);
     }
 
     public static boolean leaves(String worldType) {
         if (ContentControl.off(ContentControl.TERRAIN)) { return true; }
-        String[] wanted = ContentControl.list(ContentControl.TERRAIN, "terrainWorldTypes", Config.worldgen.terrainWorldTypes);
+        String[] wanted = ContentControl.list(ContentControl.TERRAIN, "terrainWorldTypes", new String[0]);
         if (wanted.length == 0) { return false; }
-        return Listing.blocks(Settings.containsIgnoreCase(wanted, worldType), ContentControl.flag(ContentControl.TERRAIN, "terrainWorldTypesAreBlacklist", Config.worldgen.terrainWorldTypesAreBlacklist));
+        return Listing.blocks(Settings.containsIgnoreCase(wanted, worldType), ContentControl.flag(ContentControl.TERRAIN, "terrainWorldTypesAreBlacklist", false));
     }
 
     public static String merge(String existing, String worldType) {

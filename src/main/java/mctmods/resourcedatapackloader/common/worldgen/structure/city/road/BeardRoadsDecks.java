@@ -16,7 +16,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardC
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardPlots;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardRails;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardStations;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
 
@@ -102,7 +101,7 @@ public final class BeardRoadsDecks {
 
     private static List<Integer> pierStyles() {
         List<Integer> styles = new ArrayList<>();
-        for (String name : ContentControl.list(ContentControl.VILLAGES, "villagePathPiers", Config.worldgen.villagePathPiers)) {
+        for (String name : ContentControl.list(ContentControl.VILLAGES, "villagePathPiers", new String[0])) {
             int style = Pier.styleOf(name);
             if (style >= 0 && !styles.contains(style)) { styles.add(style); }
         }
@@ -111,7 +110,7 @@ public final class BeardRoadsDecks {
 
     public static void pierOut(World world, StructureStart start) {
         if (!ContentBeard.wanted()) { return; }
-        if (ContentControl.list(ContentControl.VILLAGES, "villagePathPiers", Config.worldgen.villagePathPiers).length == 0 || BeardSurface.unreadable(world)) { return; }
+        if (ContentControl.list(ContentControl.VILLAGES, "villagePathPiers", new String[0]).length == 0 || BeardSurface.unreadable(world)) { return; }
         List<StructureComponent> nearby = ContentBeard.everyone(world, start.getComponents());
         for (StructureComponent piece : start.getComponents()) {
             if (!(piece instanceof StructureVillagePieces.Path)) { continue; }
@@ -203,10 +202,10 @@ public final class BeardRoadsDecks {
     static boolean[] bridgeFrames(int[] profile, boolean[] bridged) {
         int rows = profile.length;
         boolean[] frames = new boolean[rows];
-        IBlockState frame = BeardRoads.pathBlock("villagePathBridgeFrameBlock", Config.worldgen.villagePathBridgeFrameBlock, Blocks.AIR.getDefaultState());
+        IBlockState frame = BeardRoads.pathBlock("villagePathBridgeFrameBlock", "", Blocks.AIR.getDefaultState());
         if (frame.getBlock() == Blocks.AIR) { return frames; }
-        int least = Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villagePathBridgeFrameLeast", Config.worldgen.villagePathBridgeFrameLeast));
-        int run = Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villagePathBridgeFrameRun", Config.worldgen.villagePathBridgeFrameRun));
+        int least = Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villagePathBridgeFrameLeast", 24));
+        int run = Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villagePathBridgeFrameRun", 24));
         for (int i = 0; i < rows; i++) { frames[i] = decking(profile, bridged, i); }
         return frameRows(frames, least, run);
     }
@@ -234,10 +233,10 @@ public final class BeardRoadsDecks {
     }
 
     static int bridgeFrame(World world, StructureComponent piece, boolean alongX, int row, int acrossLeast, int acrossMost, int deckY, StructureBoundingBox clip, BlockPos.MutableBlockPos at) {
-        BeardRoads.Palette posts = BeardRoads.pathPalette("villagePathBridgeFrameBlock", Config.worldgen.villagePathBridgeFrameBlock, Blocks.AIR.getDefaultState());
+        BeardRoads.Palette posts = BeardRoads.pathPalette("villagePathBridgeFrameBlock", "", Blocks.AIR.getDefaultState());
         if (posts.first().getBlock() == Blocks.AIR) { return 0; }
-        BeardRoads.Palette beams = ContentControl.text(ContentControl.VILLAGES, "villagePathBridgeFrameTopBlock", Config.worldgen.villagePathBridgeFrameTopBlock, BeardBiome.building()).trim().isEmpty() ? posts : BeardRoads.pathPalette("villagePathBridgeFrameTopBlock", Config.worldgen.villagePathBridgeFrameTopBlock, posts.first());
-        int height = Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villagePathBridgeFrameHeight", Config.worldgen.villagePathBridgeFrameHeight));
+        BeardRoads.Palette beams = ContentControl.text(ContentControl.VILLAGES, "villagePathBridgeFrameTopBlock", "", BeardBiome.building()).trim().isEmpty() ? posts : BeardRoads.pathPalette("villagePathBridgeFrameTopBlock", "", posts.first());
+        int height = Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villagePathBridgeFrameHeight", 4));
         StructureStart holder = ContentBeard.current();
         int laid = 0;
         for (int across = acrossLeast; across <= acrossMost; across++) {
@@ -483,7 +482,7 @@ public final class BeardRoadsDecks {
         if (top.alley || top.offMiddle(x, z) || BeardCross.crossedOver(shapes, top.alongX, x, z)) { return planks; }
         IBlockState center = BeardRoads.centerBlock(planks);
         if (center == planks) { return planks; }
-        int dash = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathCenterDash", Config.worldgen.villagePathCenterDash));
+        int dash = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathCenterDash", 0));
         if (dash > 0 && Math.floorMod(top.row(x, z), dash + 1) == dash) { return planks; }
         return ContentBeard.axised(center, top.alongX);
     }

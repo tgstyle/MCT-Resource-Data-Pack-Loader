@@ -1420,7 +1420,7 @@ Un quartier est un carré du monde deux fois plus large que la plus grande parce
 
 Une entrée avec `"retrogen": true` est générée dans les chunks qui ont été sauvegardés avant son ajout. Chaque chunk enregistre ce qu'il a reçu, donc rien n'est fait deux fois.
 
-Le drapeau de l'entrée marque seulement une entrée comme éligible. Le rattrapage se fait quand le réglage `retrogen` vaut `true`, qu'un pack peut définir dans son bloc `settings` ou qu'un joueur peut définir dans la configuration, et sa valeur par défaut est `false`. En complément, `adoptExistingChunks` décide de ce qui se passe la première fois qu'un ancien chunk est vu : `true`, le chunk est marqué comme si ce pack l'avait déjà généré et n'est jamais rattrapé ; `false`, il est rattrapé comme n'importe quel autre. Activer `retrogen` alors que `adoptExistingChunks` l'est aussi ne fait rien, car chaque ancien chunk est écarté avant de pouvoir être mis en file d'attente. Pour remplir un monde existant, activez `retrogen` et désactivez `adoptExistingChunks` ensemble.
+Le drapeau de l'entrée marque seulement une entrée comme éligible. Le rattrapage se fait quand le réglage `retrogen` vaut `true`, qu'un pack définit dans son bloc `settings`, et sa valeur par défaut est `false`. En complément, `adoptExistingChunks` décide de ce qui se passe la première fois qu'un ancien chunk est vu : `true`, le chunk est marqué comme si ce pack l'avait déjà généré et n'est jamais rattrapé ; `false`, il est rattrapé comme n'importe quel autre. Activer `retrogen` alors que `adoptExistingChunks` l'est aussi ne fait rien, car chaque ancien chunk est écarté avant de pouvoir être mis en file d'attente. Pour remplir un monde existant, activez `retrogen` et désactivez `adoptExistingChunks` ensemble.
 
 ```json
 {
@@ -1455,7 +1455,7 @@ Le nombre de chunks sauvegardés rattrapés par tick se règle avec `retrogenChu
 
 Créer le terrain d'un monde à l'avance, pour que personne ne génère de chunks en jouant : pas de lag de chunks, une taille connue sur le disque, et une attente unique au départ au lieu d'une première heure saccadée.
 
-Les 12 premiers chunks autour du point d'apparition sont toujours pris en charge, quoi que disent un pack ou la configuration, parce que le jeu en crée exactement autant lui-même avant que quiconque rejoigne. Laissé à lui-même, ce terrain arrive sans éclairage et est habillé chunk par chunk à mesure que le joueur le parcourt ; adopté, il est terminé en une seule passe et le joueur atterrit sur un terrain déjà fini. `pregenOnNewWorld` fixe jusqu'où aller au-delà, et la commande en lance une à la main.
+Les 12 premiers chunks autour du point d'apparition sont toujours pris en charge, quoi que dise un pack, parce que le jeu en crée exactement autant lui-même avant que quiconque rejoigne. Laissé à lui-même, ce terrain arrive sans éclairage et est habillé chunk par chunk à mesure que le joueur le parcourt ; adopté, il est terminé en une seule passe et le joueur atterrit sur un terrain déjà fini. `pregenOnNewWorld` fixe jusqu'où aller au-delà, et la commande en lance une à la main.
 
 `/rdplserver pregen <radius>` crée chaque chunk situé à ce nombre de chunks ou moins de l'endroit où elle est lancée. `status` indique où elle en est, `stop` y met fin, et `<radius> relight` ne lance que la passe d'éclairage sur le terrain qui existe déjà, habillant les raccords que la passe n'avait pas pu atteindre et laissant tranquille tout ce qui n'a jamais été créé.
 

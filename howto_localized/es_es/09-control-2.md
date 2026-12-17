@@ -1075,7 +1075,7 @@ Cada edificio se asienta un bloque por encima del camino al que da, leído del c
 
 Las granjas conservan el nivel de terreno propio de vanilla. Las farolas se alzan a la cota del camino que iluminan en lugar de la del arcén contiguo, con terreno rellenado bajo ellas donde el camino queda por encima del borde, y los postes de antorcha propios de vanilla se omiten del trazado porque estos los sustituyen. Se rellena el terreno bajo cada edificio hasta la superficie de apoyo más cercana con el mismo material sobre el que descansa, se abren muros y puertas en las laderas, se retira la tierra de los tejados, y cualquier árbol que esté dentro de una estructura se tala entero, llevándose consigo sus hojas junto con su madera, mientras que cada hoja que aún pertenece a una rama en pie se deja intacta. Las mansiones y las características dispersas (templos, chozas, iglús) se someten al mismo criterio de terreno llano antes de poder colocarse.
 
-Remodela el propio terreno a medida que se crea, de modo que un mundo generado con esto en `true` difiere de uno generado con esto en `false`, la misma advertencia que llevan las versiones modernas, y es `false` salvo que un pack o la configuración lo pidan.
+Remodela el propio terreno a medida que se crea, de modo que un mundo generado con esto en `true` difiere de uno generado con esto en `false`, la misma advertencia que llevan las versiones modernas, y es `false` salvo que un pack lo pida.
 
 ### Lecho de roca
 

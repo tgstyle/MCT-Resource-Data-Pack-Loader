@@ -5,7 +5,6 @@ import mctmods.resourcedatapackloader.common.dimension.ContentDimensionRules;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RuleSwitchDef;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionHeights;
-import mctmods.resourcedatapackloader.core.config.Config;
 
 import javax.annotation.Nullable;
 import net.minecraft.util.math.BlockPos;
@@ -55,5 +54,5 @@ public final class ContentWeather {
 
     public static boolean warm(World world, BlockPos pos) { return ContentDimensionRules.chilled(world, pos, world.getBiome(pos).getTemperature(pos)) >= RAIN_LEAST; }
 
-    @Nullable public static Integer ceilingFor(int dimension) { return HEIGHTS.terrain(dimension, () -> Config.worldgen.weatherCeiling); }
+    @Nullable public static Integer ceilingFor(int dimension) { return HEIGHTS.terrain(dimension); }
 }

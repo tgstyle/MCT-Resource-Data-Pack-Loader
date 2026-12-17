@@ -279,7 +279,7 @@ Cuando termina o se reinicia una ronda, todos los caídos quedan libres al insta
 
 *equipos*
 
-Un bloque que coloca un jugador puede pertenecer al equipo del jugador o al propio jugador. Los bloques propios son la base sobre la que se construyen las reclamaciones y los asaltos; por sí solos no cambian nada que el jugador vea. Las claves van en la categoría `ownership` de la configuración o en `settings` de una plantilla de mundo, y `control.ownership` decide cuál prevalece ([La capa de control](09-control-1.md#la-capa-de-control)).
+Un bloque que coloca un jugador puede pertenecer al equipo del jugador o al propio jugador. Los bloques propios son la base sobre la que se construyen las reclamaciones y los asaltos; por sí solos no cambian nada que el jugador vea. Las claves van en `settings` de una plantilla de mundo, y `control.ownership` en la configuración decide si se leen ([La capa de control](09-control-1.md#la-capa-de-control)).
 
 ```json
 {
@@ -309,7 +309,7 @@ Un bloque sigue siendo propio solo mientras el mismo bloque siga ahí. Un bloque
 
 *equipos*
 
-Un equipo o un jugador puede reclamar chunks de terreno. Un chunk reclamado sigue en manos de su dueño hasta que se libera, y las protecciones de abajo deciden lo que otros pueden hacer en él. Con `methods` vacío no se puede reclamar nada y nada de esto funciona. Las claves van en la categoría `claims` de la configuración o en `settings` de una plantilla de mundo, y `control.claims` decide cuál prevalece ([La capa de control](09-control-1.md#la-capa-de-control)). Una reclamación protege cada bloque que contiene, sea propio o no; los bloques propios se llevan aparte.
+Un equipo o un jugador puede reclamar chunks de terreno. Un chunk reclamado sigue en manos de su dueño hasta que se libera, y las protecciones de abajo deciden lo que otros pueden hacer en él. Con `methods` vacío no se puede reclamar nada y nada de esto funciona. Las claves van en `settings` de una plantilla de mundo, y `control.claims` en la configuración decide si se leen ([La capa de control](09-control-1.md#la-capa-de-control)). Una reclamación protege cada bloque que contiene, sea propio o no; los bloques propios se llevan aparte.
 
 ```json
 {

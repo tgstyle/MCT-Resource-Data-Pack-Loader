@@ -4,7 +4,6 @@ import mctmods.resourcedatapackloader.common.dimension.ContentDimensionSetting;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.rubic.RubicWorldControl;
 import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
-import mctmods.resourcedatapackloader.core.config.Config;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,8 +35,8 @@ public final class ContentSeams {
     private static final int RESCUE_BAND = 16;
     private static final int RESCUE_REACH = 2;
     private static final Map<World, Map<UUID, BlockPos>> STOOD = new WeakHashMap<>();
-    private static final ContentDimensionSetting<Integer> BELOW = new ContentDimensionSetting<>("worldBelow", () -> Config.worldgen.worldBelow, ContentSeams::dimension, "which is not a dimension id");
-    private static final ContentDimensionSetting<Integer> ABOVE = new ContentDimensionSetting<>("worldAbove", () -> Config.worldgen.worldAbove, ContentSeams::dimension, "which is not a dimension id");
+    private static final ContentDimensionSetting<Integer> BELOW = new ContentDimensionSetting<>("worldBelow", ContentSeams::dimension, "which is not a dimension id");
+    private static final ContentDimensionSetting<Integer> ABOVE = new ContentDimensionSetting<>("worldAbove", ContentSeams::dimension, "which is not a dimension id");
 
     private ContentSeams() {}
 
@@ -51,7 +50,7 @@ public final class ContentSeams {
 
     public static boolean opensCeiling(int dimension) { return above(dimension) != null && opensBedrock(); }
 
-    private static boolean opensBedrock() { return !ContentControl.flag(ContentControl.TERRAIN, "worldSeamBedrock", Config.worldgen.worldSeamBedrock); }
+    private static boolean opensBedrock() { return !ContentControl.flag(ContentControl.TERRAIN, "worldSeamBedrock", false); }
 
     @SubscribeEvent public static void onWorldTick(TickEvent.WorldTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.world instanceof WorldServer)) { return; }
@@ -62,7 +61,7 @@ public final class ContentSeams {
         if (below == null && above == null) { return; }
         int floor = GenHeights.floor(world, 0);
         int ceiling = RubicWorldControl.generatedCeiling(world);
-        boolean carryEntities = ContentControl.flag(ContentControl.TERRAIN, "worldSeamEntities", Config.worldgen.worldSeamEntities);
+        boolean carryEntities = ContentControl.flag(ContentControl.TERRAIN, "worldSeamEntities", true);
         List<Entity> falling = null;
         List<Entity> rising = null;
         List<? extends Entity> scanned = carryEntities ? world.loadedEntityList : world.playerEntities;

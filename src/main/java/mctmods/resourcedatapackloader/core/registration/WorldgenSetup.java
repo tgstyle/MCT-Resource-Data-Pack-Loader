@@ -77,7 +77,7 @@ public class WorldgenSetup {
         VEIN_GENERATION.stale();
         List<WorldgenDef> veins = resolveVeins();
         registerVeins(veins);
-        if (Config.worldgen.blockOres && veins.isEmpty()) { ContentLog.LOGGER.warn("blockOres is on and no pack vein survived, so nothing will generate ore at all. Check the skipped entries above"); }
+        if (ContentOreControl.blockOres() && veins.isEmpty()) { ContentLog.LOGGER.warn("blockOres is on and no pack vein survived, so nothing will generate ore at all. Check the skipped entries above"); }
     }
 
     private static List<WorldgenDef> resolveVeins() { return Config.content.load && Config.worldgen.load ? ContentRegistry.resolveWorldgen() : Collections.emptyList(); }

@@ -9,7 +9,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.BeardBlocks
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentBeard;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.BeardKeep;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoads;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Objects;
@@ -71,7 +70,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     }
 
     @Unique @Nullable private static WeightedPicks.Pick rdpl$chosen(World worldIn, StructureBoundingBox box) {
-        if (rdpl$CENTERPIECES.stale()) { rdpl$CENTERPIECES.load(ContentControl.list(ContentControl.VILLAGES, "villageWellStructure", Config.worldgen.villageWellStructure)); }
+        if (rdpl$CENTERPIECES.stale()) { rdpl$CENTERPIECES.load(ContentControl.list(ContentControl.VILLAGES, "villageWellStructure", new String[0])); }
         if (rdpl$CENTERPIECES.isEmpty()) { return null; }
         return rdpl$CENTERPIECES.pickFilled(SeededRandom.at(worldIn, box.minX, box.minZ));
     }

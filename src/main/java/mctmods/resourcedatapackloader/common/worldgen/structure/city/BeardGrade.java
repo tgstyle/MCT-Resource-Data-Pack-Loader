@@ -2,7 +2,6 @@ package mctmods.resourcedatapackloader.common.worldgen.structure.city;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.BeardSurface;
-import mctmods.resourcedatapackloader.core.config.Config;
 
 import java.util.Arrays;
 import javax.annotation.Nullable;
@@ -40,7 +39,7 @@ public final class BeardGrade {
     }
 
     public static void flatRuns(World world, boolean alongX, int start, int acrossLeast, int acrossMost, int[] profile) {
-        int run = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathFlatRun", Config.worldgen.villagePathFlatRun));
+        int run = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathFlatRun", 6));
         if (run <= 1) { return; }
         for (int i = 0; i < profile.length; i++) {
             if (profile[i] == Integer.MIN_VALUE) { continue; }

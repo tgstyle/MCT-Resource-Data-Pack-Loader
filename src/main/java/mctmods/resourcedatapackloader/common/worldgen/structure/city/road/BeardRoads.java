@@ -12,7 +12,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.BeardGrade;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentBeard;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.BeardBiome;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardPlots;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import com.google.gson.JsonObject;
@@ -240,13 +239,13 @@ public final class BeardRoads {
     private static final String PATH_KEY = "villagePathBlock";
 
     private static final class Widths {
-        final boolean chosen = !ContentControl.text(ContentControl.VILLAGES, PATH_KEY, Config.worldgen.villagePathBlock).isEmpty();
-        final int extraWidth = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathExtraWidth", Config.worldgen.villagePathExtraWidth));
-        final int lineColumns = ContentControl.text(ContentControl.VILLAGES, "villagePathLineBlock", Config.worldgen.villagePathLineBlock).isEmpty() ? 0 : 1;
-        final int sidewalkWidth = ContentControl.text(ContentControl.VILLAGES, "villagePathSidewalkBlock", Config.worldgen.villagePathSidewalkBlock).isEmpty() ? 0 : Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathSidewalkWidth", Config.worldgen.villagePathSidewalkWidth));
+        final boolean chosen = !ContentControl.text(ContentControl.VILLAGES, PATH_KEY, "").isEmpty();
+        final int extraWidth = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathExtraWidth", 0));
+        final int lineColumns = ContentControl.text(ContentControl.VILLAGES, "villagePathLineBlock", "").isEmpty() ? 0 : 1;
+        final int sidewalkWidth = ContentControl.text(ContentControl.VILLAGES, "villagePathSidewalkBlock", "").isEmpty() ? 0 : Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathSidewalkWidth", 2));
         final int fullWidth = 3 + 2 * (extraWidth + lineColumns + sidewalkWidth);
-        final int alley = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathAlleyChance", Config.worldgen.villagePathAlleyChance));
-        final int minimumWidth = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathMinimumWidth", Config.worldgen.villagePathMinimumWidth));
+        final int alley = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathAlleyChance", 0));
+        final int minimumWidth = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathMinimumWidth", 0));
     }
 
     private static Widths widths() {
@@ -287,27 +286,27 @@ public final class BeardRoads {
 
     public static int pathFullWidth() { return widths().fullWidth; }
 
-    public static IBlockState alleyBlock(IBlockState path) { return pathBlock("villagePathAlleyBlock", Config.worldgen.villagePathAlleyBlock, path); }
+    public static IBlockState alleyBlock(IBlockState path) { return pathBlock("villagePathAlleyBlock", "", path); }
 
-    public static IBlockState surfaceBlock(IBlockState vanilla) { return pathBlock(PATH_KEY, Config.worldgen.villagePathBlock, vanilla); }
+    public static IBlockState surfaceBlock(IBlockState vanilla) { return pathBlock(PATH_KEY, "", vanilla); }
 
-    public static IBlockState lineBlock(IBlockState path) { return pathBlock("villagePathLineBlock", Config.worldgen.villagePathLineBlock, path); }
+    public static IBlockState lineBlock(IBlockState path) { return pathBlock("villagePathLineBlock", "", path); }
 
-    public static IBlockState sidewalkBlock(IBlockState path) { return pathBlock("villagePathSidewalkBlock", Config.worldgen.villagePathSidewalkBlock, path); }
+    public static IBlockState sidewalkBlock(IBlockState path) { return pathBlock("villagePathSidewalkBlock", "", path); }
 
-    public static IBlockState centerBlock(IBlockState path) { return pathBlock("villagePathCenterBlock", Config.worldgen.villagePathCenterBlock, path); }
+    public static IBlockState centerBlock(IBlockState path) { return pathBlock("villagePathCenterBlock", "", path); }
 
-    public static IBlockState supportBlock(IBlockState vanilla) { return pathBlock("villagePathSupportBlock", Config.worldgen.villagePathSupportBlock, vanilla); }
+    public static IBlockState supportBlock(IBlockState vanilla) { return pathBlock("villagePathSupportBlock", "", vanilla); }
 
     public static IBlockState bridgeBlock() { return bridgeBlock(Blocks.PLANKS.getDefaultState()); }
 
-    public static IBlockState bridgeBlock(IBlockState deck) { return pathBlock("villagePathBridgeBlock", Config.worldgen.villagePathBridgeBlock, deck); }
+    public static IBlockState bridgeBlock(IBlockState deck) { return pathBlock("villagePathBridgeBlock", "", deck); }
 
-    public static IBlockState bridgeSidewalkBlock(IBlockState walk) { return pathBlock("villagePathBridgeSidewalkBlock", Config.worldgen.villagePathBridgeSidewalkBlock, walk); }
+    public static IBlockState bridgeSidewalkBlock(IBlockState walk) { return pathBlock("villagePathBridgeSidewalkBlock", "", walk); }
 
-    public static IBlockState bridgeBarrierBlock(IBlockState vanilla) { return pathBlock("villagePathBridgeBarrierBlock", Config.worldgen.villagePathBridgeBarrierBlock, vanilla); }
+    public static IBlockState bridgeBarrierBlock(IBlockState vanilla) { return pathBlock("villagePathBridgeBarrierBlock", "", vanilla); }
 
-    public static IBlockState tunnelLightBlock() { return pathBlock("villagePathTunnelLightBlock", Config.worldgen.villagePathTunnelLightBlock, Blocks.AIR.getDefaultState()); }
+    public static IBlockState tunnelLightBlock() { return pathBlock("villagePathTunnelLightBlock", "", Blocks.AIR.getDefaultState()); }
 
     public static int alleyChance() { return widths().alley; }
 
@@ -320,7 +319,7 @@ public final class BeardRoads {
 
     public static int roadCore(StructureBoundingBox box, boolean alongX) { return BeardPlots.coreOf(BeardPlots.roadSpan(box, alongX)); }
 
-    static int barrierHeight() { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villagePathBridgeBarrierHeight", Config.worldgen.villagePathBridgeBarrierHeight)); }
+    static int barrierHeight() { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villagePathBridgeBarrierHeight", 1)); }
 
     public static int pathMinimumWidth() { return widths().minimumWidth; }
 

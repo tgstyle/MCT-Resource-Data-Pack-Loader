@@ -34,10 +34,11 @@ public final class ContentPregenDimensions {
     private static final double NO_BORDER = 6.0E7D;
     static int wantedRadius;
     static boolean chaining;
+    private static final int[] DEFAULT_DIMENSIONS = {0};
 
-    public static int[] wantedDimensions() { return ContentControl.dimensions(ContentControl.CHUNKS, ContentControl.PREGEN_DIMENSIONS, Config.chunks.pregenDimensions); }
+    public static int[] wantedDimensions() { return ContentControl.dimensions(ContentControl.CHUNKS, ContentControl.PREGEN_DIMENSIONS, DEFAULT_DIMENSIONS); }
 
-    public static boolean makesEveryDimension() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.PREGEN_ALL_DIMENSIONS, Config.chunks.pregenAllDimensions); }
+    public static boolean makesEveryDimension() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.PREGEN_ALL_DIMENSIONS, false); }
 
     private static int[] chosenDimensions() {
         if (!makesEveryDimension()) { return wantedDimensions(); }
@@ -52,7 +53,7 @@ public final class ContentPregenDimensions {
         return chosen;
     }
 
-    public static int[] enteredDimensions() { return ContentControl.dimensions(ContentControl.CHUNKS, ContentControl.PREGEN_DIMENSIONS_WHEN_ENTERED, Config.chunks.pregenDimensionsWhenEntered); }
+    public static int[] enteredDimensions() { return ContentControl.dimensions(ContentControl.CHUNKS, ContentControl.PREGEN_DIMENSIONS_WHEN_ENTERED, new int[0]); }
 
     private static boolean madeUpFront(int dimension) {
         for (int later : enteredDimensions()) {
@@ -83,12 +84,12 @@ public final class ContentPregenDimensions {
         if (ContentPregenHold.greetingFor(event.toDim, false) != null) { ContentPregenHold.welcome((EntityPlayerMP) event.player); }
     }
 
-    public static boolean reachesTheBorder() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.PREGEN_TO_BORDER, Config.chunks.pregenToBorder); }
+    public static boolean reachesTheBorder() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.PREGEN_TO_BORDER, false); }
 
-    public static boolean picksUpAgain() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.PREGEN_RESUME, Config.chunks.pregenResume); }
+    public static boolean picksUpAgain() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.PREGEN_RESUME, false); }
 
     public static int wantedOnNewWorld() {
-        int asked = Math.max(0, ContentControl.number(ContentControl.CHUNKS, ContentControl.PREGEN_ON_NEW_WORLD, Config.chunks.pregenOnNewWorld));
+        int asked = Math.max(0, ContentControl.number(ContentControl.CHUNKS, ContentControl.PREGEN_ON_NEW_WORLD, 0));
         return Math.max(asked, VANILLA_SPAWN_REACH);
     }
 
@@ -168,7 +169,7 @@ public final class ContentPregenDimensions {
                     continue;
                 }
                 reach = (int) Math.ceil(border.getDiameter() / 2.0D / 16.0D);
-                int limit = ContentControl.number(ContentControl.CHUNKS, ContentControl.PREGEN_BORDER_LIMIT, Config.chunks.pregenBorderLimit);
+                int limit = Config.chunks.pregenBorderLimit;
                 if (reach > limit) {
                     ContentLog.LOGGER.error("The border of dimension {} stands {} block(s) across, which is {} chunk(s) either way and past the {} allowed by pregenBorderLimit, so no land is made out to it", dimension, (long) border.getDiameter(), reach, limit);
                     continue;

@@ -13,7 +13,6 @@ import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiome;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes3D;
 import mctmods.resourcedatapackloader.common.worldgen.carver.ContentCaveRegions;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.address.AddressTools;
 
@@ -61,11 +60,11 @@ final class DeepSky {
         this.deep = deep;
         this.world = world;
         this.offsetBlocks = offsetBlocks;
-        this.skyStone = DeepGeneration.parseState(deep.scoped(SkyStone.STONE_KEY, Config.worldgen.skyStone), SkyStone.STONE_KEY);
-        this.skyShape = DeepGeneration.choice(deep.scoped("skyShape", Config.worldgen.skyShape), "skyShape", SKY_SHAPES, SKY_ISLAND_SHAPE);
-        this.skyIslands = parseIslands(ContentControl.decimal(ContentControl.TERRAIN, SkyStone.ISLANDS_KEY, Config.worldgen.skyIslands));
-        this.skyThickness = parseThickness(ContentControl.decimal(ContentControl.TERRAIN, SkyStone.THICKNESS_KEY, Config.worldgen.skyThickness));
-        int[] band = parseHeights(ContentControl.numbers(ContentControl.TERRAIN, "skyHeights", Config.worldgen.skyHeights));
+        this.skyStone = DeepGeneration.parseState(deep.scoped(SkyStone.STONE_KEY, ""), SkyStone.STONE_KEY);
+        this.skyShape = DeepGeneration.choice(deep.scoped("skyShape", "islands"), "skyShape", SKY_SHAPES, SKY_ISLAND_SHAPE);
+        this.skyIslands = parseIslands(ContentControl.decimal(ContentControl.TERRAIN, SkyStone.ISLANDS_KEY, 0.5F));
+        this.skyThickness = parseThickness(ContentControl.decimal(ContentControl.TERRAIN, SkyStone.THICKNESS_KEY, 2.0F));
+        int[] band = parseHeights(ContentControl.numbers(ContentControl.TERRAIN, "skyHeights", new int[0]));
         this.skyLowest = band[0];
         this.skyHighest = band[1];
         this.skyMaskIslands = ContentCaveRegions.lowestSkyIslands(ContentBiomes.lowestSkyIslands(skyIslands));

@@ -7,7 +7,6 @@ import mctmods.resourcedatapackloader.common.util.worldgen.BiomeFilter;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentGeneratorControl;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.Blocked;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
@@ -58,6 +57,8 @@ public final class ContentBiomeControl {
     private static final Set<Integer> WARNED = Collections.synchronizedSet(new HashSet<>());
     private static final String REMOVE_FEATURES = "remove_features";
     private static final String LAKES = "lakes";
+    private static final String[] BIOME_WHITELIST = { "minecraft" };
+    private static final int[] BIOME_DIMENSIONS = { 0 };
     private static final Map<String, DecorateBiomeEvent.Decorate.EventType> DECORATE_IDS = decorateIds();
     private static final Map<String, PopulateChunkEvent.Populate.EventType> POPULATE_IDS = populateIds();
     private static final String KNOWN_FEATURES = knownFeatures();
@@ -123,18 +124,18 @@ public final class ContentBiomeControl {
 
     public static boolean enabled() {
         if (ContentControl.off(ContentControl.BIOMES)) { return false; }
-        return blockBiomes() || ContentControl.biomeList(ContentControl.BIOMES, "biomeNames", Config.worldgen.biomeNames).length > 0;
+        return blockBiomes() || ContentControl.biomeList(ContentControl.BIOMES, "biomeNames", new String[0]).length > 0;
     }
 
-    private static boolean blockBiomes() { return ContentControl.flag(ContentControl.BIOMES, "blockBiomes", Config.worldgen.blockBiomes); }
+    private static boolean blockBiomes() { return ContentControl.flag(ContentControl.BIOMES, "blockBiomes", false); }
 
     public static void apply() {
         if (!enabled()) { return; }
         BLOCKED.clear();
-        dimensions = ContentControl.numberSet(ContentControl.BIOMES, "blockBiomeDimensions", Config.worldgen.blockBiomeDimensions);
+        dimensions = ContentControl.numberSet(ContentControl.BIOMES, "blockBiomeDimensions", BIOME_DIMENSIONS);
         String source = ContentControl.sourceName();
-        List<BiomeFilter> whitelist = BiomeFilter.read(source, "biomeWhitelist", ContentControl.biomeList(ContentControl.BIOMES, "biomeWhitelist", Config.worldgen.biomeWhitelist), true);
-        List<BiomeFilter> names = BiomeFilter.read(source, "biomeNames", ContentControl.biomeList(ContentControl.BIOMES, "biomeNames", Config.worldgen.biomeNames), false);
+        List<BiomeFilter> whitelist = BiomeFilter.read(source, "biomeWhitelist", ContentControl.biomeList(ContentControl.BIOMES, "biomeWhitelist", BIOME_WHITELIST), true);
+        List<BiomeFilter> names = BiomeFilter.read(source, "biomeNames", ContentControl.biomeList(ContentControl.BIOMES, "biomeNames", new String[0]), false);
         int removed = 0;
         for (BiomeManager.BiomeType type : BiomeManager.BiomeType.values()) {
             List<BiomeManager.BiomeEntry> entries = BiomeManager.getBiomes(type);
@@ -161,7 +162,7 @@ public final class ContentBiomeControl {
         substitutions(whitelist, names);
         if (removed == 0) { return; }
         Summary.info("biomes.blocked", "Thinned " + removed + " biome entry/entries out of world generation");
-        if (ContentControl.flag(ContentControl.BIOMES, "logBlockedBiomes", Config.worldgen.logBlockedBiomes)) { BLOCKED.report("biome(s)"); }
+        if (ContentControl.flag(ContentControl.BIOMES, "logBlockedBiomes", true)) { BLOCKED.report("biome(s)"); }
     }
 
     public static boolean everythingBlocked() { return everythingBlocked; }
@@ -224,7 +225,7 @@ public final class ContentBiomeControl {
             if (WARNED.add(System.identityHashCode(provider))) { ContentLog.LOGGER.warn("A biome provider was asked for biomes before its world could be identified. Blocking is applied anyway, because skipping it would bake unblocked biomes into the chunks generated while a world is being created"); }
             return false;
         }
-        return Listing.blocks(allowed.contains(dimension), DIMENSION_BLACKLIST.get(() -> ContentControl.flag(ContentControl.BIOMES, "blockBiomeDimensionsAreBlacklist", Config.worldgen.blockBiomeDimensionsAreBlacklist)));
+        return Listing.blocks(allowed.contains(dimension), DIMENSION_BLACKLIST.get(() -> ContentControl.flag(ContentControl.BIOMES, "blockBiomeDimensionsAreBlacklist", false)));
     }
 
     @Nullable private static Integer dimensionOf(BiomeProvider provider) {
@@ -367,7 +368,7 @@ public final class ContentBiomeControl {
     @SubscribeEvent public static void onWorldUnload(WorldEvent.Unload event) { DIMENSIONS.remove(event.getWorld().getBiomeProvider()); }
 
     private static boolean allowed(Biome biome, List<BiomeFilter> whitelist, List<BiomeFilter> names) {
-        if (!names.isEmpty() && Listing.blocks(BiomeFilter.any(names, biome), ContentControl.flag(ContentControl.BIOMES, "biomeNamesAreBlacklist", Config.worldgen.biomeNamesAreBlacklist))) { return false; }
+        if (!names.isEmpty() && Listing.blocks(BiomeFilter.any(names, biome), ContentControl.flag(ContentControl.BIOMES, "biomeNamesAreBlacklist", true))) { return false; }
         if (biome.getRegistryName() == null) { return true; }
         if (!blockBiomes()) { return true; }
         return BiomeFilter.any(whitelist, biome);

@@ -1075,7 +1075,7 @@ Chaque bâtiment s'installe un bloc au-dessus de la route qu'il borde, lu sur la
 
 Les fermes gardent le niveau de sol propre à vanilla. Les lampadaires se dressent au niveau de la route qu'ils éclairent plutôt qu'à celui de l'accotement voisin, avec du terrain comblé dessous là où la route passe au-dessus du bas-côté, et les poteaux à torches de vanilla sont retirés du plan puisque ceux-ci les remplacent. Le sol est comblé sous chaque bâtiment jusqu'à la surface d'appui la plus proche, dans le même matériau que celui sur lequel il repose, les murs et les embrasures sont dégagés des flancs de colline, la terre est retirée des toits, et tout arbre se trouvant dans une structure est abattu en entier, ses feuilles partant avec son bois tandis que chaque feuille qu'une branche encore debout possède est laissée en place. Les manoirs et les éléments isolés (temples, cabanes, igloos) sont soumis au même critère de sol plat avant de pouvoir se placer.
 
-Il remodèle le terrain lui-même au moment où il est créé, si bien qu'un monde généré avec lui à `true` diffère d'un monde généré avec lui à `false`, le même avertissement que portent les versions modernes, et sa valeur par défaut est `false`, sauf si un pack ou la configuration la change.
+Il remodèle le terrain lui-même au moment où il est créé, si bien qu'un monde généré avec lui à `true` diffère d'un monde généré avec lui à `false`, le même avertissement que portent les versions modernes, et sa valeur par défaut est `false`, sauf si un pack la change.
 
 ### Bedrock
 

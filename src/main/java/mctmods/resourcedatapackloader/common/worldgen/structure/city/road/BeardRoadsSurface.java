@@ -7,7 +7,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentBear
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.BeardSurface;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardCross;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardPlots;
-import mctmods.resourcedatapackloader.core.config.Config;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -94,7 +93,7 @@ public final class BeardRoadsSurface {
         if (plain || shape.offMiddle(x, z)) { return surface; }
         IBlockState center = BeardRoads.centerBlock(surface);
         if (center == surface) { return surface; }
-        int dash = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathCenterDash", Config.worldgen.villagePathCenterDash));
+        int dash = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathCenterDash", 0));
         if (dash > 0 && Math.floorMod(row, dash + 1) == dash) { return surface; }
         return ContentBeard.axised(center, shape.alongX);
     }

@@ -2,7 +2,6 @@ package mctmods.resourcedatapackloader.common.pregen;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.world.ChunkSaves;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.Summary;
 
 import net.minecraft.server.MinecraftServer;
@@ -28,7 +27,7 @@ public final class ContentChunkSaves {
         MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (server == null) { return; }
         if (mark < 0) {
-            mark = Math.max(0, ContentControl.number(ContentControl.CHUNKS, ContentControl.HURRY_WRITES_ABOVE, Config.chunks.hurryWritesAbove));
+            mark = Math.max(0, ContentControl.number(ContentControl.CHUNKS, ContentControl.HURRY_WRITES_ABOVE, 100));
             if (mark > 0) { Summary.info("chunks.hurry", "Writing chunks out without pausing whenever more than " + mark + " are waiting"); }
         }
         waiting = ChunkSaves.pending(server);

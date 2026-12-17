@@ -1,7 +1,6 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.common.util.loot.Stacks;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Collections;
@@ -11,7 +10,7 @@ import java.util.Set;
 import net.minecraft.item.ItemStack;
 
 public final class FurnaceBlocking {
-    private static final ModBlocking BLOCKING = new ModBlocking("furnaceWhitelist", () -> Config.recipes.furnaceWhitelist, "blockedFurnaceMods", () -> Config.recipes.blockedFurnaceMods, "blockFurnaceRecipes", () -> Config.recipes.blockFurnaceRecipes, "furnace.blocked", "furnace recipe(s)");
+    private static final ModBlocking BLOCKING = new ModBlocking("furnaceWhitelist", "blockedFurnaceMods", "blockFurnaceRecipes", "furnace.blocked", "furnace recipe(s)");
     private static final ThreadLocal<Boolean> TRUSTED = new ThreadLocal<>();
     private static final Set<String> SOURCES = new HashSet<>();
     private static final Set<ItemStack> TRUSTED_OUTPUTS = Collections.newSetFromMap(new IdentityHashMap<>());

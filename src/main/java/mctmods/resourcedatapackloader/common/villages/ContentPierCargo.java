@@ -9,7 +9,6 @@ import mctmods.resourcedatapackloader.common.util.worldgen.SeededRandom;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentBeard;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.BeardKeep;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Random;
@@ -69,10 +68,10 @@ public final class ContentPierCargo {
         return 1;
     }
 
-    private static void stock(World world, BlockPos at, Random random) { StructureLoot.stock(world.getTileEntity(at), ContentControl.text(ContentControl.VILLAGES, LOOT, Config.worldgen.villagePathPierLoot), random); }
+    private static void stock(World world, BlockPos at, Random random) { StructureLoot.stock(world.getTileEntity(at), ContentControl.text(ContentControl.VILLAGES, LOOT, "resourcedatapackloader:chests/pier_cargo"), random); }
 
     private static void load() {
-        CHOICES.load(ContentControl.list(ContentControl.VILLAGES, NAME, Config.worldgen.villagePathPierCargo));
+        CHOICES.load(ContentControl.list(ContentControl.VILLAGES, NAME, new String[0]));
         CHOICES.report(NAME, name -> ContentStates.parse(name, NAME) != null, "{} names {}, which is no block here, so its share of the pier is left bare", "Piers carry {} kind(s) of cargo");
     }
 }

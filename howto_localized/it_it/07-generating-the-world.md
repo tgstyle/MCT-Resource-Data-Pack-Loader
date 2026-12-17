@@ -1420,7 +1420,7 @@ Un quartiere è un quadrato del mondo largo il doppio del lotto più grande, pi�
 
 Una voce con `"retrogen": true` viene generata nei chunk che erano stati salvati prima che la aggiungessi. Ogni chunk registra ciò che ha ricevuto, quindi nulla viene fatto due volte.
 
-Il flag della voce la rende solo idonea. Il recupero si attiva quando l'impostazione `retrogen` è `true`, che un pack può impostare nel proprio blocco `settings` o un giocatore nella configurazione, ed è `false` di default. Accanto a essa, `adoptExistingChunks` decide cosa succede la prima volta che si incontra un vecchio chunk: `true`, il chunk viene marcato come se questo pack lo avesse già generato e non viene mai recuperato; `false`, viene recuperato come ogni altro. Impostare `retrogen` su `true` mentre anche `adoptExistingChunks` è `true` non fa nulla, perché ogni vecchio chunk viene cancellato prima di poter essere messo in coda. Per riempire un mondo esistente, imposta insieme `retrogen` su `true` e `adoptExistingChunks` su `false`.
+Il flag della voce la rende solo idonea. Il recupero si attiva quando l'impostazione `retrogen` è `true`, che un pack imposta nel proprio blocco `settings`, ed è `false` di default. Accanto a essa, `adoptExistingChunks` decide cosa succede la prima volta che si incontra un vecchio chunk: `true`, il chunk viene marcato come se questo pack lo avesse già generato e non viene mai recuperato; `false`, viene recuperato come ogni altro. Impostare `retrogen` su `true` mentre anche `adoptExistingChunks` è `true` non fa nulla, perché ogni vecchio chunk viene cancellato prima di poter essere messo in coda. Per riempire un mondo esistente, imposta insieme `retrogen` su `true` e `adoptExistingChunks` su `false`.
 
 ```json
 {
@@ -1455,7 +1455,7 @@ Quanti chunk salvati vengono recuperati per tick è `retrogenChunksPerTick` nell
 
 Creare in anticipo il terreno di un mondo, così nessuno genera chunk mentre gioca: niente lag dei chunk, una dimensione nota su disco e un'unica attesa iniziale invece di una prima ora a scatti.
 
-I primi 12 chunk attorno allo spawn vengono sempre presi in carico, qualunque cosa dicano un pack o la configurazione, perché il gioco ne crea esattamente tanti da solo prima che qualcuno entri. Lasciato a sé, quel terreno arriva senza illuminazione e viene rifinito un chunk alla volta mentre il giocatore lo percorre; una volta preso in carico, viene completato in un solo passaggio e il giocatore atterra su terreno già pronto. `pregenOnNewWorld` stabilisce fin dove spingersi oltre, e il comando ne avvia una a mano.
+I primi 12 chunk attorno allo spawn vengono sempre presi in carico, qualunque cosa dica un pack, perché il gioco ne crea esattamente tanti da solo prima che qualcuno entri. Lasciato a sé, quel terreno arriva senza illuminazione e viene rifinito un chunk alla volta mentre il giocatore lo percorre; una volta preso in carico, viene completato in un solo passaggio e il giocatore atterra su terreno già pronto. `pregenOnNewWorld` stabilisce fin dove spingersi oltre, e il comando ne avvia una a mano.
 
 `/rdplserver pregen <radius>` crea ogni chunk entro quel numero di chunk dal punto in cui viene eseguito. `status` dice a che punto è, `stop` la termina e `<radius> relight` esegue solo il passaggio di illuminazione sul terreno già esistente, rifinendo le giunture che l'esecuzione non aveva potuto raggiungere e lasciando stare tutto ciò che non è mai stato creato.
 

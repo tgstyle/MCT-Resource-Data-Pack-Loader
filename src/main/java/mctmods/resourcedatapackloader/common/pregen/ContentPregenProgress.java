@@ -1,7 +1,6 @@
 package mctmods.resourcedatapackloader.common.pregen;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
@@ -13,19 +12,23 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 
 public final class ContentPregenProgress {
-    static final Config.Chunks SHIPPED = new Config.Chunks();
+    static final String DEFAULT_RUNNING = "World pregeneration running, %d%% done";
+    static final String DEFAULT_RELIGHT = "World relighting, %d%% done";
+    static final String DEFAULT_FINISHED = "World pregeneration finished";
+    static final String DEFAULT_STOPPED = "World pregeneration stopped";
+    static final String DEFAULT_SPECTATING = "Spectating until the world is ready";
 
     public static String says(String key, String fallback) { return ContentControl.text(ContentControl.CHUNKS, key, fallback).trim(); }
 
-    static String defaulted(String key, String fallback, String shipped, String langKey, EntityPlayerMP player) {
-        String said = says(key, fallback);
+    static String defaulted(String key, String shipped, String langKey, EntityPlayerMP player) {
+        String said = says(key, shipped);
         if (!said.equals(shipped.trim())) { return said; }
         return Lang.tr(player, langKey);
     }
 
     static String sofar(ContentPregen worker) {
         if (!worker.lightOnly && worker.made == 0L && worker.done > 0L && worker.order.hasNext()) { return checking(worker); }
-        String wording = worker.lightOnly ? defaulted(ContentControl.PREGEN_RELIGHT_SAYS, Config.chunks.pregenRelightSays, SHIPPED.pregenRelightSays, "rdpl.pregen.relight", null) : defaulted(ContentControl.PREGEN_RUNNING_SAYS, Config.chunks.pregenRunningSays, SHIPPED.pregenRunningSays, "rdpl.pregen.running", null);
+        String wording = worker.lightOnly ? defaulted(ContentControl.PREGEN_RELIGHT_SAYS, DEFAULT_RELIGHT, "rdpl.pregen.relight", null) : defaulted(ContentControl.PREGEN_RUNNING_SAYS, DEFAULT_RUNNING, "rdpl.pregen.running", null);
         if (wording.isEmpty()) { return ""; }
         long stepped = Math.min(100L, worker.done * 100L / Math.max(1L, worker.order.total()));
         try { return String.format(wording, worker.order.hasNext() ? stepped : 100L, dimensionName(worker)) + eta(worker); }

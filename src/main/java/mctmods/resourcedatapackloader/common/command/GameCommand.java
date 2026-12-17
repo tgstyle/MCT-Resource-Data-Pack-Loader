@@ -5,7 +5,6 @@ import mctmods.resourcedatapackloader.common.board.ContentTurns;
 import static mctmods.resourcedatapackloader.common.command.CommandShared.viewer;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 
 import java.util.ArrayList;
@@ -48,7 +47,7 @@ final class GameCommand {
 
     private GameCommand() {}
 
-    private static int level(String sub) { return ServerCommands.listedLevel("gameLevels", Config.commands.gameLevels, sub, LEVELS.getOrDefault(sub, 0)); }
+    private static int level(String sub) { return ServerCommands.listedLevel("gameLevels", new String[0], sub, LEVELS.getOrDefault(sub, 0)); }
 
     static int lowest() { return ServerCommands.lowest(LEVELS.keySet(), GameCommand::level); }
 

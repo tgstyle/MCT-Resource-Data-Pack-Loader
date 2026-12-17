@@ -11,7 +11,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardP
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardLinks;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoads;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoadsGrade;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -45,38 +44,38 @@ public final class BeardRails {
 
     private BeardRails() {}
 
-    public static int lines(boolean sub) { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayLines" : "villageRailLines", sub ? Config.worldgen.villageSubwayLines : Config.worldgen.villageRailLines)); }
+    public static int lines(boolean sub) { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayLines" : "villageRailLines", 0)); }
 
-    public static int spacing(boolean sub) { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwaySpacing" : "villageRailSpacing", sub ? Config.worldgen.villageSubwaySpacing : Config.worldgen.villageRailSpacing)); }
+    public static int spacing(boolean sub) { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwaySpacing" : "villageRailSpacing", sub ? 64 : 48)); }
 
     public static int width(boolean sub) { return bed(sub) + 2 * shoulderWidth(sub); }
 
-    private static int askedWidth(boolean sub) { return Math.max(3, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayWidth" : "villageRailWidth", sub ? Config.worldgen.villageSubwayWidth : Config.worldgen.villageRailWidth)); }
+    private static int askedWidth(boolean sub) { return Math.max(3, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayWidth" : "villageRailWidth", 3)); }
 
     static int bedHalf(boolean sub) { return (bed(sub) - 1) / 2; }
 
     private static int bed(boolean sub) { return Math.max(askedWidth(sub), (tracks(sub) - 1) * trackGap(sub) + 3); }
 
-    static IBlockState shoulderBlock(boolean sub) { return BeardRoads.pathBlock(sub ? "villageSubwayShoulderBlock" : "villageRailShoulderBlock", sub ? Config.worldgen.villageSubwayShoulderBlock : Config.worldgen.villageRailShoulderBlock, Blocks.AIR.getDefaultState()); }
+    static IBlockState shoulderBlock(boolean sub) { return BeardRoads.pathBlock(sub ? "villageSubwayShoulderBlock" : "villageRailShoulderBlock", "", Blocks.AIR.getDefaultState()); }
 
-    static BeardRoads.Palette tunnelBlocks(boolean sub) { return BeardRoads.pathPalette(sub ? "villageSubwayTunnelBlock" : "villageRailTunnelBlock", sub ? Config.worldgen.villageSubwayTunnelBlock : Config.worldgen.villageRailTunnelBlock, Blocks.AIR.getDefaultState()); }
+    static BeardRoads.Palette tunnelBlocks(boolean sub) { return BeardRoads.pathPalette(sub ? "villageSubwayTunnelBlock" : "villageRailTunnelBlock", "", Blocks.AIR.getDefaultState()); }
 
     static int shoulderWidth(boolean sub) {
         if (shoulderBlock(sub).getBlock() == Blocks.AIR) { return 0; }
-        return Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayShoulderWidth" : "villageRailShoulderWidth", sub ? Config.worldgen.villageSubwayShoulderWidth : Config.worldgen.villageRailShoulderWidth));
+        return Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayShoulderWidth" : "villageRailShoulderWidth", 1));
     }
 
     static int tracks(boolean sub) {
-        int asked = Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayTracks" : "villageRailTracks", sub ? Config.worldgen.villageSubwayTracks : Config.worldgen.villageRailTracks));
+        int asked = Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayTracks" : "villageRailTracks", 0));
         if (asked > 0) { return asked; }
         return askedWidth(sub) >= 5 ? 2 : 1;
     }
 
-    static int trackGap(boolean sub) { return Math.max(2, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayTrackGap" : "villageRailTrackGap", sub ? Config.worldgen.villageSubwayTrackGap : Config.worldgen.villageRailTrackGap)); }
+    static int trackGap(boolean sub) { return Math.max(2, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayTrackGap" : "villageRailTrackGap", 2)); }
 
     static boolean trackInBed(IBlockState track, boolean sub) {
         String key = sub ? "villageSubwayTrackSeat" : "villageRailTrackSeat";
-        String named = Settings.lower(ContentControl.text(ContentControl.VILLAGES, key, sub ? Config.worldgen.villageSubwayTrackSeat : Config.worldgen.villageRailTrackSeat));
+        String named = Settings.lower(ContentControl.text(ContentControl.VILLAGES, key, "auto"));
         if (named.isEmpty() || "auto".equals(named)) { return !(track.getBlock() instanceof BlockRailBase); }
         if (named.startsWith("i")) { return true; }
         if (named.startsWith("o")) { return false; }
@@ -84,25 +83,25 @@ public final class BeardRails {
         return !(track.getBlock() instanceof BlockRailBase);
     }
 
-    public static int climb(boolean sub) { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayClimb" : "villageRailClimb", sub ? Config.worldgen.villageSubwayClimb : Config.worldgen.villageRailClimb)); }
+    public static int climb(boolean sub) { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayClimb" : "villageRailClimb", 8)); }
 
-    public static int tail(boolean sub) { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayTail" : "villageRailTail", sub ? Config.worldgen.villageSubwayTail : Config.worldgen.villageRailTail)); }
+    public static int tail(boolean sub) { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayTail" : "villageRailTail", 48)); }
 
-    static int tieRun(boolean sub) { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayTieRun" : "villageRailTieRun", sub ? Config.worldgen.villageSubwayTieRun : Config.worldgen.villageRailTieRun)); }
+    static int tieRun(boolean sub) { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayTieRun" : "villageRailTieRun", 2)); }
 
-    static int powerRun(boolean sub) { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayPowerRun" : "villageRailPowerRun", sub ? Config.worldgen.villageSubwayPowerRun : Config.worldgen.villageRailPowerRun)); }
+    static int powerRun(boolean sub) { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayPowerRun" : "villageRailPowerRun", 0)); }
 
-    static BeardRoads.Palette frameBlocks() { return BeardRoads.pathPalette("villageRailBridgeFrameBlock", Config.worldgen.villageRailBridgeFrameBlock, Blocks.AIR.getDefaultState()); }
+    static BeardRoads.Palette frameBlocks() { return BeardRoads.pathPalette("villageRailBridgeFrameBlock", "", Blocks.AIR.getDefaultState()); }
 
-    static int frameHeight() { return Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villageRailBridgeFrameHeight", Config.worldgen.villageRailBridgeFrameHeight)); }
+    static int frameHeight() { return Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villageRailBridgeFrameHeight", 4)); }
 
-    static int frameRun() { return Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villageRailBridgeFrameRun", Config.worldgen.villageRailBridgeFrameRun)); }
+    static int frameRun() { return Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villageRailBridgeFrameRun", 24)); }
 
-    static int frameLeast() { return Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villageRailBridgeFrameLeast", Config.worldgen.villageRailBridgeFrameLeast)); }
+    static int frameLeast() { return Math.max(2, ContentControl.number(ContentControl.VILLAGES, "villageRailBridgeFrameLeast", 24)); }
 
-    static int tunnelLightRun(boolean sub) { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayTunnelLightRun" : "villageRailTunnelLightRun", sub ? Config.worldgen.villageSubwayTunnelLightRun : Config.worldgen.villageRailTunnelLightRun)); }
+    static int tunnelLightRun(boolean sub) { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayTunnelLightRun" : "villageRailTunnelLightRun", 8)); }
 
-    private static int surfacesChance() { return MathHelper.clamp(ContentControl.number(ContentControl.VILLAGES, "villageSubwaySurfaces", Config.worldgen.villageSubwaySurfaces), 0, 100); }
+    private static int surfacesChance() { return MathHelper.clamp(ContentControl.number(ContentControl.VILLAGES, "villageSubwaySurfaces", 25), 0, 100); }
 
     static boolean alongTheLine(StructureBoundingBox road, boolean alongX) {
         int along = (alongX ? road.maxX - road.minX : road.maxZ - road.minZ) + 1;
@@ -196,16 +195,16 @@ public final class BeardRails {
 
     static int lined(World world) { return GenHeights.floor(world, FLOOR_LEAST); }
 
-    public static int subwayDepth() { return Math.max(6, ContentControl.number(ContentControl.VILLAGES, "villageSubwayDepth", Config.worldgen.villageSubwayDepth)); }
+    public static int subwayDepth() { return Math.max(6, ContentControl.number(ContentControl.VILLAGES, "villageSubwayDepth", 24)); }
 
     public static int tunnelDepth(boolean sub) {
-        if (BeardRoads.pathBlock(sub ? "villageSubwayTunnelBlock" : "villageRailTunnelBlock", sub ? Config.worldgen.villageSubwayTunnelBlock : Config.worldgen.villageRailTunnelBlock, Blocks.AIR.getDefaultState()).getBlock() == Blocks.AIR) { return 0; }
-        return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villageRailTunnelDepth", Config.worldgen.villageRailTunnelDepth));
+        if (BeardRoads.pathBlock(sub ? "villageSubwayTunnelBlock" : "villageRailTunnelBlock", "", Blocks.AIR.getDefaultState()).getBlock() == Blocks.AIR) { return 0; }
+        return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villageRailTunnelDepth", 6));
     }
 
     static boolean direction(Random rand, boolean sub) {
         String key = sub ? "villageSubwayDirection" : "villageRailDirection";
-        String named = Settings.lower(ContentControl.text(ContentControl.VILLAGES, key, sub ? Config.worldgen.villageSubwayDirection : Config.worldgen.villageRailDirection));
+        String named = Settings.lower(ContentControl.text(ContentControl.VILLAGES, key, "any"));
         if (named.isEmpty() || "any".equals(named)) { return rand.nextBoolean(); }
         if (named.startsWith("e") || named.startsWith("w")) { return true; }
         if (named.startsWith("n") || named.startsWith("s")) { return false; }

@@ -19,7 +19,7 @@ Registriert wird mit der niedrigsten Priorität, die Forge anbietet: Registriert
 Der Namespace, den du wählst, ist in jeder praktischen Hinsicht eine Mod-ID. Nichts davon wird als Mod geladen, und in der Modliste taucht es nie auf, aber alles, was eine Mod-ID liest, liest deine:
 
 - Registry-Namen sind `mypack:ruby_ore`, genau wie die eines Mods, und sie werden in jede gespeicherte Welt geschrieben, die sie enthält.
-- Die Whitelists für Erz, Biome, Generatoren und Rezepte in der Config gleichen damit ab, `oreWhitelist = mypack` behält also dein Erz und blockt das aller anderen.
+- Die Whitelists für Erz, Biome, Generatoren und Rezepte in den `settings` einer [Weltvorlage](06-the-world-1.md#weltvorlagen) gleichen damit ab, `"oreWhitelist": ["mypack"]` behält also dein Erz und blockt das aller anderen.
 - `/rdpl which`, `/rdplserver oregen` und die Berichte gruppieren danach.
 - JEI, das Ore Dictionary und die Abfragen anderer Mods sehen ihn genauso.
 

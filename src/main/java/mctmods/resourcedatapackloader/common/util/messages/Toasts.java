@@ -1,7 +1,6 @@
 package mctmods.resourcedatapackloader.common.util.messages;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -18,26 +17,22 @@ public final class Toasts {
     public static final int OTHER = 16;
     private static final int ALL = ADVANCEMENTS | RECIPES | TUTORIAL | SYSTEM | OTHER;
     private static final String KEY = "toasts";
-    private static final int OFF_SERVER = -1;
-    private static volatile int shown = OFF_SERVER;
+    private static volatile int shown;
 
     private Toasts() {}
 
-    public static boolean hides(int kind) {
-        int kinds = shown == OFF_SERVER ? (Config.chunks.toasts ? ALL : 0) : shown;
-        return (kinds & kind) == 0;
-    }
+    public static boolean hides(int kind) { return (shown & kind) == 0; }
 
     public static void show(int kinds) { shown = kinds; }
 
-    public static void leave() { shown = OFF_SERVER; }
+    public static void leave() { shown = 0; }
 
     @SubscribeEvent public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) { if (event.player instanceof EntityPlayerMP) { RDPLNetwork.sendToasts((EntityPlayerMP) event.player, allowed()); } }
 
     @SubscribeEvent public static void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) { leave(); }
 
     private static int allowed() {
-        if (ContentControl.notArray(ContentControl.CHUNKS, KEY)) { return ContentControl.flag(ContentControl.CHUNKS, KEY, Config.chunks.toasts) ? ALL : 0; }
+        if (ContentControl.notArray(ContentControl.CHUNKS, KEY)) { return ContentControl.flag(ContentControl.CHUNKS, KEY, false) ? ALL : 0; }
         int kinds = 0;
         for (String name : ContentControl.list(ContentControl.CHUNKS, KEY, new String[0])) {
             int kind = kind(name);

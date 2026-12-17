@@ -1420,7 +1420,7 @@ Um bairro é um quadrado do mundo com o dobro da largura do maior terreno, mais 
 
 Uma entrada com `"retrogen": true` é gerada nos chunks que foram guardados antes de a teres adicionado. Cada chunk regista o que já recebeu, pelo que nada é feito duas vezes.
 
-O sinalizador da entrada apenas marca uma entrada como elegível. A atualização é aplicada quando a definição `retrogen` é `true`, que um pacote pode definir no seu bloco `settings` ou um jogador pode definir na config, e vem com `false` por predefinição. Junto dela, `adoptExistingChunks` decide o que acontece da primeira vez que um chunk antigo é visto: `true`, o chunk é marcado como se este pacote já o tivesse gerado e nunca é atualizado; `false`, é atualizado como qualquer outro. Pôr `retrogen` a `true` enquanto `adoptExistingChunks` também está a `true` não faz nada, porque todos os chunks antigos são descartados antes de poderem entrar na fila. Para preencher um mundo existente, põe `retrogen` a `true` e `adoptExistingChunks` a `false` ao mesmo tempo.
+O sinalizador da entrada apenas marca uma entrada como elegível. A atualização é aplicada quando a definição `retrogen` é `true`, que um pacote define no seu bloco `settings`, e vem com `false` por predefinição. Junto dela, `adoptExistingChunks` decide o que acontece da primeira vez que um chunk antigo é visto: `true`, o chunk é marcado como se este pacote já o tivesse gerado e nunca é atualizado; `false`, é atualizado como qualquer outro. Pôr `retrogen` a `true` enquanto `adoptExistingChunks` também está a `true` não faz nada, porque todos os chunks antigos são descartados antes de poderem entrar na fila. Para preencher um mundo existente, põe `retrogen` a `true` e `adoptExistingChunks` a `false` ao mesmo tempo.
 
 ```json
 {
@@ -1455,7 +1455,7 @@ O número de chunks guardados que são atualizados por tick é `retrogenChunksPe
 
 Criar a terra de um mundo com antecedência, para que ninguém gere chunks enquanto joga: sem lag de chunks, um tamanho conhecido em disco e uma única espera logo no início, em vez de uma primeira hora aos soluços.
 
-Os primeiros 12 chunks à volta do spawn são sempre assumidos, digam o que disserem um pacote ou a config, porque o jogo cria exatamente essa quantidade sozinho antes de alguém entrar. Deixado em paz, esse terreno chega sem iluminação e é vestido um chunk de cada vez à medida que o jogador o percorre; assumido, é concluído de uma só vez e o jogador aterra em terreno que já está pronto. `pregenOnNewWorld` define até onde ir para além disso, e o comando executa uma pré-geração à mão.
+Os primeiros 12 chunks à volta do spawn são sempre assumidos, digam o que disser um pacote, porque o jogo cria exatamente essa quantidade sozinho antes de alguém entrar. Deixado em paz, esse terreno chega sem iluminação e é vestido um chunk de cada vez à medida que o jogador o percorre; assumido, é concluído de uma só vez e o jogador aterra em terreno que já está pronto. `pregenOnNewWorld` define até onde ir para além disso, e o comando executa uma pré-geração à mão.
 
 `/rdplserver pregen <radius>` cria todos os chunks dentro desse número de chunks do ponto onde é executado. `status` diz em que ponto vai, `stop` termina-a, e `<radius> relight` executa apenas a passagem de iluminação sobre terreno que já existe, vestindo as junções que a execução não conseguiu alcançar e deixando em paz tudo o que nunca foi criado.
 

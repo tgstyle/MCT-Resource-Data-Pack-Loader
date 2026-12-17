@@ -10,7 +10,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.Bear
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardPlots;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoads;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.IRoadLayout;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.HashSet;
@@ -42,7 +41,7 @@ public final class BeardStations {
 
     private BeardStations() {}
 
-    private static BeardRoads.Palette platforms(BeardRoads.Palette linings) { return ContentControl.text(ContentControl.VILLAGES, "villageSubwayPlatformBlock", Config.worldgen.villageSubwayPlatformBlock, BeardBiome.building()).trim().isEmpty() ? linings : BeardRoads.pathPalette("villageSubwayPlatformBlock", Config.worldgen.villageSubwayPlatformBlock, linings.first()); }
+    private static BeardRoads.Palette platforms(BeardRoads.Palette linings) { return ContentControl.text(ContentControl.VILLAGES, "villageSubwayPlatformBlock", "", BeardBiome.building()).trim().isEmpty() ? linings : BeardRoads.pathPalette("villageSubwayPlatformBlock", "", linings.first()); }
 
     private static int outFromLine() { return Math.max(ContentBeard.streetHalf() + 4, BeardRails.bedHalf(true) + platformWidth() + 3); }
 
@@ -66,11 +65,11 @@ public final class BeardStations {
         return held;
     }
 
-    static int length() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageSubwayStationLength", Config.worldgen.villageSubwayStationLength)); }
+    static int length() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageSubwayStationLength", 0)); }
 
-    static int platformWidth() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageSubwayPlatformWidth", Config.worldgen.villageSubwayPlatformWidth)); }
+    static int platformWidth() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageSubwayPlatformWidth", 3)); }
 
-    private static int run() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageSubwayStationRun", Config.worldgen.villageSubwayStationRun)); }
+    private static int run() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageSubwayStationRun", 0)); }
 
     public static boolean stationAt(RailPiece rail, int row) {
         if (!on() || rail.trunk() != null) { return false; }
@@ -261,13 +260,13 @@ public final class BeardStations {
         return 1;
     }
 
-    public static BeardRoads.Palette railingBlocks() { return BeardRoads.pathPalette("villageSubwayRailingBlock", Config.worldgen.villageSubwayRailingBlock, Blocks.AIR.getDefaultState()); }
+    public static BeardRoads.Palette railingBlocks() { return BeardRoads.pathPalette("villageSubwayRailingBlock", "minecraft:iron_bars", Blocks.AIR.getDefaultState()); }
 
-    private static IBlockState benchBlock() { return BeardRoads.pathBlock("villageSubwayBenchBlock", Config.worldgen.villageSubwayBenchBlock, Blocks.AIR.getDefaultState()); }
+    private static IBlockState benchBlock() { return BeardRoads.pathBlock("villageSubwayBenchBlock", "minecraft:oak_stairs", Blocks.AIR.getDefaultState()); }
 
-    private static BeardRoads.Palette benchEndBlocks() { return BeardRoads.pathPalette("villageSubwayBenchEndBlock", Config.worldgen.villageSubwayBenchEndBlock, Blocks.AIR.getDefaultState()); }
+    private static BeardRoads.Palette benchEndBlocks() { return BeardRoads.pathPalette("villageSubwayBenchEndBlock", "minecraft:log", Blocks.AIR.getDefaultState()); }
 
-    public static int benchLength() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageSubwayBenchLength", Config.worldgen.villageSubwayBenchLength)); }
+    public static int benchLength() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageSubwayBenchLength", 5)); }
 
     public static boolean edgeRailed(StructureBoundingBox road, boolean alongX, int row, boolean high) { return openingAt(ContentBeard.components(), road, alongX, row, high) == null; }
 
@@ -327,7 +326,7 @@ public final class BeardStations {
         return bench(world, clip, alongX, from, across, level + 2, awayFrom(alongX, way), at);
     }
 
-    static String stationNamed() { return ContentControl.text(ContentControl.VILLAGES, "villageSubwayStation", Config.worldgen.villageSubwayStation).trim(); }
+    static String stationNamed() { return ContentControl.text(ContentControl.VILLAGES, "villageSubwayStation", "").trim(); }
 
     public static int stairRow(RailPiece rail, StructureBoundingBox stair) { return (rail.alongX() ? stair.minX : stair.minZ) + 1; }
 

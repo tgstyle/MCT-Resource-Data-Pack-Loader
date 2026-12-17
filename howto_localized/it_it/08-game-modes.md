@@ -279,7 +279,7 @@ Quando un round finisce o viene azzerato, tutti quelli a terra vengono liberati 
 
 *squadre*
 
-Un blocco piazzato da un giocatore può appartenere alla squadra del giocatore o al giocatore stesso. I blocchi posseduti sono la base su cui poggiano rivendicazioni e incursioni; da soli non cambiano nulla che il giocatore veda. Le chiavi vanno nella categoria `ownership` della configurazione o nelle `settings` di un modello di mondo, e `control.ownership` decide quale vale ([Il livello di controllo](09-control-1.md#il-livello-di-controllo)).
+Un blocco piazzato da un giocatore può appartenere alla squadra del giocatore o al giocatore stesso. I blocchi posseduti sono la base su cui poggiano rivendicazioni e incursioni; da soli non cambiano nulla che il giocatore veda. Le chiavi vanno nei `settings` di un modello di mondo, e `control.ownership` nella configurazione decide se vengono lette ([Il livello di controllo](09-control-1.md#il-livello-di-controllo)).
 
 ```json
 {
@@ -309,7 +309,7 @@ Un blocco resta posseduto solo finché lo stesso blocco è ancora lì. Un blocco
 
 *squadre*
 
-Una squadra o un giocatore può reclamare chunk di terreno. Un chunk reclamato resta al suo proprietario finché non viene liberato, e le protezioni qui sotto decidono cosa possono fare gli altri al suo interno. Con `methods` vuoto non si può reclamare nulla e niente di questo fa lavoro. Le chiavi vanno nella categoria `claims` del config o nei `settings` di un template di mondo, e `control.claims` decide quale vince ([Il livello di controllo](09-control-1.md#il-livello-di-controllo)). Un reclamo protegge ogni blocco al suo interno, posseduto o no; i blocchi posseduti sono tracciati a parte.
+Una squadra o un giocatore può reclamare chunk di terreno. Un chunk reclamato resta al suo proprietario finché non viene liberato, e le protezioni qui sotto decidono cosa possono fare gli altri al suo interno. Con `methods` vuoto non si può reclamare nulla e niente di questo fa lavoro. Le chiavi vanno nei `settings` di un modello di mondo, e `control.claims` nella configurazione decide se vengono lette ([Il livello di controllo](09-control-1.md#il-livello-di-controllo)). Un reclamo protegge ogni blocco al suo interno, posseduto o no; i blocchi posseduti sono tracciati a parte.
 
 ```json
 {

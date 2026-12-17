@@ -1075,7 +1075,7 @@ Cada construção se assenta um bloco acima da estrada que ela encara, lido da e
 
 As fazendas mantêm o nível do terreno do próprio vanilla. Os postes de luz ficam no nível da estrada que iluminam em vez do acostamento ao lado, com terra preenchida sob eles onde a estrada passa acima da borda, e os postes de tocha do próprio vanilla ficam fora do layout, já que estes os substituem. O terreno é preenchido sob cada construção até a superfície de apoio mais próxima, no mesmo material em que ela repousa, paredes e portas são abertas nas encostas, a terra é removida dos telhados, e qualquer árvore dentro de uma estrutura é derrubada inteira, com as folhas indo junto com a madeira, enquanto toda folha que um galho em pé ainda possui é deixada em paz. Mansões e as construções isoladas (templos, cabanas, iglus) seguem o mesmo padrão de terreno plano antes de poderem se posicionar.
 
-Ela remodela o próprio terreno à medida que é criado, então um mundo gerado com ela como `true` difere de um gerado com ela como `false`, o mesmo aviso que as versões modernas trazem, e ela fica `false` a menos que um pacote ou a configuração peça.
+Ela remodela o próprio terreno à medida que é criado, então um mundo gerado com ela como `true` difere de um gerado com ela como `false`, o mesmo aviso que as versões modernas trazem, e ela fica `false` a menos que um pacote peça.
 
 ### Bedrock
 

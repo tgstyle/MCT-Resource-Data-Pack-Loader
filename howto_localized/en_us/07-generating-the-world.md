@@ -1420,7 +1420,7 @@ A district is a square of the world twice as wide as the largest plot, plus a pl
 
 An entry with `"retrogen": true` is generated into chunks that were saved before you added it. Each chunk records what it has had, so nothing is done twice.
 
-The entry flag only marks an entry as eligible. Catching up is applied when the `retrogen` setting is `true`, which a pack can set in its `settings` block or a player can set in the config, and it is `false` by default. Alongside it, `adoptExistingChunks` decides what happens the first time an old chunk is seen: `true`, the chunk is stamped as though this pack had already generated it and is never caught up; `false`, it is caught up like any other. Setting `retrogen` to `true` while `adoptExistingChunks` is also `true` does nothing, because every old chunk is written off before it can be queued. To fill an existing world, set `retrogen` to `true` and `adoptExistingChunks` to `false` together.
+The entry flag only marks an entry as eligible. Catching up is applied when the `retrogen` setting is `true`, which a pack sets in its `settings` block, and it is `false` by default. Alongside it, `adoptExistingChunks` decides what happens the first time an old chunk is seen: `true`, the chunk is stamped as though this pack had already generated it and is never caught up; `false`, it is caught up like any other. Setting `retrogen` to `true` while `adoptExistingChunks` is also `true` does nothing, because every old chunk is written off before it can be queued. To fill an existing world, set `retrogen` to `true` and `adoptExistingChunks` to `false` together.
 
 ```json
 {
@@ -1455,7 +1455,7 @@ How many saved chunks are caught up per tick is `retrogenChunksPerTick` in the `
 
 Making a world's land ahead of time, so nobody generates chunks while playing: no chunk lag, a known size on disk, and one wait up front instead of a stuttering first hour.
 
-The first 12 chunks around the spawn are always taken in hand, whatever a pack or the config says, because the game makes exactly that much itself before anyone joins. Left alone that ground arrives unlit and gets dressed a chunk at a time as the player walks it; adopted, it is finished in one pass and the player lands on ground that is already done. `pregenOnNewWorld` sets how much further to reach, and the command runs one by hand.
+The first 12 chunks around the spawn are always taken in hand, whatever a pack says, because the game makes exactly that much itself before anyone joins. Left alone that ground arrives unlit and gets dressed a chunk at a time as the player walks it; adopted, it is finished in one pass and the player lands on ground that is already done. `pregenOnNewWorld` sets how much further to reach, and the command runs one by hand.
 
 `/rdplserver pregen <radius>` makes every chunk within that many chunks of where it is run. `status` says how far along it is, `stop` ends it, and `<radius> relight` runs only the lighting pass over land that already exists, dressing the seams the run could not reach and leaving anything never made alone.
 

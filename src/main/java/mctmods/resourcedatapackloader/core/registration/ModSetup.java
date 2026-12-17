@@ -242,6 +242,7 @@ public class ModSetup {
     }
 
     public static void preInit() {
+        ContentWorldTemplates.load();
         Rubic.preInit();
         if (Loader.isModLoaded("theoneprobe")) { ClaimProbeTop.register(); }
     }
@@ -304,7 +305,6 @@ public class ModSetup {
         BrewingRecipes.apply();
         ContentRegistry.resolveItemPotions();
         WorldgenSetup.applyPlacement();
-        ContentWorldTemplates.load();
         StructureSetup.loadMaps();
         ContentPortalFrames.load();
         ContentWorldIntro.load();

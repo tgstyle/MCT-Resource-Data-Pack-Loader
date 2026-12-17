@@ -878,7 +878,7 @@ Každý hod může končit na `store <objective>`, které zapíše jeho číslo 
 
 *příkazy*
 
-**Zpřístupnění `goto`.** Každá část `/rdplserver` vyžaduje operátora, úroveň 3, kromě `intro` a `team`, což jsou vlastní příkazy hráče a vždy mají úroveň 0, dále kromě `card`, které má úroveň 2, aby command block mohl ukázat kartu, a kromě `game`, jehož části mají [vlastní úrovně](#kdo-smí-používat-game). O jediné věci rozhoduje balíček: tři tvary `goto`. Každý má vlastní úroveň oprávnění, kterou smí balíček nebo konfigurace snížit, a to zvlášť u každého z nich i zvlášť od zbytku příkazu.
+**Zpřístupnění `goto`.** Každá část `/rdplserver` vyžaduje operátora, úroveň 3, kromě `intro` a `team`, což jsou vlastní příkazy hráče a vždy mají úroveň 0, dále kromě `card`, které má úroveň 2, aby command block mohl ukázat kartu, a kromě `game`, jehož části mají [vlastní úrovně](#kdo-smí-používat-game). O jediné věci rozhoduje balíček: tři tvary `goto`. Každý má vlastní úroveň oprávnění, kterou smí balíček snížit, a to zvlášť u každého z nich i zvlášť od zbytku příkazu.
 
 `<namespace>/worldtemplates/*.json`
 

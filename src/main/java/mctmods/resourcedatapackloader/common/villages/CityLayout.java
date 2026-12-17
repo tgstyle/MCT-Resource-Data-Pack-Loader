@@ -13,7 +13,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardP
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoads;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.IDrawnRoad;
 import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentCityMaps;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -80,7 +79,7 @@ public final class CityLayout {
     public static void choose(World world, int chunkX, int chunkZ) { chosen = PickDef.pick(entries(), new Random(MathUtil.mix(world.getSeed(), chunkX, 11, chunkZ)), ""); }
 
     private static List<PickDef> entries() {
-        String text = ContentControl.text(ContentControl.VILLAGES, ContentControl.LAYOUT, Config.worldgen.villageLayout).trim();
+        String text = ContentControl.text(ContentControl.VILLAGES, ContentControl.LAYOUT, "").trim();
         if (text.equals(parsedFrom)) { return parsed; }
         List<PickDef> found = new ArrayList<>();
         for (String part : text.split(",")) {

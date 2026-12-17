@@ -13,7 +13,6 @@ import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.util.dimension.Travel;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentTerrain;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
@@ -37,17 +36,17 @@ public final class ContentReset {
 
     public static int run(MinecraftServer server) {
         if (server == null) { return 0; }
-        String said = ContentPregenProgress.says(ContentControl.RESET_SAYS, Config.chunks.resetSays).trim();
+        String said = ContentPregenProgress.says(ContentControl.RESET_SAYS, "Pack requested map reset").trim();
         ContentPregenHold.holdEveryone(false);
         if (!said.isEmpty()) { ContentPregenHold.tellBar(server, said); }
         int swept = 0;
-        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_ENTITIES, Config.chunks.resetClearsEntities)) { swept = sweep(server); }
-        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_SCORES, Config.chunks.resetClearsScores)) { wipe(server); }
+        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_ENTITIES, true)) { swept = sweep(server); }
+        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_SCORES, true)) { wipe(server); }
         boolean inventory = clearsInventory();
         strip(server, inventory, clearsExperience(), clearsEnderChest());
         if (inventory) { ContentTeams.giveAll(server); }
         forgetStores(server);
-        ContentControl.runSpec(ContentControl.CHUNKS, ContentControl.RESET_RUNS, Config.chunks.resetRuns).run(server, "The reset", Collections.emptyMap());
+        ContentControl.runSpec(ContentControl.CHUNKS, ContentControl.RESET_RUNS, "").run(server, "The reset", Collections.emptyMap());
         place(server);
         noted(server);
         ContentPregenHold.releaseEveryone(true);
@@ -72,7 +71,7 @@ public final class ContentReset {
         strip(player, inventory, clearsExperience(), clearsEnderChest());
         TeamDef side = ContentTeams.defOf(player);
         if (inventory && side != null) { ContentTeams.give(player, side); }
-        Landing landing = landingFor(server, ContentPregenProgress.says(ContentControl.RESET_SENDS_TO, Config.chunks.resetSendsTo).trim(), player);
+        Landing landing = landingFor(server, ContentPregenProgress.says(ContentControl.RESET_SENDS_TO, "spawn").trim(), player);
         if (landing == null) { return; }
         send(player, landing);
         ContentLog.LOGGER.info("{} was away when the map was reset, so they arrive where the pack sends players after a reset", player.getName());
@@ -102,11 +101,11 @@ public final class ContentReset {
         ContentScoring.keep(world);
     }
 
-    private static boolean clearsInventory() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_INVENTORY, Config.chunks.resetClearsInventory); }
+    private static boolean clearsInventory() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_INVENTORY, false); }
 
-    private static boolean clearsExperience() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_EXPERIENCE, Config.chunks.resetClearsExperience); }
+    private static boolean clearsExperience() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_EXPERIENCE, false); }
 
-    private static boolean clearsEnderChest() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_ENDER_CHEST, Config.chunks.resetClearsEnderChest); }
+    private static boolean clearsEnderChest() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_ENDER_CHEST, false); }
 
     private static void strip(MinecraftServer server, boolean inventory, boolean experience, boolean enderChest) {
         for (EntityPlayerMP player : server.getPlayerList().getPlayers()) { strip(player, inventory, experience, enderChest); }
@@ -124,18 +123,18 @@ public final class ContentReset {
     @SuppressWarnings({"ConstantConditions", "ConstantValue"}) private static void forgetStores(MinecraftServer server) {
         WorldServer world = server.getWorld(0);
         if (world == null) { return; }
-        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_GATES, Config.chunks.resetClearsGates)) { GateStorage.clearTeams(world); }
-        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_CARDS, Config.chunks.resetClearsCards)) { CardStorage.clearWorld(world); }
-        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_DATA, Config.chunks.resetClearsData)) {
+        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_GATES, false)) { GateStorage.clearTeams(world); }
+        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_CARDS, false)) { CardStorage.clearWorld(world); }
+        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_DATA, false)) {
             ScriptData data = ScriptData.get(world);
             if (data != null) { data.clearAll(); }
         }
-        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_CLAIMS, Config.chunks.resetClearsClaims)) { ClaimIndex.clearAll(); }
-        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_OWNERSHIP, Config.chunks.resetClearsOwnership)) { OwnerTable.clearAll(server); }
+        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_CLAIMS, false)) { ClaimIndex.clearAll(); }
+        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_OWNERSHIP, false)) { OwnerTable.clearAll(server); }
     }
 
     private static void place(MinecraftServer server) {
-        String asked = ContentPregenProgress.says(ContentControl.RESET_SENDS_TO, Config.chunks.resetSendsTo).trim();
+        String asked = ContentPregenProgress.says(ContentControl.RESET_SENDS_TO, "spawn").trim();
         for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
             Landing landing = landingFor(server, asked, player);
             if (landing == null) { continue; }

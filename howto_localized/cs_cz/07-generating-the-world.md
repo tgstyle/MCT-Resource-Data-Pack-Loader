@@ -1420,7 +1420,7 @@ Souvislé město nemá okraj. Při `villageCitySpacing` rovném `1` je každá �
 
 Položka s `"retrogen": true` se vygeneruje do chunků, které byly uloženy dřív, než jsi ji přidal. Každý chunk si zaznamenává, co už dostal, takže se nic neprovede dvakrát.
 
-Příznak u položky ji jen označí jako způsobilou. Příznak u položky ji jen označí jako způsobilou. Doplňování běží, když je `retrogen` `true`, což může balíček nastavit v bloku `settings` nebo hráč v konfiguraci; ve výchozím stavu je `false`. Vedle něj rozhoduje `adoptExistingChunks`, co se stane, když se starý chunk uvidí poprvé: `true`, chunk se označí, jako by ho tento balíček už vygeneroval, a nikdy se nedoplňuje; `false`, doplní se jako každý jiný. Nastavení `retrogen` na `true` při `adoptExistingChunks` nastaveném na `true` nedělá nic, protože každý starý chunk se odepíše dřív, než se dostane do fronty. Chceš-li vyplnit existující svět, nastav `retrogen` na `true` a `adoptExistingChunks` na `false` obojí současně.
+Příznak u položky ji jen označí jako způsobilou. Příznak u položky ji jen označí jako způsobilou. Doplňování běží, když je `retrogen` `true`, což nastavuje balíček v bloku `settings`; ve výchozím stavu je `false`. Vedle něj rozhoduje `adoptExistingChunks`, co se stane, když se starý chunk uvidí poprvé: `true`, chunk se označí, jako by ho tento balíček už vygeneroval, a nikdy se nedoplňuje; `false`, doplní se jako každý jiný. Nastavení `retrogen` na `true` při `adoptExistingChunks` nastaveném na `true` nedělá nic, protože každý starý chunk se odepíše dřív, než se dostane do fronty. Chceš-li vyplnit existující svět, nastav `retrogen` na `true` a `adoptExistingChunks` na `false` obojí současně.
 
 ```json
 {
@@ -1455,7 +1455,7 @@ Kolik uložených chunků se doplní za tick, určuje `retrogenChunksPerTick` v 
 
 Vytvoření terénu světa předem, aby při hraní nikdo negeneroval chunky: žádné zpoždění chunků, známá velikost na disku a jedno čekání na začátku místo sekaného první hodiny.
 
-Prvních 12 chunků kolem spawnu se přebírá vždy, ať balíček nebo konfigurace říkají cokoli, protože hra sama vytvoří přesně tolik, než se kdokoli připojí. Ponechán sám by tento terén přišel neosvětlený a dodělával by se chunk po chunku, jak ho hráč prochází; po převzetí se dokončí jedním průchodem a hráč přistane na terénu, který je už hotový. `pregenOnNewWorld` nastavuje, jak daleko sáhnout dál, a příkaz spustí jeden ručně.
+Prvních 12 chunků kolem spawnu se přebírá vždy, ať balíček říká cokoli, protože hra sama vytvoří přesně tolik, než se kdokoli připojí. Ponechán sám by tento terén přišel neosvětlený a dodělával by se chunk po chunku, jak ho hráč prochází; po převzetí se dokončí jedním průchodem a hráč přistane na terénu, který je už hotový. `pregenOnNewWorld` nastavuje, jak daleko sáhnout dál, a příkaz spustí jeden ručně.
 
 `/rdplserver pregen <radius>` vytvoří každý chunk v tolika chuncích od místa, kde se spustí. `status` řekne, jak daleko je, `stop` ho ukončí a `<radius> relight` spustí jen průchod osvětlením nad terénem, který už existuje, dodělá švy, k nimž běh nedosáhl, a to, co nebylo nikdy vytvořeno, nechá být.
 

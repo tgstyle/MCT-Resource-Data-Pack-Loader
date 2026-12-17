@@ -1075,7 +1075,7 @@ Každá budova se usadí o jeden blok nad cestu, u které stojí, přičemž vý
 
 Farmy si ponechávají vlastní úroveň půdy z vanilly. Pouliční lampy stojí na úrovni cesty, kterou osvětlují, ne na krajnici vedle ní, s dosypanou půdou pod nimi, kde cesta vede nad okrajem, a vanilkové pochodňové sloupky jsou z rozvržení vynechány, protože je tyto nahrazují. Pod každou budovou se půda dosype k nejbližšímu pevnému povrchu ve stejném materiálu, na kterém spočívá, stěny a dveře se vyřezávají ze svahů, hlína se sundává ze střech a každý strom stojící ve struktuře se pokácí celý, jeho listí spolu s kmenem, zatímco každý list, který stále drží stojící větev, zůstane. Sídla a roztroušené prvky (chrámy, chýše, iglú) musí před umístěním splnit stejný standard rovné půdy.
 
-Mění samotný terén při jeho vytváření, takže svět vygenerovaný s `terrainAdaptation` na `true` se liší od světa vygenerovaného s `false`, což je stejné varování, jaké nesou moderní verze, a je `false`, pokud ji balíček nebo konfigurace nenastaví na `true`.
+Mění samotný terén při jeho vytváření, takže svět vygenerovaný s `terrainAdaptation` na `true` se liší od světa vygenerovaného s `false`, což je stejné varování, jaké nesou moderní verze, a je `false`, pokud ji balíček nenastaví na `true`.
 
 ### Podloží
 

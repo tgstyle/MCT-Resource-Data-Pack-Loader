@@ -6,7 +6,6 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserWorlds;
 import mctmods.resourcedatapackloader.common.util.worldgen.SeededRandom;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -37,7 +36,7 @@ public class ContentPathIntersects {
     }
 
     public static PathIntersectDef forJunction(World world, int x, int z) {
-        String[] wanted = ContentControl.list(ContentControl.VILLAGES, "villagePathIntersects", Config.worldgen.villagePathIntersects);
+        String[] wanted = ContentControl.list(ContentControl.VILLAGES, "villagePathIntersects", new String[0]);
         if (wanted.length == 0) { return null; }
         List<PathIntersectDef> defs = new ArrayList<>();
         for (String key : wanted) {

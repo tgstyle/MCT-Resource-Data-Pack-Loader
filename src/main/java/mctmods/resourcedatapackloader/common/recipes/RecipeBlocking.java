@@ -2,7 +2,6 @@ package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.loot.Stacks;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.LinkedHashSet;
@@ -17,7 +16,7 @@ public final class RecipeBlocking {
     private static final String MATCH_RECIPE = "recipe";
     private static final String MATCH_OUTPUT = "output";
     private static final String MATCH_BOTH = "both";
-    private static final ModBlocking BLOCKING = new ModBlocking("recipeWhitelist", () -> Config.recipes.recipeWhitelist, "blockedRecipeMods", () -> Config.recipes.blockedRecipeMods, "blockRecipes", () -> Config.recipes.blockRecipes, "recipes.blocked", "crafting recipe(s)");
+    private static final ModBlocking BLOCKING = new ModBlocking("recipeWhitelist", "blockedRecipeMods", "blockRecipes", "recipes.blocked", "crafting recipe(s)");
     private static final Set<String> WARNED = new LinkedHashSet<>();
 
     private RecipeBlocking() {}
@@ -25,7 +24,7 @@ public final class RecipeBlocking {
     public static void apply(IForgeRegistry<IRecipe> registry) {
         BLOCKING.reset();
         if (BLOCKING.disabled()) { return; }
-        String match = ContentControl.text(ContentControl.RECIPES, "recipeMatch", Config.recipes.recipeMatch).toLowerCase(Locale.ROOT);
+        String match = ContentControl.text(ContentControl.RECIPES, "recipeMatch", MATCH_RECIPE).toLowerCase(Locale.ROOT);
         if (RecipeRemovals.modifiable(registry) == null) {
             RecipeRemovals.removeWhere(registry, (key, recipe) -> false, "blocked");
             return;

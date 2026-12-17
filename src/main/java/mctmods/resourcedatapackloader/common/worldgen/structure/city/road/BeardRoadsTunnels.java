@@ -10,7 +10,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.Bear
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.BeardLayout;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardPlots;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardRails;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.Runs;
 
@@ -204,12 +203,12 @@ public final class BeardRoadsTunnels {
 
     public static int tunnelDepth() {
         if (tunnelBlock().getBlock() == Blocks.AIR) { return 0; }
-        return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villagePathTunnelDepth", Config.worldgen.villagePathTunnelDepth));
+        return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villagePathTunnelDepth", 10));
     }
 
-    private static IBlockState tunnelBlock() { return BeardRoads.pathBlock("villagePathTunnelBlock", Config.worldgen.villagePathTunnelBlock, Blocks.AIR.getDefaultState()); }
+    private static IBlockState tunnelBlock() { return BeardRoads.pathBlock("villagePathTunnelBlock", "", Blocks.AIR.getDefaultState()); }
 
-    static BeardRoads.Palette tunnelPalette() { return BeardRoads.pathPalette("villagePathTunnelBlock", Config.worldgen.villagePathTunnelBlock, Blocks.AIR.getDefaultState()); }
+    static BeardRoads.Palette tunnelPalette() { return BeardRoads.pathPalette("villagePathTunnelBlock", "", Blocks.AIR.getDefaultState()); }
 
     public static boolean tunnelAt(@Nullable BeardRoads.Grade grade, int row) { return grade != null && grade.tunneledAt(row, tunnelDepth()); }
 

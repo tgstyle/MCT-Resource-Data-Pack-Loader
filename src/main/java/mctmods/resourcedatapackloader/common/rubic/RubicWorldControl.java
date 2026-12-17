@@ -55,7 +55,7 @@ public final class RubicWorldControl {
     }
 
     public static boolean claims(int dimension) {
-        int[] listed = ContentControl.numbers(ContentControl.TERRAIN, "rubicWorldDimensions", Config.worldgen.rubicWorldDimensions);
+        int[] listed = ContentControl.numbers(ContentControl.TERRAIN, "rubicWorldDimensions", new int[0]);
         if (listed.length == 0) { return true; }
         boolean found = false;
         for (int held : listed) {
@@ -64,7 +64,7 @@ public final class RubicWorldControl {
                 break;
             }
         }
-        return Listing.allows(found, ContentControl.flag(ContentControl.TERRAIN, "rubicWorldDimensionsAreBlacklist", Config.worldgen.rubicWorldDimensionsAreBlacklist));
+        return Listing.allows(found, ContentControl.flag(ContentControl.TERRAIN, "rubicWorldDimensionsAreBlacklist", false));
     }
 
     public static void standDownForSavedWorld() { standDown("This world is a rubic world"); }
@@ -94,7 +94,7 @@ public final class RubicWorldControl {
     }
 
     public static int terrainOffsetCubes() {
-        int offset = ContentControl.number(ContentControl.TERRAIN, "terrainOffset", Config.worldgen.terrainOffset);
+        int offset = ContentControl.number(ContentControl.TERRAIN, "terrainOffset", 0);
         if (offset == 0) { return 0; }
         if (offset < 0 || !Coords.cubeAligned(offset)) {
             ContentLog.LOGGER.errorOnce(TOLD, "terrainOffset", "terrainOffset is {}, which is not a non-negative multiple of 16, so the terrain is not shifted", offset);
@@ -109,9 +109,9 @@ public final class RubicWorldControl {
     public static int generatedCeiling(World world) {
         int actual = world.provider.getActualHeight();
         if (!GenHeights.rubic(world)) { return actual; }
-        if (ContentControl.text(ContentControl.TERRAIN, SkyStone.STONE_KEY, Config.worldgen.skyStone).trim().isEmpty()) { return actual; }
+        if (ContentControl.text(ContentControl.TERRAIN, SkyStone.STONE_KEY, "").trim().isEmpty()) { return actual; }
         int top = ((IMinMaxHeight) world).rdpl$getMaxHeight();
-        int[] band = ContentControl.numbers(ContentControl.TERRAIN, "skyHeights", Config.worldgen.skyHeights);
+        int[] band = ContentControl.numbers(ContentControl.TERRAIN, "skyHeights", new int[0]);
         if (band.length == 2 && band[0] < band[1]) { top = Math.min(top, band[1] + terrainOffsetBlocks() + 1); }
         return Math.max(actual, top);
     }

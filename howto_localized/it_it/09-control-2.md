@@ -1075,7 +1075,7 @@ Ogni edificio si posa un blocco sopra la strada su cui si affaccia, letta dalla 
 
 Le fattorie mantengono il livello del terreno di vanilla. I lampioni stanno alla quota della strada che illuminano e non della banchina accanto, con terreno riempito sotto di essi dove la strada corre sopra il margine, e i pali delle torce di vanilla vengono esclusi dal tracciato perché questi li sostituiscono. Sotto ogni edificio il terreno viene riempito fino alla più vicina superficie d'appoggio con lo stesso materiale su cui poggia, pareti e porte vengono aperte nei pendii, la terra viene tolta dai tetti e ogni albero dentro una struttura viene abbattuto per intero, con le foglie che se ne vanno insieme al legno mentre ogni foglia che un ramo ancora in piedi possiede viene lasciata stare. Dimore e strutture sparse (templi, capanne, igloo) devono rispettare lo stesso standard di terreno piano prima di potersi piazzare.
 
-Rimodella il terreno stesso mentre viene creato, quindi un mondo generato con `terrainAdaptation` a `true` differisce da uno generato con `false`, lo stesso avviso che riportano le versioni moderne, ed è `false` a meno che lo chieda un pack o la configurazione.
+Rimodella il terreno stesso mentre viene creato, quindi un mondo generato con `terrainAdaptation` a `true` differisce da uno generato con `false`, lo stesso avviso che riportano le versioni moderne, ed è `false` a meno che lo chieda un pack.
 
 ### Roccia di fondo
 

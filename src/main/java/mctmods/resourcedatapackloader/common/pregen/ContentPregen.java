@@ -8,7 +8,6 @@ import mctmods.resourcedatapackloader.common.rubic.worldgen.WorldgenHangWatchdog
 import mctmods.resourcedatapackloader.common.util.world.ChunkSaves;
 import mctmods.resourcedatapackloader.common.util.world.SpawnScreen;
 import mctmods.resourcedatapackloader.common.worldgen.structure.ContentStructures;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Heap;
 import mctmods.resourcedatapackloader.core.util.math.Longs;
@@ -104,9 +103,9 @@ public final class ContentPregen implements WorldWorkerManager.IWorker {
         this.highX = centreX + radius + 1;
         this.highZ = centreZ + radius + 1;
         this.order = new ContentChunkOrder(centreX, centreZ, radius + 1);
-        this.keep = Math.max(64, ContentControl.number(ContentControl.CHUNKS, ContentControl.PREGEN_KEEP_LOADED, Config.chunks.pregenKeepLoaded));
-        this.backlog = Math.max(0, ContentControl.number(ContentControl.CHUNKS, ContentControl.PREGEN_PAUSE_ABOVE, Config.chunks.pregenPauseAbove));
-        this.slice = MathHelper.clamp(ContentControl.number(ContentControl.CHUNKS, ContentControl.PREGEN_MILLIS_PER_ROUND, Config.chunks.pregenMillisPerRound), 1, 1000);
+        this.keep = Math.max(64, ContentControl.number(ContentControl.CHUNKS, ContentControl.PREGEN_KEEP_LOADED, 2048));
+        this.backlog = Math.max(0, ContentControl.number(ContentControl.CHUNKS, ContentControl.PREGEN_PAUSE_ABOVE, 2000));
+        this.slice = MathHelper.clamp(ContentControl.number(ContentControl.CHUNKS, ContentControl.PREGEN_MILLIS_PER_ROUND, 50), 1, 1000);
         this.started = System.currentTimeMillis();
     }
 
@@ -453,12 +452,12 @@ public final class ContentPregen implements WorldWorkerManager.IWorker {
     }
 
     @SuppressWarnings({"ConstantConditions", "ConstantValue"}) private static void keepPristine() {
-        if (!ContentControl.flag(ContentControl.CHUNKS, ContentControl.PREGEN_BACKUP, Config.chunks.pregenBackup)) { return; }
+        if (!ContentControl.flag(ContentControl.CHUNKS, ContentControl.PREGEN_BACKUP, false)) { return; }
         MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (server == null) { return; }
         WorldServer world = server.getWorld(0);
         if (world == null || ContentPristine.already(server)) { return; }
-        String said = ContentPregenProgress.says(ContentControl.PREGEN_BACKUP_SAYS, Config.chunks.pregenBackupSays).trim();
+        String said = ContentPregenProgress.says(ContentControl.PREGEN_BACKUP_SAYS, "Pack requested world backup").trim();
         try { server.saveAllWorlds(true); }
         catch (RuntimeException notSaved) { ContentLog.LOGGER.warn("The worlds could not be flushed before the pristine copy, copying what is on disk", notSaved); }
         long copyStart = System.currentTimeMillis();
@@ -520,7 +519,7 @@ public final class ContentPregen implements WorldWorkerManager.IWorker {
         else { ContentPregenDimensions.chaining = false; }
         if (running == null) {
             BlockFalling.fallInstantly = false;
-            String ending = stopping ? ContentPregenProgress.defaulted(ContentControl.PREGEN_STOPPED_SAYS, Config.chunks.pregenStoppedSays, ContentPregenProgress.SHIPPED.pregenStoppedSays, "rdpl.pregen.stopped", null) : ContentPregenProgress.defaulted(ContentControl.PREGEN_FINISHED_SAYS, Config.chunks.pregenFinishedSays, ContentPregenProgress.SHIPPED.pregenFinishedSays, "rdpl.pregen.done", null);
+            String ending = stopping ? ContentPregenProgress.defaulted(ContentControl.PREGEN_STOPPED_SAYS, ContentPregenProgress.DEFAULT_STOPPED, "rdpl.pregen.stopped", null) : ContentPregenProgress.defaulted(ContentControl.PREGEN_FINISHED_SAYS, ContentPregenProgress.DEFAULT_FINISHED, "rdpl.pregen.done", null);
             if (!ending.isEmpty() && chainBegun != 0L) {
                 long took = (System.currentTimeMillis() - chainBegun) / 1000L;
                 ending += Lang.tr("rdpl.pregen.tooktime", took / 3600L, took / 60L % 60L, took % 60L);

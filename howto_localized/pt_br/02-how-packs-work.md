@@ -19,7 +19,7 @@ O registro acontece na menor prioridade que o Forge oferece, então se um mod de
 O namespace que você escolhe é, para todos os efeitos práticos, um id de mod. Nada é carregado como mod e ele nunca aparece na lista de mods, mas tudo que lê um id de mod lê o seu:
 
 - Os nomes de registro são `mypack:ruby_ore`, exatamente como os de um mod, e são gravados em todo mundo salvo que os contenha.
-- As listas de permissão de minérios, biomas, geradores e receitas na config o reconhecem, então `oreWhitelist = mypack` mantém seu minério e os blocos de todos os outros.
+- As listas de permissão de minérios, biomas, geradores e receitas no bloco `settings` de um [modelo de mundo](06-the-world-1.md#modelos-de-mundo) o reconhecem, então `"oreWhitelist": ["mypack"]` mantém seu minério e os blocos de todos os outros.
 - `/rdpl which`, `/rdplserver oregen` e os relatórios agrupam tudo por ele.
 - O JEI, o dicionário de minérios e as consultas de outros mods o veem do mesmo jeito.
 

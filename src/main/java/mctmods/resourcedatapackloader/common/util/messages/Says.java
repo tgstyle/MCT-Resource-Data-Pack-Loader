@@ -7,7 +7,6 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.rubic.Rubic;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.network.CardMessage;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 
@@ -115,25 +114,25 @@ public final class Says {
         return all;
     }
 
-    public static boolean card() { return ContentControl.flag(ContentControl.CHUNKS, "saysCard", Config.chunks.saysCard); }
+    public static boolean card() { return ContentControl.flag(ContentControl.CHUNKS, "saysCard", false); }
 
     public static ItemStack icon() {
-        String iconName = text("saysIcon", Config.chunks.saysIcon);
+        String iconName = text("saysIcon");
         return iconName.isEmpty() ? ItemStack.EMPTY : ContentStacks.parse(KEY, iconName, 1);
     }
 
     public static int background() {
-        String colorName = text("saysColor", Config.chunks.saysColor);
+        String colorName = text("saysColor");
         return colorName.isEmpty() ? CARD_BACKGROUND : ContentTypes.rgb(colorName, "saysColor");
     }
 
-    public static String image() { return text("saysImage", Config.chunks.saysImage); }
+    public static String image() { return text("saysImage"); }
 
-    public static boolean panel() { return ContentControl.flag(ContentControl.CHUNKS, "saysBackground", Config.chunks.saysBackground); }
+    public static boolean panel() { return ContentControl.flag(ContentControl.CHUNKS, "saysBackground", true); }
 
-    public static String font() { return text("saysFont", Config.chunks.saysFont); }
+    public static String font() { return text("saysFont"); }
 
-    private static String text(String key, String fallback) { return ContentControl.text(ContentControl.CHUNKS, key, fallback).trim(); }
+    private static String text(String key) { return ContentControl.text(ContentControl.CHUNKS, key, "").trim(); }
 
     public static int rgb(TextFormatting color) {
         switch (color) {

@@ -10,7 +10,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.BeardP
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoads;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardRoadsGrade;
 import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.Longs;
 
@@ -41,7 +40,7 @@ public final class CityGrid {
 
     private CityGrid() {}
 
-    public static boolean on() { return ContentBeard.wanted() && ContentControl.number(ContentControl.VILLAGES, ContentControl.CITY_SPACING, Config.worldgen.villageCitySpacing) == 1; }
+    public static boolean on() { return ContentBeard.wanted() && ContentControl.number(ContentControl.VILLAGES, ContentControl.CITY_SPACING, 0) == 1; }
 
     public static int spacing() { return 2 * ContentVillages.largestPlot() + 2 * ContentBeard.plazaReach() + 2 * BeardRoads.pathFullWidth(); }
 

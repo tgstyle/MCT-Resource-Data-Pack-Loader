@@ -6,7 +6,6 @@ import mctmods.resourcedatapackloader.client.util.Crisp;
 import mctmods.resourcedatapackloader.client.util.Draw;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.network.BarMessage;
 import mctmods.resourcedatapackloader.core.network.HoldMessage;
@@ -186,7 +185,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     }
 
     private static int leftFor(int screenWidth, int width, int margin) {
-        String asked = Settings.lower(ContentControl.text(ContentControl.CHUNKS, KEY, Config.chunks.pregenLogo));
+        String asked = Settings.lower(ContentControl.text(ContentControl.CHUNKS, KEY, "center"));
         if ("left".equals(asked)) { return margin; }
         if ("right".equals(asked)) { return screenWidth - margin - width; }
         if (!"center".equals(asked) && !asked.isEmpty() && !asked.equals(warnedAbout)) {
