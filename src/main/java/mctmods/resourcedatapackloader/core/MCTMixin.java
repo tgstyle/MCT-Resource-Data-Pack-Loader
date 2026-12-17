@@ -20,6 +20,7 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentBear
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ConfigCore;
 import mctmods.resourcedatapackloader.core.util.ConfigLate;
+import mctmods.resourcedatapackloader.core.util.ConfigStale;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.EarlyConfig;
 import mctmods.resourcedatapackloader.core.util.LazyFlag;
@@ -51,6 +52,7 @@ import zone.rong.mixinbooter.IEarlyMixinLoader;
 
     @Mod.EventHandler public void preInit(FMLPreInitializationEvent event) {
         ConfigManager.sync(MIXIN_ID, Type.INSTANCE);
+        ConfigStale.clean(Config.class);
         Lang.load();
         if (Config.content.vanillaClients) { LOGGER.info("vanillaClients is on: nothing from any pack is registered, so clients without the mod can join. Blocks, items, fluids, materials, sounds, potions, enchantments, villager professions, biomes, dimensions, entity variants and tooltips in packs are all skipped and named below; everything that lives on the server alone, such as ore veins, gates, world templates, recipes and trades, still applies"); }
         ContentLog.LOGGER.setDebug(Config.worldgen.worldgenDebug);
