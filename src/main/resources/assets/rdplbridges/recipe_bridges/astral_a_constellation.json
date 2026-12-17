@@ -1,0 +1,1 @@
+{ "id": "astralsorcery:constellation", "requires": ["astralsorcery"], "adapter": "astralsorcery_native", "machine": "constellation" }

@@ -1240,15 +1240,15 @@ Pyrotech 브리지는 Pyrotech가 설치되어 있을 때만 로드되며, `pyro
 
 ### Astral Sorcery
 
-Astral Sorcery 브리지는 Astral Sorcery가 설치되어 있을 때만 로드됩니다. 대부분은 브리지 파일 안에 키를 선언하는 평범한 브리지입니다. 제단, 별자리 지도 효과, 광석 확률 브리지 네 개, 연구 브리지는 `astralsorcery_native` 어댑터를 거치므로, 이들의 브리지 파일은 `class`, `add`, `list` 대신 `machine`을 지정합니다. 알려진 한계는 다음과 같습니다.
+Astral Sorcery 브리지는 Astral Sorcery가 설치되어 있을 때만 로드됩니다. 대부분은 브리지 파일 안에 키를 선언하는 평범한 브리지입니다. 제단, 별자리, 별자리 지도 효과, 능력 트리, 광석 확률 브리지 네 개, 연구 브리지는 `astralsorcery_native` 어댑터를 거치므로, 이들의 브리지 파일은 `class`, `add`, `list` 대신 `machine`을 지정합니다. 알려진 한계는 다음과 같습니다.
 
 - Astral의 모든 변경은 클라이언트의 팩에도 있어야 합니다. 일지, JEI, 레시피 id는 클라이언트 자체 레지스트리에서 오며, 이를 동기화하는 패킷은 없습니다.
 - 주입 변경은 배치된 주입 제단에 저장된 레시피 id를 다시 할당합니다.
 - 주입은 "여러 개 소비"를 설정할 수 없습니다.
 - 빛 변환의 `constellation`은 주요 별자리만 받습니다.
 - 제단 추가는 제작 시간을 설정할 수 없으며, 제단 변경은 JEI에 전달되지 않습니다.
-- 연구 제거는 클라이언트에서만 동작합니다. 전용 서버는 한 줄을 기록하고 건너뜁니다.
-- 별자리, 시그니처 아이템, 능력 트리는 추가하거나 제거할 수 없습니다.
+- 연구 변경은 클라이언트에서만 동작합니다. 전용 서버는 한 줄을 기록하고 건너뜁니다.
+- 전용 서버에서 `/rdpl reload`는 클라이언트에 전달되지 않습니다. 별자리나 능력 트리를 바꾼 뒤에는 서버와 클라이언트를 모두 재시작합니다.
 
 ```json
 {
@@ -1262,22 +1262,178 @@ Astral Sorcery 브리지는 Astral Sorcery가 설치되어 있을 때만 로드�
 }
 ```
 
-| 브리지                                      | 기계                          | 항목 키                                                                                                                                                                                                                              |
-| ------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `astralsorcery:altar`                       | 별빛 제단(어댑터)             | `tier`, `discovery`, `attunement`, `constellation`, `trait` 중 하나; `id`; `output`; `rows`; `key`; `outer`, 선택 사항; `starlight`, 선택 사항; `constellation`, 선택 사항; `attunement_slots`, `constellation_slots`, `trait_slots` |
-| `astralsorcery:chalice_interaction`         | 성배 액체 상호작용            | `probability`, 정수; `fluid1`과 `fluid2`, 유체 이름; `action`, `chance1`, `chance2`, `result`를 가진 객체                                                                                                                            |
-| `astralsorcery:fountain`                    | 분수                          | `fluid`, 유체 이름; `rarity`, 정수; `guaranteedAmount`, 정수; `additionalRandomAmount`, 정수                                                                                                                                         |
-| `astralsorcery:grindstone`                  | 숫돌                          | `recipe`, `input`(아이템 하나)과 `output`(아이템 하나)을 가진 객체; `chance`, 정수; `doubleChance`, 숫자                                                                                                                             |
-| `astralsorcery:infusion`                    | 별빛 주입                     | `output`, 아이템 하나; `input`, 아이템 하나; `consumptionChance`, 선택 사항, 숫자; `chalices`, 선택 사항, `true` 또는 `false`                                                                                                        |
-| `astralsorcery:infusion_low`                | 저소비 주입                   | `output`, 아이템 하나; `input`, 아이템 하나; `consumptionChance`, 선택 사항, 숫자; `chalices`, 선택 사항, `true` 또는 `false`                                                                                                        |
-| `astralsorcery:light_transmutation`         | 빛 변환                       | `transmutation`, `input`(블록 상태)과 `output`(블록 상태), `cost`(숫자)를 가진 객체; `constellation`, 선택 사항, 주요 별자리 이름                                                                                                    |
-| `astralsorcery:lightwell`                   | 빛의 우물                     | `catalyst`, 아이템 하나; `fluid`, 유체 이름; `productionMultiplier`와 `shatterMultiplier`, 숫자; `color`, `rgb`를 가진 객체                                                                                                          |
-| `astralsorcery:constellation_map_effect`    | 별자리 지도 효과(어댑터)      | `constellation`; `enchantments`, `enchantment`, `min`, `max`와 선택 사항 `ignoreCompatibility`를 가진 목록; `potions`, `potion`, `min`, `max`를 가진 목록                                                                            |
-| `astralsorcery:aevitas_ore_perk`            | Aevitas 광석 능력(어댑터)     | `ore`; `weight`, 정수                                                                                                                                                                                                                |
-| `astralsorcery:mineralis_ritual`            | Mineralis 의식(어댑터)        | `ore`; `weight`, 정수                                                                                                                                                                                                                |
-| `astralsorcery:treasure_shrine`             | 보물 신전(어댑터)             | `ore`; `weight`, 정수                                                                                                                                                                                                                |
-| `astralsorcery:perk_void_trash_replacement` | 공허 쓰레기 대체 능력(어댑터) | `ore`; `weight`, 정수                                                                                                                                                                                                                |
-| `astralsorcery:research`                    | 연구 노드(어댑터)             | `input`, 연구 노드 이름; 제거만 가능하며 추가는 거부됩니다                                                                                                                                                                           |
+| 브리지                                      | 기계                             | 항목 키                                                                                                                                                                                                                              |
+| ------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `astralsorcery:altar`                       | 별빛 제단(어댑터)                | `tier`, `discovery`, `attunement`, `constellation`, `trait` 중 하나; `id`; `output`; `rows`; `key`; `outer`, 선택 사항; `starlight`, 선택 사항; `constellation`, 선택 사항; `attunement_slots`, `constellation_slots`, `trait_slots` |
+| `astralsorcery:chalice_interaction`         | 성배 액체 상호작용               | `probability`, 정수; `fluid1`과 `fluid2`, 유체 이름; `action`, `chance1`, `chance2`, `result`를 가진 객체                                                                                                                            |
+| `astralsorcery:fountain`                    | 분수                             | `fluid`, 유체 이름; `rarity`, 정수; `guaranteedAmount`, 정수; `additionalRandomAmount`, 정수                                                                                                                                         |
+| `astralsorcery:grindstone`                  | 숫돌                             | `recipe`, `input`(아이템 하나)과 `output`(아이템 하나)을 가진 객체; `chance`, 정수; `doubleChance`, 숫자                                                                                                                             |
+| `astralsorcery:infusion`                    | 별빛 주입                        | `output`, 아이템 하나; `input`, 아이템 하나; `consumptionChance`, 선택 사항, 숫자; `chalices`, 선택 사항, `true` 또는 `false`                                                                                                        |
+| `astralsorcery:infusion_low`                | 저소비 주입                      | `output`, 아이템 하나; `input`, 아이템 하나; `consumptionChance`, 선택 사항, 숫자; `chalices`, 선택 사항, `true` 또는 `false`                                                                                                        |
+| `astralsorcery:light_transmutation`         | 빛 변환                          | `transmutation`, `input`(블록 상태)과 `output`(블록 상태), `cost`(숫자)를 가진 객체; `constellation`, 선택 사항, 주요 별자리 이름                                                                                                    |
+| `astralsorcery:lightwell`                   | 빛의 우물                        | `catalyst`, 아이템 하나; `fluid`, 유체 이름; `productionMultiplier`와 `shatterMultiplier`, 숫자; `color`, `rgb`를 가진 객체                                                                                                          |
+| `astralsorcery:constellation_map_effect`    | 별자리 지도 효과(어댑터)         | `constellation`; `enchantments`, `enchantment`, `min`, `max`와 선택 사항 `ignoreCompatibility`를 가진 목록; `potions`, `potion`, `min`, `max`를 가진 목록                                                                            |
+| `astralsorcery:aevitas_ore_perk`            | Aevitas 광석 능력(어댑터)        | `ore`; `weight`, 정수                                                                                                                                                                                                                |
+| `astralsorcery:mineralis_ritual`            | Mineralis 의식(어댑터)           | `ore`; `weight`, 정수                                                                                                                                                                                                                |
+| `astralsorcery:treasure_shrine`             | 보물 신전(어댑터)                | `ore`; `weight`, 정수                                                                                                                                                                                                                |
+| `astralsorcery:perk_void_trash_replacement` | 공허 쓰레기 대체 능력(어댑터)    | `ore`; `weight`, 정수                                                                                                                                                                                                                |
+| `astralsorcery:research`                    | 연구 노드(어댑터)                | Astral Sorcery 연구 참고                                                                                                                                                                                                             |
+| `astralsorcery:constellation`               | 별자리와 시그니처 아이템(어댑터) | Astral Sorcery 별자리 참고                                                                                                                                                                                                           |
+| `astralsorcery:perk_tree`                   | 능력 트리(어댑터)                | Astral Sorcery 능력 트리 참고                                                                                                                                                                                                        |
+
+### Astral Sorcery 별자리
+
+`astralsorcery:constellation`은 별자리 전체와 그 시그니처 아이템을 추가하고 제거합니다. 시그니처 아이템은 별자리 종이와 망토에 들어가는 아이템입니다.
+
+```json
+{
+  "bridge": "astralsorcery:constellation",
+  "remove": [
+    { "input": "astralsorcery.constellation.bootes" },
+    { "input": "astralsorcery.constellation.discidia.signature" }
+  ],
+  "add": [
+    {
+      "type": "major",
+      "name": "square",
+      "color": "0xE01903",
+      "connections": [[12, 2, 2, 2], [12, 12, 12, 2], [2, 12, 12, 12], [2, 2, 2, 12]],
+      "signature": ["minecraft:diamond", "#gemEmerald"]
+    },
+    {
+      "type": "minor",
+      "name": "slow",
+      "connections": [[10, 5, 5, 5], [5, 10, 5, 5]],
+      "phases": ["FULL", "NEW"]
+    },
+    { "constellation": "astralsorcery.constellation.discidia", "signature": ["minecraft:gold_ingot"] }
+  ]
+}
+```
+
+`type`이 있는 추가 항목은 별자리를 만듭니다. `constellation`이 있는 추가 항목은 이미 있는 별자리에 시그니처 아이템을 줍니다.
+
+| 키              | 값                                                                                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`          | `major`, `weak` 또는 `minor`                                                                                                                                |
+| `name`          | 소문자, 숫자, 밑줄만 씁니다. 전체 이름은 `astralsorcery.constellation.<name>`이 됩니다.                                                                     |
+| `connections`   | 선 목록입니다. 각 선은 `[x1, y1, x2, y2]` 형식이며 0부터 29까지의 정수를 씁니다. 선의 양 끝은 별이며, 선은 서로 다른 두 별을 잇습니다.                      |
+| `stars`         | 선택 사항입니다. 추가 별 목록이며, 각각 `[x, y]` 형식이고 0부터 29까지입니다.                                                                               |
+| `color`         | 선택 사항입니다. 정수, 또는 `0xE01903`이나 `#E01903` 같은 텍스트입니다.                                                                                     |
+| `phases`        | `minor`에만 쓰며, 그 경우 필수입니다. `FULL`, `WANING3_4`, `WANING1_2`, `WANING1_4`, `NEW`, `WAXING1_4`, `WAXING1_2`, `WAXING3_4` 중에서 고르는 목록입니다. |
+| `signature`     | 아이템 목록입니다: `modid:item`, `modid:item:meta`, `#oreName` 또는 `~fluid`. 새 별자리에서는 선택 사항입니다.                                              |
+| `constellation` | 시그니처 아이템을 받을 별자리의 전체 이름입니다.                                                                                                            |
+
+`remove`에서 `input`은 별자리의 전체 이름이거나, 전체 이름 뒤에 `.signature`를 붙인 것이거나, 아이템입니다. `.signature`를 붙이면 그 별자리의 시그니처 아이템을 모두 제거하고, 아이템이면 그 아이템을 받는 시그니처 아이템을 제거합니다.
+
+새 별자리에는 다음 lang 키를 지정합니다. 이름은 `astralsorcery.constellation.<name>`, 테마 줄은 `astralsorcery.constellation.<name>.info`입니다. 일지는 같은 이름 뒤에 `.effect`, `.enchantments`, `.capeeffect`, `.ritual`, `.trait`가 있으면 그것도 함께 표시합니다.
+
+알려진 한계는 다음과 같습니다.
+
+- 새 `weak` 또는 `major` 별자리는 발견하고 조율할 수 있지만, 의식, 망토 효과, 뿌리 능력이 없습니다. 수정을 올린 의식 받침대는 아무 일도 하지 않습니다.
+- 별자리를 추가하거나 제거하면, 기존 월드에서도 모든 별자리가 뜨는 밤이 바뀝니다.
+- 별자리를 제거하면 그 별자리에 조율된 플레이어는 영구히 조율이 풀립니다. 그 별자리의 수집기 수정은 드롭 없이 사라지고, 그 별자리의 종이는 다른 별자리로 바뀝니다. 플레이어가 발견한 내용은 보존되며, 별자리를 다시 추가하면 돌아옵니다.
+- 제거한 이름을 다른 종류로 다시 추가해서는 안 됩니다. 즉 `weak` 또는 `major` 대신 `minor`로, 또는 그 반대로 추가하면 안 됩니다. 그 이름의 수정이 게임을 충돌시킵니다.
+- `weak`과 `major` 별자리를 모두 제거해서는 안 됩니다. 수정 강화에는 최소 하나가 필요합니다.
+- 시그니처 아이템을 바꾸면 별자리 종이와 망토 레시피, 그리고 일지가 다시 작성됩니다. 다른 제단 레시피는 아이템을 그대로 유지합니다.
+- 리로드 후, `doDaylightCycle`이 꺼진 월드에서는 규칙을 다시 켤 때까지 하늘에 별자리가 나타나지 않습니다.
+
+### Astral Sorcery 능력 트리
+
+`astralsorcery:perk_tree`는 능력을 제거하며, 추가 항목 각각은 `op`로 지정한 작업 하나를 수행합니다.
+
+```json
+{
+  "bridge": "astralsorcery:perk_tree",
+  "remove": [
+    { "input": "astralsorcery.mec_inc_ms_2" }
+  ],
+  "add": [
+    { "op": "disable", "perk": "astralsorcery:key_reach" },
+    { "op": "modify", "perk": "astralsorcery:med_inc_ms", "multiplier": 2.0 },
+    { "op": "move", "perk": "astralsorcery:magnet_ats_reach", "x": 30, "y": 30 },
+    { "op": "connect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:magnet_ats_reach" },
+    { "op": "disconnect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:not_vic_dodge_ms" },
+    {
+      "op": "add",
+      "perk": "mypack:swift",
+      "x": 40,
+      "y": 12,
+      "connect": ["astralsorcery:med_inc_ms"],
+      "modifiers": [{ "type": "astralsorcery.movespeed", "mode": "added_multiply", "value": 0.1 }]
+    },
+    { "op": "levels", "cap": 5, "xp": [200, 250, 300, 350, 400] }
+  ]
+}
+```
+
+| `op`                        | 키                                                                                                                                                                                                                                                 |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disable`                   | `perk`. 능력은 트리에 그대로 남고, 속성 보너스만 멈춥니다.                                                                                                                                                                                         |
+| `modify`                    | `perk`; `multiplier`는 0.001부터 1000까지이며, 능력이 주는 값에 곱해집니다.                                                                                                                                                                        |
+| `move`                      | `perk`; `x`와 `y`는 -1000부터 1000까지의 정수이며, 다른 능력이 차지하지 않은 지점입니다.                                                                                                                                                           |
+| `connect` 또는 `disconnect` | `perk`와 `to`, 두 능력입니다.                                                                                                                                                                                                                      |
+| `add`                       | 직접 정한 네임스페이스를 붙인 새 id인 `perk`; `x`와 `y`; `connect`, 능력 하나 이상의 목록; `modifiers`, `type`(`astralsorcery.movespeed` 같은 속성)을 담은 목록; `mode`, `addition`, `added_multiply`, `stacking_multiply` 중 하나; `value`, 숫자. |
+| `levels`                    | `cap`, 가장 높은 능력 레벨이며 1부터 100까지; `xp`, 각 레벨에 드는 경험치이며 레벨마다 정수 하나씩. 둘 중 하나는 생략할 수 있습니다.                                                                                                               |
+
+`remove`에서는 능력 id의 콜론 대신 점을 씁니다. 예를 들어 `astralsorcery.mec_inc_ms_2`처럼 쓰며, 콜론이 있는 텍스트는 아이템으로 읽히기 때문입니다. `output` 값이 `base`, `root`, `major`, `key`, `epiphany`, `focus` 중 하나이면 그 종류의 능력을 모두 제거합니다.
+
+새 능력에는 lang 키 `perk.<namespace>.<path>.name`과 `perk.<namespace>.<path>.desc`를 지정합니다.
+
+알려진 한계는 다음과 같습니다.
+
+- `disable`은 핵심 능력이나 뿌리 능력의 특수 효과를 멈추지 않습니다. 그것도 멈추려면 능력을 제거해야 합니다.
+- 제거된 능력은 서버나 월드가 다음에 시작할 때 플레이어의 진행 상황에서 빠지며, 그 능력에 쓴 포인트는 돌아옵니다. 능력이 다시 나타나도 포인트는 되돌려 주지 않습니다. 제거된 깨달음 능력의 자유 포인트는 보존됩니다.
+- 뿌리 능력이 제거된 별자리에 조율된 플레이어는 능력 트리에 시작점이 없습니다.
+- 레벨 상한을 낮춰도 능력이 사라지지는 않지만, 상한을 넘은 플레이어는 포인트가 다시 0보다 커질 때까지 포인트를 쓸 수 없습니다.
+- 리로드 후에는 월드의 플레이어가 다시 접속해야 변경이 보입니다. 싱글 플레이에서는 다른 능력을 해금하기 전에 월드에 다시 들어가야 합니다. `add`로 만든 능력을 이미 가진 플레이어는 서버나 월드가 재시작될 때까지 이전 값을 유지합니다.
+
+### Astral Sorcery 연구
+
+`astralsorcery:research`는 일지의 노드를 제거하고, 추가하고, 옮기고, 연결합니다. `remove`에서 `input`은 노드의 이름입니다.
+
+```json
+{
+  "bridge": "astralsorcery:research",
+  "remove": [
+    { "input": "CPAPER" }
+  ],
+  "add": [
+    {
+      "name": "MY_NODE",
+      "tab": "discovery",
+      "x": 3,
+      "z": 4,
+      "icon": "minecraft:pumpkin",
+      "pages": [
+        { "type": "text", "key": "mypack.journal.my_node.1" },
+        { "type": "empty" },
+        { "type": "discovery", "output": "astralsorcery:blockaltar 1" }
+      ],
+      "connections": ["ALTAR1"]
+    },
+    { "op": "move", "name": "SOOTYMARBLE", "x": 5, "z": 4 },
+    { "op": "connect", "from": "MY_NODE", "to": "SOOTYMARBLE" },
+    { "op": "disconnect", "from": "SHRINES", "to": "WAND" }
+  ]
+}
+```
+
+| `op`                        | 키                                                                                                                                                                                                                                                                                        |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node`, 또는 `op` 없음      | `name`, 새 이름이며 고유해야 함; `tab`, `discovery`, `exploration`, `attunement`, `constellation`, `radiance`, `brilliance` 중 하나; `x`와 `z`, -100부터 100까지의 정수이며 다른 노드가 차지하지 않은 자리; `icon`, 아이템 또는 `texture`; `pages`; `connections`, 선택 사항, 노드의 목록 |
+| `move`                      | `name`, `x`와 `z`                                                                                                                                                                                                                                                                         |
+| `connect` 또는 `disconnect` | `from`과 `to`, 두 노드                                                                                                                                                                                                                                                                    |
+
+`texture`는 `location`과 `name`을 가진 객체입니다. `location`은 `items`, `blocks`, `gui`, `misc`, `models`, `effect`, `environment` 중 하나이고, `name`은 `assets/astralsorcery/textures/<location>/` 안의 파일 이름이며 `.png`는 붙이지 않습니다. `rows`와 `columns`를 함께 주면 파일을 스프라이트 시트로 읽습니다.
+
+| 페이지 `type`                                           | 표시 내용                                                        |
+| ------------------------------------------------------- | ---------------------------------------------------------------- |
+| `text`                                                  | lang 키 `key`의 텍스트. 텍스트 안의 `<NL>`은 새 줄을 시작합니다. |
+| `empty`                                                 | 없음                                                             |
+| `discovery`, `attunement`, `constellation` 또는 `trait` | `output` 아이템을 만드는 해당 단계의 제단 레시피                 |
+
+새 노드의 제목은 lang 키 `research.<NAME>.name`입니다. 노드를 교체하려면 제거하고, 같은 파일에서 같은 이름의 노드를 추가합니다. 리로드 후에는 탭을 다시 열어야 변경이 보입니다.
 
 ## 레시피 잠금
 

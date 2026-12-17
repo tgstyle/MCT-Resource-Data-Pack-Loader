@@ -35,6 +35,12 @@ public final class AdapterReflect {
         throw new NoSuchMethodException(type + ".<init>");
     }
 
+    public static Object createExact(Class<?> type, Class<?>[] params, Object... args) throws ReflectiveOperationException {
+        Constructor<?> constructor = type.getDeclaredConstructor(params);
+        constructor.setAccessible(true);
+        return constructor.newInstance(args);
+    }
+
     private static Method pick(Class<?> type, String name, Object[] args) throws NoSuchMethodException {
         for (Class<?> level = type; level != null; level = level.getSuperclass()) {
             for (Method method : level.getDeclaredMethods()) {

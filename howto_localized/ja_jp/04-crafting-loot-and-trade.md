@@ -1240,15 +1240,15 @@ Pyrotech のブリッジは Pyrotech が導入されているときだけ読み�
 
 ### Astral Sorcery の機械
 
-Astral Sorcery のブリッジは、Astral Sorcery が導入されているときだけ読み込まれます。大半は通常のブリッジで、キーはブリッジファイルに書かれています。祭壇、星座マップの効果、4種類の鉱石確率のブリッジ、研究のブリッジは `astralsorcery_native` アダプターを通るため、そのブリッジファイルは `class`、`add`、`list` の代わりに `machine` を挙げます。既知の制限は次のとおりです。
+Astral Sorcery のブリッジは、Astral Sorcery が導入されているときだけ読み込まれます。大半は通常のブリッジで、キーはブリッジファイルに書かれています。祭壇、星座、星座マップの効果、パークツリー、4種類の鉱石確率のブリッジ、研究のブリッジは `astralsorcery_native` アダプターを通るため、そのブリッジファイルは `class`、`add`、`list` の代わりに `machine` を挙げます。既知の制限は次のとおりです。
 
 - Astral の変更はすべて、クライアントのパックにも入っていなければなりません。ジャーナル、JEI、レシピのIDはクライアント側のレジストリから来るため、パケットでは同期されません。
 - 注入の変更は、配置された注入の祭壇に保存されているレシピのIDを割り当て直します。
 - 注入では「複数を消費」を設定できません。
 - 光の変換の `constellation` は、主要な星座だけを受け付けます。
 - 祭壇の追加では作業時間を設定できず、祭壇の変更は JEI に渡されません。
-- 研究の削除はクライアントでだけ動作します。専用サーバーでは1行をログに記録して読み飛ばします。
-- 星座、シグネチャーアイテム、パークのツリーは、追加も削除もできません。
+- 研究の変更はクライアントでだけ動作します。専用サーバーでは1行をログに記録して読み飛ばします。
+- 専用サーバーでの `/rdpl reload` は、クライアントには届きません。星座またはパークツリーを変更した後は、サーバーとクライアントの両方を再起動してください。
 
 ```json
 {
@@ -1262,22 +1262,178 @@ Astral Sorcery のブリッジは、Astral Sorcery が導入されていると�
 }
 ```
 
-| ブリッジ                                    | 機械                                   | エントリーのキー                                                                                                                                                                                                                       |
-| ------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `astralsorcery:altar`                       | 星の祭壇（アダプター）                 | `tier`（`discovery`、`attunement`、`constellation`、`trait` のいずれか）、`id`、`output`、`rows`、`key`、`outer`（省略可）、`starlight`（省略可）、`constellation`（省略可）、`attunement_slots`、`constellation_slots`、`trait_slots` |
-| `astralsorcery:chalice_interaction`         | 聖杯の液体の反応                       | `probability`（整数）、`fluid1` と `fluid2`（流体名）、`action`（`chance1`、`chance2`、`result` を持つオブジェクト）                                                                                                                   |
-| `astralsorcery:fountain`                    | 噴水                                   | `fluid`（流体名）、`rarity`（整数）、`guaranteedAmount`（整数）、`additionalRandomAmount`（整数）                                                                                                                                      |
-| `astralsorcery:grindstone`                  | 砥石                                   | `recipe`（`input`（アイテム1つ）、`output`（アイテム1つ）、`chance`（整数）、`doubleChance`（数値）を持つオブジェクト）                                                                                                                |
-| `astralsorcery:infusion`                    | 星の注入                               | `output`（アイテム1つ）、`input`（アイテム1つ）、`consumptionChance`（省略可、数値）、`chalices`（省略可、`true` か `false`）                                                                                                          |
-| `astralsorcery:infusion_low`                | 低消費の注入                           | `output`（アイテム1つ）、`input`（アイテム1つ）、`consumptionChance`（省略可、数値）、`chalices`（省略可、`true` か `false`）                                                                                                          |
-| `astralsorcery:light_transmutation`         | 光の変換                               | `transmutation`（`input`（ブロックステート）、`output`（ブロックステート）、`cost`（数値）を持つオブジェクト）、`constellation`（省略可、主要な星座の名前）                                                                            |
-| `astralsorcery:lightwell`                   | 光の井戸                               | `catalyst`（アイテム1つ）、`fluid`（流体名）、`productionMultiplier` と `shatterMultiplier`（数値）、`color`（`rgb` を持つオブジェクト）                                                                                               |
-| `astralsorcery:constellation_map_effect`    | 星座マップの効果（アダプター）         | `constellation`、`enchantments`（`enchantment`、`min`、`max`、省略可の `ignoreCompatibility` を持つオブジェクトのリスト）、`potions`（`potion`、`min`、`max` を持つオブジェクトのリスト）                                              |
-| `astralsorcery:aevitas_ore_perk`            | Aevitas の鉱石パーク（アダプター）     | `ore`（鉱石名）、`weight`（整数）                                                                                                                                                                                                      |
-| `astralsorcery:mineralis_ritual`            | Mineralis の儀式（アダプター）         | `ore`（鉱石名）、`weight`（整数）                                                                                                                                                                                                      |
-| `astralsorcery:treasure_shrine`             | 宝の祠（アダプター）                   | `ore`（鉱石名）、`weight`（整数）                                                                                                                                                                                                      |
-| `astralsorcery:perk_void_trash_replacement` | ヴォイドのゴミ置換パーク（アダプター） | `ore`（鉱石名）、`weight`（整数）                                                                                                                                                                                                      |
-| `astralsorcery:research`                    | 研究ノード（アダプター）               | `input`（研究ノードの名前）。削除のみで、追加は拒否されます                                                                                                                                                                            |
+| ブリッジ                                    | 機械                                     | エントリーのキー                                                                                                                                                                                                                       |
+| ------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `astralsorcery:altar`                       | 星の祭壇（アダプター）                   | `tier`（`discovery`、`attunement`、`constellation`、`trait` のいずれか）、`id`、`output`、`rows`、`key`、`outer`（省略可）、`starlight`（省略可）、`constellation`（省略可）、`attunement_slots`、`constellation_slots`、`trait_slots` |
+| `astralsorcery:chalice_interaction`         | 聖杯の液体の反応                         | `probability`（整数）、`fluid1` と `fluid2`（流体名）、`action`（`chance1`、`chance2`、`result` を持つオブジェクト）                                                                                                                   |
+| `astralsorcery:fountain`                    | 噴水                                     | `fluid`（流体名）、`rarity`（整数）、`guaranteedAmount`（整数）、`additionalRandomAmount`（整数）                                                                                                                                      |
+| `astralsorcery:grindstone`                  | 砥石                                     | `recipe`（`input`（アイテム1つ）、`output`（アイテム1つ）、`chance`（整数）、`doubleChance`（数値）を持つオブジェクト）                                                                                                                |
+| `astralsorcery:infusion`                    | 星の注入                                 | `output`（アイテム1つ）、`input`（アイテム1つ）、`consumptionChance`（省略可、数値）、`chalices`（省略可、`true` か `false`）                                                                                                          |
+| `astralsorcery:infusion_low`                | 低消費の注入                             | `output`（アイテム1つ）、`input`（アイテム1つ）、`consumptionChance`（省略可、数値）、`chalices`（省略可、`true` か `false`）                                                                                                          |
+| `astralsorcery:light_transmutation`         | 光の変換                                 | `transmutation`（`input`（ブロックステート）、`output`（ブロックステート）、`cost`（数値）を持つオブジェクト）、`constellation`（省略可、主要な星座の名前）                                                                            |
+| `astralsorcery:lightwell`                   | 光の井戸                                 | `catalyst`（アイテム1つ）、`fluid`（流体名）、`productionMultiplier` と `shatterMultiplier`（数値）、`color`（`rgb` を持つオブジェクト）                                                                                               |
+| `astralsorcery:constellation_map_effect`    | 星座マップの効果（アダプター）           | `constellation`、`enchantments`（`enchantment`、`min`、`max`、省略可の `ignoreCompatibility` を持つオブジェクトのリスト）、`potions`（`potion`、`min`、`max` を持つオブジェクトのリスト）                                              |
+| `astralsorcery:aevitas_ore_perk`            | Aevitas の鉱石パーク（アダプター）       | `ore`（鉱石名）、`weight`（整数）                                                                                                                                                                                                      |
+| `astralsorcery:mineralis_ritual`            | Mineralis の儀式（アダプター）           | `ore`（鉱石名）、`weight`（整数）                                                                                                                                                                                                      |
+| `astralsorcery:treasure_shrine`             | 宝の祠（アダプター）                     | `ore`（鉱石名）、`weight`（整数）                                                                                                                                                                                                      |
+| `astralsorcery:perk_void_trash_replacement` | ヴォイドのゴミ置換パーク（アダプター）   | `ore`（鉱石名）、`weight`（整数）                                                                                                                                                                                                      |
+| `astralsorcery:research`                    | 研究ノード（アダプター）                 | see Astral Sorcery の研究                                                                                                                                                                                                              |
+| `astralsorcery:constellation`               | 星座とシグネチャーアイテム（アダプター） | see Astral Sorcery の星座                                                                                                                                                                                                              |
+| `astralsorcery:perk_tree`                   | パークツリー（アダプター）               | see Astral Sorcery のパークツリー                                                                                                                                                                                                      |
+
+### Astral Sorcery の星座
+
+`astralsorcery:constellation` は、星座とそのシグネチャーアイテムを丸ごと追加および削除します。シグネチャーアイテムとは、星座の紙とケープに入るアイテムのことです。
+
+```json
+{
+  "bridge": "astralsorcery:constellation",
+  "remove": [
+    { "input": "astralsorcery.constellation.bootes" },
+    { "input": "astralsorcery.constellation.discidia.signature" }
+  ],
+  "add": [
+    {
+      "type": "major",
+      "name": "square",
+      "color": "0xE01903",
+      "connections": [[12, 2, 2, 2], [12, 12, 12, 2], [2, 12, 12, 12], [2, 2, 2, 12]],
+      "signature": ["minecraft:diamond", "#gemEmerald"]
+    },
+    {
+      "type": "minor",
+      "name": "slow",
+      "connections": [[10, 5, 5, 5], [5, 10, 5, 5]],
+      "phases": ["FULL", "NEW"]
+    },
+    { "constellation": "astralsorcery.constellation.discidia", "signature": ["minecraft:gold_ingot"] }
+  ]
+}
+```
+
+`type` を持つ追加エントリーは星座を作ります。`constellation` を持つ追加エントリーは、既存の星座にシグネチャーアイテムを与えます。
+
+| キー            | 値                                                                                                                                             |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`          | `major`、`weak`、`minor` のいずれか                                                                                                            |
+| `name`          | 小文字の英字、数字、アンダースコアです。正式な名前は `astralsorcery.constellation.<name>` になります。                                         |
+| `connections`   | 線の一覧です。各線は `[x1, y1, x2, y2]` で、0から29までの整数で指定します。線の両端はそれぞれ星で、線は異なる2つの星を結びます。               |
+| `stars`         | 省略可。追加の星の一覧です。各星は `[x, y]` で、0から29までの値です。                                                                          |
+| `color`         | 省略可。整数、または `0xE01903` や `#E01903` のような文字列です。                                                                              |
+| `phases`        | `minor` のみで、その場合は必須です。`FULL`、`WANING3_4`、`WANING1_2`、`WANING1_4`、`NEW`、`WAXING1_4`、`WAXING1_2`、`WAXING3_4` のリストです。 |
+| `signature`     | アイテムのリストです。`modid:item`、`modid:item:meta`、`#oreName`、`~fluid` のいずれかを書きます。新しい星座では省略可。                       |
+| `constellation` | シグネチャーアイテムを受け取る星座の正式な名前です。                                                                                           |
+
+`remove` の `input` は、星座の正式な名前、`.signature` を後ろに付けた正式な名前（その星座のシグネチャーアイテムをすべて削除します）、またはアイテム（そのアイテムを受け入れるシグネチャーアイテムを削除します）のいずれかです。
+
+新しい星座には、次の lang キーを与えます。名前には `astralsorcery.constellation.<name>`、テーマの一行には `astralsorcery.constellation.<name>.info` を使います。ジャーナルは、同じ名前の後ろに `.effect`、`.enchantments`、`.capeeffect`、`.ritual`、`.trait` が存在する場合、それらも表示します。
+
+制限は次のとおりです。
+
+- 新しい `weak` または `major` の星座は発見して調律できますが、儀式、ケープの効果、根のパークはありません。水晶を置いた儀式の台は何もしません。
+- 星座を追加または削除すると、既存のワールドでも、すべての星座が現れる夜が変わります。
+- 星座を削除すると、その星座に調律していたプレイヤーは永久に調律を解除されます。その収集水晶はドロップせずに消え、その星座の紙は別の星座に変わります。プレイヤーが発見した内容は残り、星座を追加し直すと戻ります。
+- 削除した名前を、別の種類で追加し直さないでください。`weak` または `major` の代わりに `minor`、またはその逆にすると、その水晶でゲームがクラッシュします。
+- `weak` と `major` の星座をすべて削除しないでください。水晶の強化には、少なくとも1つ必要です。
+- シグネチャーアイテムを変更すると、星座の紙とケープのレシピ、およびジャーナルが書き換えられます。ほかの祭壇レシピは、元のアイテムを保ちます。
+- リロード後、`doDaylightCycle` がオフのワールドでは、そのルールが再びオンになるまで、空に星座が現れません。
+
+### Astral Sorcery のパークツリー
+
+`astralsorcery:perk_tree` はパークを削除します。追加エントリーはそれぞれ1つの操作を行い、操作は `op` で指定します。
+
+```json
+{
+  "bridge": "astralsorcery:perk_tree",
+  "remove": [
+    { "input": "astralsorcery.mec_inc_ms_2" }
+  ],
+  "add": [
+    { "op": "disable", "perk": "astralsorcery:key_reach" },
+    { "op": "modify", "perk": "astralsorcery:med_inc_ms", "multiplier": 2.0 },
+    { "op": "move", "perk": "astralsorcery:magnet_ats_reach", "x": 30, "y": 30 },
+    { "op": "connect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:magnet_ats_reach" },
+    { "op": "disconnect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:not_vic_dodge_ms" },
+    {
+      "op": "add",
+      "perk": "mypack:swift",
+      "x": 40,
+      "y": 12,
+      "connect": ["astralsorcery:med_inc_ms"],
+      "modifiers": [{ "type": "astralsorcery.movespeed", "mode": "added_multiply", "value": 0.1 }]
+    },
+    { "op": "levels", "cap": 5, "xp": [200, 250, 300, 350, 400] }
+  ]
+}
+```
+
+| `op`                          | キー                                                                                                                                                                                                                                                                        |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disable`                     | `perk`。パークはツリーに残りますが、その属性ボーナスは止まります                                                                                                                                                                                                            |
+| `modify`                      | `perk`。`multiplier` は 0.001 から 1000 までで、パークが与える値に掛けます                                                                                                                                                                                                  |
+| `move`                        | `perk`。`x` と `y` は -1000 から 1000 までの整数で、ほかのパークが持たない地点です                                                                                                                                                                                          |
+| `connect` または `disconnect` | `perk` と `to`（2つのパーク）                                                                                                                                                                                                                                               |
+| `add`                         | `perk`（自分の名前空間を付けた新しいID）、`x` と `y`、`connect`（少なくとも1つのパークのリスト）、`modifiers`（`type` のリスト。`type` は `astralsorcery.movespeed` のような属性）、`mode`（`addition`、`added_multiply`、`stacking_multiply` のいずれか）、`value`（数値） |
+| `levels`                      | `cap`（最高のパークレベルで、1から100まで）、`xp`（各レベルに必要な経験値で、レベルごとに1つの整数）。どちらも省略できます                                                                                                                                                  |
+
+`remove` では、パークのIDのコロンをドットに置き換えて書きます（`astralsorcery.mec_inc_ms_2` のように）。コロンを含む文字列はアイテムとして読まれるためです。`output` が `base`、`root`、`major`、`key`、`epiphany`、`focus` のいずれかの場合は、その種類のパークをすべて削除します。
+
+新しいパークには、lang キー `perk.<namespace>.<path>.name` と `perk.<namespace>.<path>.desc` を与えます。
+
+制限は次のとおりです。
+
+- `disable` では、キーパークや根のパークの特殊効果は止まりません。その効果も止めるには、そのパークを削除してください。
+- 削除されたパークは、次回サーバーまたはワールドが起動したときにプレイヤーの進行から外れ、そのポイントは戻ります。パークが戻っても、そのポイントは再び与えられません。削除されたエピファニーパークの自由ポイントは保持されます。
+- 根のパークが削除された星座に調律しているプレイヤーは、ツリーに出発点がなくなります。
+- レベル上限を下げてもパークは削除されませんが、上限を超えているプレイヤーは、ポイントが再び0を超えるまでポイントを使えません。
+- リロード後、ワールドにいるプレイヤーは変更を見るために再参加してください。シングルプレイヤーでは、別のパークを解放する前に再参加してください。`add` で作られたパークをすでに持つプレイヤーは、サーバーまたはワールドが再起動するまで古い値を保ちます。
+
+### Astral Sorcery の研究
+
+`astralsorcery:research` は、ジャーナルのノードを削除、追加、移動、リンクします。`remove` では、`input` にノードの名前を書きます。
+
+```json
+{
+  "bridge": "astralsorcery:research",
+  "remove": [
+    { "input": "CPAPER" }
+  ],
+  "add": [
+    {
+      "name": "MY_NODE",
+      "tab": "discovery",
+      "x": 3,
+      "z": 4,
+      "icon": "minecraft:pumpkin",
+      "pages": [
+        { "type": "text", "key": "mypack.journal.my_node.1" },
+        { "type": "empty" },
+        { "type": "discovery", "output": "astralsorcery:blockaltar 1" }
+      ],
+      "connections": ["ALTAR1"]
+    },
+    { "op": "move", "name": "SOOTYMARBLE", "x": 5, "z": 4 },
+    { "op": "connect", "from": "MY_NODE", "to": "SOOTYMARBLE" },
+    { "op": "disconnect", "from": "SHRINES", "to": "WAND" }
+  ]
+}
+```
+
+| `op`                          | キー                                                                                                                                                                                                                                                                                         |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node`、または `op` なし      | `name`（新規かつ一意）。`tab` は `discovery`、`exploration`、`attunement`、`constellation`、`radiance`、`brilliance` のいずれか。`x` と `z` は -100 から 100 までの整数で、ほかのノードが持たない場所。`icon` はアイテム、または `texture`。`pages`。`connections`（省略可、ノードのリスト） |
+| `move`                        | `name`、`x`、`z`                                                                                                                                                                                                                                                                             |
+| `connect` または `disconnect` | `from` と `to`（2つのノード）                                                                                                                                                                                                                                                                |
+
+`texture` は、`location` と `name` を持つオブジェクトです。`location` は `items`、`blocks`、`gui`、`misc`、`models`、`effect`、`environment` のいずれかです。`name` は `assets/astralsorcery/textures/<location>/` にあるファイル名で、`.png` は付けません。`rows` と `columns` は、両方を一緒に指定すると、そのファイルをスプライトシートとして読み込みます。
+
+| ページの `type`                                                | 表示内容                                                               |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `text`                                                         | `key` の lang キーの文章を表示します。文章中の `<NL>` は改行になります |
+| `empty`                                                        | 何も表示しません                                                       |
+| `discovery`、`attunement`、`constellation`、`trait` のいずれか | その段階の祭壇レシピで、アイテムである `output` を作るものを表示します |
+
+新しいノードのタイトルは、lang キー `research.<NAME>.name` です。ノードを置き換えるには、そのノードを削除し、同じファイル内で同じ名前のノードを追加します。リロード後は、タブを開き直すと変更が見えます。
 
 ## レシピロック
 

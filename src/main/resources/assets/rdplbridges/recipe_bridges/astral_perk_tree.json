@@ -1,0 +1,1 @@
+{ "id": "astralsorcery:perk_tree", "requires": ["astralsorcery"], "adapter": "astralsorcery_native", "machine": "perk" }

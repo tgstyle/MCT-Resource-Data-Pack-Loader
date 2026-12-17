@@ -39,6 +39,7 @@ import zone.rong.mixinbooter.ILateMixinLoader;
         QUEUED.put("reccomplex", () -> Loader.isModLoaded("reccomplex"));
         QUEUED.put("mca", () -> Loader.isModLoaded("mca"));
         QUEUED.put("waystones", () -> Loader.isModLoaded("waystones"));
+        QUEUED.put("astralsorcery", () -> Loader.isModLoaded("astralsorcery"));
         QUEUED.put("paperfixes", () -> Loader.isModLoaded("paperfixes"));
         QUEUED.put("vanillaportals", () -> !Loader.isModLoaded("universaltweaks"));
         QUEUED.put("betterf3", () -> Loader.isModLoaded("betterf3reborn"));

@@ -1240,15 +1240,15 @@ Pour les cibles de `pyrotech:lists`, `item` est un objet, `#<nom de minerai>` ou
 
 ### Machines Astral Sorcery
 
-Les ponts Astral Sorcery ne se chargent que lorsque Astral Sorcery est installé. La plupart sont des ponts simples qui déclarent leurs clés dans le fichier de pont. L'autel, l'effet de la carte des constellations, les quatre ponts de chance de minerai et le pont de recherche passent par l'adaptateur `astralsorcery_native`, si bien que leurs fichiers de pont nomment une `machine` à la place de `class`, `add` et `list`. Voici les limites connues :
+Les ponts Astral Sorcery ne se chargent que lorsque Astral Sorcery est installé. La plupart sont des ponts simples qui déclarent leurs clés dans le fichier de pont. L'autel, les constellations, l'effet de la carte des constellations, l'arbre des atouts, les quatre ponts de chance de minerai et le pont de recherche passent par l'adaptateur `astralsorcery_native`, si bien que leurs fichiers de pont nomment une `machine` à la place de `class`, `add` et `list`. Voici les limites connues :
 
 - Chaque changement d'Astral doit aussi figurer dans le pack côté client : le journal, JEI et les identifiants de recette viennent du registre du client, et aucun paquet ne les synchronise.
 - Les changements d'infusion réassignent les identifiants de recette sauvegardés dans les autels d'infusion posés.
 - L'infusion ne peut pas régler la consommation multiple.
 - La `constellation` de la transmutation de lumière n'accepte que les constellations majeures.
 - Les ajouts à l'autel ne peuvent pas régler un temps de fabrication, et les changements d'autel ne sont pas transmis à JEI.
-- Le retrait de recherche ne fonctionne que côté client ; un serveur dédié consigne une ligne et l'ignore.
-- Les constellations, les objets de signature et l'arbre des atouts ne peuvent être ni ajoutés ni retirés.
+- Les changements de recherche ne fonctionnent que côté client ; un serveur dédié consigne une ligne et les ignore.
+- `/rdpl reload` sur un serveur dédié n'atteint pas les clients. Après un changement de constellation ou d'arbre des atouts, redémarrez le serveur et les clients.
 
 ```json
 {
@@ -1277,7 +1277,163 @@ Les ponts Astral Sorcery ne se chargent que lorsque Astral Sorcery est installé
 | `astralsorcery:mineralis_ritual`            | Rituel de Mineralis (adaptateur)                       | `ore` ; `weight`, un nombre entier                                                                                                                                                                                                                  |
 | `astralsorcery:treasure_shrine`             | Sanctuaire au trésor (adaptateur)                      | `ore` ; `weight`, un nombre entier                                                                                                                                                                                                                  |
 | `astralsorcery:perk_void_trash_replacement` | Atout de remplacement des déchets du vide (adaptateur) | `ore` ; `weight`, un nombre entier                                                                                                                                                                                                                  |
-| `astralsorcery:research`                    | Nœuds de recherche (adaptateur)                        | `input`, le nom d'un nœud de recherche ; un retrait seulement, car un ajout est refusé                                                                                                                                                              |
+| `astralsorcery:research`                    | Nœuds de recherche (adaptateur)                        | voir Recherche d'Astral Sorcery                                                                                                                                                                                                                     |
+| `astralsorcery:constellation`               | Constellations et objets de signature (adaptateur)     | voir Constellations d'Astral Sorcery                                                                                                                                                                                                                |
+| `astralsorcery:perk_tree`                   | Arbre des atouts (adaptateur)                          | voir Arbre des atouts d'Astral Sorcery                                                                                                                                                                                                              |
+
+### Constellations d'Astral Sorcery
+
+`astralsorcery:constellation` ajoute et retire des constellations entières ainsi que leurs objets de signature, les objets qui vont dans le papier de constellation et la cape.
+
+```json
+{
+  "bridge": "astralsorcery:constellation",
+  "remove": [
+    { "input": "astralsorcery.constellation.bootes" },
+    { "input": "astralsorcery.constellation.discidia.signature" }
+  ],
+  "add": [
+    {
+      "type": "major",
+      "name": "square",
+      "color": "0xE01903",
+      "connections": [[12, 2, 2, 2], [12, 12, 12, 2], [2, 12, 12, 12], [2, 2, 2, 12]],
+      "signature": ["minecraft:diamond", "#gemEmerald"]
+    },
+    {
+      "type": "minor",
+      "name": "slow",
+      "connections": [[10, 5, 5, 5], [5, 10, 5, 5]],
+      "phases": ["FULL", "NEW"]
+    },
+    { "constellation": "astralsorcery.constellation.discidia", "signature": ["minecraft:gold_ingot"] }
+  ]
+}
+```
+
+Une entrée d'ajout avec `type` crée une constellation. Une entrée d'ajout avec `constellation` donne des objets de signature à une constellation existante.
+
+| Clé             | Valeur                                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`          | `major`, `weak` ou `minor`                                                                                                                              |
+| `name`          | Lettres minuscules, chiffres et tirets bas. Le nom complet devient `astralsorcery.constellation.<name>`                                                 |
+| `connections`   | Les lignes, chacune `[x1, y1, x2, y2]` avec des nombres entiers de 0 à 29. Chaque extrémité est une étoile, et une ligne relie deux étoiles différentes |
+| `stars`         | Facultatif. D'autres étoiles, chacune `[x, y]` de 0 à 29                                                                                                |
+| `color`         | Facultatif. Un nombre entier, ou un texte comme `0xE01903` ou `#E01903`                                                                                 |
+| `phases`        | `minor` seulement, et obligatoire là. Une liste de `FULL`, `WANING3_4`, `WANING1_2`, `WANING1_4`, `NEW`, `WAXING1_4`, `WAXING1_2` et `WAXING3_4`        |
+| `signature`     | Une liste d'objets : `modid:item`, `modid:item:meta`, `#oreName` ou `~fluid`. Facultatif sur une nouvelle constellation                                 |
+| `constellation` | Le nom complet de la constellation qui reçoit les objets de signature                                                                                   |
+
+Dans `remove`, l'`input` est soit le nom complet d'une constellation, soit ce nom suivi de `.signature`, ce qui retire tous ses objets de signature, soit un objet, ce qui retire les objets de signature qui l'acceptent.
+
+Donnez à une nouvelle constellation ces clés de lang : `astralsorcery.constellation.<name>` pour son nom et `astralsorcery.constellation.<name>.info` pour sa ligne de thème. Le journal affiche aussi `.effect`, `.enchantments`, `.capeeffect`, `.ritual` et `.trait` après le même nom lorsqu'elles existent.
+
+Voici les limites :
+
+- Une nouvelle constellation `weak` ou `major` peut être découverte et accordée, mais elle n'a ni rituel, ni effet de cape, ni atout racine. Un piédestal de rituel avec son cristal ne fait rien.
+- Ajouter ou retirer une constellation change les nuits où chaque constellation apparaît, y compris dans les mondes existants.
+- Retirer une constellation désaccorde pour de bon les joueurs qui y sont accordés. Ses cristaux collecteurs disparaissent sans drop, et les papiers qui la représentent se transforment en une autre constellation. Ce que les joueurs ont découvert est conservé et revient si la constellation est ajoutée de nouveau.
+- Ne rajoutez jamais un nom retiré avec l'autre type, `minor` à la place de `weak` ou `major`, ou l'inverse : ses cristaux font planter le jeu.
+- Ne retirez jamais toutes les constellations `weak` et `major` : l'amélioration des cristaux en exige au moins une.
+- Un changement de signature réécrit les recettes du papier et de la cape de constellation, ainsi que le journal. Les autres recettes d'autel gardent leurs objets.
+- Après un rechargement, un monde où `doDaylightCycle` est désactivé n'a aucune constellation dans son ciel tant que la règle n'est pas réactivée.
+
+### Arbre des atouts d'Astral Sorcery
+
+`astralsorcery:perk_tree` retire des atouts, et ses entrées d'ajout font chacune une opération, nommée par `op`.
+
+```json
+{
+  "bridge": "astralsorcery:perk_tree",
+  "remove": [
+    { "input": "astralsorcery.mec_inc_ms_2" }
+  ],
+  "add": [
+    { "op": "disable", "perk": "astralsorcery:key_reach" },
+    { "op": "modify", "perk": "astralsorcery:med_inc_ms", "multiplier": 2.0 },
+    { "op": "move", "perk": "astralsorcery:magnet_ats_reach", "x": 30, "y": 30 },
+    { "op": "connect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:magnet_ats_reach" },
+    { "op": "disconnect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:not_vic_dodge_ms" },
+    {
+      "op": "add",
+      "perk": "mypack:swift",
+      "x": 40,
+      "y": 12,
+      "connect": ["astralsorcery:med_inc_ms"],
+      "modifiers": [{ "type": "astralsorcery.movespeed", "mode": "added_multiply", "value": 0.1 }]
+    },
+    { "op": "levels", "cap": 5, "xp": [200, 250, 300, 350, 400] }
+  ]
+}
+```
+
+| `op`                      | Clés                                                                                                                                                                                                                                                                                            |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disable`                 | `perk`. L'atout reste dans l'arbre et ses bonus d'attribut cessent                                                                                                                                                                                                                              |
+| `modify`                  | `perk` ; `multiplier`, de 0.001 à 1000, multiplie ce que l'atout donne                                                                                                                                                                                                                          |
+| `move`                    | `perk` ; `x` et `y`, nombres entiers de -1000 à 1000, un point qu'aucun autre atout n'occupe                                                                                                                                                                                                    |
+| `connect` ou `disconnect` | `perk` et `to`, les deux atouts                                                                                                                                                                                                                                                                 |
+| `add`                     | `perk`, le nouvel identifiant avec votre espace de noms ; `x` et `y` ; `connect`, une liste d'au moins un atout ; `modifiers`, une liste de `type`, un attribut tel que `astralsorcery.movespeed` ; `mode`, l'un de `addition`, `added_multiply` ou `stacking_multiply` ; et `value`, un nombre |
+| `levels`                  | `cap`, le niveau d'atout le plus haut, de 1 à 100 ; `xp`, l'expérience que prend chaque niveau, un nombre entier par niveau. L'un ou l'autre peut être omis                                                                                                                                     |
+
+Dans `remove`, écrivez l'identifiant de l'atout avec un point à la place des deux-points, `astralsorcery.mec_inc_ms_2`, car un texte avec deux-points est lu comme un objet. Un `output` de `base`, `root`, `major`, `key`, `epiphany` ou `focus` retire tous les atouts de ce genre.
+
+Donnez à un nouvel atout les clés de lang `perk.<namespace>.<path>.name` et `perk.<namespace>.<path>.desc`.
+
+Voici les limites :
+
+- `disable` n'arrête pas l'effet spécial d'un atout clé ou d'un atout racine. Retirez l'atout pour arrêter cet effet aussi.
+- Un atout retiré quitte la progression d'un joueur au prochain démarrage du serveur ou du monde, et son point revient. Il n'est pas rendu si l'atout revient. Les points libres d'un atout épiphanie retiré sont conservés.
+- Les joueurs accordés à une constellation dont l'atout racine est retiré n'ont plus de point de départ dans l'arbre.
+- Un plafond de niveau plus bas ne retire aucun atout, mais un joueur au-dessus ne peut plus dépenser de points tant que ses points ne sont pas de nouveau supérieurs à zéro.
+- Après un rechargement, les joueurs du monde se reconnectent pour voir le changement. En solo, reconnectez-vous avant de débloquer un autre atout. Un joueur qui possède déjà un atout créé par `add` garde ses anciennes valeurs jusqu'au redémarrage du serveur ou du monde.
+
+### Recherche d'Astral Sorcery
+
+`astralsorcery:research` retire, ajoute, déplace et relie les nœuds du journal. Dans `remove`, l'`input` est le nom d'un nœud.
+
+```json
+{
+  "bridge": "astralsorcery:research",
+  "remove": [
+    { "input": "CPAPER" }
+  ],
+  "add": [
+    {
+      "name": "MY_NODE",
+      "tab": "discovery",
+      "x": 3,
+      "z": 4,
+      "icon": "minecraft:pumpkin",
+      "pages": [
+        { "type": "text", "key": "mypack.journal.my_node.1" },
+        { "type": "empty" },
+        { "type": "discovery", "output": "astralsorcery:blockaltar 1" }
+      ],
+      "connections": ["ALTAR1"]
+    },
+    { "op": "move", "name": "SOOTYMARBLE", "x": 5, "z": 4 },
+    { "op": "connect", "from": "MY_NODE", "to": "SOOTYMARBLE" },
+    { "op": "disconnect", "from": "SHRINES", "to": "WAND" }
+  ]
+}
+```
+
+| `op`                      | Clés                                                                                                                                                                                                                                                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node`, ou aucun `op`     | `name`, nouveau et unique ; `tab`, l'un de `discovery`, `exploration`, `attunement`, `constellation`, `radiance` ou `brilliance` ; `x` et `z`, nombres entiers de -100 à 100, un emplacement qu'aucun autre nœud n'occupe ; `icon`, un objet, ou `texture` ; `pages` ; `connections`, facultatif, une liste de nœuds |
+| `move`                    | `name`, `x` et `z`                                                                                                                                                                                                                                                                                                   |
+| `connect` ou `disconnect` | `from` et `to`, les deux nœuds                                                                                                                                                                                                                                                                                       |
+
+Une `texture` est un objet avec `location`, l'un de `items`, `blocks`, `gui`, `misc`, `models`, `effect` ou `environment`, et `name`, un fichier dans `assets/astralsorcery/textures/<location>/` sans `.png`. `rows` et `columns`, donnés ensemble, lisent le fichier comme une planche de sprites.
+
+| Page `type`                                           | Affiche                                                                                 |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `text`                                                | Le texte de la clé de lang dans `key`. `<NL>` dans le texte commence une nouvelle ligne |
+| `empty`                                               | Rien                                                                                    |
+| `discovery`, `attunement`, `constellation` ou `trait` | La recette d'autel de ce niveau qui fabrique `output`, un objet                         |
+
+Le titre d'un nouveau nœud est la clé de lang `research.<NAME>.name`. Pour remplacer un nœud, retirez-le et ajoutez-en un de même nom dans le même fichier. Après un rechargement, rouvrez l'onglet pour voir le changement.
 
 ## Verrous de recettes
 

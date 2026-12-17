@@ -1240,15 +1240,15 @@ For the `pyrotech:lists` targets, `item` is an item, `#<ore name>` or items join
 
 ### Astral Sorcery
 
-The Astral Sorcery bridges load only when Astral Sorcery is installed. Most are plain bridges that declare their keys in the bridge file. The altar, the constellation map effect, the four ore chance bridges and the research bridge go through the `astralsorcery_native` adapter, so their bridge files name a `machine` in place of `class`, `add` and `list`. These are the known limits:
+The Astral Sorcery bridges load only when Astral Sorcery is installed. Most are plain bridges that declare their keys in the bridge file. The altar, the constellations, the constellation map effect, the perk tree, the four ore chance bridges and the research bridge go through the `astralsorcery_native` adapter, so their bridge files name a `machine` in place of `class`, `add` and `list`. These are the known limits:
 
 - Every Astral change must also be in the pack on the client: the journal, JEI and recipe ids come from the client's own registry, and no packet syncs them.
 - Infusion changes reassign the recipe ids saved in placed infusion altars.
 - Infusion cannot set "consume multiple".
 - Light transmutation's `constellation` accepts only major constellations.
 - Altar adds cannot set a crafting time, and altar changes are not passed to JEI.
-- Research removal works only on a client; a dedicated server logs one line and skips it.
-- Constellations, signature items and the perk tree cannot be added or removed.
+- Research changes work only on a client; a dedicated server logs one line and skips them.
+- `/rdpl reload` on a dedicated server does not reach the clients. After a constellation or perk tree change, restart the server and the clients.
 
 ```json
 {
@@ -1262,22 +1262,178 @@ The Astral Sorcery bridges load only when Astral Sorcery is installed. Most are 
 }
 ```
 
-| Bridge                                      | Machine                               | Entry keys                                                                                                                                                                                                                            |
-| ------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `astralsorcery:altar`                       | Starlight altar (adapter)             | `tier`, one of `discovery`, `attunement`, `constellation` or `trait`; `id`; `output`; `rows`; `key`; `outer`, optional; `starlight`, optional; `constellation`, optional; `attunement_slots`, `constellation_slots` and `trait_slots` |
-| `astralsorcery:chalice_interaction`         | Chalice liquid interaction            | `probability`, a whole number; `fluid1` and `fluid2`, fluid names; `action`, an object with `chance1`, `chance2` and `result`                                                                                                         |
-| `astralsorcery:fountain`                    | Fountain                              | `fluid`, a fluid name; `rarity`, a whole number; `guaranteedAmount`, a whole number; `additionalRandomAmount`, a whole number                                                                                                         |
-| `astralsorcery:grindstone`                  | Grindstone                            | `recipe`, an object with `input`, one item; `output`, one item; `chance`, a whole number; `doubleChance`, a number                                                                                                                    |
-| `astralsorcery:infusion`                    | Starlight infusion                    | `output`, one item; `input`, one item; `consumptionChance`, optional, a number; `chalices`, optional, `true` or `false`                                                                                                               |
-| `astralsorcery:infusion_low`                | Low-consumption infusion              | `output`, one item; `input`, one item; `consumptionChance`, optional, a number; `chalices`, optional, `true` or `false`                                                                                                               |
-| `astralsorcery:light_transmutation`         | Light transmutation                   | `transmutation`, an object with `input`, a block state; `output`, a block state; `cost`, a number; `constellation`, optional, a major constellation name                                                                              |
-| `astralsorcery:lightwell`                   | Lightwell                             | `catalyst`, one item; `fluid`, a fluid name; `productionMultiplier` and `shatterMultiplier`, numbers; `color`, an object with `rgb`                                                                                                   |
-| `astralsorcery:constellation_map_effect`    | Constellation map effect (adapter)    | `constellation`; `enchantments`, a list of `enchantment`, `min`, `max` and optional `ignoreCompatibility`; `potions`, a list of `potion`, `min` and `max`                                                                             |
-| `astralsorcery:aevitas_ore_perk`            | Aevitas ore perk (adapter)            | `ore`; `weight`, a whole number                                                                                                                                                                                                       |
-| `astralsorcery:mineralis_ritual`            | Mineralis ritual (adapter)            | `ore`; `weight`, a whole number                                                                                                                                                                                                       |
-| `astralsorcery:treasure_shrine`             | Treasure shrine (adapter)             | `ore`; `weight`, a whole number                                                                                                                                                                                                       |
-| `astralsorcery:perk_void_trash_replacement` | Void trash replacement perk (adapter) | `ore`; `weight`, a whole number                                                                                                                                                                                                       |
-| `astralsorcery:research`                    | Research nodes (adapter)              | `input`, the name of a research node; a remove only, since an add is refused                                                                                                                                                          |
+| Bridge                                      | Machine                                      | Entry keys                                                                                                                                                                                                                            |
+| ------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `astralsorcery:altar`                       | Starlight altar (adapter)                    | `tier`, one of `discovery`, `attunement`, `constellation` or `trait`; `id`; `output`; `rows`; `key`; `outer`, optional; `starlight`, optional; `constellation`, optional; `attunement_slots`, `constellation_slots` and `trait_slots` |
+| `astralsorcery:chalice_interaction`         | Chalice liquid interaction                   | `probability`, a whole number; `fluid1` and `fluid2`, fluid names; `action`, an object with `chance1`, `chance2` and `result`                                                                                                         |
+| `astralsorcery:fountain`                    | Fountain                                     | `fluid`, a fluid name; `rarity`, a whole number; `guaranteedAmount`, a whole number; `additionalRandomAmount`, a whole number                                                                                                         |
+| `astralsorcery:grindstone`                  | Grindstone                                   | `recipe`, an object with `input`, one item; `output`, one item; `chance`, a whole number; `doubleChance`, a number                                                                                                                    |
+| `astralsorcery:infusion`                    | Starlight infusion                           | `output`, one item; `input`, one item; `consumptionChance`, optional, a number; `chalices`, optional, `true` or `false`                                                                                                               |
+| `astralsorcery:infusion_low`                | Low-consumption infusion                     | `output`, one item; `input`, one item; `consumptionChance`, optional, a number; `chalices`, optional, `true` or `false`                                                                                                               |
+| `astralsorcery:light_transmutation`         | Light transmutation                          | `transmutation`, an object with `input`, a block state; `output`, a block state; `cost`, a number; `constellation`, optional, a major constellation name                                                                              |
+| `astralsorcery:lightwell`                   | Lightwell                                    | `catalyst`, one item; `fluid`, a fluid name; `productionMultiplier` and `shatterMultiplier`, numbers; `color`, an object with `rgb`                                                                                                   |
+| `astralsorcery:constellation_map_effect`    | Constellation map effect (adapter)           | `constellation`; `enchantments`, a list of `enchantment`, `min`, `max` and optional `ignoreCompatibility`; `potions`, a list of `potion`, `min` and `max`                                                                             |
+| `astralsorcery:aevitas_ore_perk`            | Aevitas ore perk (adapter)                   | `ore`; `weight`, a whole number                                                                                                                                                                                                       |
+| `astralsorcery:mineralis_ritual`            | Mineralis ritual (adapter)                   | `ore`; `weight`, a whole number                                                                                                                                                                                                       |
+| `astralsorcery:treasure_shrine`             | Treasure shrine (adapter)                    | `ore`; `weight`, a whole number                                                                                                                                                                                                       |
+| `astralsorcery:perk_void_trash_replacement` | Void trash replacement perk (adapter)        | `ore`; `weight`, a whole number                                                                                                                                                                                                       |
+| `astralsorcery:research`                    | Research nodes (adapter)                     | see Astral Sorcery research                                                                                                                                                                                                           |
+| `astralsorcery:constellation`               | Constellations and signature items (adapter) | see Astral Sorcery constellations                                                                                                                                                                                                     |
+| `astralsorcery:perk_tree`                   | Perk tree (adapter)                          | see Astral Sorcery perk tree                                                                                                                                                                                                          |
+
+### Astral Sorcery constellations
+
+`astralsorcery:constellation` adds and removes whole constellations and their signature items, the items that go into the constellation paper and the cape.
+
+```json
+{
+  "bridge": "astralsorcery:constellation",
+  "remove": [
+    { "input": "astralsorcery.constellation.bootes" },
+    { "input": "astralsorcery.constellation.discidia.signature" }
+  ],
+  "add": [
+    {
+      "type": "major",
+      "name": "square",
+      "color": "0xE01903",
+      "connections": [[12, 2, 2, 2], [12, 12, 12, 2], [2, 12, 12, 12], [2, 2, 2, 12]],
+      "signature": ["minecraft:diamond", "#gemEmerald"]
+    },
+    {
+      "type": "minor",
+      "name": "slow",
+      "connections": [[10, 5, 5, 5], [5, 10, 5, 5]],
+      "phases": ["FULL", "NEW"]
+    },
+    { "constellation": "astralsorcery.constellation.discidia", "signature": ["minecraft:gold_ingot"] }
+  ]
+}
+```
+
+An add entry with `type` makes a constellation. An add entry with `constellation` gives signature items to one that exists.
+
+| Key             | Value                                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`          | `major`, `weak` or `minor`                                                                                                                 |
+| `name`          | Lower case letters, digits and underscores. The full name becomes `astralsorcery.constellation.<name>`                                     |
+| `connections`   | The lines, each `[x1, y1, x2, y2]` with whole numbers from 0 to 29. Each end is a star, and a line joins two different stars               |
+| `stars`         | Optional. More stars, each `[x, y]` from 0 to 29                                                                                           |
+| `color`         | Optional. A whole number, or text such as `0xE01903` or `#E01903`                                                                          |
+| `phases`        | `minor` only, and required there. A list of `FULL`, `WANING3_4`, `WANING1_2`, `WANING1_4`, `NEW`, `WAXING1_4`, `WAXING1_2` and `WAXING3_4` |
+| `signature`     | A list of items: `modid:item`, `modid:item:meta`, `#oreName` or `~fluid`. Optional on a new constellation                                  |
+| `constellation` | The full name of the constellation that gets the signature items                                                                           |
+
+In `remove`, the `input` is a full constellation name, a full name with `.signature` after it, which removes all of its signature items, or an item, which removes the signature items that accept it.
+
+Give a new constellation these lang keys: `astralsorcery.constellation.<name>` for its name and `astralsorcery.constellation.<name>.info` for its theme line. The journal also shows `.effect`, `.enchantments`, `.capeeffect`, `.ritual` and `.trait` after the same name when they exist.
+
+These are the limits:
+
+- A new `weak` or `major` constellation can be discovered and attuned to, but it has no ritual, cape effect or root perk. A ritual pedestal with its crystal does nothing.
+- Adding or removing a constellation changes which nights every constellation appears on, in existing worlds too.
+- Removing a constellation unattunes the players attuned to it for good. Its collector crystals vanish with no drop, and papers of it turn into another constellation. What players discovered is kept and returns if the constellation is added back.
+- Never add a removed name back as the other kind, `minor` in place of `weak` or `major` or the reverse: crystals of it crash the game.
+- Never remove every `weak` and `major` constellation: crystal enhancement needs at least one.
+- A signature change rewrites the constellation paper and cape recipes and the journal. Other altar recipes keep their items.
+- After a reload, a world with `doDaylightCycle` off has no constellation in its sky until the rule is on again.
+
+### Astral Sorcery perk tree
+
+`astralsorcery:perk_tree` removes perks, and its add entries each do one operation, named by `op`.
+
+```json
+{
+  "bridge": "astralsorcery:perk_tree",
+  "remove": [
+    { "input": "astralsorcery.mec_inc_ms_2" }
+  ],
+  "add": [
+    { "op": "disable", "perk": "astralsorcery:key_reach" },
+    { "op": "modify", "perk": "astralsorcery:med_inc_ms", "multiplier": 2.0 },
+    { "op": "move", "perk": "astralsorcery:magnet_ats_reach", "x": 30, "y": 30 },
+    { "op": "connect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:magnet_ats_reach" },
+    { "op": "disconnect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:not_vic_dodge_ms" },
+    {
+      "op": "add",
+      "perk": "mypack:swift",
+      "x": 40,
+      "y": 12,
+      "connect": ["astralsorcery:med_inc_ms"],
+      "modifiers": [{ "type": "astralsorcery.movespeed", "mode": "added_multiply", "value": 0.1 }]
+    },
+    { "op": "levels", "cap": 5, "xp": [200, 250, 300, 350, 400] }
+  ]
+}
+```
+
+| `op`                      | Keys                                                                                                                                                                                                                                                                  |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disable`                 | `perk`. The perk stays in the tree and its attribute bonuses stop                                                                                                                                                                                                     |
+| `modify`                  | `perk`; `multiplier`, from 0.001 to 1000, multiplies what the perk gives                                                                                                                                                                                              |
+| `move`                    | `perk`; `x` and `y`, whole numbers from -1000 to 1000, a point no other perk holds                                                                                                                                                                                    |
+| `connect` or `disconnect` | `perk` and `to`, the two perks                                                                                                                                                                                                                                        |
+| `add`                     | `perk`, the new id with your namespace; `x` and `y`; `connect`, a list of at least one perk; `modifiers`, a list of `type`, an attribute such as `astralsorcery.movespeed`; `mode`, one of `addition`, `added_multiply` or `stacking_multiply`; and `value`, a number |
+| `levels`                  | `cap`, the highest perk level, from 1 to 100; `xp`, the experience each level takes, one whole number per level. Either can be left out                                                                                                                               |
+
+In `remove`, write the perk id with a dot in place of the colon, `astralsorcery.mec_inc_ms_2`, since text with a colon is read as an item. An `output` of `base`, `root`, `major`, `key`, `epiphany` or `focus` removes every perk of that kind.
+
+Give a new perk the lang keys `perk.<namespace>.<path>.name` and `perk.<namespace>.<path>.desc`.
+
+These are the limits:
+
+- `disable` does not stop the special effect of a key perk or a root perk. Remove the perk to stop that too.
+- A removed perk leaves a player's progress when the server or world next starts, and its point comes back. It is not given back if the perk returns. The free points of a removed epiphany perk are kept.
+- Players attuned to a constellation whose root perk is removed have no starting point in the tree.
+- A lower level cap takes no perks away, but a player over it cannot spend points until the points are back above zero.
+- After a reload, players in the world rejoin to see the change. In single player, rejoin before unlocking another perk. A player who already has a perk made by `add` keeps its old values until the server or world restarts.
+
+### Astral Sorcery research
+
+`astralsorcery:research` removes, adds, moves and links the nodes of the journal. In `remove`, the `input` is the name of a node.
+
+```json
+{
+  "bridge": "astralsorcery:research",
+  "remove": [
+    { "input": "CPAPER" }
+  ],
+  "add": [
+    {
+      "name": "MY_NODE",
+      "tab": "discovery",
+      "x": 3,
+      "z": 4,
+      "icon": "minecraft:pumpkin",
+      "pages": [
+        { "type": "text", "key": "mypack.journal.my_node.1" },
+        { "type": "empty" },
+        { "type": "discovery", "output": "astralsorcery:blockaltar 1" }
+      ],
+      "connections": ["ALTAR1"]
+    },
+    { "op": "move", "name": "SOOTYMARBLE", "x": 5, "z": 4 },
+    { "op": "connect", "from": "MY_NODE", "to": "SOOTYMARBLE" },
+    { "op": "disconnect", "from": "SHRINES", "to": "WAND" }
+  ]
+}
+```
+
+| `op`                      | Keys                                                                                                                                                                                                                                                                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node`, or no `op`        | `name`, new and unique; `tab`, one of `discovery`, `exploration`, `attunement`, `constellation`, `radiance` or `brilliance`; `x` and `z`, whole numbers from -100 to 100, a place no other node holds; `icon`, an item, or `texture`; `pages`; `connections`, optional, a list of nodes |
+| `move`                    | `name`, `x` and `z`                                                                                                                                                                                                                                                                     |
+| `connect` or `disconnect` | `from` and `to`, the two nodes                                                                                                                                                                                                                                                          |
+
+A `texture` is an object with `location`, one of `items`, `blocks`, `gui`, `misc`, `models`, `effect` or `environment`, and `name`, a file in `assets/astralsorcery/textures/<location>/` without `.png`. `rows` and `columns`, given together, read the file as a sprite sheet.
+
+| Page `type`                                           | Shows                                                                   |
+| ----------------------------------------------------- | ----------------------------------------------------------------------- |
+| `text`                                                | The text of the lang key in `key`. `<NL>` in the text starts a new line |
+| `empty`                                               | Nothing                                                                 |
+| `discovery`, `attunement`, `constellation` or `trait` | The altar recipe of that tier that makes `output`, an item              |
+
+The title of a new node is the lang key `research.<NAME>.name`. To replace a node, remove it and add one with the same name in the same file. After a reload, open the tab again to see the change.
 
 ## Recipe locks
 

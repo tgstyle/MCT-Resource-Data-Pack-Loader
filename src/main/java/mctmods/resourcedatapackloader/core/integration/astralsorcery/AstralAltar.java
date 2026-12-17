@@ -20,13 +20,13 @@ final class AstralAltar implements AdapterTarget {
     static final String CONSTELLATION = "hellfirepvp.astralsorcery.common.crafting.altar.recipes.ConstellationRecipe";
     static final String TRAIT = "hellfirepvp.astralsorcery.common.crafting.altar.recipes.TraitRecipe";
 
-    private static Map<Object, List<Object>> recipes() throws ReflectiveOperationException { return ReflectionUtil.cast(AdapterReflect.field(AdapterReflect.type(REGISTRY), "recipes")); }
+    static Map<Object, List<Object>> recipes() throws ReflectiveOperationException { return ReflectionUtil.cast(AdapterReflect.field(AdapterReflect.type(REGISTRY), "recipes")); }
 
     static Object[] levels() throws ReflectiveOperationException { return AdapterReflect.type(LEVEL).getEnumConstants(); }
 
     private static List<Object> listOf(Object recipe) throws ReflectiveOperationException { return Objects.requireNonNull(recipes().get(AdapterReflect.call(recipe, "getNeededLevel"))); }
 
-    private static void compile() throws ReflectiveOperationException { AdapterReflect.invoke(null, AdapterReflect.type(REGISTRY), "compileRecipes"); }
+    static void compile() throws ReflectiveOperationException { AdapterReflect.invoke(null, AdapterReflect.type(REGISTRY), "compileRecipes"); }
 
     @Override public List<Object> entries() throws ReflectiveOperationException {
         List<Object> all = new ArrayList<>();

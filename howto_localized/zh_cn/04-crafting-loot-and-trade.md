@@ -1240,15 +1240,15 @@ Pyrotech 的各个桥只在安装了 Pyrotech 时加载；`pyrotech:stages` 还�
 
 ### Astral Sorcery 机器
 
-Astral Sorcery 的桥只在安装了 Astral Sorcery 时才会加载。大多数是普通的桥，在桥文件中声明其键。星光祭坛、星座地图效果、四个矿石几率桥和研究桥通过 `astralsorcery_native` 适配器接入，因此其桥文件用 `machine` 代替 `class`、`add` 和 `list`。已知限制如下：
+Astral Sorcery 的桥只在安装了 Astral Sorcery 时才会加载。大多数是普通的桥，在桥文件中声明其键。星光祭坛、星座、星座地图效果、天赋树、四个矿石几率桥和研究桥通过 `astralsorcery_native` 适配器接入，因此其桥文件用 `machine` 代替 `class`、`add` 和 `list`。已知限制如下：
 
 - Astral 的每项改动也必须在客户端的整合包中：日志、JEI 和配方 ID 都来自客户端自己的注册表，没有任何数据包会同步它们。
 - 注入的改动会重新分配已放置的星光注入祭坛中保存的配方 ID。
 - 注入不能设置“消耗多个”。
 - 光之转化的 `constellation` 只接受主要星座。
 - 祭坛添加不能设置合成时间，祭坛的改动也不会传给 JEI。
-- 研究的移除只能在客户端生效；专用服务器会记一行日志并跳过。
-- 星座、标志物品和天赋树不能被添加或移除。
+- 研究的改动只能在客户端生效；专用服务器会记录一行日志并跳过它们。
+- 在专用服务器上执行 `/rdpl reload` 不会同步到客户端。修改星座或天赋树后，请重启服务器和客户端。
 
 ```json
 {
@@ -1277,7 +1277,163 @@ Astral Sorcery 的桥只在安装了 Astral Sorcery 时才会加载。大多数�
 | `astralsorcery:mineralis_ritual`            | 矿物仪式（适配器）         | `ore`；`weight`，整数                                                                                                                                                                                                           |
 | `astralsorcery:treasure_shrine`             | 宝藏神龛（适配器）         | `ore`；`weight`，整数                                                                                                                                                                                                           |
 | `astralsorcery:perk_void_trash_replacement` | 虚空垃圾替换天赋（适配器） | `ore`；`weight`，整数                                                                                                                                                                                                           |
-| `astralsorcery:research`                    | 研究节点（适配器）         | `input`，一个研究节点的名称；只用于移除，因为添加会被拒绝                                                                                                                                                                       |
+| `astralsorcery:research`                    | 研究节点（适配器）         | 参见 Astral Sorcery 研究                                                                                                                                                                                                        |
+| `astralsorcery:constellation`               | 星座与标志物品（适配器）   | 参见 Astral Sorcery 星座                                                                                                                                                                                                        |
+| `astralsorcery:perk_tree`                   | 天赋树（适配器）           | 参见 Astral Sorcery 天赋树                                                                                                                                                                                                      |
+
+### Astral Sorcery 星座
+
+`astralsorcery:constellation` 添加和移除整个星座及其标志物品，即放入星座纸和披风的物品。
+
+```json
+{
+  "bridge": "astralsorcery:constellation",
+  "remove": [
+    { "input": "astralsorcery.constellation.bootes" },
+    { "input": "astralsorcery.constellation.discidia.signature" }
+  ],
+  "add": [
+    {
+      "type": "major",
+      "name": "square",
+      "color": "0xE01903",
+      "connections": [[12, 2, 2, 2], [12, 12, 12, 2], [2, 12, 12, 12], [2, 2, 2, 12]],
+      "signature": ["minecraft:diamond", "#gemEmerald"]
+    },
+    {
+      "type": "minor",
+      "name": "slow",
+      "connections": [[10, 5, 5, 5], [5, 10, 5, 5]],
+      "phases": ["FULL", "NEW"]
+    },
+    { "constellation": "astralsorcery.constellation.discidia", "signature": ["minecraft:gold_ingot"] }
+  ]
+}
+```
+
+带 `type` 的添加条目会创建一个星座。带 `constellation` 的添加条目会为已存在的星座添加标志物品。
+
+| 键              | 值                                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`          | `major`、`weak` 或 `minor`                                                                                                                             |
+| `name`          | 小写字母、数字和下划线。完整名称为 `astralsorcery.constellation.<name>`                                                                                |
+| `connections`   | 连线，每条为 `[x1, y1, x2, y2]`，数字为 0 到 29 的整数。每端是一颗星，且一条连线连接两颗不同的星                                                       |
+| `stars`         | 可选。更多的星，每颗为 `[x, y]`，数字为 0 到 29                                                                                                        |
+| `color`         | 可选。整数，或如 `0xE01903` 或 `#E01903` 的文本                                                                                                        |
+| `phases`        | 仅 `minor` 可用，且在该类型中必填。月相列表，取值为 `FULL`、`WANING3_4`、`WANING1_2`、`WANING1_4`、`NEW`、`WAXING1_4`、`WAXING1_2` 和 `WAXING3_4` 之一 |
+| `signature`     | 物品列表：`modid:item`、`modid:item:meta`、`#oreName` 或 `~fluid`。新星座可省略                                                                        |
+| `constellation` | 获得标志物品的星座的完整名称                                                                                                                           |
+
+在 `remove` 中，`input` 可以是完整的星座名称；带 `.signature` 后缀的完整名称会移除其所有标志物品；或者是一个物品，会移除接受该物品的标志物品。
+
+为新星座提供以下语言键：`astralsorcery.constellation.<name>` 作为名称，`astralsorcery.constellation.<name>.info` 作为主题说明。若存在，日志还会按同一名称显示 `.effect`、`.enchantments`、`.capeeffect`、`.ritual` 和 `.trait`。
+
+以下是限制：
+
+- 新增的 `weak` 或 `major` 星座可以被发现和调谐，但没有仪式、披风效果或根天赋。带水晶的仪式基座不起作用。
+- 添加或移除星座会改变每个星座出现在哪些夜晚，包括已有的世界。
+- 移除星座会永久取消已调谐到它的玩家的调谐。其收集水晶会消失且不掉落，其星座纸会变为另一个星座。玩家已发现的内容会被保留，若重新添加该星座则会恢复。
+- 切勿以另一类型重新添加已移除的名称，即用 `minor` 代替 `weak` 或 `major`，或反之：该星座的水晶会导致游戏崩溃。
+- 切勿移除所有 `weak` 和 `major` 星座：水晶强化至少需要一个。
+- 标志物品的改动会重写星座纸和披风的配方以及日志。其他祭坛配方保留其物品。
+- 重新加载后，`doDaylightCycle` 关闭的世界在该规则重新开启前，天空中不会出现星座。
+
+### Astral Sorcery 天赋树
+
+`astralsorcery:perk_tree` 移除天赋，其添加条目各执行一种操作，由 `op` 指定。
+
+```json
+{
+  "bridge": "astralsorcery:perk_tree",
+  "remove": [
+    { "input": "astralsorcery.mec_inc_ms_2" }
+  ],
+  "add": [
+    { "op": "disable", "perk": "astralsorcery:key_reach" },
+    { "op": "modify", "perk": "astralsorcery:med_inc_ms", "multiplier": 2.0 },
+    { "op": "move", "perk": "astralsorcery:magnet_ats_reach", "x": 30, "y": 30 },
+    { "op": "connect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:magnet_ats_reach" },
+    { "op": "disconnect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:not_vic_dodge_ms" },
+    {
+      "op": "add",
+      "perk": "mypack:swift",
+      "x": 40,
+      "y": 12,
+      "connect": ["astralsorcery:med_inc_ms"],
+      "modifiers": [{ "type": "astralsorcery.movespeed", "mode": "added_multiply", "value": 0.1 }]
+    },
+    { "op": "levels", "cap": 5, "xp": [200, 250, 300, 350, 400] }
+  ]
+}
+```
+
+| `op`                      | 键                                                                                                                                                                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disable`                 | `perk`。天赋保留在树中，但其属性加成停止                                                                                                                                                                                                       |
+| `modify`                  | `perk`；`multiplier`，从 0.001 到 1000，乘以天赋所提供的数值                                                                                                                                                                                   |
+| `move`                    | `perk`；`x` 和 `y`，从 -1000 到 1000 的整数，且为其他天赋未占用的位置                                                                                                                                                                          |
+| `connect` 或 `disconnect` | `perk` 和 `to`，即两个天赋                                                                                                                                                                                                                     |
+| `add`                     | `perk`，新天赋的 ID，使用你的命名空间；`x` 和 `y`；`connect`，至少一个天赋的列表；`modifiers`，列表，每项含 `type`（属性，如 `astralsorcery.movespeed`）、`mode`（`addition`、`added_multiply` 或 `stacking_multiply` 之一）和 `value`（数字） |
+| `levels`                  | `cap`，最高天赋等级，从 1 到 100；`xp`，每级所需经验，每级一个整数。两者都可省略                                                                                                                                                               |
+
+在 `remove` 中，天赋 ID 写作以点代替冒号，例如 `astralsorcery.mec_inc_ms_2`，因为含冒号的文本会被读作物品。`output` 为 `base`、`root`、`major`、`key`、`epiphany` 或 `focus` 时，会移除该类型的所有天赋。
+
+为新天赋提供以下语言键：`perk.<namespace>.<path>.name` 和 `perk.<namespace>.<path>.desc`。
+
+以下是限制：
+
+- `disable` 不会停止关键天赋或根天赋的特殊效果。若要停止该效果，请移除该天赋。
+- 被移除的天赋会在服务器或世界下次启动时从玩家的进度中消失，其点数会返还。若该天赋之后又回来，点数不会再次返还。被移除的顿悟天赋的自由点数会保留。
+- 玩家所调谐的星座，若其根天赋被移除，则在天赋树中没有起始点。
+- 降低等级上限不会移除天赋，但超过上限的玩家在点数重新回到零以上之前无法再花费点数。
+- 重新加载后，世界中的玩家需重新加入才能看到改动。单人游戏中，请在解锁另一个天赋前重新进入。已通过 `add` 创建的天赋，其玩家在服务器或世界重启前会保留旧的数值。
+
+### Astral Sorcery 研究
+
+`astralsorcery:research` 移除、添加、移动并链接日志中的节点。在 `remove` 中，`input` 为节点的名称。
+
+```json
+{
+  "bridge": "astralsorcery:research",
+  "remove": [
+    { "input": "CPAPER" }
+  ],
+  "add": [
+    {
+      "name": "MY_NODE",
+      "tab": "discovery",
+      "x": 3,
+      "z": 4,
+      "icon": "minecraft:pumpkin",
+      "pages": [
+        { "type": "text", "key": "mypack.journal.my_node.1" },
+        { "type": "empty" },
+        { "type": "discovery", "output": "astralsorcery:blockaltar 1" }
+      ],
+      "connections": ["ALTAR1"]
+    },
+    { "op": "move", "name": "SOOTYMARBLE", "x": 5, "z": 4 },
+    { "op": "connect", "from": "MY_NODE", "to": "SOOTYMARBLE" },
+    { "op": "disconnect", "from": "SHRINES", "to": "WAND" }
+  ]
+}
+```
+
+| `op`                      | 键                                                                                                                                                                                                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node`，或无 `op`         | `name`，新且唯一；`tab`，为 `discovery`、`exploration`、`attunement`、`constellation`、`radiance` 或 `brilliance` 之一；`x` 和 `z`，从 -100 到 100 的整数，且为其他节点未占用的位置；`icon`，一个物品，或 `texture`；`pages`；`connections`，可选，节点列表 |
+| `move`                    | `name`、`x` 和 `z`                                                                                                                                                                                                                                          |
+| `connect` 或 `disconnect` | `from` 和 `to`，即两个节点                                                                                                                                                                                                                                  |
+
+`texture` 是一个对象，含 `location`（取值为 `items`、`blocks`、`gui`、`misc`、`models`、`effect` 或 `environment` 之一）和 `name`（位于 `assets/astralsorcery/textures/<location>/` 中的文件，不含 `.png`）。同时给出 `rows` 和 `columns` 时，该文件会被读取为精灵图。
+
+| 页面 `type`                                           | 显示内容                                            |
+| ----------------------------------------------------- | --------------------------------------------------- |
+| `text`                                                | 语言键 `key` 的文本。文本中的 `<NL>` 会开始新的一行 |
+| `empty`                                               | 无                                                  |
+| `discovery`、`attunement`、`constellation` 或 `trait` | 制作 `output`（一个物品）的该层级祭坛配方           |
+
+新节点的标题为语言键 `research.<NAME>.name`。要替换一个节点，请在同一文件中移除它并添加一个同名节点。重新加载后，需重新打开标签页才能看到改动。
 
 ## 配方锁
 

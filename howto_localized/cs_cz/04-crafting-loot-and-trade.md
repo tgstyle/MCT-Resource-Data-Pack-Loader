@@ -1240,15 +1240,15 @@ U cílů `pyrotech:lists` je `item` předmět, `#<název ore>` nebo předměty s
 
 ### Astral Sorcery
 
-Mosty Astral Sorcery se načtou jen tehdy, když je Astral Sorcery nainstalován. Většina jsou prosté mosty, které své klíče uvádějí v souboru mostu. Oltář, efekt mapy souhvězdí, čtyři mosty šance na rudu a most výzkumu jdou přes adaptér `astralsorcery_native`, takže jejich soubory mostu jmenují `machine` místo `class`, `add` a `list`. Toto jsou známá omezení:
+Mosty Astral Sorcery se načtou jen tehdy, když je Astral Sorcery nainstalován. Většina jsou prosté mosty, které své klíče uvádějí v souboru mostu. Oltář, souhvězdí, efekt mapy souhvězdí, strom perků, čtyři mosty šance na rudu a most výzkumu jdou přes adaptér `astralsorcery_native`, takže jejich soubory mostu jmenují `machine` místo `class`, `add` a `list`. Toto jsou známá omezení:
 
 - Každá změna Astralu musí být v balíčku i na klientovi: deník, JEI a id receptů bere klient z vlastního registru a žádný paket je nesynchronizuje.
 - Změny infuze přiřazují znovu id receptů uložená v umístěných infuzních oltářích.
 - Infuze nemůže nastavit „consume multiple“.
 - `constellation` u světelné transmutace přijímá jen hlavní souhvězdí.
 - Přidání k oltáři nemůže nastavit čas výroby a změny oltáře se nepředávají JEI.
-- Odebrání výzkumu funguje jen na klientovi; dedikovaný server zaloguje jeden řádek a přeskočí ho.
-- Souhvězdí, podpisové předměty a strom perků nejde přidat ani odebrat.
+- Změny výzkumu fungují jen na klientovi; dedikovaný server zaloguje jeden řádek a přeskočí je.
+- `/rdpl reload` na dedikovaném serveru nedosáhne klientů. Po změně souhvězdí nebo stromu perků restartujte server i klienty.
 
 ```json
 {
@@ -1277,7 +1277,163 @@ Mosty Astral Sorcery se načtou jen tehdy, když je Astral Sorcery nainstalován
 | `astralsorcery:mineralis_ritual`            | Rituál Mineralis (adaptér)                | `ore`; `weight`, celé číslo                                                                                                                                                                                                                      |
 | `astralsorcery:treasure_shrine`             | Svatyně pokladů (adaptér)                 | `ore`; `weight`, celé číslo                                                                                                                                                                                                                      |
 | `astralsorcery:perk_void_trash_replacement` | Perk náhrady za odpad Prázdnoty (adaptér) | `ore`; `weight`, celé číslo                                                                                                                                                                                                                      |
-| `astralsorcery:research`                    | Uzly výzkumu (adaptér)                    | `input`, jméno uzlu výzkumu; jen odebrání, protože přidání je odmítnuto                                                                                                                                                                          |
+| `astralsorcery:research`                    | Uzly výzkumu (adaptér)                    | viz Výzkum Astral Sorcery                                                                                                                                                                                                                        |
+| `astralsorcery:constellation`               | Souhvězdí a podpisové předměty (adaptér)  | viz Souhvězdí Astral Sorcery                                                                                                                                                                                                                     |
+| `astralsorcery:perk_tree`                   | Strom perků (adaptér)                     | viz Strom perků Astral Sorcery                                                                                                                                                                                                                   |
+
+### Souhvězdí Astral Sorcery
+
+`astralsorcery:constellation` přidává a odebírá celá souhvězdí a jejich podpisové předměty, tedy předměty, které se dávají do papíru souhvězdí a do pláště.
+
+```json
+{
+  "bridge": "astralsorcery:constellation",
+  "remove": [
+    { "input": "astralsorcery.constellation.bootes" },
+    { "input": "astralsorcery.constellation.discidia.signature" }
+  ],
+  "add": [
+    {
+      "type": "major",
+      "name": "square",
+      "color": "0xE01903",
+      "connections": [[12, 2, 2, 2], [12, 12, 12, 2], [2, 12, 12, 12], [2, 2, 2, 12]],
+      "signature": ["minecraft:diamond", "#gemEmerald"]
+    },
+    {
+      "type": "minor",
+      "name": "slow",
+      "connections": [[10, 5, 5, 5], [5, 10, 5, 5]],
+      "phases": ["FULL", "NEW"]
+    },
+    { "constellation": "astralsorcery.constellation.discidia", "signature": ["minecraft:gold_ingot"] }
+  ]
+}
+```
+
+Položka přidání s `type` vytvoří souhvězdí. Položka přidání s `constellation` dá podpisové předměty existujícímu souhvězdí.
+
+| Klíč            | Hodnota                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`          | `major`, `weak` nebo `minor`                                                                                                             |
+| `name`          | Malá písmena, číslice a podtržítka. Celý název se stane `astralsorcery.constellation.<name>`                                             |
+| `connections`   | Čáry, každá `[x1, y1, x2, y2]` s celými čísly od 0 do 29. Každý konec je hvězda a čára spojuje dvě různé hvězdy                          |
+| `stars`         | Volitelné. Další hvězdy, každá `[x, y]` od 0 do 29                                                                                       |
+| `color`         | Volitelné. Celé číslo, nebo text jako `0xE01903` nebo `#E01903`                                                                          |
+| `phases`        | Jen u `minor`, a tam povinné. Seznam hodnot `FULL`, `WANING3_4`, `WANING1_2`, `WANING1_4`, `NEW`, `WAXING1_4`, `WAXING1_2` a `WAXING3_4` |
+| `signature`     | Seznam předmětů: `modid:item`, `modid:item:meta`, `#oreName` nebo `~fluid`. Volitelné u nového souhvězdí                                 |
+| `constellation` | Úplný název souhvězdí, které dostane podpisové předměty                                                                                  |
+
+V `remove` je `input` buď úplný název souhvězdí, nebo úplný název s `.signature` za ním, který odebere všechny jeho podpisové předměty, nebo předmět, který odebere podpisové předměty, jež ho přijímají.
+
+Novému souhvězdí dejte tyto jazykové klíče: `astralsorcery.constellation.<name>` pro jeho název a `astralsorcery.constellation.<name>.info` pro řádek o jeho tématu. Deník ukazuje ještě `.effect`, `.enchantments`, `.capeeffect`, `.ritual` a `.trait` za stejným názvem, pokud existují.
+
+Toto jsou omezení:
+
+- Nové souhvězdí typu `weak` nebo `major` lze objevit a naladit, ale nemá rituál, efekt pláště ani kořenový perk. Rituální podstavec s jeho krystalem nedělá nic.
+- Přidání nebo odebrání souhvězdí mění, na kterých nocích se objevují všechna souhvězdí, i v existujících světech.
+- Odebrání souhvězdí navždy odladí hráče, kteří na něj byli naladěni. Jeho sběratelské krystaly zmizí bez dropu a papíry z něj se promění v jiné souhvězdí. Co hráči objevili, se zachová a vrátí se, když se souhvězdí přidá zpět.
+- Odebrané jméno nikdy nepřidávejte zpět jako jiný druh, `minor` místo `weak` nebo `major` či naopak: jeho krystaly způsobí pád hry.
+- Nikdy neodebírejte všechna `weak` a `major` souhvězdí: vylepšení krystalů potřebuje alespoň jedno.
+- Změna podpisových předmětů přepíše recepty na papír souhvězdí a plášť a deník. Ostatní recepty oltáře si své předměty ponechají.
+- Po reloadu svět s vypnutým `doDaylightCycle` nemá na obloze žádné souhvězdí, dokud pravidlo znovu nezapnete.
+
+### Strom perků Astral Sorcery
+
+`astralsorcery:perk_tree` odebírá perky a jeho položky přidání dělají každá jednu operaci, pojmenovanou v `op`.
+
+```json
+{
+  "bridge": "astralsorcery:perk_tree",
+  "remove": [
+    { "input": "astralsorcery.mec_inc_ms_2" }
+  ],
+  "add": [
+    { "op": "disable", "perk": "astralsorcery:key_reach" },
+    { "op": "modify", "perk": "astralsorcery:med_inc_ms", "multiplier": 2.0 },
+    { "op": "move", "perk": "astralsorcery:magnet_ats_reach", "x": 30, "y": 30 },
+    { "op": "connect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:magnet_ats_reach" },
+    { "op": "disconnect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:not_vic_dodge_ms" },
+    {
+      "op": "add",
+      "perk": "mypack:swift",
+      "x": 40,
+      "y": 12,
+      "connect": ["astralsorcery:med_inc_ms"],
+      "modifiers": [{ "type": "astralsorcery.movespeed", "mode": "added_multiply", "value": 0.1 }]
+    },
+    { "op": "levels", "cap": 5, "xp": [200, 250, 300, 350, 400] }
+  ]
+}
+```
+
+| `op`                        | Klíče                                                                                                                                                                                                                                                                      |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disable`                   | `perk`. Perk zůstane ve stromu a jeho bonusy atributů přestanou působit                                                                                                                                                                                                    |
+| `modify`                    | `perk`; `multiplier`, od 0.001 do 1000, násobí to, co perk dává                                                                                                                                                                                                            |
+| `move`                      | `perk`; `x` a `y`, celá čísla od -1000 do 1000, bod, který žádný jiný perk nedrží                                                                                                                                                                                          |
+| `connect` nebo `disconnect` | `perk` a `to`, dva perky                                                                                                                                                                                                                                                   |
+| `add`                       | `perk`, nové id s vaším jmenným prostorem; `x` a `y`; `connect`, seznam alespoň jednoho perku; `modifiers`, seznam položek `type`, atributu jako `astralsorcery.movespeed`; `mode`, jedna z hodnot `addition`, `added_multiply` nebo `stacking_multiply`; a `value`, číslo |
+| `levels`                    | `cap`, nejvyšší úroveň perku, od 1 do 100; `xp`, zkušenosti, které stojí každá úroveň, jedno celé číslo na úroveň. Kterékoli z nich lze vynechat                                                                                                                           |
+
+V `remove` zapište id perku s tečkou místo dvojtečky, `astralsorcery.mec_inc_ms_2`, protože text s dvojtečkou se čte jako předmět. `output` s hodnotou `base`, `root`, `major`, `key`, `epiphany` nebo `focus` odebere každý perk tohoto druhu.
+
+Novému perku dejte jazykové klíče `perk.<namespace>.<path>.name` a `perk.<namespace>.<path>.desc`.
+
+Toto jsou omezení:
+
+- `disable` nezastaví speciální efekt klíčového ani kořenového perku. Chcete-li zastavit i ten, odeberte perk.
+- Odebraný perk se z postupu hráče vyřadí při dalším startu serveru nebo světa a jeho bod se vrátí. Pokud se perk později vrátí, bod se mu znovu nevrátí. Volné body odebraného perku epifanie se zachovají.
+- Hráči naladění na souhvězdí, jehož kořenový perk byl odebrán, nemají ve stromu žádný výchozí bod.
+- Nižší strop úrovní neodebere žádné perky, ale hráč nad ním nemůže utrácet body, dokud se body nevrátí nad nulu.
+- Po reloadu se hráči ve světě připojí znovu, aby změnu viděli. V jednohráčce se připojte znovu, než odemknete další perk. Hráč, který už má perk vytvořený přes `add`, si drží své staré hodnoty, dokud se server nebo svět nerestartuje.
+
+### Výzkum Astral Sorcery
+
+`astralsorcery:research` odebírá, přidává, přesouvá a propojuje uzly deníku. V `remove` je `input` název uzlu.
+
+```json
+{
+  "bridge": "astralsorcery:research",
+  "remove": [
+    { "input": "CPAPER" }
+  ],
+  "add": [
+    {
+      "name": "MY_NODE",
+      "tab": "discovery",
+      "x": 3,
+      "z": 4,
+      "icon": "minecraft:pumpkin",
+      "pages": [
+        { "type": "text", "key": "mypack.journal.my_node.1" },
+        { "type": "empty" },
+        { "type": "discovery", "output": "astralsorcery:blockaltar 1" }
+      ],
+      "connections": ["ALTAR1"]
+    },
+    { "op": "move", "name": "SOOTYMARBLE", "x": 5, "z": 4 },
+    { "op": "connect", "from": "MY_NODE", "to": "SOOTYMARBLE" },
+    { "op": "disconnect", "from": "SHRINES", "to": "WAND" }
+  ]
+}
+```
+
+| `op`                        | Klíče                                                                                                                                                                                                                                                                                               |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node`, nebo bez `op`       | `name`, nový a jedinečný; `tab`, jedna z hodnot `discovery`, `exploration`, `attunement`, `constellation`, `radiance` nebo `brilliance`; `x` a `z`, celá čísla od -100 do 100, místo, které žádný jiný uzel nedrží; `icon`, předmět, nebo `texture`; `pages`; `connections`, volitelné, seznam uzlů |
+| `move`                      | `name`, `x` a `z`                                                                                                                                                                                                                                                                                   |
+| `connect` nebo `disconnect` | `from` a `to`, dva uzly                                                                                                                                                                                                                                                                             |
+
+`texture` je objekt s `location`, jednou z hodnot `items`, `blocks`, `gui`, `misc`, `models`, `effect` nebo `environment`, a `name`, souborem v `assets/astralsorcery/textures/<location>/` bez `.png`. `rows` a `columns`, zadané spolu, načtou soubor jako sprite sheet.
+
+| `type` stránky                                          | Zobrazuje                                                      |
+| ------------------------------------------------------- | -------------------------------------------------------------- |
+| `text`                                                  | Text jazykového klíče v `key`. `<NL>` v textu začne nový řádek |
+| `empty`                                                 | Nic                                                            |
+| `discovery`, `attunement`, `constellation` nebo `trait` | Recept oltáře té úrovně, který vyrobí `output`, předmět        |
+
+Název nového uzlu je jazykový klíč `research.<NAME>.name`. Chcete-li uzel nahradit, odeberte ho a přidejte jeden se stejným jménem ve stejném souboru. Po reloadu otevřete záložku znovu, abyste změnu viděli.
 
 ## Zámky receptů
 

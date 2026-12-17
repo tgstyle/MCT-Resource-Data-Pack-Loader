@@ -1240,15 +1240,15 @@ Para los destinos de `pyrotech:lists`, `item` es un ítem, `#<nombre de mineral>
 
 ### Astral Sorcery
 
-Los puentes de Astral Sorcery solo se cargan cuando Astral Sorcery está instalado. La mayoría son puentes sencillos que declaran sus claves en el archivo del puente. El altar, el efecto del mapa de constelaciones, los cuatro puentes de probabilidad de mineral y el puente de investigación pasan por el adaptador `astralsorcery_native`, así que sus archivos de puente nombran una `machine` en lugar de `class`, `add` y `list`. Estos son los límites conocidos:
+Los puentes de Astral Sorcery solo se cargan cuando Astral Sorcery está instalado. La mayoría son puentes sencillos que declaran sus claves en el archivo del puente. El altar, las constelaciones, el efecto del mapa de constelaciones, el árbol de perks, los cuatro puentes de probabilidad de mineral y el puente de investigación pasan por el adaptador `astralsorcery_native`, así que sus archivos de puente nombran una `machine` en lugar de `class`, `add` y `list`. Estos son los límites conocidos:
 
 - Cada cambio de Astral también debe estar en el pack del cliente: el diario, JEI y los ids de receta vienen del registro del propio cliente, y ningún paquete los sincroniza.
 - Los cambios de infusión reasignan los ids de receta guardados en los altares de infusión colocados.
 - La infusión no puede fijar «consume multiple».
 - El `constellation` de la transmutación de luz solo acepta constelaciones mayores.
 - Las adiciones al altar no pueden fijar un tiempo de fabricación, y los cambios del altar no pasan a JEI.
-- Quitar investigaciones solo funciona en un cliente; un servidor dedicado registra una línea y la omite.
-- Las constelaciones, los objetos de firma y el árbol de perks no se pueden añadir ni quitar.
+- Los cambios de investigación solo funcionan en un cliente; un servidor dedicado registra una línea y los omite.
+- `/rdpl reload` en un servidor dedicado no llega a los clientes. Tras un cambio de constelación o de árbol de perks, reinicia el servidor y los clientes.
 
 ```json
 {
@@ -1277,7 +1277,163 @@ Los puentes de Astral Sorcery solo se cargan cuando Astral Sorcery está instala
 | `astralsorcery:mineralis_ritual`            | Ritual de Mineralis (adaptador)                     | `ore`; `weight`, un número entero                                                                                                                                                                                                  |
 | `astralsorcery:treasure_shrine`             | Santuario del tesoro (adaptador)                    | `ore`; `weight`, un número entero                                                                                                                                                                                                  |
 | `astralsorcery:perk_void_trash_replacement` | Mejora de reemplazo de basura del vacío (adaptador) | `ore`; `weight`, un número entero                                                                                                                                                                                                  |
-| `astralsorcery:research`                    | Nodos de investigación (adaptador)                  | `input`, el nombre de un nodo de investigación; solo `remove`, ya que un `add` se rechaza                                                                                                                                          |
+| `astralsorcery:research`                    | Nodos de investigación (adaptador)                  | ver Investigación de Astral Sorcery                                                                                                                                                                                                |
+| `astralsorcery:constellation`               | Constelaciones y objetos de firma (adaptador)       | ver Constelaciones de Astral Sorcery                                                                                                                                                                                               |
+| `astralsorcery:perk_tree`                   | Árbol de perks (adaptador)                          | ver Árbol de perks de Astral Sorcery                                                                                                                                                                                               |
+
+### Constelaciones de Astral Sorcery
+
+`astralsorcery:constellation` añade y quita constelaciones completas y sus objetos de firma, los objetos que van en el papel de constelación y en la capa.
+
+```json
+{
+  "bridge": "astralsorcery:constellation",
+  "remove": [
+    { "input": "astralsorcery.constellation.bootes" },
+    { "input": "astralsorcery.constellation.discidia.signature" }
+  ],
+  "add": [
+    {
+      "type": "major",
+      "name": "square",
+      "color": "0xE01903",
+      "connections": [[12, 2, 2, 2], [12, 12, 12, 2], [2, 12, 12, 12], [2, 2, 2, 12]],
+      "signature": ["minecraft:diamond", "#gemEmerald"]
+    },
+    {
+      "type": "minor",
+      "name": "slow",
+      "connections": [[10, 5, 5, 5], [5, 10, 5, 5]],
+      "phases": ["FULL", "NEW"]
+    },
+    { "constellation": "astralsorcery.constellation.discidia", "signature": ["minecraft:gold_ingot"] }
+  ]
+}
+```
+
+Una entrada de add con `type` crea una constelación. Una entrada de add con `constellation` da objetos de firma a una que ya existe.
+
+| Clave           | Valor                                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`          | `major`, `weak` o `minor`                                                                                                                    |
+| `name`          | Letras minúsculas, dígitos y guiones bajos. El nombre completo pasa a ser `astralsorcery.constellation.<name>`                               |
+| `connections`   | Las líneas, cada una `[x1, y1, x2, y2]` con números enteros de 0 a 29. Cada extremo es una estrella, y una línea une dos estrellas distintas |
+| `stars`         | Opcional. Más estrellas, cada una `[x, y]` de 0 a 29                                                                                         |
+| `color`         | Opcional. Un número entero, o texto como `0xE01903` o `#E01903`                                                                              |
+| `phases`        | Solo `minor`, y obligatorio ahí. Una lista de `FULL`, `WANING3_4`, `WANING1_2`, `WANING1_4`, `NEW`, `WAXING1_4`, `WAXING1_2` y `WAXING3_4`   |
+| `signature`     | Una lista de objetos: `modid:item`, `modid:item:meta`, `#oreName` o `~fluid`. Opcional en una constelación nueva                             |
+| `constellation` | El nombre completo de la constelación que recibe los objetos de firma                                                                        |
+
+En `remove`, el `input` es un nombre completo de constelación; un nombre completo seguido de `.signature`, que quita todos sus objetos de firma; o un objeto, que quita los objetos de firma que lo aceptan.
+
+Da a una constelación nueva estas claves de idioma: `astralsorcery.constellation.<name>` para su nombre y `astralsorcery.constellation.<name>.info` para su línea de tema. El diario también muestra `.effect`, `.enchantments`, `.capeeffect`, `.ritual` y `.trait` tras el mismo nombre cuando existen.
+
+Estos son los límites:
+
+- Una constelación `weak` o `major` nueva se puede descubrir y sintonizar, pero no tiene ritual, efecto de capa ni perk raíz. Un pedestal de ritual con su cristal no hace nada.
+- Añadir o quitar una constelación cambia en qué noches aparece cada constelación, también en los mundos existentes.
+- Quitar una constelación desintoniza para siempre a los jugadores sintonizados con ella. Sus cristales de recolector desaparecen sin soltar nada, y los papeles de esa constelación se convierten en otra constelación. Lo que los jugadores descubrieron se conserva y vuelve si la constelación se añade de nuevo.
+- Nunca añadas de nuevo un nombre quitado con el otro tipo, `minor` en lugar de `weak` o `major`, o al revés: sus cristales hacen que el juego se cierre.
+- Nunca quites todas las constelaciones `weak` y `major`: la mejora de cristales necesita al menos una.
+- Un cambio de objetos de firma reescribe las recetas del papel de constelación y de la capa, y el diario. Las demás recetas del altar conservan sus objetos.
+- Tras una recarga, un mundo con `doDaylightCycle` desactivado no tiene ninguna constelación en el cielo hasta que se vuelva a activar la regla.
+
+### Árbol de perks de Astral Sorcery
+
+`astralsorcery:perk_tree` quita perks, y sus entradas de add hacen cada una una operación, indicada por `op`.
+
+```json
+{
+  "bridge": "astralsorcery:perk_tree",
+  "remove": [
+    { "input": "astralsorcery.mec_inc_ms_2" }
+  ],
+  "add": [
+    { "op": "disable", "perk": "astralsorcery:key_reach" },
+    { "op": "modify", "perk": "astralsorcery:med_inc_ms", "multiplier": 2.0 },
+    { "op": "move", "perk": "astralsorcery:magnet_ats_reach", "x": 30, "y": 30 },
+    { "op": "connect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:magnet_ats_reach" },
+    { "op": "disconnect", "perk": "astralsorcery:med_inc_ms", "to": "astralsorcery:not_vic_dodge_ms" },
+    {
+      "op": "add",
+      "perk": "mypack:swift",
+      "x": 40,
+      "y": 12,
+      "connect": ["astralsorcery:med_inc_ms"],
+      "modifiers": [{ "type": "astralsorcery.movespeed", "mode": "added_multiply", "value": 0.1 }]
+    },
+    { "op": "levels", "cap": 5, "xp": [200, 250, 300, 350, 400] }
+  ]
+}
+```
+
+| `op`                     | Claves                                                                                                                                                                                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disable`                | `perk`. El perk se queda en el árbol y sus bonificaciones de atributo dejan de aplicarse                                                                                                                                                                                  |
+| `modify`                 | `perk`; `multiplier`, de 0.001 a 1000, multiplica lo que da el perk                                                                                                                                                                                                       |
+| `move`                   | `perk`; `x` e `y`, números enteros de -1000 a 1000, un punto que ningún otro perk ocupa                                                                                                                                                                                   |
+| `connect` o `disconnect` | `perk` y `to`, los dos perks                                                                                                                                                                                                                                              |
+| `add`                    | `perk`, el id nuevo con tu espacio de nombres; `x` e `y`; `connect`, una lista de al menos un perk; `modifiers`, una lista de `type`, un atributo como `astralsorcery.movespeed`; `mode`, uno de `addition`, `added_multiply` o `stacking_multiply`; y `value`, un número |
+| `levels`                 | `cap`, el nivel de perk más alto, de 1 a 100; `xp`, la experiencia que cuesta cada nivel, un número entero por nivel. Cualquiera de los dos puede omitirse                                                                                                                |
+
+En `remove`, escribe el id del perk con un punto en lugar de los dos puntos, `astralsorcery.mec_inc_ms_2`, ya que un texto con dos puntos se lee como un ítem. Un `output` de `base`, `root`, `major`, `key`, `epiphany` o `focus` quita todos los perks de ese tipo.
+
+Da a un perk nuevo las claves de idioma `perk.<namespace>.<path>.name` y `perk.<namespace>.<path>.desc`.
+
+Estos son los límites:
+
+- `disable` no detiene el efecto especial de un perk clave ni de un perk raíz. Quita el perk para detener también ese efecto.
+- Un perk quitado sale del progreso de un jugador cuando el servidor o el mundo se vuelven a iniciar, y su punto regresa. No se le devuelve si el perk vuelve. Los puntos libres de un perk de epifanía quitado se conservan.
+- Los jugadores sintonizados con una constelación cuyo perk raíz se quita no tienen punto de partida en el árbol.
+- Un límite de nivel más bajo no quita perks, pero un jugador por encima de él no puede gastar puntos hasta que sus puntos vuelvan a estar por encima de cero.
+- Tras una recarga, los jugadores del mundo vuelven a entrar para ver el cambio. En un mundo de un jugador, vuelve a entrar antes de desbloquear otro perk. Un jugador que ya tiene un perk creado con `add` conserva sus valores antiguos hasta que el servidor o el mundo se reinicien.
+
+### Investigación de Astral Sorcery
+
+`astralsorcery:research` quita, añade, mueve y enlaza los nodos del diario. En `remove`, el `input` es el nombre de un nodo.
+
+```json
+{
+  "bridge": "astralsorcery:research",
+  "remove": [
+    { "input": "CPAPER" }
+  ],
+  "add": [
+    {
+      "name": "MY_NODE",
+      "tab": "discovery",
+      "x": 3,
+      "z": 4,
+      "icon": "minecraft:pumpkin",
+      "pages": [
+        { "type": "text", "key": "mypack.journal.my_node.1" },
+        { "type": "empty" },
+        { "type": "discovery", "output": "astralsorcery:blockaltar 1" }
+      ],
+      "connections": ["ALTAR1"]
+    },
+    { "op": "move", "name": "SOOTYMARBLE", "x": 5, "z": 4 },
+    { "op": "connect", "from": "MY_NODE", "to": "SOOTYMARBLE" },
+    { "op": "disconnect", "from": "SHRINES", "to": "WAND" }
+  ]
+}
+```
+
+| `op`                     | Claves                                                                                                                                                                                                                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node`, o sin `op`       | `name`, nuevo y único; `tab`, uno de `discovery`, `exploration`, `attunement`, `constellation`, `radiance` o `brilliance`; `x` y `z`, números enteros de -100 a 100, un lugar que ningún otro nodo ocupa; `icon`, un ítem, o `texture`; `pages`; `connections`, opcional, una lista de nodos |
+| `move`                   | `name`, `x` y `z`                                                                                                                                                                                                                                                                            |
+| `connect` o `disconnect` | `from` y `to`, los dos nodos                                                                                                                                                                                                                                                                 |
+
+Una `texture` es un objeto con `location`, uno de `items`, `blocks`, `gui`, `misc`, `models`, `effect` o `environment`, y `name`, un archivo en `assets/astralsorcery/textures/<location>/` sin `.png`. `rows` y `columns`, dados juntos, leen el archivo como hoja de sprites.
+
+| `type` de página                                     | Muestra                                                                             |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `text`                                               | El texto de la clave de idioma en `key`. `<NL>` en el texto empieza una línea nueva |
+| `empty`                                              | Nada                                                                                |
+| `discovery`, `attunement`, `constellation` o `trait` | La receta de altar de ese nivel que fabrica `output`, un ítem                       |
+
+El título de un nodo nuevo es la clave de idioma `research.<NAME>.name`. Para reemplazar un nodo, quítalo y añade uno con el mismo nombre en el mismo archivo. Tras una recarga, vuelve a abrir la pestaña para ver el cambio.
 
 ## Bloqueos de recetas
 

@@ -160,7 +160,7 @@ final class AstralAltarBuilder {
         return out;
     }
 
-    @Nullable private static Object handle(String text, String where) throws ReflectiveOperationException {
+    @Nullable static Object handle(String text, String where) throws ReflectiveOperationException {
         String trimmed = text.trim();
         if (trimmed.startsWith("#")) { return AdapterReflect.create(AdapterReflect.type(HANDLE), trimmed.substring(1)); }
         if (trimmed.startsWith("~")) {
