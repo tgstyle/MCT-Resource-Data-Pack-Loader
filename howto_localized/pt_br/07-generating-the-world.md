@@ -1374,7 +1374,7 @@ Todas as outras configurações de rua, dos blocos da pista a postes, pontes, t�
 
 Uma entrada com `"retrogen": true` é gerada em chunks que foram salvos antes de você a adicionar. Cada chunk registra o que já recebeu, então nada é feito duas vezes.
 
-A flag da entrada apenas marca uma entrada como elegível. A atualização é ativada pela configuração `retrogen`, que um pacote pode definir em seu bloco `settings` ou um jogador pode definir na config, e ela vem como `false` por padrão. Junto dela, `adoptExistingChunks` decide o que acontece na primeira vez que um chunk antigo é visto: `true` carimba o chunk como se este pacote já o tivesse gerado, então ele nunca é atualizado; `false` o atualiza como qualquer outro. Definir `retrogen` como `true` enquanto `adoptExistingChunks` também está como `true` não faz nada, porque todo chunk antigo é dado como resolvido antes de poder entrar na fila. Para preencher um mundo existente, defina `retrogen` como `true` e `adoptExistingChunks` como `false` juntos. `retrogenChunksPerTick` na config, com padrão `2`, é quantos chunks antigos são atualizados a cada tick.
+A flag da entrada apenas marca uma entrada como elegível. A atualização acontece quando a configuração `retrogen` é `true`, que um pacote define em seu bloco `settings`, e vem como `false` por padrão. Junto dela, `adoptExistingChunks` decide o que acontece na primeira vez que um chunk antigo é visto: `true`, o chunk é carimbado como se este pacote já o tivesse gerado e nunca é atualizado; `false`, é atualizado como qualquer outro. Definir `retrogen` como `true` enquanto `adoptExistingChunks` também está `true` não faz nada, porque todo chunk antigo é dado como resolvido antes de poder entrar na fila. Para preencher um mundo existente, defina `retrogen` como `true` e `adoptExistingChunks` como `false` juntos. `retrogenChunksPerTick` na config, com padrão `2`, é quantos chunks antigos são atualizados a cada tick.
 
 ```json
 {
@@ -1396,7 +1396,7 @@ Mudar `retrogenKey` na config torna todo chunk elegível de novo, o que adiciona
 
 Criar o terreno de um mundo com antecedência, para que ninguém gere chunks enquanto joga: sem lag de chunks, um tamanho conhecido em disco e uma única espera no início em vez de uma primeira hora de travadas.
 
-Os primeiros 12 chunks ao redor do spawn são sempre tratados, seja o que for que um pacote ou a config digam, porque o jogo faz exatamente isso por conta própria antes de qualquer um entrar. `pregenOnNewWorld` define até onde ir além disso, e o comando executa uma pré-geração à mão.
+Os primeiros 12 chunks ao redor do spawn são sempre tratados, seja o que for que um pacote diga, porque o jogo faz exatamente isso por conta própria antes de qualquer um entrar. `pregenOnNewWorld` define até onde ir além disso, e o comando executa uma pré-geração à mão.
 
 `/rdplserver pregen <radius>` cria todo chunk dentro dessa quantidade de chunks do ponto onde é executado. `status` diz em que ponto está e `stop` o encerra. O terreno é pedido ao sistema de chunks do próprio jogo, `pregenChunksInFlight` chunks por vez, um arquivo de região de 32 por 32 chunks por vez, com as regiões tomadas em anéis a partir do meio e os chunks de uma região inteira ao longo de uma curva de Hilbert, cada região concluída antes de começar a próxima, e volta iluminado e finalizado, então não há passagem de iluminação para rodar depois.
 

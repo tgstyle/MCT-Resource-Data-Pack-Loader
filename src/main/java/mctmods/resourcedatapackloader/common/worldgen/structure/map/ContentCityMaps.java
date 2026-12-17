@@ -68,7 +68,7 @@ public final class ContentCityMaps {
     private record Listed(String text, List<PickDef> picks) {}
 
     private static List<PickDef> entries() {
-        String text = ContentControl.text(ContentControl.VILLAGES, ContentControl.LAYOUT, Config.worldgen.villageLayout()).trim();
+        String text = ContentControl.text(ContentControl.VILLAGES, ContentControl.LAYOUT, "").trim();
         Listed held = listed;
         if (text.equals(held.text())) { return held.picks(); }
         if (DEFS.isEmpty()) { return List.of(); }

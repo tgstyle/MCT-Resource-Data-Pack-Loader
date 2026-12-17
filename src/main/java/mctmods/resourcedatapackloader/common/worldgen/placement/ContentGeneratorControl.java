@@ -4,7 +4,6 @@ import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
 import mctmods.resourcedatapackloader.common.util.worldgen.ScopedFeatures;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.Blocked;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -46,9 +45,9 @@ public final class ContentGeneratorControl {
 
     private ContentGeneratorControl() {}
 
-    private static List<String> blockedGenerators() { return ContentControl.list(ContentControl.GENERATORS, "blockedGenerators", Config.worldgen.blockedGenerators()); }
+    private static List<String> blockedGenerators() { return ContentControl.list(ContentControl.GENERATORS, "blockedGenerators", List.of()); }
 
-    private static List<String> generatorTypes() { return ContentControl.list(ContentControl.GENERATORS, "generatorTypes", Config.worldgen.generatorTypes()); }
+    private static List<String> generatorTypes() { return ContentControl.list(ContentControl.GENERATORS, "generatorTypes", List.of()); }
 
     public static boolean enabled() {
         if (ContentControl.off(ContentControl.GENERATORS)) { return false; }
@@ -57,7 +56,7 @@ public final class ContentGeneratorControl {
     }
 
     public static void load() {
-        whitelist = Settings.lower(ContentControl.list(ContentControl.GENERATORS, "generatorWhitelist", Config.worldgen.generatorWhitelist()));
+        whitelist = Settings.lower(ContentControl.list(ContentControl.GENERATORS, "generatorWhitelist", List.of("minecraft")));
         named = Settings.lower(blockedGenerators());
         Set<String> wanted = new LinkedHashSet<>();
         for (String name : generatorTypes()) {
@@ -71,7 +70,7 @@ public final class ContentGeneratorControl {
         }
         kinds = wanted;
         Map<String, String> patterns = new LinkedHashMap<>();
-        for (String entry : ContentControl.list(ContentControl.GENERATORS, "generatorTypeMap", Config.worldgen.generatorTypeMap())) {
+        for (String entry : ContentControl.list(ContentControl.GENERATORS, "generatorTypeMap", List.of())) {
             String[] parts = Settings.pair(entry, "generatorTypeMap", "pattern=type");
             if (parts == null) { continue; }
             String pattern = parts[0].toLowerCase(Locale.ROOT);
@@ -95,7 +94,7 @@ public final class ContentGeneratorControl {
         if (!(event.getLevel() instanceof ServerLevel level)) { return; }
         boolean active = enabled() && inScope(level.dimension().identifier().toString());
         boolean byMod = blocking();
-        logging = ContentControl.flag(ContentControl.GENERATORS, "logBlockedGenerators", Config.worldgen.logBlockedGenerators());
+        logging = ContentControl.flag(ContentControl.GENERATORS, "logBlockedGenerators", true);
         int count = SCOPED.load(level, active, (id, _) -> refused(id, byMod));
         if (active) { ContentLog.LOGGER.debug("Generator blocking refuses {} placed feature(s) in {}", count, level.dimension().identifier()); }
     }
@@ -120,9 +119,9 @@ public final class ContentGeneratorControl {
         return new Refused(owner, kind, path);
     }
 
-    private static boolean blocking() { return ContentControl.flag(ContentControl.GENERATORS, "blockWorldGenerators", Config.worldgen.blockWorldGenerators()); }
+    private static boolean blocking() { return ContentControl.flag(ContentControl.GENERATORS, "blockWorldGenerators", false); }
 
-    private static boolean typesAreBlacklist() { return ContentControl.flag(ContentControl.GENERATORS, "generatorTypesAreBlacklist", Config.worldgen.generatorTypesAreBlacklist()); }
+    private static boolean typesAreBlacklist() { return ContentControl.flag(ContentControl.GENERATORS, "generatorTypesAreBlacklist", true); }
 
     private static boolean kindBlocked(String kind) {
         if (kinds.isEmpty()) { return false; }
@@ -151,8 +150,8 @@ public final class ContentGeneratorControl {
     }
 
     private static boolean inScope(String dimension) {
-        List<String> dimensions = ContentControl.list(ContentControl.GENERATORS, "blockGeneratorDimensions", Config.worldgen.blockGeneratorDimensions());
-        return DimensionValues.listed(dimension, dimensions, ContentControl.flag(ContentControl.GENERATORS, "blockGeneratorDimensionsAreBlacklist", Config.worldgen.blockGeneratorDimensionsAreBlacklist()));
+        List<String> dimensions = ContentControl.list(ContentControl.GENERATORS, "blockGeneratorDimensions", List.of("minecraft:overworld"));
+        return DimensionValues.listed(dimension, dimensions, ContentControl.flag(ContentControl.GENERATORS, "blockGeneratorDimensionsAreBlacklist", false));
     }
 
     private static void count(Refused refused) {

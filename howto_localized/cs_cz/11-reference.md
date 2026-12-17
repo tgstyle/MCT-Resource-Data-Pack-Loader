@@ -408,7 +408,7 @@ Každý hod může končit na `store <objective>`, které zapíše jeho číslo 
 
 *příkazy*
 
-**Otevření `goto`.** Každá část `/rdplserver` vyžaduje operátora, úroveň 3, kromě `intro`, `team` a `round`, které smí spustit kterýkoli hráč, jako je má 1.12.2, a `game`, jehož části mají [vlastní úrovně](#kdo-smí-používat-game). Tři podoby `goto` jsou jediná věc, o které rozhoduje balíček: každá nese vlastní úroveň oprávnění, kterou balíček nebo konfigurace může snížit, odděleně od ostatních dvou i od zbytku příkazu. Balíček, který chce, aby byl `reset` dostupný hráčům, ho dá na příkazový blok nebo do funkce, která běží na úrovni 3.
+**Otevření `goto`.** Každá část `/rdplserver` vyžaduje operátora, úroveň 3, kromě `intro`, `team` a `round`, které smí spustit kterýkoli hráč, jako je má 1.12.2, a `game`, jehož části mají [vlastní úrovně](#kdo-smí-používat-game). Tři podoby `goto` jsou jediná věc, o které rozhoduje balíček: každá nese vlastní úroveň oprávnění, kterou smí balíček snížit, odděleně od ostatních dvou i od zbytku příkazu. Balíček, který chce, aby byl `reset` dostupný hráčům, ho dá na příkazový blok nebo do funkce, která běží na úrovni 3.
 
 `<namespace>/worldtemplates/*.json`
 

@@ -1,7 +1,6 @@
 package mctmods.resourcedatapackloader.common.worldgen.structure;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
@@ -15,7 +14,7 @@ public final class StructureAtPins {
     private StructureAtPins() {}
 
     static Map<String, List<int[]>> all() {
-        List<String> entries = ContentControl.list(ContentControl.STRUCTURES, "structureAt", Config.worldgen.structureAt());
+        List<String> entries = ContentControl.list(ContentControl.STRUCTURES, "structureAt", List.of());
         Parsed held = last;
         if (entries.equals(held.entries())) { return held.pins(); }
         Map<String, List<int[]>> pins = new LinkedHashMap<>();

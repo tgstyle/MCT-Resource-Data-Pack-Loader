@@ -10,7 +10,6 @@ import mctmods.resourcedatapackloader.common.villages.ContentVillages;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.piece.ContentCityWellPiece;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.CityRails;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.CityLines;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.Longs;
 
@@ -176,7 +175,7 @@ public final class CityMapDistricts {
             standing.roads().addAll(reached);
             return made;
         }
-        if (ContentControl.flag(ContentControl.VILLAGES, "villageTieStreets", Config.worldgen.villageTieStreets())) {
+        if (ContentControl.flag(ContentControl.VILLAGES, "villageTieStreets", true)) {
             CityPlan.Line tie = tie(standing, own, made, cellX, cellZ, wellX, wellZ);
             if (tie != null) {
                 standing.ties().add(tie);

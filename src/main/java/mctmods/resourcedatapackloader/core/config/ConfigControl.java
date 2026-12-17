@@ -25,7 +25,7 @@ public final class ConfigControl {
     private final ModConfigSpec.ConfigValue<String> server;
 
     ConfigControl(ModConfigSpec.Builder builder) {
-        builder.comment("Who decides each group of settings: default lets the active world template override the config, global uses the config alone, off turns the group off").push("control");
+        builder.comment("Who decides each group of settings. 'default' lets the pack decide and uses this mod's own defaults for what it leaves out, 'global' ignores the pack's settings and uses those defaults for all of the group, 'off' disables the group entirely and no pack can turn it back on").push("control");
         terrain = builder.comment("The world's name and seed at creation, generatorOptions, the cave regions, the cloud height and the seams between worlds [default|global|off]").define("terrain", ContentControl.DEFAULT);
         chunks = builder.comment("The spawn chunk radius, pregeneration, retrogen and the reset, the welcome lines and the says card [default|global|off]").define("chunks", ContentControl.DEFAULT);
         bedrock = builder.comment("Flat bedrock and its dimension and biome lists [default|global|off]").define("bedrock", ContentControl.DEFAULT);
@@ -42,7 +42,7 @@ public final class ConfigControl {
         recipes = builder.comment("Recipe and furnace blocking and their whitelists [default|global|off]").define("recipes", ContentControl.DEFAULT);
         blastPlaster = builder.comment("Blast Plaster explosion handling driven from packs, with per dimension settings [default|global|off]").define("blastPlaster", ContentControl.DEFAULT);
         ownership = builder.comment("Which blocks are owned and what happens to them when a team changes, from packs [default|global|off]").define("ownership", ContentControl.DEFAULT);
-        claims = builder.comment("Which claims settings the pack decides and which this file decides [default|global|off]").define("claims", ContentControl.DEFAULT);
+        claims = builder.comment("Claims settings from packs: who may claim, how, and what is protected [default|global|off]").define("claims", ContentControl.DEFAULT);
         server = builder.comment("The server.properties lines a pack may set, written into server.properties on a dedicated server: the game mode, the difficulty, pvp, flight, spawn protection, the Nether, command blocks, the idle timeout, the motd, the world size, structures, mob spawning, the view and simulation distances, and commands on a world opened to LAN [default|global|off]").define("server", ContentControl.DEFAULT);
         builder.pop();
     }
@@ -73,13 +73,13 @@ public final class ConfigControl {
 
     public String blastPlaster() { return ConfigCore.text(blastPlaster); }
 
-    public String replacements() { return ConfigCore.text(replacements); }
-
-    public String entities() { return ConfigCore.text(entities); }
-
     public String ownership() { return ConfigCore.text(ownership); }
 
     public String claims() { return ConfigCore.text(claims); }
+
+    public String replacements() { return ConfigCore.text(replacements); }
+
+    public String entities() { return ConfigCore.text(entities); }
 
     public String server() { return ConfigCore.text(server); }
 }

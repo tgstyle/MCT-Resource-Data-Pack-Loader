@@ -1,7 +1,6 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.Blocked;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -33,12 +32,12 @@ final class ModBlocking {
         this.what = what;
     }
 
-    void reload(List<String> whitelistDefault, List<String> blockedDefault, boolean blockAllDefault) {
+    void reload() {
         counts.clear();
         off = ContentControl.off(ContentControl.RECIPES);
-        whitelist = Settings.lower(ContentControl.list(ContentControl.RECIPES, whitelistKey, whitelistDefault));
-        blocked = Settings.lower(ContentControl.list(ContentControl.RECIPES, blockedKey, blockedDefault));
-        blockAll = ContentControl.flag(ContentControl.RECIPES, flagKey, blockAllDefault);
+        whitelist = Settings.lower(ContentControl.list(ContentControl.RECIPES, whitelistKey, List.of("minecraft")));
+        blocked = Settings.lower(ContentControl.list(ContentControl.RECIPES, blockedKey, List.of()));
+        blockAll = ContentControl.flag(ContentControl.RECIPES, flagKey, false);
     }
 
     boolean blocks(Supplier<? extends Collection<String>> owners) {
@@ -53,7 +52,7 @@ final class ModBlocking {
         int total = counts.total();
         if (total == 0) { return; }
         Summary.info(reportKey, "Blocked " + total + " " + what);
-        if (ContentControl.flag(ContentControl.RECIPES, "logBlockedRecipes", Config.recipes.logBlockedRecipes())) { counts.report(what); }
+        if (ContentControl.flag(ContentControl.RECIPES, "logBlockedRecipes", true)) { counts.report(what); }
     }
 
     @Nullable private String reason(Collection<String> owners) {

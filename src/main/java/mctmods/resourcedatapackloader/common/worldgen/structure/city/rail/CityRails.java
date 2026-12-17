@@ -12,7 +12,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.piece.Conte
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.CityPlotGround;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.CityLines;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.CityLinks;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.Medians;
 
@@ -118,9 +117,9 @@ public final class CityRails {
         return bridged;
     }
 
-    static int spacing(boolean sub) { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwaySpacing" : "villageRailSpacing", sub ? Config.worldgen.villageSubwaySpacing() : Config.worldgen.villageRailSpacing())); }
+    static int spacing(boolean sub) { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwaySpacing" : "villageRailSpacing", sub ? 64 : 48)); }
 
-    public static int lines(boolean sub) { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayLines" : "villageRailLines", sub ? Config.worldgen.villageSubwayLines() : Config.worldgen.villageRailLines())); }
+    public static int lines(boolean sub) { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayLines" : "villageRailLines", 0)); }
 
     public static int clear(boolean sub) { return sub ? 0 : CityPlan.plazaReach() + Math.max(13, ContentVillages.largestPlot()) + CityPlan.fullWidth() + railHalf(false) + 2; }
 

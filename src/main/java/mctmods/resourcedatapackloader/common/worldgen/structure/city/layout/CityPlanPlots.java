@@ -11,7 +11,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.City
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlan.Line;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlan.Plot;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlan.Rail;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.Hashes;
@@ -67,7 +66,7 @@ public final class CityPlanPlots {
 
     static int districtBlock(RandomSource roll) {
         List<PickDef> picks = new ArrayList<>();
-        for (String entry : ContentControl.list(ContentControl.VILLAGES, "villageBlockSizes", Config.worldgen.villageBlockSizes())) {
+        for (String entry : ContentControl.list(ContentControl.VILLAGES, "villageBlockSizes", List.of())) {
             String text = Settings.lower(entry);
             if (text.isEmpty()) { continue; }
             String[] sides = Settings.split(text);
@@ -105,7 +104,7 @@ public final class CityPlanPlots {
         return found;
     }
 
-    public static boolean backRow() { return ContentControl.flag(ContentControl.VILLAGES, "villagePlotsBackRow", Config.worldgen.villagePlotsBackRow()); }
+    public static boolean backRow() { return ContentControl.flag(ContentControl.VILLAGES, "villagePlotsBackRow", true); }
 
     static List<Plot> radialPlots(RandomSource roll, List<VillageDef> choices, Tally tally, int originX, int originZ, int size, Line row, Line column, List<Line> alongX, List<Line> alongZ, List<Rail> rails, List<Junction> plazas) {
         List<Plot> found = new ArrayList<>();

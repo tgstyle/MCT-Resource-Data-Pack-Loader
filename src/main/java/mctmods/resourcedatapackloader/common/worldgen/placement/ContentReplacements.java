@@ -4,7 +4,6 @@ import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -137,12 +136,12 @@ public final class ContentReplacements {
             wanted = false;
             return;
         }
-        for (String entry : ContentControl.list(ContentControl.REPLACEMENTS, "blockReplacementDimensions", Config.worldgen.blockReplacementDimensions())) { dimensions.add(CardPlace.dimensionId(entry)); }
-        minHeight = ContentControl.number(ContentControl.REPLACEMENTS, "blockReplacementMinHeight", Config.worldgen.blockReplacementMinHeight());
-        maxHeight = Math.max(minHeight, ContentControl.number(ContentControl.REPLACEMENTS, "blockReplacementMaxHeight", Config.worldgen.blockReplacementMaxHeight()));
+        for (String entry : ContentControl.list(ContentControl.REPLACEMENTS, "blockReplacementDimensions", List.of())) { dimensions.add(CardPlace.dimensionId(entry)); }
+        minHeight = ContentControl.number(ContentControl.REPLACEMENTS, "blockReplacementMinHeight", -64);
+        maxHeight = Math.max(minHeight, ContentControl.number(ContentControl.REPLACEMENTS, "blockReplacementMaxHeight", 319));
         EXACT.clear();
         WHOLE.clear();
-        for (String entry : ContentControl.list(ContentControl.REPLACEMENTS, "blockReplacements", Config.worldgen.blockReplacements())) {
+        for (String entry : ContentControl.list(ContentControl.REPLACEMENTS, "blockReplacements", List.of())) {
             String[] parts = Settings.pair(entry, "blockReplacements", "block=block");
             if (parts == null) { continue; }
             List<BlockState> from = states(parts[0].trim(), entry);
@@ -152,10 +151,10 @@ public final class ContentReplacements {
             if (!parts[0].contains("[")) { WHOLE.put(from.getFirst().getBlock(), swap); }
             else { for (BlockState state : from) { EXACT.put(state, swap); } }
         }
-        blacklist = ContentControl.flag(ContentControl.REPLACEMENTS, "blockReplacementDimensionsAreBlacklist", Config.worldgen.blockReplacementDimensionsAreBlacklist());
-        logging = ContentControl.flag(ContentControl.REPLACEMENTS, "logBlockReplacements", Config.worldgen.logBlockReplacements());
+        blacklist = ContentControl.flag(ContentControl.REPLACEMENTS, "blockReplacementDimensionsAreBlacklist", false);
+        logging = ContentControl.flag(ContentControl.REPLACEMENTS, "logBlockReplacements", true);
         wanted = !EXACT.isEmpty() || !WHOLE.isEmpty();
-        token = REPLACE_PREFIX + Integer.toHexString(sources().hashCode()) + "#" + ContentControl.text(ContentControl.REPLACEMENTS, "blockReplacementKey", Config.worldgen.blockReplacementKey()).trim();
+        token = REPLACE_PREFIX + Integer.toHexString(sources().hashCode()) + "#" + ContentControl.text(ContentControl.REPLACEMENTS, "blockReplacementKey", "0000").trim();
         if (wanted) { Summary.info("replacements.setup", "Replacing " + (EXACT.size() + WHOLE.size()) + " kind(s) of block in chunks that already exist, between y" + minHeight + " and y" + maxHeight); }
     }
 

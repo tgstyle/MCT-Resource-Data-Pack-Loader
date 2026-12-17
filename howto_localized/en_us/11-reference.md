@@ -408,7 +408,7 @@ Any roll can end with `store <objective>`, which writes its number to the sender
 
 *commands*
 
-**Opening `goto` up.** Every part of `/rdplserver` needs an operator, level 3, except `intro`, `team` and `round`, which any player may run, as 1.12.2 has them, and `game`, whose parts carry [levels of their own](#who-may-use-game). The three `goto` forms are the one thing a pack decides: each carries a permission level of its own that a pack or the config may lower, separately from the other two and from the rest of the command. A pack that wants `reset` reachable by players puts it on a command block or in a function, which runs at level 3.
+**Opening `goto` up.** Every part of `/rdplserver` needs an operator, level 3, except `intro`, `team` and `round`, which any player may run, as 1.12.2 has them, and `game`, whose parts carry [levels of their own](#who-may-use-game). The three `goto` forms are the one thing a pack decides: each carries a permission level of its own that a pack may lower, separately from the other two and from the rest of the command. A pack that wants `reset` reachable by players puts it on a command block or in a function, which runs at level 3.
 
 `<namespace>/worldtemplates/*.json`
 

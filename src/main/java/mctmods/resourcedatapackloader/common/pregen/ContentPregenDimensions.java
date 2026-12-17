@@ -37,12 +37,12 @@ public final class ContentPregenDimensions {
 
     private ContentPregenDimensions() {}
 
-    public static boolean reachesTheBorder() { return ContentControl.flag(ContentControl.CHUNKS, "pregenToBorder", Config.chunks.pregenToBorder()); }
+    public static boolean reachesTheBorder() { return ContentControl.flag(ContentControl.CHUNKS, "pregenToBorder", false); }
 
-    public static boolean picksUpAgain() { return ContentControl.flag(ContentControl.CHUNKS, "pregenResume", Config.chunks.pregenResume()); }
+    public static boolean picksUpAgain() { return ContentControl.flag(ContentControl.CHUNKS, "pregenResume", false); }
 
     public static int wantedOnNewWorld() {
-        int asked = Math.max(0, ContentControl.number(ContentControl.CHUNKS, "pregenOnNewWorld", Config.chunks.pregenOnNewWorld()));
+        int asked = Math.max(0, ContentControl.number(ContentControl.CHUNKS, "pregenOnNewWorld", 0));
         return Math.max(asked, VANILLA_SPAWN_REACH);
     }
 
@@ -57,7 +57,7 @@ public final class ContentPregenDimensions {
     }
 
     private static List<Identifier> chosenDimensions(MinecraftServer server) {
-        if (!ContentControl.flag(ContentControl.CHUNKS, "pregenAllDimensions", Config.chunks.pregenAllDimensions())) { return ids("pregenDimensions", Config.chunks.pregenDimensions()); }
+        if (!ContentControl.flag(ContentControl.CHUNKS, "pregenAllDimensions", false)) { return ids("pregenDimensions", List.of("minecraft:overworld")); }
         List<Identifier> picked = new ArrayList<>();
         for (ServerLevel level : server.getAllLevels()) {
             if (madeUpFront(level.dimension().identifier())) { picked.add(level.dimension().identifier()); }
@@ -68,7 +68,7 @@ public final class ContentPregenDimensions {
         return picked;
     }
 
-    private static boolean madeUpFront(Identifier dimension) { return !ids("pregenDimensionsWhenEntered", Config.chunks.pregenDimensionsWhenEntered()).contains(dimension); }
+    private static boolean madeUpFront(Identifier dimension) { return !ids("pregenDimensionsWhenEntered", List.of()).contains(dimension); }
 
     public static void onServerStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();

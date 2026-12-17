@@ -14,7 +14,6 @@ import mctmods.resourcedatapackloader.common.worldgen.placement.ContentPopulateC
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentCity;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentTerrain;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.Compat;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -95,15 +94,15 @@ public final class ContentStructureControl {
             }
         }
         ContentPopulateControl.load(template, off, touched);
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureSpacing", Config.worldgen.structureSpacing())) { numbers(entry, "structureSpacing", touched, true); }
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureSeparation", Config.worldgen.structureSeparation())) { numbers(entry, "structureSeparation", touched, false); }
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureMinDistanceFromSpawn", Config.worldgen.structureMinDistanceFromSpawn())) { distance(entry, touched); }
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureSpacing", List.of())) { numbers(entry, "structureSpacing", touched, true); }
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureSeparation", List.of())) { numbers(entry, "structureSeparation", touched, false); }
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureMinDistanceFromSpawn", List.of())) { distance(entry, touched); }
         pins(touched);
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureBiomes", Config.worldgen.structureBiomes())) { biomes(entry, touched); }
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureSpawns", Config.worldgen.structureSpawns())) { spawns(entry, touched); }
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureAdaptation", Config.worldgen.structureAdaptation())) { adaptation(entry, touched); }
-        ContentStructureMost.load(ContentControl.list(ContentControl.STRUCTURES, "structureMost", Config.worldgen.structureMost()), touched);
-        ContentStructureSpawners.load(ContentControl.list(ContentControl.STRUCTURES, "structureSpawners", Config.worldgen.structureSpawners()), touched);
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureBiomes", List.of())) { biomes(entry, touched); }
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureSpawns", List.of())) { spawns(entry, touched); }
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureAdaptation", List.of())) { adaptation(entry, touched); }
+        ContentStructureMost.load(ContentControl.list(ContentControl.STRUCTURES, "structureMost", List.of()), touched);
+        ContentStructureSpawners.load(ContentControl.list(ContentControl.STRUCTURES, "structureSpawners", List.of()), touched);
         written();
         if (!touched.isEmpty()) { Summary.info("structures", "Controlling vanilla structures: " + String.join(", ", touched) + " (" + SET_JSON.size() + " structure set(s) and " + STRUCTURE_JSON.size() + " structure(s) rewritten)"); }
     }
@@ -426,7 +425,7 @@ public final class ContentStructureControl {
 
     public static boolean blacklisted(String structure) {
         String wanted = Settings.lower(structure);
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureBiomesAreBlacklist", Config.worldgen.structureBiomesAreBlacklist())) {
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureBiomesAreBlacklist", List.of())) {
             String[] parts = split(entry, "structureBiomesAreBlacklist");
             if (parts == null) { continue; }
             if (parts[0].equals(wanted)) { return Boolean.parseBoolean(parts[1].trim()); }

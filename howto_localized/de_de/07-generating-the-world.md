@@ -1374,7 +1374,7 @@ Alle anderen Straßeneinstellungen, von den Straßenblöcken bis zu Laternen, Br
 
 Ein Eintrag mit `"retrogen": true` wird auch in Chunks generiert, die gespeichert wurden, bevor du ihn hinzugefügt hast. Jeder Chunk merkt sich, was er schon bekommen hat, nichts wird also zweimal gemacht.
 
-Das Flag am Eintrag markiert ihn nur als infrage kommend. Das Nachholen wird durch die Einstellung `retrogen` aktiviert, die ein Pack in seinem `settings`-Block oder ein Spieler in der Config setzen kann, und sie ist standardmäßig `false`. Daneben entscheidet `adoptExistingChunks`, was beim ersten Sehen eines alten Chunks passiert: auf `true` wird der Chunk so gestempelt, als hätte dieses Pack ihn schon generiert, und nie nachgeholt; auf `false` wird er wie jeder andere nachgeholt. `retrogen` auf `true` zu setzen, während auch `adoptExistingChunks` auf `true` ist, bewirkt nichts, weil jeder alte Chunk abgehakt wird, bevor er in die Warteschlange kommen kann. Um eine bestehende Welt zu füllen, setzt du `retrogen` auf `true` und `adoptExistingChunks` auf `false`, beides zusammen. `retrogenChunksPerTick` in der Config, Standard `2`, ist die Zahl der alten Chunks, die je Tick nachgeholt werden.
+Das Flag am Eintrag markiert ihn nur als infrage kommend. Das Nachholen wird angewendet, wenn die Einstellung `retrogen` auf `true` steht, was ein Pack in seinem `settings`-Block setzt; sie ist standardmäßig `false`. Daneben entscheidet `adoptExistingChunks`, was beim ersten Sehen eines alten Chunks passiert: bei `true` wird der Chunk so gestempelt, als hätte dieses Pack ihn schon generiert, und nie nachgeholt; bei `false` wird er wie jeder andere nachgeholt. `retrogen` auf `true` zu setzen, während auch `adoptExistingChunks` auf `true` steht, bewirkt nichts, weil jeder alte Chunk abgehakt wird, bevor er in die Warteschlange kommen kann. Um eine bestehende Welt zu füllen, setzt du `retrogen` auf `true` und `adoptExistingChunks` auf `false`, beides zusammen. `retrogenChunksPerTick` in der Config, Standard `2`, ist die Zahl der alten Chunks, die je Tick nachgeholt werden.
 
 ```json
 {
@@ -1396,7 +1396,7 @@ Das Flag am Eintrag markiert ihn nur als infrage kommend. Das Nachholen wird dur
 
 Das Land einer Welt im Voraus bauen, damit niemand beim Spielen Chunks generiert: kein Chunk-Lag, eine bekannte Größe auf der Platte und ein einziges Warten am Anfang statt einer ruckelnden ersten Stunde.
 
-Die ersten 12 Chunks um den Spawn werden immer in die Hand genommen, ganz gleich was ein Pack oder die Config sagt, denn genau so viel baut das Spiel selbst, bevor jemand beitritt. `pregenOnNewWorld` legt fest, wie viel weiter gereicht wird, und der Befehl startet einen Lauf von Hand.
+Die ersten 12 Chunks um den Spawn werden immer in die Hand genommen, ganz gleich was ein Pack sagt, denn genau so viel baut das Spiel selbst, bevor jemand beitritt. `pregenOnNewWorld` legt fest, wie viel weiter gereicht wird, und der Befehl startet einen Lauf von Hand.
 
 `/rdplserver pregen <radius>` baut jeden Chunk innerhalb so vieler Chunks um die Stelle, an der er ausgeführt wird. `status` sagt, wie weit es ist, und `stop` beendet es. Das Land wird beim eigenen Chunk-System des Spiels angefordert, `pregenChunksInFlight` Chunks auf einmal, eine Regionsdatei von 32 mal 32 Chunks nach der anderen, die Regionen in Ringen von der Mitte aus und die Chunks einer ganzen Region entlang einer Hilbert-Kurve, wobei jede Region fertig wird, bevor die nächste beginnt, und kommt beleuchtet und fertig zurück, es gibt also keinen Beleuchtungsdurchgang, der danach zu laufen hätte.
 

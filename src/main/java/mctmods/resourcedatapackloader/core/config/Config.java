@@ -4,17 +4,14 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class Config {
     public static final ModConfigSpec SPEC;
-    public static final ConfigContent content;
-    public static final ConfigEntities entities;
     public static final ConfigPacks packs;
+    public static final ConfigContent content;
     public static final ConfigRecipes recipes;
     public static final ConfigData data;
     public static final ConfigWorldgen worldgen;
     public static final ConfigTweaks tweaks;
     public static final ConfigChunks chunks;
     public static final ConfigCommands commands;
-    public static final ConfigOwnership ownership;
-    public static final ConfigClaims claims;
     public static final ConfigControl control;
     public static final ConfigScripts scripts;
     public static final String WELCOME = "Welcome to your World!";
@@ -27,15 +24,12 @@ public final class Config {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         packs = new ConfigPacks(builder);
         content = new ConfigContent(builder);
-        entities = new ConfigEntities(builder);
         recipes = new ConfigRecipes(builder);
         data = new ConfigData(builder);
         worldgen = new ConfigWorldgen(builder);
         tweaks = new ConfigTweaks(builder);
         chunks = new ConfigChunks(builder);
         commands = new ConfigCommands(builder);
-        ownership = new ConfigOwnership(builder);
-        claims = new ConfigClaims(builder);
         control = new ConfigControl(builder);
         scripts = new ConfigScripts(builder);
         SPEC = builder.build();

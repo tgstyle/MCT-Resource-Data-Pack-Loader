@@ -448,7 +448,7 @@ public final class ContentDimensions {
 
     @Nullable public static Integer cloudHeight(String dimension) {
         if (ContentControl.off(ContentControl.TERRAIN)) { return null; }
-        return CLOUDS.at(dimension, ContentControl.lines(ContentControl.TERRAIN, "cloudHeight", Config.worldgen.cloudHeight()));
+        return CLOUDS.at(dimension, ContentControl.lines(ContentControl.TERRAIN, "cloudHeight", List.of()));
     }
 
     @Nullable public static Integer height(String value) {

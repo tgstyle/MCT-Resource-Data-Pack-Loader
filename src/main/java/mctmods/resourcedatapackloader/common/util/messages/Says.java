@@ -7,7 +7,6 @@ import mctmods.resourcedatapackloader.common.cards.CardRules;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.network.CardMessage;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 
@@ -103,25 +102,25 @@ public final class Says {
 
     public static void tellAll(MinecraftServer server, String rule, ChatFormatting color, String said) { for (ServerPlayer player : server.getPlayerList().getPlayers()) { tell(player, rule, color, said); } }
 
-    public static boolean card() { return ContentControl.flag(ContentControl.CHUNKS, "saysCard", Config.chunks.saysCard()); }
+    public static boolean card() { return ContentControl.flag(ContentControl.CHUNKS, "saysCard", false); }
 
     public static ItemStack icon() {
-        String iconName = text("saysIcon", Config.chunks.saysIcon());
+        String iconName = text("saysIcon");
         return iconName.isEmpty() ? ItemStack.EMPTY : ContentStacks.parse(KEY, iconName, 1);
     }
 
     public static int background() {
-        String colorName = text("saysColor", Config.chunks.saysColor());
+        String colorName = text("saysColor");
         return colorName.isEmpty() ? CARD_BACKGROUND : ContentParser.color(colorName, "saysColor") & 0xFFFFFF;
     }
 
-    public static String image() { return text("saysImage", Config.chunks.saysImage()); }
+    public static String image() { return text("saysImage"); }
 
-    public static boolean panel() { return ContentControl.flag(ContentControl.CHUNKS, "saysBackground", Config.chunks.saysBackground()); }
+    public static boolean panel() { return ContentControl.flag(ContentControl.CHUNKS, "saysBackground", true); }
 
-    public static String font() { return text("saysFont", Config.chunks.saysFont()); }
+    public static String font() { return text("saysFont"); }
 
-    private static String text(String key, String fallback) { return ContentControl.text(ContentControl.CHUNKS, key, fallback).trim(); }
+    private static String text(String key) { return ContentControl.text(ContentControl.CHUNKS, key, "").trim(); }
 
     public static int rgb(ChatFormatting color) {
         TextColor value = TextColor.fromLegacyFormat(color);

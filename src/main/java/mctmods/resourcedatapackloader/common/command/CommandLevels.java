@@ -1,7 +1,6 @@
 package mctmods.resourcedatapackloader.common.command;
 
 import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
-import mctmods.resourcedatapackloader.core.config.Config;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.HashMap;
@@ -21,7 +20,7 @@ final class CommandLevels {
 
     private CommandLevels() {}
 
-    static int named(String entry) { return ContentStructureSearch.listedLevel(KEY, Config.commands.commandLevels(), entry, DEFAULTS.getOrDefault(entry, CommandShared.OPERATOR)); }
+    static int named(String entry) { return ContentStructureSearch.listedLevel(KEY, entry, DEFAULTS.getOrDefault(entry, CommandShared.OPERATOR)); }
 
     static LiteralArgumentBuilder<CommandSourceStack> gate(String entry, LiteralArgumentBuilder<CommandSourceStack> root) { return root.requires(source -> CommandShared.allowed(source, named(entry))); }
 }

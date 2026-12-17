@@ -89,7 +89,7 @@ public final class ContentPregen {
         this.middleX = middleX;
         this.middleZ = middleZ;
         this.order = new ContentChunkOrder(middleX, middleZ, reach);
-        this.inFlight = Mth.clamp(ContentControl.number(ContentControl.CHUNKS, "pregenChunksInFlight", Config.chunks.pregenChunksInFlight()), 1, 512);
+        this.inFlight = Mth.clamp(ContentControl.number(ContentControl.CHUNKS, "pregenChunksInFlight", 32), 1, 512);
         this.started = System.currentTimeMillis();
     }
 
@@ -385,7 +385,7 @@ public final class ContentPregen {
         if (ContentPregenDimensions.chaining && !ContentPregenDimensions.PENDING.isEmpty()) { ContentPregenDimensions.nextDimension(server, ContentPregenDimensions.wantedRadius); }
         else { ContentPregenDimensions.chaining = false; }
         if (running == null) {
-            String ending = stopping ? ContentPregenProgress.defaulted("pregenStoppedSays", Config.chunks.pregenStoppedSays(), Config.PREGEN_STOPPED, "rdpl.pregen.stopped", null) : ContentPregenProgress.defaulted("pregenFinishedSays", Config.chunks.pregenFinishedSays(), Config.PREGEN_FINISHED, "rdpl.pregen.done", null);
+            String ending = stopping ? ContentPregenProgress.defaulted("pregenStoppedSays", Config.PREGEN_STOPPED, "rdpl.pregen.stopped", null) : ContentPregenProgress.defaulted("pregenFinishedSays", Config.PREGEN_FINISHED, "rdpl.pregen.done", null);
             if (!ending.isEmpty() && chainBegun != 0L) {
                 long took = (System.currentTimeMillis() - chainBegun) / 1000L;
                 ending += Lang.tr("rdpl.pregen.tooktime", took / 3600L, took / 60L % 60L, took % 60L);
@@ -399,8 +399,8 @@ public final class ContentPregen {
     }
 
     private static void keepPristine(MinecraftServer server) {
-        if (!ContentControl.flag(ContentControl.CHUNKS, "pregenBackup", Config.chunks.pregenBackup()) || ContentPristine.already(server)) { return; }
-        String said = ContentPregenProgress.says("pregenBackupSays", Config.chunks.pregenBackupSays());
+        if (!ContentControl.flag(ContentControl.CHUNKS, "pregenBackup", false) || ContentPristine.already(server)) { return; }
+        String said = ContentPregenProgress.says("pregenBackupSays", "Pack requested world backup");
         try { server.saveAllChunks(true, true, true); }
         catch (RuntimeException notSaved) { ContentLog.LOGGER.warn("The worlds could not be flushed before the pristine copy, copying what is on disk", notSaved); }
         long begun = System.currentTimeMillis();

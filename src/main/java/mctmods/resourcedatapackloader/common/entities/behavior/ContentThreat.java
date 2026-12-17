@@ -9,7 +9,6 @@ import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.integration.curios.ContentCurios;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -79,14 +78,14 @@ public final class ContentThreat {
         ENTRIES.clear();
         SAYS.clear();
         IntList bands = new IntArrayList();
-        for (String entry : ContentControl.list(ContentControl.SPAWNING, "threatLevels", Config.worldgen.threatLevels())) {
+        for (String entry : ContentControl.list(ContentControl.SPAWNING, "threatLevels", List.of())) {
             try { bands.add(Integer.parseInt(entry.trim())); }
             catch (NumberFormatException wrong) { ContentLog.LOGGER.error("threatLevels names '{}', which is not a number, skipping it", entry); }
         }
         levels = bands.toIntArray();
-        most = ContentControl.number(ContentControl.SPAWNING, "threatMost", Config.worldgen.threatMost());
-        spawnRate = Math.max(0.0F, ContentControl.decimal(ContentControl.SPAWNING, "threatSpawnRate", Config.worldgen.threatSpawnRate()));
-        notice = Math.max(0.0F, ContentControl.decimal(ContentControl.SPAWNING, "threatNotice", Config.worldgen.threatNotice()));
+        most = ContentControl.number(ContentControl.SPAWNING, "threatMost", -1);
+        spawnRate = Math.max(0.0F, ContentControl.decimal(ContentControl.SPAWNING, "threatSpawnRate", 1.0F));
+        notice = Math.max(0.0F, ContentControl.decimal(ContentControl.SPAWNING, "threatNotice", 0.0F));
         for (int i = 1; i < levels.length; i++) {
             if (levels[i] <= levels[i - 1]) {
                 ContentLog.LOGGER.error("threatLevels must rise from one band to the next, {} after {} does not, so the threat level is off", levels[i], levels[i - 1]);
@@ -94,8 +93,8 @@ public final class ContentThreat {
                 break;
             }
         }
-        for (String entry : ContentControl.list(ContentControl.SPAWNING, "threatItems", Config.worldgen.threatItems())) { parse(entry); }
-        for (String entry : ContentControl.list(ContentControl.SPAWNING, "threatSays", Config.worldgen.threatSays())) {
+        for (String entry : ContentControl.list(ContentControl.SPAWNING, "threatItems", List.of())) { parse(entry); }
+        for (String entry : ContentControl.list(ContentControl.SPAWNING, "threatSays", List.of())) {
             String[] parts = Settings.split(entry);
             if (parts == null) {
                 ContentLog.LOGGER.error("threatSays entry '{}' needs the form band=message, skipping it", entry);

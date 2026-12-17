@@ -86,7 +86,7 @@ public final class ContentBedrock {
 
     public static boolean bedrockAsked() {
         if (ContentControl.off(ContentControl.BEDROCK)) { return false; }
-        return ContentControl.flag(ContentControl.BEDROCK, "flatBedrock", Config.worldgen.flatBedrock());
+        return ContentControl.flag(ContentControl.BEDROCK, "flatBedrock", false);
     }
 
     static void report() {
@@ -100,19 +100,19 @@ public final class ContentBedrock {
         return DimensionValues.listed(dimension, bedrockDimensions(), dimensionsAreBlacklist());
     }
 
-    public static boolean dimensionsAreBlacklist() { return ContentControl.flag(ContentControl.BEDROCK, "flatBedrockDimensionsAreBlacklist", Config.worldgen.flatBedrockDimensionsAreBlacklist()); }
+    public static boolean dimensionsAreBlacklist() { return ContentControl.flag(ContentControl.BEDROCK, "flatBedrockDimensionsAreBlacklist", false); }
 
-    static int layers() { return Mth.clamp(ContentControl.number(ContentControl.BEDROCK, "bedrockLayers", Config.worldgen.bedrockLayers()), 1, ContentWorldShape.MAX_LAYERS); }
+    static int layers() { return Mth.clamp(ContentControl.number(ContentControl.BEDROCK, "bedrockLayers", 1), 1, ContentWorldShape.MAX_LAYERS); }
 
-    public static List<String> bedrockDimensions() { return ContentControl.list(ContentControl.BEDROCK, "flatBedrockDimensions", Config.worldgen.flatBedrockDimensions()); }
+    public static List<String> bedrockDimensions() { return ContentControl.list(ContentControl.BEDROCK, "flatBedrockDimensions", List.of("minecraft:overworld")); }
 
-    private static boolean biomesAreBlacklist() { return ContentControl.flag(ContentControl.BEDROCK, "flatBedrockBiomesAreBlacklist", Config.worldgen.flatBedrockBiomesAreBlacklist()); }
+    private static boolean biomesAreBlacklist() { return ContentControl.flag(ContentControl.BEDROCK, "flatBedrockBiomesAreBlacklist", false); }
 
-    private static boolean roofWanted() { return ContentControl.flag(ContentControl.BEDROCK, "flatBedrockRoof", Config.worldgen.flatBedrockRoof()); }
+    private static boolean roofWanted() { return ContentControl.flag(ContentControl.BEDROCK, "flatBedrockRoof", false); }
 
     private static Rules rules() { return RULES.get(ContentBedrock::readRules); }
 
-    private static Rules readRules() { return new Rules(BiomeFilter.read(ContentControl.sourceName(), "flatBedrockBiomes", ContentControl.biomeList(ContentControl.BEDROCK, "flatBedrockBiomes", Config.worldgen.flatBedrockBiomes()), false), readBiomeTypes(), readFillers(), readConfigured()); }
+    private static Rules readRules() { return new Rules(BiomeFilter.read(ContentControl.sourceName(), "flatBedrockBiomes", ContentControl.biomeList(ContentControl.BEDROCK, "flatBedrockBiomes", List.of()), false), readBiomeTypes(), readFillers(), readConfigured()); }
 
     private static List<BiomeFilter> bedrockBiomes() { return rules().biomeNames(); }
 
@@ -120,7 +120,7 @@ public final class ContentBedrock {
 
     private static List<TagKey<Biome>> readBiomeTypes() {
         List<TagKey<Biome>> tags = new ArrayList<>();
-        for (String type : ContentControl.list(ContentControl.BEDROCK, "flatBedrockBiomeTypes", Config.worldgen.flatBedrockBiomeTypes())) {
+        for (String type : ContentControl.list(ContentControl.BEDROCK, "flatBedrockBiomeTypes", List.of())) {
             TagKey<Biome> tag = type.indexOf(':') >= 0 ? BiomeNames.tagged(type.trim()) : BiomeNames.tag(type);
             if (tag != null) { tags.add(tag); }
             else { ContentLog.LOGGER.errorOnce(ContentWorldShape.WARNED, "flatBedrockBiomeTypes:" + type, "flatBedrockBiomeTypes names '{}', which no biome tag on this line answers to", type); }
@@ -130,7 +130,7 @@ public final class ContentBedrock {
 
     private static Map<String, String> readFillers() {
         Map<String, String> fillers = new HashMap<>();
-        for (String entry : ContentControl.list(ContentControl.BEDROCK, "flatBedrockFillers", Config.worldgen.flatBedrockFillers())) {
+        for (String entry : ContentControl.list(ContentControl.BEDROCK, "flatBedrockFillers", List.of("minecraft:the_nether=minecraft:netherrack", "minecraft:the_end=minecraft:end_stone"))) {
             String[] sides = Settings.filled(entry);
             if (sides == null) {
                 ContentLog.LOGGER.errorOnce(ContentWorldShape.WARNED, "flatBedrockFillers:" + entry, "flatBedrockFillers entry '{}' is not written as dimension=block, ignoring it", entry);
@@ -143,7 +143,7 @@ public final class ContentBedrock {
     }
 
     @Nullable private static String readConfigured() {
-        String configured = ContentControl.text(ContentControl.BEDROCK, "flatBedrockFiller", Config.worldgen.flatBedrockFiller()).trim();
+        String configured = ContentControl.text(ContentControl.BEDROCK, "flatBedrockFiller", "").trim();
         return configured.isEmpty() || ContentWorldShape.block(configured, "flatBedrockFiller") == null ? null : configured;
     }
 
@@ -155,7 +155,7 @@ public final class ContentBedrock {
 
     public static String bedrockToken() { return ContentRetrogen.BEDROCK_PREFIX + layers() + (roofWanted() ? ":roof" : "") + "#" + Config.worldgen.flatBedrockRetrogenKey(); }
 
-    public static boolean bedrockRetrogen() { return bedrockAsked() && ContentControl.flag(ContentControl.BEDROCK, "flatBedrockRetrogen", Config.worldgen.flatBedrockRetrogen()); }
+    public static boolean bedrockRetrogen() { return bedrockAsked() && ContentControl.flag(ContentControl.BEDROCK, "flatBedrockRetrogen", false); }
 
     public static boolean flattens(ServerLevel level) { return bedrockApplies(level.dimension().identifier().toString()); }
 

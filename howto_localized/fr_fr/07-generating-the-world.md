@@ -1374,7 +1374,7 @@ Tous les autres réglages de rue, des blocs de chaussée aux lampadaires, ponts,
 
 Une entrée avec `"retrogen": true` est générée dans les chunks qui ont été sauvegardés avant que vous ne l'ajoutiez. Chaque chunk enregistre ce qu'il a déjà reçu, de sorte que rien n'est fait deux fois.
 
-Le drapeau d'entrée marque seulement une entrée comme éligible. Le rattrapage est activé par le réglage `retrogen` à `true`, qu'un pack peut définir dans son bloc `settings` ou qu'un joueur peut définir dans la configuration, et sa valeur par défaut est `false`. À côté, `adoptExistingChunks` décide de ce qui se passe la première fois qu'un ancien chunk est vu : `true` : le chunk est estampillé comme si ce pack l'avait déjà généré et n'est jamais rattrapé ; `false` : il est rattrapé comme n'importe quel autre. Mettre `retrogen` à `true` alors que `adoptExistingChunks` l'est aussi ne fait rien, car chaque ancien chunk est écarté avant de pouvoir être mis en file d'attente. Pour remplir un monde existant, mettez `retrogen` à `true` et `adoptExistingChunks` à `false` en même temps. `retrogenChunksPerTick` dans la configuration, `2` par défaut, est le nombre d'anciens chunks rattrapés à chaque tick.
+Le drapeau d'entrée marque seulement une entrée comme éligible. Le rattrapage se fait quand le réglage `retrogen` vaut `true`, qu'un pack définit dans son bloc `settings`, et sa valeur par défaut est `false`. À côté, `adoptExistingChunks` décide de ce qui se passe la première fois qu'un ancien chunk est vu : `true`, le chunk est estampillé comme si ce pack l'avait déjà généré et n'est jamais rattrapé ; `false`, il est rattrapé comme n'importe quel autre. Mettre `retrogen` à `true` alors que `adoptExistingChunks` vaut aussi `true` ne fait rien, car chaque ancien chunk est écarté avant de pouvoir être mis en file d'attente. Pour remplir un monde existant, mettez `retrogen` à `true` et `adoptExistingChunks` à `false` en même temps. `retrogenChunksPerTick` dans la configuration, `2` par défaut, est le nombre d'anciens chunks rattrapés à chaque tick.
 
 ```json
 {
@@ -1396,7 +1396,7 @@ Modifier `retrogenKey` dans la configuration rend à nouveau tous les chunks él
 
 Créer le terrain d'un monde à l'avance, pour que personne ne génère de chunks en jouant : pas de lag de chunks, une taille connue sur le disque, et une seule attente au départ au lieu d'une première heure saccadée.
 
-Les 12 premiers chunks autour du point d'apparition sont toujours pris en charge, quoi que disent un pack ou la configuration, car le jeu en fait exactement autant lui-même avant que quiconque se connecte. `pregenOnNewWorld` fixe jusqu'où aller au-delà, et la commande en lance une à la main.
+Les 12 premiers chunks autour du point d'apparition sont toujours pris en charge, quoi que dise un pack, car le jeu en fait exactement autant lui-même avant que quiconque se connecte. `pregenOnNewWorld` fixe jusqu'où aller au-delà, et la commande en lance une à la main.
 
 `/rdplserver pregen <radius>` génère chaque chunk situé à cette distance en chunks de l'endroit où elle est lancée. `status` indique où elle en est et `stop` y met fin. Le terrain est demandé au système de chunks du jeu lui-même, `pregenChunksInFlight` chunks à la fois, un fichier de région de 32 par 32 chunks à la fois, les régions étant prises en anneaux à partir du milieu et les chunks d'une région entière suivant une courbe de Hilbert, chaque région étant terminée avant que la suivante soit commencée ; il revient éclairé et fini, il n'y a donc pas de passe d'éclairage à lancer ensuite.
 

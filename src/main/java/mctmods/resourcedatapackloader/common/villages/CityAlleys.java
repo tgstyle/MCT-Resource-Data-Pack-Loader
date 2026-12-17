@@ -17,7 +17,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.City
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlan.Town;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlanPlots;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlanPlots.Tally;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.Hashes;
 
@@ -41,7 +40,7 @@ public final class CityAlleys {
 
     private CityAlleys() {}
 
-    private static int chance() { return Mth.clamp(ContentControl.number(ContentControl.VILLAGES, "villagePathAlleyChance", Config.worldgen.villagePathAlleyChance()), 0, 100); }
+    private static int chance() { return Mth.clamp(ContentControl.number(ContentControl.VILLAGES, "villagePathAlleyChance", 0), 0, 100); }
 
     public static void idleAlleys(List<Plot> plots, List<Line> alongX, List<Line> alongZ) {
         int most = ContentVillages.plotsMost();
@@ -51,7 +50,7 @@ public final class CityAlleys {
 
     public static void alleys(RandomSource roll, int originX, int originZ, int size, Line row, Line column, List<Line> alongX, List<Line> alongZ, List<Rail> rails, int block) {
         int chance = chance();
-        int least = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathMinimumWidth", Config.worldgen.villagePathMinimumWidth()));
+        int least = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathMinimumWidth", 0));
         if (chance <= 0 || ALLEY_WIDTH < least) { return; }
         int clear = CityPlan.plazaReach() + CityPlan.WELL_HALF + ALLEY_WIDTH;
         for (int side = -1; side <= 1; side += 2) {

@@ -6,7 +6,6 @@ import mctmods.resourcedatapackloader.common.board.ContentTurns;
 import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.util.entity.Scores;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -54,7 +53,7 @@ final class CommandGames {
 
     private CommandGames() {}
 
-    private static int level(String sub) { return ContentStructureSearch.listedLevel("gameLevels", Config.commands.gameLevels(), sub, LEVELS.getOrDefault(sub, 0)); }
+    private static int level(String sub) { return ContentStructureSearch.listedLevel("gameLevels", sub, LEVELS.getOrDefault(sub, 0)); }
 
     private static int lowest() { return ServerCommands.lowest(LEVELS.keySet(), CommandGames::level); }
 

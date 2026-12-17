@@ -7,7 +7,6 @@ import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
 import mctmods.resourcedatapackloader.common.worldgen.feature.ContentFeatureTypes;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeonStructure;
 import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentMapStructure;
-import mctmods.resourcedatapackloader.core.config.Config;
 
 import java.util.List;
 import javax.annotation.Nullable;
@@ -33,12 +32,12 @@ public final class ContentVoidWorld {
 
     public static boolean voidAsked() {
         if (ContentControl.off(ContentControl.VOID)) { return false; }
-        return ContentWorldShape.blockedToVoid || ContentControl.flag(ContentControl.VOID, "voidWorld", Config.worldgen.voidWorld());
+        return ContentWorldShape.blockedToVoid || ContentControl.flag(ContentControl.VOID, "voidWorld", false);
     }
 
-    public static List<String> voidDimensions() { return ContentControl.list(ContentControl.VOID, "voidWorldDimensions", Config.worldgen.voidWorldDimensions()); }
+    public static List<String> voidDimensions() { return ContentControl.list(ContentControl.VOID, "voidWorldDimensions", List.of("minecraft:overworld")); }
 
-    public static boolean voidBlacklist() { return ContentControl.flag(ContentControl.VOID, "voidWorldDimensionsAreBlacklist", Config.worldgen.voidWorldDimensionsAreBlacklist()); }
+    public static boolean voidBlacklist() { return ContentControl.flag(ContentControl.VOID, "voidWorldDimensionsAreBlacklist", false); }
 
     public static boolean voidApplies(String dimension) { return voidApplies(dimension, voidAsked(), voidDimensions(), voidBlacklist()); }
 
@@ -77,15 +76,15 @@ public final class ContentVoidWorld {
     }
 
     static BlockPos platformCenter(ServerLevel level) {
-        int asked = ContentControl.number(ContentControl.VOID, "voidPlatformHeight", Config.worldgen.voidPlatformHeight());
+        int asked = ContentControl.number(ContentControl.VOID, "voidPlatformHeight", 64);
         return new BlockPos(0, Mth.clamp(asked, level.getMinY() + 1, level.getMaxY() - 5), 0);
     }
 
     static void platform(ServerLevel level, BlockPos center) {
-        String name = ContentControl.text(ContentControl.VOID, "voidPlatformBlock", Config.worldgen.voidPlatformBlock());
+        String name = ContentControl.text(ContentControl.VOID, "voidPlatformBlock", "minecraft:stone");
         Block found = ContentWorldShape.block(name, "voidPlatformBlock");
         BlockState state = found == null ? Blocks.STONE.defaultBlockState() : found.defaultBlockState();
-        int reach = Math.max(0, (ContentControl.number(ContentControl.VOID, "voidPlatformSize", Config.worldgen.voidPlatformSize()) - 1) / 2);
+        int reach = Math.max(0, (ContentControl.number(ContentControl.VOID, "voidPlatformSize", 9) - 1) / 2);
         for (int x = -reach; x <= reach; x++) {
             for (int z = -reach; z <= reach; z++) { level.setBlock(center.offset(x, 0, z), state, Block.UPDATE_CLIENTS); }
         }

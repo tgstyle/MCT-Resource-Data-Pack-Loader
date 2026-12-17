@@ -8,7 +8,6 @@ import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes;
 import mctmods.resourcedatapackloader.common.worldgen.structure.ContentStructureControl;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentCity;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.piece.ContentCitySewerPiece;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
 import mctmods.resourcedatapackloader.core.util.concurrent.Capped;
@@ -219,7 +218,7 @@ public final class CityGround {
     }
 
     @Nullable private static String biomeEntry() {
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureBiomes", Config.worldgen.structureBiomes())) {
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, "structureBiomes", List.of())) {
             String[] sides = Settings.split(entry);
             if (sides == null || sides[0].isEmpty()) { continue; }
             String name = sides[0].toLowerCase(Locale.ROOT);

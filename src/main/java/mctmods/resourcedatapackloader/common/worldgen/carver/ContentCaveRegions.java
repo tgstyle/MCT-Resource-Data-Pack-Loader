@@ -362,11 +362,11 @@ public final class ContentCaveRegions {
         return regionForCell(bestHash, bestCenterY, defs);
     }
 
-    public static int spanXZ() { return Math.max(16, ContentControl.number(ContentControl.TERRAIN, "caveRegionCells", Config.worldgen.caveRegionCells())) >> 2; }
+    public static int spanXZ() { return Math.max(16, ContentControl.number(ContentControl.TERRAIN, "caveRegionCells", 128)) >> 2; }
 
-    public static int spanY() { return Math.max(16, ContentControl.number(ContentControl.TERRAIN, "caveRegionCellsY", Config.worldgen.caveRegionCellsY())) >> 2; }
+    public static int spanY() { return Math.max(16, ContentControl.number(ContentControl.TERRAIN, "caveRegionCellsY", 64)) >> 2; }
 
-    private static int plainWeight() { return Math.max(0, ContentControl.number(ContentControl.TERRAIN, "caveRegionPlainWeight", Config.worldgen.caveRegionPlainWeight())); }
+    private static int plainWeight() { return Math.max(0, ContentControl.number(ContentControl.TERRAIN, "caveRegionPlainWeight", 4)); }
 
     @Nullable private static CaveRegionDef regionForCell(long cellHash, int centerY, List<CaveRegionDef> defs) {
         int plain = plainWeight();

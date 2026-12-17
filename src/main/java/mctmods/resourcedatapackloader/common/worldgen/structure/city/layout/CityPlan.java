@@ -16,7 +16,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.piece.Conte
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.CityRails;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.CityLines;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.CityLinks;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Capped;
 import mctmods.resourcedatapackloader.core.util.math.Longs;
@@ -519,7 +518,7 @@ public final class CityPlan {
 
     public List<Rail> rails() { return rails; }
 
-    public static int railTail(boolean sub) { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayTail" : "villageRailTail", sub ? Config.worldgen.villageSubwayTail() : Config.worldgen.villageRailTail())); }
+    public static int railTail(boolean sub) { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, sub ? "villageSubwayTail" : "villageRailTail", 48)); }
 
     public static int railWidth(boolean sub) { return ContentCity.railBed(sub) + ContentCity.railShoulderWidth(sub) * 2; }
 
@@ -551,10 +550,10 @@ public final class CityPlan {
         if (packed != Integer.MIN_VALUE) { return packed; }
         int chunks = CityDistricts.villageNumber("structureSpacing");
         if (chunks > 0) { return Math.max(1, (Math.max(9, chunks) * 16 + district() - 1) / district()); }
-        return Config.worldgen.villageCitySpacing();
+        return 16;
     }
 
-    public static int flatRun() { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villagePathFlatRun", Config.worldgen.villagePathFlatRun())); }
+    public static int flatRun() { return Math.max(1, ContentControl.number(ContentControl.VILLAGES, "villagePathFlatRun", 6)); }
 
     public static int fullWidthFor(@Nullable JsonObject keys) { return keys == null ? fullWidth() : ContentControl.onRoad(keys, CityPlan::fullWidth); }
 
@@ -562,11 +561,11 @@ public final class CityPlan {
 
     public static int extraWidthOf(Line line) { return ContentControl.onRoad(line.keys(), CityPlan::extraWidth); }
 
-    public static int extraWidth() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathExtraWidth", Config.worldgen.villagePathExtraWidth())); }
+    public static int extraWidth() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathExtraWidth", 0)); }
 
     public static int lineWidth() { return ContentCity.lineBlock().isEmpty() ? 0 : 1; }
 
-    public static int walkWidth() { return ContentCity.sidewalkBlock().isEmpty() ? 0 : Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathSidewalkWidth", Config.worldgen.villagePathSidewalkWidth())); }
+    public static int walkWidth() { return ContentCity.sidewalkBlock().isEmpty() ? 0 : Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePathSidewalkWidth", 2)); }
 
     public static int plazaReach() { return 3 + (fullWidth() - 3) / 2; }
 

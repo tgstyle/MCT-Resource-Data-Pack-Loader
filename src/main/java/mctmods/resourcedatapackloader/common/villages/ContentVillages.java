@@ -143,9 +143,9 @@ public final class ContentVillages {
         return def != null ? def : VANILLA.get(key);
     }
 
-    private static Set<String> names() { return Settings.lower(ContentControl.list(ContentControl.STRUCTURES, "villagePieces", Config.worldgen.villagePieces())); }
+    private static Set<String> names() { return Settings.lower(ContentControl.list(ContentControl.STRUCTURES, "villagePieces", List.of())); }
 
-    private static boolean blacklist() { return ContentControl.flag(ContentControl.STRUCTURES, "villagePiecesAreBlacklist", Config.worldgen.villagePiecesAreBlacklist()); }
+    private static boolean blacklist() { return ContentControl.flag(ContentControl.STRUCTURES, "villagePiecesAreBlacklist", true); }
 
     private static boolean named(Set<String> names, Identifier key) { return names.contains(key.toString().toLowerCase(Locale.ROOT)) || names.contains(key.getPath().toLowerCase(Locale.ROOT)); }
 
@@ -186,12 +186,12 @@ public final class ContentVillages {
     }
 
     public static int plotsLeast() {
-        int least = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePlotsLeast", Config.worldgen.villagePlotsLeast()));
+        int least = Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePlotsLeast", 0));
         int most = plotsMost();
         return most > 0 ? Math.min(least, most) : least;
     }
 
-    public static int plotsMost() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePlotsMost", Config.worldgen.villagePlotsMost())); }
+    public static int plotsMost() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villagePlotsMost", 0)); }
 
     public static int frontLimit(RandomSource random) {
         List<VillageDef> choices = allowed();

@@ -11,7 +11,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.City
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlan;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlanPlots;
 import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentCityMaps;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Parallel;
@@ -283,7 +282,7 @@ public final class CityDistricts {
 
     public static int villageNumber(String key) {
         int found = 0;
-        for (String entry : ContentControl.list(ContentControl.STRUCTURES, key, key.equals("structureSpacing") ? Config.worldgen.structureSpacing() : key.equals("structureSeparation") ? Config.worldgen.structureSeparation() : Config.worldgen.structureMinDistanceFromSpawn())) {
+        for (String entry : ContentControl.list(ContentControl.STRUCTURES, key, List.of())) {
             String[] sides = Settings.filled(entry);
             if (sides == null || !sides[0].equalsIgnoreCase(VILLAGES)) { continue; }
             Integer asked = Settings.clamped(sides[1], Integer.MIN_VALUE, Integer.MAX_VALUE);

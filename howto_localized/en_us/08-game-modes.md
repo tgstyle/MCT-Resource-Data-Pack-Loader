@@ -268,7 +268,7 @@ When a round ends or is reset, everyone who is down is cleared at once: the effe
 
 *teams*
 
-A block a player places can belong to the player's side or to the player. Owned blocks are what claims and raids build on; on their own they change nothing a player sees. The keys go in the config's `ownership` category or a world template's `settings`, and `control.ownership` decides which wins ([The control layer](09-control-1.md#the-control-layer)).
+A block a player places can belong to the player's side or to the player. Owned blocks are what claims and raids build on; on their own they change nothing a player sees. The keys go in a world template's `settings`, and `control.ownership` in the config decides whether they are read ([The control layer](09-control-1.md#the-control-layer)).
 
 ```json
 {
@@ -299,7 +299,7 @@ A block stays owned only while the same block stands there. A block that is brok
 
 *teams*
 
-A team or a player can claim chunks of land. A claimed chunk stays with its owner until it is unclaimed, and the protections below decide what others may do in it. With `methods` empty nothing can be claimed and none of this does any work. The keys go in the config's `claims` category or a world template's `settings`, and `control.claims` decides which wins ([The control layer](09-control-1.md#the-control-layer)). A claim protects every block in it, owned or not; owned blocks are tracked separately.
+A team or a player can claim chunks of land. A claimed chunk stays with its owner until it is unclaimed, and the protections below decide what others may do in it. With `methods` empty nothing can be claimed and none of this does any work. The keys go in a world template's `settings`, and `control.claims` in the config decides whether they are read ([The control layer](09-control-1.md#the-control-layer)). A claim protects every block in it, owned or not; owned blocks are tracked separately.
 
 ```json
 {

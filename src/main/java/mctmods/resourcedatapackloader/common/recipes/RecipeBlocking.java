@@ -2,7 +2,6 @@ package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.LinkedHashSet;
@@ -23,8 +22,8 @@ public final class RecipeBlocking {
     private RecipeBlocking() {}
 
     public static void reload() {
-        BLOCKING.reload(Config.recipes.recipeWhitelist(), Config.recipes.blockedRecipeMods(), Config.recipes.blockRecipes());
-        match = ContentControl.text(ContentControl.RECIPES, "recipeMatch", Config.recipes.recipeMatch()).toLowerCase(Locale.ROOT);
+        BLOCKING.reload();
+        match = ContentControl.text(ContentControl.RECIPES, "recipeMatch", MATCH_RECIPE).toLowerCase(Locale.ROOT);
     }
 
     public static boolean blocks(Identifier id, ItemStack result) { return BLOCKING.blocks(() -> owners(id, result)); }

@@ -41,6 +41,7 @@ public final class ContentTerrain {
             "savanna_rock", "mesa", "mesa_rock", "mesa_clear_rock");
     private static final String PLAINS = "minecraft:plains";
     private static final List<String> FLAT_TYPES = List.of("flat", "superflat");
+    private static final List<String> KEPT_WORLD_TYPES = List.of("flat", "debug_all_block_states");
     private static final DimensionValues<String> SKY_STONES = new DimensionValues<>("skyStone", String::trim, "which is not a block name");
     private static final DimensionValues<String> SKY_SHAPES = new DimensionValues<>("skyShape", Settings::lower, "which is not islands or caves");
 
@@ -51,9 +52,9 @@ public final class ContentTerrain {
         return ContentControl.text(ContentControl.TERRAIN, key, fallback).trim();
     }
 
-    public static String worldSeed() { return text("worldSeed", Config.worldgen.worldSeed()); }
+    public static String worldSeed() { return text("worldSeed", ""); }
 
-    public static String worldName() { return text("worldName", Config.worldgen.worldName()); }
+    public static String worldName() { return text("worldName", ""); }
 
     public static LevelSettings newWorld(LevelSettings settings) {
         String mode = ContentServer.worldGameMode().toLowerCase(Locale.ROOT);
@@ -79,11 +80,11 @@ public final class ContentTerrain {
         return new WorldOptions(made, structures == null ? options.generateStructures() : structures, options.generateBonusChest());
     }
 
-    public static String worldType() { return text("worldType", Config.worldgen.worldType()); }
+    public static String worldType() { return text("worldType", ""); }
 
     private static List<String> worldTypeExceptions() {
-        if (ContentControl.off(ContentControl.TERRAIN)) { return Config.worldgen.worldTypeExceptions(); }
-        return ContentControl.list(ContentControl.TERRAIN, "worldTypeExceptions", Config.worldgen.worldTypeExceptions());
+        if (ContentControl.off(ContentControl.TERRAIN)) { return KEPT_WORLD_TYPES; }
+        return ContentControl.list(ContentControl.TERRAIN, "worldTypeExceptions", KEPT_WORLD_TYPES);
     }
 
     public static boolean keeps(String worldType) {
@@ -98,7 +99,7 @@ public final class ContentTerrain {
 
     @Nullable public static JsonObject generatorOptions() {
         if (ContentControl.off(ContentControl.TERRAIN)) { return null; }
-        return ContentControl.object(ContentControl.TERRAIN, "generatorOptions", Config.worldgen.generatorOptions());
+        return ContentControl.object(ContentControl.TERRAIN, "generatorOptions", "");
     }
 
     @Nullable public static JsonObject customizedOptions() { return FLAT_TYPES.contains(worldType().toLowerCase(Locale.ROOT)) ? null : generatorOptions(); }
@@ -121,7 +122,7 @@ public final class ContentTerrain {
     }
 
     private static List<String> optionLines() {
-        List<String> configured = List.of(Config.worldgen.generatorOptions());
+        List<String> configured = List.of("");
         return ContentControl.off(ContentControl.TERRAIN) ? configured : ContentControl.lines(ContentControl.TERRAIN, "generatorOptions", configured);
     }
 
@@ -188,11 +189,11 @@ public final class ContentTerrain {
         catch (NumberFormatException named) { return Ids.biome(written); }
     }
 
-    public static int worldMinHeight() { return number("worldMinHeight", Config.worldgen.worldMinHeight(), ContentWorldShape.VANILLA_MIN); }
+    public static int worldMinHeight() { return number("worldMinHeight", -64, ContentWorldShape.VANILLA_MIN); }
 
-    public static int worldMaxHeight() { return number("worldMaxHeight", Config.worldgen.worldMaxHeight(), ContentWorldShape.VANILLA_MAX); }
+    public static int worldMaxHeight() { return number("worldMaxHeight", 320, ContentWorldShape.VANILLA_MAX); }
 
-    public static int terrainOffset() { return number("terrainOffset", Config.worldgen.terrainOffset(), 0); }
+    public static int terrainOffset() { return number("terrainOffset", 0, 0); }
 
     public static OptionalInt optionNumber(JsonObject options, String key) {
         if (!options.has(key) || !options.get(key).isJsonPrimitive()) { return OptionalInt.empty(); }
@@ -209,35 +210,24 @@ public final class ContentTerrain {
         return OptionalInt.empty();
     }
 
-    public static String deepStone() { return text("deepStone", Config.worldgen.deepStone()); }
+    public static String deepStone() { return text("deepStone", ""); }
 
-    public static String noiseCaves() { return text("noiseCaves", Config.worldgen.noiseCaves()); }
+    public static String noiseCaves() { return text("noiseCaves", "off"); }
 
-    public static String skyStone(String dimension) { return scoped(SKY_STONES, "skyStone", Config.worldgen.skyStone(), dimension); }
+    public static String skyStone(String dimension) { return scoped(SKY_STONES, "skyStone", "", dimension); }
 
-    public static String skyShape(String dimension) { return scoped(SKY_SHAPES, "skyShape", Config.worldgen.skyShape(), dimension); }
+    public static String skyShape(String dimension) { return scoped(SKY_SHAPES, "skyShape", "islands", dimension); }
 
-    public static float skyIslands() { return ContentControl.off(ContentControl.TERRAIN) ? Config.worldgen.skyIslands() : ContentControl.decimal(ContentControl.TERRAIN, "skyIslands", Config.worldgen.skyIslands()); }
+    public static float skyIslands() { return ContentControl.off(ContentControl.TERRAIN) ? 0.5F : ContentControl.decimal(ContentControl.TERRAIN, "skyIslands", 0.5F); }
 
-    public static float skyThickness() { return ContentControl.off(ContentControl.TERRAIN) ? Config.worldgen.skyThickness() : ContentControl.decimal(ContentControl.TERRAIN, "skyThickness", Config.worldgen.skyThickness()); }
+    public static float skyThickness() { return ContentControl.off(ContentControl.TERRAIN) ? 2.0F : ContentControl.decimal(ContentControl.TERRAIN, "skyThickness", 2.0F); }
 
-    public static int[] skyHeights() {
-        List<String> written = Config.worldgen.skyHeights();
-        int[] configured = new int[written.size()];
-        try {
-            for (int i = 0; i < configured.length; i++) { configured[i] = Integer.parseInt(written.get(i).trim()); }
-        }
-        catch (NumberFormatException notNumber) {
-            ContentLog.LOGGER.error("skyHeights {} in the config holds something that is not a whole number, so it is left empty", written);
-            configured = new int[0];
-        }
-        return ContentControl.off(ContentControl.TERRAIN) ? configured : ContentControl.numbers(ContentControl.TERRAIN, "skyHeights", configured);
-    }
+    public static int[] skyHeights() { return ContentControl.off(ContentControl.TERRAIN) ? new int[0] : ContentControl.numbers(ContentControl.TERRAIN, "skyHeights", new int[0]); }
 
-    public static String worldSpawn() { return text("worldSpawn", Config.worldgen.worldSpawn()); }
+    public static String worldSpawn() { return text("worldSpawn", ""); }
 
     public static int worldBorder() {
-        int asked = number("worldBorder", Config.worldgen.worldBorder(), 0);
+        int asked = number("worldBorder", 0, 0);
         int limit = Config.worldgen.worldBorderLimit();
         if (asked > limit) {
             ContentLog.LOGGER.error("worldBorder asks for {} blocks, more than the {} worldBorderLimit allows, so the border is left where the game puts it", asked, limit);
@@ -246,7 +236,7 @@ public final class ContentTerrain {
         return Math.max(0, asked);
     }
 
-    public static int worldTime() { return number("worldTime", Config.worldgen.worldTime(), -1); }
+    public static int worldTime() { return number("worldTime", -1, -1); }
 
     public static long lockedTime(Holder<WorldClock> clock) { return clock.is(WorldClocks.OVERWORLD) ? worldTime() : ContentDimensionTime.fixedTime(clock); }
 

@@ -8,8 +8,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDe
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
-import mctmods.resourcedatapackloader.core.config.Config;
 
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -61,6 +61,6 @@ public final class ContentWeather {
 
     @Nullable private static Integer ceilingFor(Level level) {
         if (ContentControl.off(ContentControl.TERRAIN)) { return null; }
-        return HEIGHTS.at(level.dimension().identifier().toString(), ContentControl.lines(ContentControl.TERRAIN, KEY, Config.worldgen.weatherCeiling()));
+        return HEIGHTS.at(level.dimension().identifier().toString(), ContentControl.lines(ContentControl.TERRAIN, KEY, List.of()));
     }
 }

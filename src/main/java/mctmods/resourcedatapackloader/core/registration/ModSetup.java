@@ -653,11 +653,11 @@ public class ModSetup {
         ContentLog.LOGGER.setDebug(Config.worldgen.worldgenDebug());
         ResourceDataPackLoader.LOGGER.info("Config packs: rootDirectory={} overrideResourcePacks={} warnOnCaseMismatch={} logContents={} traceUnresolvedVariables={}", Config.packs.rootDirectory(), Config.packs.overrideResourcePacks(), Config.packs.warnOnCaseMismatch(), Config.packs.logContents(), Config.packs.traceUnresolvedVariables());
         ResourceDataPackLoader.LOGGER.info("Config content: load={} sounds={} fuels={} potions={} brewing={} villagers={} biomes={}", !Config.content.loadOff(), Config.content.sounds(), Config.content.fuels(), Config.content.potions(), Config.content.brewing(), Config.content.villagers(), Config.content.biomes());
-        ResourceDataPackLoader.LOGGER.info("Config recipes: furnace={} removals={} skipMissingItems={} blockRecipes={} recipeMatch={} blockFurnaceRecipes={}", Config.recipes.furnace(), Config.recipes.removals(), Config.recipes.skipMissingItems(), Config.recipes.blockRecipes(), Config.recipes.recipeMatch(), Config.recipes.blockFurnaceRecipes());
+        ResourceDataPackLoader.LOGGER.info("Config recipes: furnace={} removals={} skipMissingItems={}",
+                Config.recipes.furnace(), Config.recipes.removals(), Config.recipes.skipMissingItems());
         ResourceDataPackLoader.LOGGER.info("Config data: lootInjections={} functions={} registryRemaps={}", !Config.data.lootInjectionsOff(), !Config.data.functionsOff(), !Config.data.registryRemapsOff());
-        ResourceDataPackLoader.LOGGER.info("Config worldgen: load={} retrogen={} adoptExistingChunks={} retrogenKey='{}' retrogenChunksPerTick={} blockOres={} oreWhitelist={} oreTypes={} oreTypesAreBlacklist={} flatBedrock={} blockBiomes={} biomeNames={} biomeNamesAreBlacklist={} worldgenDebug={}", !Config.worldgen.loadOff(), Config.worldgen.retrogen(), Config.worldgen.adoptExistingChunks(), Config.worldgen.retrogenKey(), Config.worldgen.retrogenChunksPerTick(), Config.worldgen.blockOres(), Config.worldgen.oreWhitelist(), Config.worldgen.oreTypes(), Config.worldgen.oreTypesAreBlacklist(), Config.worldgen.flatBedrock(), Config.worldgen.blockBiomes(), Config.worldgen.biomeNames(), Config.worldgen.biomeNamesAreBlacklist(), Config.worldgen.worldgenDebug());
-        ResourceDataPackLoader.LOGGER.info("Config terrain: generatorOptions='{}'", Config.worldgen.generatorOptions());
-        ResourceDataPackLoader.LOGGER.info("Config chunks: spawnChunkRadius={} spawnChunkRadii={}", Config.chunks.spawnChunkRadius(), Config.chunks.spawnChunkRadii());
+        ResourceDataPackLoader.LOGGER.info("Config worldgen: load={} retrogenKey='{}' retrogenChunksPerTick={} worldgenDebug={}",
+                !Config.worldgen.loadOff(), Config.worldgen.retrogenKey(), Config.worldgen.retrogenChunksPerTick(), Config.worldgen.worldgenDebug());
         ResourceDataPackLoader.LOGGER.info("Config tweaks: promptLeafDecay={} lenientPaths={}", Config.tweaks.promptLeafDecay(), Config.tweaks.lenientPaths());
     }
 
@@ -732,6 +732,7 @@ public class ModSetup {
         if (root == null) { return; }
         PackManager.get().scan(root);
         PackManager.get().report();
+        ContentWorldTemplates.load();
         LangGates.logActive();
         RegistryRemaps.applyAliases();
         CompressedAliases.apply();
@@ -753,7 +754,6 @@ public class ModSetup {
         WorldgenSetup.reloadReplacements();
         WorldgenSetup.reloadVeins();
         StructureSetup.reloadCityMaps();
-        ContentWorldTemplates.load();
         ContentEntityTicks.reload();
         ContentTeams.load();
         ContentAffixes.load();

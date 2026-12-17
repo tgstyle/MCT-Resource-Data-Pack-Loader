@@ -22,7 +22,6 @@ import mctmods.resourcedatapackloader.common.pregen.ContentReset;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.entity.Scores;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.network.CardMessage;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -530,7 +529,7 @@ public final class ContentScoring {
     private static void open(MinecraftServer server) {
         opening = null;
         ContentScoringLobby.sendBack(server);
-        if (ContentControl.flag(ContentControl.CHUNKS, "resetClearsEntities", Config.chunks.resetClearsEntities())) { ContentReset.sweep(server); }
+        if (ContentControl.flag(ContentControl.CHUNKS, "resetClearsEntities", true)) { ContentReset.sweep(server); }
         roundOver(server);
         ContentHearts.forgetAll(server);
         ContentTeams.placeAtSpawns(server);

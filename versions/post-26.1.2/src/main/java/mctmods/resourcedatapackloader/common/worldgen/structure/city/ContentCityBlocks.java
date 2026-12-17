@@ -3,7 +3,6 @@ package mctmods.resourcedatapackloader.common.worldgen.structure.city;
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.CityRails;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Snbt;
 import mctmods.resourcedatapackloader.core.util.math.Hashes;
@@ -66,7 +65,7 @@ public final class ContentCityBlocks implements StructureProcessor {
         synchronized (RULES) {
             if (read) { return; }
             read = true;
-            for (String entry : ContentControl.list(ContentControl.STRUCTURES, "villageBlocks", Config.worldgen.villageBlocks())) {
+            for (String entry : ContentControl.list(ContentControl.STRUCTURES, "villageBlocks", List.of())) {
                 Rule rule = rule(entry);
                 if (rule != null) { RULES.add(rule); }
             }

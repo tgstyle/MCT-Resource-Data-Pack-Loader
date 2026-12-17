@@ -16,10 +16,10 @@ import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeonThemes;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeons;
 import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentStructureMaps;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Collection;
+import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -48,8 +48,8 @@ public final class DimensionNames {
         for (DungeonDef def : ContentDungeons.all()) { warn(server, "Dungeon " + def.key(), "dimensions", def.dimensions()); }
         for (DungeonThemeDef def : ContentDungeonThemes.defs()) { warn(server, "Dungeon theme " + def.key(), "dimensions", def.dimensions()); }
         ContentScoring.all().values().forEach(def -> warn(server, "Score file " + def.name(), "dimensions", def.dimensions()));
-        warn(server, "Config", "claims dimensions", ContentControl.list(ContentControl.CLAIMS, "dimensions", Config.claims.dimensions()));
-        warn(server, "Config", "pregenDimensions", ContentControl.list(ContentControl.CHUNKS, "pregenDimensions", Config.chunks.pregenDimensions()));
-        warn(server, "Config", "pregenDimensionsWhenEntered", ContentControl.list(ContentControl.CHUNKS, "pregenDimensionsWhenEntered", Config.chunks.pregenDimensionsWhenEntered()));
+        warn(server, ContentControl.sourceName(), "claims dimensions", ContentControl.list(ContentControl.CLAIMS, "dimensions", List.of()));
+        warn(server, ContentControl.sourceName(), "pregenDimensions", ContentControl.list(ContentControl.CHUNKS, "pregenDimensions", List.of("minecraft:overworld")));
+        warn(server, ContentControl.sourceName(), "pregenDimensionsWhenEntered", ContentControl.list(ContentControl.CHUNKS, "pregenDimensionsWhenEntered", List.of()));
     }
 }
