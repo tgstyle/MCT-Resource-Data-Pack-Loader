@@ -14,7 +14,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.CityLi
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.CityLinksSurvey.Graded;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.CityLinksSurvey.Link;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.CityLinksSurvey.Node;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -102,15 +101,15 @@ public final class CityLinks {
         ENDS.clear();
     }
 
-    public static boolean on() { return ContentControl.flag(ContentControl.VILLAGES, "villageRailLinks", Config.worldgen.villageRailLinks()) && (CityRails.lines(false) > 0 || CityRails.lines(true) > 0); }
+    public static boolean on() { return ContentControl.flag(ContentControl.VILLAGES, "villageRailLinks", false) && (CityRails.lines(false) > 0 || CityRails.lines(true) > 0); }
 
     static boolean carriedUnderground() { return CityRails.lines(false) <= 0; }
 
-    private static String stationShape() { return Settings.lower(ContentControl.text(ContentControl.VILLAGES, "villageRailLinkStation", Config.worldgen.villageRailLinkStation())); }
+    private static String stationShape() { return Settings.lower(ContentControl.text(ContentControl.VILLAGES, "villageRailLinkStation", "both")); }
 
-    private static int stationLength() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkStationLength", Config.worldgen.villageRailLinkStationLength())); }
+    private static int stationLength() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkStationLength", 16)); }
 
-    private static int platformWidth() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkPlatformWidth", Config.worldgen.villageRailLinkPlatformWidth())); }
+    private static int platformWidth() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageRailLinkPlatformWidth", 3)); }
 
     private static boolean stations() { return !stationShape().isEmpty() && !stationShape().startsWith("n") && stationLength() > 0 && platformWidth() > 0; }
 
@@ -406,7 +405,7 @@ public final class CityLinks {
         return false;
     }
 
-    public static CityPalette platformBlocks() { return CityPalette.of(ContentControl.text(ContentControl.VILLAGES, "villageRailLinkPlatformBlock", Config.worldgen.villageRailLinkPlatformBlock()).trim(), Blocks.STONE_BRICKS.defaultBlockState()); }
+    public static CityPalette platformBlocks() { return CityPalette.of(ContentControl.text(ContentControl.VILLAGES, "villageRailLinkPlatformBlock", "").trim(), Blocks.STONE_BRICKS.defaultBlockState()); }
 
     public static int benches(WorldGenLevel level, BoundingBox clip, @Nullable int[] packed, int[] ends, int[] unfounded, boolean alongX, int center, int boreHalf, int top, BlockPos.MutableBlockPos at) {
         if (packed != null || !stations()) { return 0; }

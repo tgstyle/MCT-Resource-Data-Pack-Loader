@@ -67,11 +67,6 @@ public final class ConfigCore {
 
     public static int number(ModConfigSpec.IntValue value) { return Config.loaded() ? value.get() : number(path(value), value.getDefault()); }
 
-    public static float decimal(ModConfigSpec.DoubleValue value) {
-        if (Config.loaded()) { return value.get().floatValue(); }
-        return read(path(value)) instanceof Number number ? number.floatValue() : value.getDefault().floatValue();
-    }
-
     public static List<String> strings(ModConfigSpec.ConfigValue<List<? extends String>> value) { return Config.loaded() ? List.copyOf(value.get()) : strings(path(value), List.copyOf(value.getDefault())); }
 
     private static String path(ModConfigSpec.ConfigValue<?> value) { return String.join(".", value.getPath()); }

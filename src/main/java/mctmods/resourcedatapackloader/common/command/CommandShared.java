@@ -62,7 +62,6 @@ import mctmods.resourcedatapackloader.common.worldgen.placement.ContentReplaceme
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeons;
 import mctmods.resourcedatapackloader.common.zones.ZoneRules;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.PackMarks;
 
@@ -621,7 +620,7 @@ public final class CommandShared {
         WorldTemplateDef template = ContentWorldTemplates.active();
         BlockPos ground = level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, at);
         send(source, ChatFormatting.WHITE, tr("rdpl.command.biomehere", String.valueOf(key), id, shownName(key)));
-        send(source, ChatFormatting.WHITE, Component.literal("  blockBiomes=" + ContentControl.flag(ContentControl.BIOMES, "blockBiomes", Config.worldgen.blockBiomes()) + " template=" + (template == null ? "none" : template.key())));
+        send(source, ChatFormatting.WHITE, Component.literal("  blockBiomes=" + ContentControl.flag(ContentControl.BIOMES, "blockBiomes", false) + " template=" + (template == null ? "none" : template.key())));
         send(source, ChatFormatting.WHITE, Component.literal("  ground at " + ground.getX() + "," + (ground.getY() - 1) + "," + ground.getZ() + " is " + blockAt(level, ground.below())));
         send(source, ChatFormatting.WHITE, Component.literal("  one below that: " + blockAt(level, ground.below(2))));
         send(source, ChatFormatting.WHITE, Component.literal("  deep stone at y=40: " + blockAt(level, new BlockPos(at.getX(), 40, at.getZ()))));

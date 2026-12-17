@@ -90,9 +90,9 @@ public final class ContentRetrogen {
 
     public static String dungeonToken(DungeonDef def) { return DUNGEON_PREFIX + def.key() + "#" + Config.worldgen.retrogenKey().trim(); }
 
-    public static boolean wanted() { return ContentControl.flag(ContentControl.CHUNKS, "retrogen", Config.worldgen.retrogen()); }
+    public static boolean wanted() { return ContentControl.flag(ContentControl.CHUNKS, "retrogen", false); }
 
-    private static boolean adoptWanted() { return ContentControl.flag(ContentControl.CHUNKS, "adoptExistingChunks", Config.worldgen.adoptExistingChunks()); }
+    private static boolean adoptWanted() { return ContentControl.flag(ContentControl.CHUNKS, "adoptExistingChunks", false); }
 
     public static void onChunkLoad(ChunkEvent.Load event) {
         boolean bedrock = ContentBedrock.bedrockAsked();

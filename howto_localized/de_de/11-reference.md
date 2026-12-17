@@ -408,7 +408,7 @@ Jeder Wurf kann mit `store <objective>` enden, das seine Zahl in den eigenen Pun
 
 *befehle*
 
-**`goto` öffnen.** Jeder Teil von `/rdplserver` braucht einen Operator, Stufe 3, außer `intro`, `team` und `round`, die jeder Spieler ausführen darf, wie in 1.12.2, und `game`, dessen Teile [eigene Stufen](#wer-game-benutzen-darf) tragen. Die drei `goto`-Formen sind das eine, worüber ein Pack entscheidet: Jede trägt eine eigene Berechtigungsstufe, die ein Pack oder die Config senken darf, getrennt von den beiden anderen und vom Rest des Befehls. Ein Pack, das `reset` für Spieler erreichbar machen will, legt ihn auf einen Befehlsblock oder in eine Funktion, die auf Stufe 3 läuft.
+**`goto` öffnen.** Jeder Teil von `/rdplserver` braucht einen Operator, Stufe 3, außer `intro`, `team` und `round`, die jeder Spieler ausführen darf, wie in 1.12.2, und `game`, dessen Teile [eigene Stufen](#wer-game-benutzen-darf) tragen. Die drei `goto`-Formen sind das eine, worüber ein Pack entscheidet: Jede trägt eine eigene Berechtigungsstufe, die ein Pack senken darf, getrennt von den beiden anderen und vom Rest des Befehls. Ein Pack, das `reset` für Spieler erreichbar machen will, legt ihn auf einen Befehlsblock oder in eine Funktion, die auf Stufe 3 läuft.
 
 `<namespace>/worldtemplates/*.json`
 

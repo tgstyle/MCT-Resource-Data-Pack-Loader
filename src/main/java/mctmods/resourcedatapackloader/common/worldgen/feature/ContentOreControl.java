@@ -8,7 +8,6 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
 import mctmods.resourcedatapackloader.common.util.worldgen.ScopedFeatures;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.Blocked;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -121,21 +120,21 @@ public record ContentOreControl() implements BiomeModifier {
         return CUSTOM;
     }
 
-    private static List<String> dimensions() { return ContentControl.list(ContentControl.ORES, "blockOreDimensions", Config.worldgen.blockOreDimensions()); }
+    private static List<String> dimensions() { return ContentControl.list(ContentControl.ORES, "blockOreDimensions", List.of()); }
 
-    private static boolean inScope(String dimension, List<String> dimensions) { return DimensionValues.listed(dimension, dimensions, ContentControl.flag(ContentControl.ORES, "blockOreDimensionsAreBlacklist", Config.worldgen.blockOreDimensionsAreBlacklist())); }
+    private static boolean inScope(String dimension, List<String> dimensions) { return DimensionValues.listed(dimension, dimensions, ContentControl.flag(ContentControl.ORES, "blockOreDimensionsAreBlacklist", false)); }
 
-    private static Set<String> whitelist() { return Settings.lower(ContentControl.list(ContentControl.ORES, "oreWhitelist", Config.worldgen.oreWhitelist())); }
+    private static Set<String> whitelist() { return Settings.lower(ContentControl.list(ContentControl.ORES, "oreWhitelist", List.of("minecraft"))); }
 
     private static List<String> types() {
         List<String> out = new ArrayList<>();
-        for (String type : ContentControl.list(ContentControl.ORES, "oreTypes", Config.worldgen.oreTypes())) { out.add(type.trim().toUpperCase(Locale.ROOT)); }
+        for (String type : ContentControl.list(ContentControl.ORES, "oreTypes", List.of())) { out.add(type.trim().toUpperCase(Locale.ROOT)); }
         return out;
     }
 
-    private static boolean blockOres() { return ContentControl.flag(ContentControl.ORES, "blockOres", Config.worldgen.blockOres()); }
+    public static boolean blockOres() { return ContentControl.flag(ContentControl.ORES, "blockOres", false); }
 
-    private static boolean blacklist() { return ContentControl.flag(ContentControl.ORES, "oreTypesAreBlacklist", Config.worldgen.oreTypesAreBlacklist()); }
+    private static boolean blacklist() { return ContentControl.flag(ContentControl.ORES, "oreTypesAreBlacklist", true); }
 
     public static Map<String, Integer> blocked() { return BLOCKED.map(); }
 
@@ -156,7 +155,7 @@ public record ContentOreControl() implements BiomeModifier {
         reported = true;
         int total = 0;
         for (int count : held.values()) { total += count; }
-        if (!ContentControl.flag(ContentControl.ORES, "logBlockedOres", Config.worldgen.logBlockedOres())) { return; }
+        if (!ContentControl.flag(ContentControl.ORES, "logBlockedOres", true)) { return; }
         Summary.info("oregen.blocked", "Blocked " + total + " ore feature placement(s) across the biomes: " + held);
     }
 }

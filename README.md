@@ -178,7 +178,7 @@ to rework, not just the ones you create. See [Existing dimensions](https://githu
 
 - One [control layer](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/09-control-1.md#the-control-layer) over ores, biomes, structures, spawning, recipes,
   terrain, villages, entities, commands and server settings: for each group, let
-  the pack decide, let the config decide, or switch it off
+  the pack decide, hold it at this mod's defaults, or switch it off
 - Game rules, server properties, game mode and difficulty shipped with the pack
 - A [world template](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/06-the-world.md#world-templates) that carries an entire world design as one file
 

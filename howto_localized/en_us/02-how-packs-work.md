@@ -19,7 +19,7 @@ Registration happens at the lowest priority the loader offers, so if a real mod 
 The namespace you choose is, for every practical purpose, a mod id. Nothing is loaded as a mod and it never appears in the mod list, but everything that reads a mod id reads yours:
 
 - Registry names are `mypack:ruby_ore`, exactly as a mod's would be, and they are written into every saved world that contains them.
-- The ore, biome and recipe whitelists in the config match it, so `oreWhitelist = mypack` keeps your ore and blocks everyone else's.
+- The ore, biome and recipe whitelists in a [world template's](06-the-world-1.md#world-templates) `settings` match it, so `"oreWhitelist": ["mypack"]` keeps your ore and blocks everyone else's.
 - `/rdpl which`, `/rdplserver oregen` and the reports all group by it.
 - JEI, tags and other mods' lookups see it the same way.
 

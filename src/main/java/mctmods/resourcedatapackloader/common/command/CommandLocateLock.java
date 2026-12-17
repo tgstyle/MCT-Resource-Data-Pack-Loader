@@ -1,7 +1,6 @@
 package mctmods.resourcedatapackloader.common.command;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -32,5 +31,5 @@ final class CommandLocateLock {
         catch (ReflectiveOperationException failed) { ContentLog.LOGGER.error("Could not put the locateLevel setting on /locate, so it stays at its vanilla level", failed); }
     }
 
-    private static int level() { return Mth.clamp(ContentControl.number(ContentControl.COMMANDS, "locateLevel", Config.commands.locateLevel()), 0, CommandShared.OPERATOR + 1); }
+    private static int level() { return Mth.clamp(ContentControl.number(ContentControl.COMMANDS, "locateLevel", 2), 0, CommandShared.OPERATOR + 1); }
 }

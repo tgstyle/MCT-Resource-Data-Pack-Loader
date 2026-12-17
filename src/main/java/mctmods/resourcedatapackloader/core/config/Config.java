@@ -5,7 +5,6 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class Config {
     public static final ModConfigSpec SPEC;
     public static final ConfigContent content;
-    public static final ConfigEntities entities;
     public static final ConfigPacks packs;
     public static final ConfigRecipes recipes;
     public static final ConfigData data;
@@ -14,8 +13,6 @@ public final class Config {
     public static final ConfigChunks chunks;
     public static final ConfigCommands commands;
     public static final ConfigControl control;
-    public static final ConfigOwnership ownership;
-    public static final ConfigClaims claims;
     public static final ConfigScripts scripts;
     public static final String WELCOME = "Welcome to your World!";
     public static final String PREGEN_RUNNING = "World pregeneration running, %d%% done";
@@ -27,7 +24,6 @@ public final class Config {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         packs = new ConfigPacks(builder);
         content = new ConfigContent(builder);
-        entities = new ConfigEntities(builder);
         recipes = new ConfigRecipes(builder);
         data = new ConfigData(builder);
         worldgen = new ConfigWorldgen(builder);
@@ -35,8 +31,6 @@ public final class Config {
         chunks = new ConfigChunks(builder);
         commands = new ConfigCommands(builder);
         control = new ConfigControl(builder);
-        ownership = new ConfigOwnership(builder);
-        claims = new ConfigClaims(builder);
         scripts = new ConfigScripts(builder);
         SPEC = builder.build();
     }

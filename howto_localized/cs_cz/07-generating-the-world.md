@@ -1374,7 +1374,7 @@ Každé další nastavení ulic, od bloků vozovky po lampy, mosty, tunely a kan
 
 Položka s `"retrogen": true` se vygeneruje do chunků, které byly uloženy dřív, než jsi ji přidal. Každý chunk si zaznamenává, co už dostal, takže se nic neprovede dvakrát.
 
-Příznak položky ji jen označí jako způsobilou. Dohánění vyžaduje nastavení `retrogen` na `true`, které může balíček nastavit v bloku `settings` nebo hráč v konfiguraci, a `retrogen` je ve výchozím stavu `false`. Vedle něj `adoptExistingChunks` rozhoduje, co se stane při prvním spatření starého chunku: `true` chunk označí, jako by ho tento balíček už vygeneroval, a nikdy se nedožene; `false` ho dožene jako každý jiný. Nastavení `retrogen` na `true` při `adoptExistingChunks` na `true` nic nedělá, protože každý starý chunk je odepsán dřív, než se dostane do fronty. Chceš-li vyplnit existující svět, nastav `retrogen` na `true` a `adoptExistingChunks` na `false` společně. `retrogenChunksPerTick` v konfiguraci, výchozí `2`, říká, kolik starých chunků se dožene za tick.
+Příznak položky ji jen označí jako způsobilou. Dohánění běží, když je `retrogen` `true`, což nastavuje balíček v bloku `settings`, a ve výchozím stavu je `false`. Vedle něj `adoptExistingChunks` rozhoduje, co se stane při prvním spatření starého chunku: `true`, chunk se označí, jako by ho tento balíček už vygeneroval, a nikdy se nedožene; `false`, dožene se jako každý jiný. Nastavení `retrogen` na `true` při `adoptExistingChunks` nastaveném na `true` nic nedělá, protože každý starý chunk je odepsán dřív, než se dostane do fronty. Chceš-li vyplnit existující svět, nastav `retrogen` na `true` a `adoptExistingChunks` na `false` společně. `retrogenChunksPerTick` v konfiguraci, výchozí `2`, říká, kolik starých chunků se dožene za tick.
 
 ```json
 {
@@ -1396,7 +1396,7 @@ Změna `retrogenKey` v konfiguraci udělá z každého chunku znovu způsobilý 
 
 Vytvoření terénu světa předem, aby při hraní nikdo negeneroval chunky: žádné zpoždění chunků, známá velikost na disku a jedno čekání na začátku místo sekaného první hodiny.
 
-Prvních 12 chunků kolem spawnu se vždy zpracuje, ať balíček nebo konfigurace říká cokoli, protože přesně tolik hra vytvoří sama, než se kdokoli připojí. `pregenOnNewWorld` určuje, jak dál sáhnout, a příkaz spustí jedno ručně.
+Prvních 12 chunků kolem spawnu se vždy zpracuje, ať balíček říká cokoli, protože přesně tolik hra vytvoří sama, než se kdokoli připojí. `pregenOnNewWorld` určuje, jak dál sáhnout, a příkaz spustí jedno ručně.
 
 `/rdplserver pregen <radius>` vytvoří každý chunk v tolika chuncích od místa, kde se spustí. `status` říká, jak daleko to je, a `stop` to ukončí. Země se žádá od chunkového systému samotné hry, po `pregenChunksInFlight` chuncích najednou, vždy po jednom souboru regionu o 32 × 32 chuncích, regiony se berou v kruzích od středu a chunky celého regionu po Hilbertově křivce, přičemž každý region je dokončen dřív, než se začne další, a vrací se osvětlená a dokončená, takže potom není žádný průchod osvětlením, který by bylo třeba spustit.
 

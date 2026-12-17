@@ -268,7 +268,7 @@ Wenn eine Runde endet oder zurückgesetzt wird, wird jeder Niedergestreckte sofo
 
 *teams*
 
-Ein Block, den ein Spieler platziert, kann der Seite des Spielers oder dem Spieler selbst gehören. Eigene Blöcke sind die Grundlage, auf der Claims und Raids aufbauen; für sich allein ändern sie nichts, was ein Spieler sieht. Die Schlüssel gehören in die Kategorie `ownership` der Konfiguration oder in die `settings` einer Welt-Vorlage, und `control.ownership` entscheidet, welcher gilt ([Die Steuerungsebene](09-control-1.md#die-steuerungsebene)).
+Ein Block, den ein Spieler platziert, kann der Seite des Spielers oder dem Spieler selbst gehören. Eigene Blöcke sind die Grundlage, auf der Claims und Raids aufbauen; für sich allein ändern sie nichts, was ein Spieler sieht. Die Schlüssel gehören in die `settings` einer Weltvorlage, und `control.ownership` in der Konfiguration entscheidet, ob sie gelesen werden ([Die Steuerungsebene](09-control-1.md#die-steuerungsebene)).
 
 ```json
 {
@@ -298,7 +298,7 @@ Ein Block bleibt nur so lange eigen, wie derselbe Block an dieser Stelle steht. 
 
 *teams*
 
-Eine Seite oder ein Spieler kann Chunks Land beanspruchen. Ein beanspruchter Chunk bleibt bei seinem Besitzer, bis er freigegeben wird, und die Schutzregeln unten entscheiden, was andere darin tun dürfen. Ist `methods` leer, lässt sich nichts beanspruchen, und diese ganze Funktion arbeitet nicht. Die Schlüssel gehören in die Kategorie `claims` der Konfiguration oder in die `settings` einer Welt-Vorlage, und `control.claims` entscheidet, welcher gilt ([Die Steuerungsebene](09-control-1.md#die-steuerungsebene)). Ein Claim schützt jeden Block in ihm, ob eigen oder nicht; eigene Blöcke werden getrennt erfasst.
+Eine Seite oder ein Spieler kann Chunks Land beanspruchen. Ein beanspruchter Chunk bleibt bei seinem Besitzer, bis er freigegeben wird, und die Schutzregeln unten entscheiden, was andere darin tun dürfen. Ist `methods` leer, lässt sich nichts beanspruchen, und diese ganze Funktion arbeitet nicht. Die Schlüssel gehören in die `settings` einer Weltvorlage, und `control.claims` in der Konfiguration entscheidet, ob sie gelesen werden ([Die Steuerungsebene](09-control-1.md#die-steuerungsebene)). Ein Claim schützt jeden Block in ihm, ob eigen oder nicht; eigene Blöcke werden getrennt erfasst.
 
 ```json
 {

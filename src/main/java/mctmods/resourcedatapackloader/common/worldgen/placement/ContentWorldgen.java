@@ -33,6 +33,7 @@ import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentOreVe
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentPlate;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentSpire;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentSpring;
+import mctmods.resourcedatapackloader.common.worldgen.feature.ContentOreControl;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentVein;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentVent;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentVines;
@@ -143,7 +144,7 @@ public final class ContentWorldgen {
     public static void generate() {
         resolveAll(true);
         if (!ENTRIES.isEmpty()) { Summary.info("worldgen", "Generating " + ENTRIES.size() + " vein type(s) from packs"); }
-        if (Config.worldgen.blockOres() && ENTRIES.isEmpty()) { ContentLog.LOGGER.warn("blockOres is on and no pack vein survived, so nothing will generate ore at all. Check the skipped entries above"); }
+        if (ContentOreControl.blockOres() && ENTRIES.isEmpty()) { ContentLog.LOGGER.warn("blockOres is on and no pack vein survived, so nothing will generate ore at all. Check the skipped entries above"); }
         ContentRetrogen.setup(ENTRIES.values());
     }
 

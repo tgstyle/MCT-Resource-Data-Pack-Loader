@@ -43,7 +43,7 @@ public final class ContentPathIntersects {
     @Nullable public static PathIntersectDef byName(String named) { return DEFS.get(named); }
 
     @Nullable public static PathIntersectDef forJunction(long seed, int x, int z) {
-        List<String> wanted = ContentControl.list(ContentControl.VILLAGES, "villagePathIntersects", Config.worldgen.villagePathIntersects());
+        List<String> wanted = ContentControl.list(ContentControl.VILLAGES, "villagePathIntersects", List.of());
         if (wanted.isEmpty()) { return null; }
         List<PathIntersectDef> picks = new ArrayList<>();
         for (String named : wanted) {

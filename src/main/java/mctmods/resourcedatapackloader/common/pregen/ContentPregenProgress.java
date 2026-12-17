@@ -14,15 +14,15 @@ public final class ContentPregenProgress {
 
     public static String says(String key, String fallback) { return ContentControl.text(ContentControl.CHUNKS, key, fallback).trim(); }
 
-    static String defaulted(String key, String fallback, String shipped, String langKey, @Nullable ServerPlayer player) {
-        String said = says(key, fallback);
+    static String defaulted(String key, String shipped, String langKey, @Nullable ServerPlayer player) {
+        String said = says(key, shipped);
         if (!said.equals(shipped.trim())) { return said; }
         return Lang.tr(player, langKey);
     }
 
     static String sofar(ContentPregen worker) {
         if (worker.fresh == 0L && worker.done > 0L && (worker.order.hasNext() || !worker.flying.isEmpty())) { return checking(worker); }
-        String wording = defaulted("pregenRunningSays", Config.chunks.pregenRunningSays(), Config.PREGEN_RUNNING, "rdpl.pregen.running", null);
+        String wording = defaulted("pregenRunningSays", Config.PREGEN_RUNNING, "rdpl.pregen.running", null);
         if (wording.isEmpty()) { return ""; }
         long stepped = Math.min(100L, worker.done * 100L / Math.max(1L, worker.order.total()));
         try { return String.format(wording, worker.order.hasNext() || !worker.flying.isEmpty() ? stepped : 100L, worker.dimension.location().getPath()) + eta(worker); }

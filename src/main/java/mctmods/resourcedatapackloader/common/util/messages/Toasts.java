@@ -1,7 +1,6 @@
 package mctmods.resourcedatapackloader.common.util.messages;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -20,15 +19,13 @@ public final class Toasts {
     private static final int ALL = ADVANCEMENTS | RECIPES | TUTORIAL | SYSTEM | OTHER;
     private static final String KEY = "toasts";
     private static final String HIDDEN_KEY = "hiddenToasts";
-    private static final int OFF_SERVER = -1;
-    private static volatile int shown = OFF_SERVER;
+    private static volatile int shown;
     private static volatile Set<String> hidden = Set.of();
 
     private Toasts() {}
 
     public static boolean hides(int kind, String name) {
-        int kinds = shown == OFF_SERVER ? (Config.chunks.toasts() ? ALL : 0) : shown;
-        return (kinds & kind) == 0 || (shown == OFF_SERVER ? Config.chunks.hiddenToasts().contains(name) : hidden.contains(name));
+        return (shown & kind) == 0 || hidden.contains(name);
     }
 
     public static void show(int kinds, List<String> names) {
@@ -37,14 +34,14 @@ public final class Toasts {
     }
 
     public static void leave() {
-        shown = OFF_SERVER;
+        shown = 0;
         hidden = Set.of();
     }
 
-    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) { if (event.getEntity() instanceof ServerPlayer player) { RDPLNetwork.sendToasts(player, allowed(), ContentControl.list(ContentControl.CHUNKS, HIDDEN_KEY, Config.chunks.hiddenToasts())); } }
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) { if (event.getEntity() instanceof ServerPlayer player) { RDPLNetwork.sendToasts(player, allowed(), ContentControl.list(ContentControl.CHUNKS, HIDDEN_KEY, List.of("unsecure_server_warning"))); } }
 
     private static int allowed() {
-        if (ContentControl.notArray(ContentControl.CHUNKS, KEY)) { return ContentControl.flag(ContentControl.CHUNKS, KEY, Config.chunks.toasts()) ? ALL : 0; }
+        if (ContentControl.notArray(ContentControl.CHUNKS, KEY)) { return ContentControl.flag(ContentControl.CHUNKS, KEY, false) ? ALL : 0; }
         int kinds = 0;
         for (String name : ContentControl.list(ContentControl.CHUNKS, KEY, List.of())) {
             int kind = kind(name);

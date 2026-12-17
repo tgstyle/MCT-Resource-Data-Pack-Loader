@@ -10,7 +10,6 @@ import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentOreVein;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
-import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
@@ -67,7 +66,7 @@ public final class ContentProspect {
 
     private static boolean load() {
         ENTRIES.clear();
-        for (String entry : ContentControl.list(ContentControl.ORES, KEY, Config.worldgen.prospectItems())) { parse(entry); }
+        for (String entry : ContentControl.list(ContentControl.ORES, KEY, List.of())) { parse(entry); }
         if (!ENTRIES.isEmpty()) { ContentLog.LOGGER.debug("{} item(s) prospect for veins when a sneaking player breaks a block with them", ENTRIES.size()); }
         return !ENTRIES.isEmpty();
     }
@@ -101,9 +100,9 @@ public final class ContentProspect {
         return null;
     }
 
-    private static boolean blacklist() { return ContentControl.flag(ContentControl.ORES, "prospectItemsAreBlacklist", Config.worldgen.prospectItemsAreBlacklist()); }
+    private static boolean blacklist() { return ContentControl.flag(ContentControl.ORES, "prospectItemsAreBlacklist", false); }
 
-    private static boolean drops() { return ContentControl.flag(ContentControl.ORES, "prospectDrops", Config.worldgen.prospectDrops()); }
+    private static boolean drops() { return ContentControl.flag(ContentControl.ORES, "prospectDrops", false); }
 
     @Nullable public static Reads describe(ItemStack stack) {
         if (stack.isEmpty() || idle()) { return null; }
@@ -123,7 +122,7 @@ public final class ContentProspect {
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();
         if (!player.isShiftKeyDown() || idle() || holding(player.getMainHandItem()) == null) { return; }
-        int slow = Math.max(1, ContentControl.number(ContentControl.ORES, "prospectSlow", Config.worldgen.prospectSlow()));
+        int slow = Math.max(1, ContentControl.number(ContentControl.ORES, "prospectSlow", 2));
         if (slow > 1) { event.setNewSpeed(event.getOriginalSpeed() / slow); }
     }
 
@@ -134,7 +133,7 @@ public final class ContentProspect {
         Entry entry = holding(held);
         if (entry == null) { return; }
         read(player, level, event.getPos(), entry);
-        int wear = Math.max(WEAR, ContentControl.number(ContentControl.ORES, "prospectWear", Config.worldgen.prospectWear()));
+        int wear = Math.max(WEAR, ContentControl.number(ContentControl.ORES, "prospectWear", 2));
         if (held.isDamageableItem()) { held.hurtAndBreak(wear - 1, player, EquipmentSlot.MAINHAND); }
     }
 
