@@ -43,7 +43,10 @@ public final class AtomicModConfig extends ModConfig {
             return config -> {
                 Path path = configBasePath.resolve(config.getFileName());
                 CommentedFileConfig data = CommentedFileConfig.builder(path, AtomicToml.FORMAT).sync().preserveInsertionOrder().autosave().onFileNotFound((file, format) -> setup(config, file, format)).writingMode(WritingMode.REPLACE).build();
-                try { data.load(); }
+                try {
+                    data.load();
+                    if (!data.isEmpty() && !config.getSpec().isCorrect(data)) { ConfigFileTypeHandler.backUpConfig(data); }
+                }
                 catch (ParsingException unreadable) { throw new IllegalStateException("Failed loading config file " + config.getFileName() + " of type " + config.getType() + " for modid " + config.getModId(), unreadable); }
                 try { FileWatcher.defaultInstance().addWatch(path, new Watcher(config, data, Thread.currentThread().getContextClassLoader())); }
                 catch (IOException unwatched) { throw new IllegalStateException("Couldn't watch config file", unwatched); }
