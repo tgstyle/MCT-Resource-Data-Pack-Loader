@@ -1,0 +1,28 @@
+{
+  "id": "arcanearchives:gem_cutting_table",
+  "requires": ["arcanearchives"],
+  "class": "com.aranaira.arcanearchives.recipe.gct.GCTRecipeList",
+  "add": {
+    "method": "instance#addRecipe",
+    "args": [
+      {
+        "name": "recipe",
+        "kind": "object",
+        "class": "com.aranaira.arcanearchives.recipe.gct.GCTRecipe",
+        "args": [
+          "name:string",
+          "result:stack",
+          {
+            "name": "ingredients",
+            "kind": "objects",
+            "class": "com.aranaira.arcanearchives.recipe.IngredientStack",
+            "args": ["stack:stack"]
+          }
+        ]
+      }
+    ]
+  },
+  "list": { "field": "instance.RECIPE_LIST", "input": [], "output": ["getRecipeOutput()"] },
+  "refresh": [{ "method": "instance#removeRecipe", "args": ["name:string"] }],
+  "refresh_with": { "name": "arcanearchives:rdpl_refresh" }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "arcaneworld:ritual_weather",
+  "requires": ["arcaneworld"],
+  "class": "party.lemons.arcaneworld.crafting.ritual.RitualRegistry",
+  "add": {
+    "new": "party.lemons.arcaneworld.crafting.ritual.impl.RitualWeather",
+    "args": ["weather:enum", "ingredients:list:ingredient"],
+    "then": [
+      { "method": "setRegistryName", "args": ["name:string"] },
+      { "method": "setTranslationKey", "args": ["key:string"] }
+    ]
+  },
+  "list": { "field": "REGISTRY", "kind": "forge_registry", "input": ["getRequiredItems()"], "output": [] }
+}

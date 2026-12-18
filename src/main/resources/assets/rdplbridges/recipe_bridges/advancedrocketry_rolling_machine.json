@@ -1,0 +1,1 @@
+{ "id": "advancedrocketry:rolling_machine", "requires": ["advancedrocketry", "libvulpes"], "adapter": "advancedrocketry_native", "machine": "rolling_machine" }

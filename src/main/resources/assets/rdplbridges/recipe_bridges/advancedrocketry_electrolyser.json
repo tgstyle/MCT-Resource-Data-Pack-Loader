@@ -1,0 +1,1 @@
+{ "id": "advancedrocketry:electrolyser", "requires": ["advancedrocketry", "libvulpes"], "adapter": "advancedrocketry_native", "machine": "electrolyser" }

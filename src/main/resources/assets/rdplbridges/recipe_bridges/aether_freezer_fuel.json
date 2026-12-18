@@ -1,0 +1,10 @@
+{
+  "id": "aether:freezer_fuel",
+  "requires": ["aether_legacy"],
+  "class": "com.gildedgames.the_aether.api.AetherAPI",
+  "add": {
+    "new": "com.gildedgames.the_aether.api.freezables.AetherFreezableFuel",
+    "args": ["fuel:stack", "time:int"]
+  },
+  "list": { "field": "iFreezableFuelRegistry", "kind": "forge_registry", "input": ["getFuelStack()"], "output": [] }
+}

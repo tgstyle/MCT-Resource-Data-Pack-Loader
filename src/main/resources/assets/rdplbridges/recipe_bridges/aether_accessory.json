@@ -1,0 +1,10 @@
+{
+  "id": "aether:accessory",
+  "requires": ["aether_legacy"],
+  "class": "com.gildedgames.the_aether.api.AetherAPI",
+  "add": {
+    "new": "com.gildedgames.the_aether.api.accessories.AetherAccessory",
+    "args": ["item:stack", "type:enum"]
+  },
+  "list": { "field": "iAccessoryRegistry", "kind": "forge_registry", "input": ["getAccessoryStack()"], "output": [] }
+}

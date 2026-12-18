@@ -1,0 +1,7 @@
+{
+  "id": "betterwithaddons:transmutation",
+  "requires": ["betterwithaddons"],
+  "class": "betterwithaddons.crafting.manager.CraftingManagerInfuserTransmutation",
+  "add": { "method": "instance#addRecipe", "args": ["input:ingredient", "spirits:int", "output:stack"] },
+  "list": { "field": "instance.recipes", "input": ["input"], "output": ["output"] }
+}

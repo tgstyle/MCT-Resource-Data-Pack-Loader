@@ -1,5 +1,8 @@
 package mctmods.resourcedatapackloader.common.recipes.bridge;
 
+import mctmods.resourcedatapackloader.core.integration.advancedmortars.AdvancedMortarsNativeAdapter;
+import mctmods.resourcedatapackloader.core.integration.advancedrocketry.AdvancedRocketryNativeAdapter;
+import mctmods.resourcedatapackloader.core.integration.alchemistry.AlchemistryNativeAdapter;
 import mctmods.resourcedatapackloader.core.integration.appliedenergistics2.AppliedEnergisticsNativeAdapter;
 import mctmods.resourcedatapackloader.core.integration.armorplus.ArmorPlusNativeAdapter;
 import mctmods.resourcedatapackloader.core.integration.astralsorcery.AstralNativeAdapter;
@@ -16,6 +19,7 @@ import mctmods.resourcedatapackloader.core.integration.ic2classic.Ic2ClassicNati
 import mctmods.resourcedatapackloader.core.integration.pyrotech.PyrotechBloomAnvil;
 import mctmods.resourcedatapackloader.core.integration.pyrotech.PyrotechChoppingSawmill;
 import mctmods.resourcedatapackloader.core.integration.pyrotech.PyrotechNativeAdapter;
+import mctmods.resourcedatapackloader.core.integration.quarryplus.QuarryPlusNativeAdapter;
 import mctmods.resourcedatapackloader.core.integration.thermal.ThermalNativeAdapter;
 
 import com.google.gson.JsonObject;
@@ -42,6 +46,10 @@ public final class BridgeAdapters {
     private static final String EXTENDEDCRAFTING_NATIVE = "extendedcrafting_native";
     private static final String BWM_NATIVE = "betterwithmods_native";
     private static final String PYROTECH_NATIVE = "pyrotech_native";
+    private static final String QUARRYPLUS_NATIVE = "quarryplus_native";
+    private static final String MORTARS_NATIVE = "advancedmortars_native";
+    private static final String ROCKETRY_NATIVE = "advancedrocketry_native";
+    private static final String ALCHEMISTRY_NATIVE = "alchemistry_native";
     private static final Map<String, Function<String, BridgeAdapter>> FACTORIES = new HashMap<>();
 
     static {
@@ -59,6 +67,10 @@ public final class BridgeAdapters {
         if (Loader.isModLoaded("avaritia")) { FACTORIES.put(AVARITIA_NATIVE, AvaritiaNativeAdapter::open); }
         if (Loader.isModLoaded("extendedcrafting")) { FACTORIES.put(EXTENDEDCRAFTING_NATIVE, ExtendedCraftingNativeAdapter::open); }
         if (Loader.isModLoaded("betterwithmods")) { FACTORIES.put(BWM_NATIVE, BetterWithModsNativeAdapter::open); }
+        if (Loader.isModLoaded("quarryplus")) { FACTORIES.put(QUARRYPLUS_NATIVE, QuarryPlusNativeAdapter::open); }
+        if (Loader.isModLoaded("advancedmortars")) { FACTORIES.put(MORTARS_NATIVE, AdvancedMortarsNativeAdapter::open); }
+        if (Loader.isModLoaded("advancedrocketry") && Loader.isModLoaded("libvulpes")) { FACTORIES.put(ROCKETRY_NATIVE, AdvancedRocketryNativeAdapter::open); }
+        if (Loader.isModLoaded("alchemistry")) { FACTORIES.put(ALCHEMISTRY_NATIVE, AlchemistryNativeAdapter::open); }
         if (Loader.isModLoaded("pyrotech")) {
             FACTORIES.put(PYROTECH_NATIVE, PyrotechNativeAdapter::open);
             BridgeInherit.registerNative(PyrotechChoppingSawmill.NAME, new PyrotechChoppingSawmill());

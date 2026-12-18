@@ -1,0 +1,7 @@
+{
+  "id": "betterwithaddons:spindle",
+  "requires": ["betterwithaddons"],
+  "class": "betterwithaddons.crafting.manager.CraftingManagerSpindle",
+  "add": { "method": "instance#addRecipe", "args": ["outputs:list:stack", "input:ingredient", "consumesSpindle:boolean"] },
+  "list": { "field": "instance.recipes", "input": ["input"], "output": ["outputs"] }
+}

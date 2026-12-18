@@ -483,17 +483,17 @@ A bridge is itself a JSON file. This made-up example reaches a mill mod's recipe
 }
 ```
 
-| Key            | Required       | Value                     | Default | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| -------------- | -------------- | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`           | yes            | `mod:name` text           | none    | The id that `machine_recipes` files name. Two packs may not define one id; a pack file with the id of a bridge shipped in RDPL replaces the shipped one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `requires`     | no             | list of text              | none    | Mod ids, pack namespaces or `config:` options that must be present. The bridge is skipped otherwise                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `class`        | yes            | class name                | none    | The class that holds the list field and the add call, by its full name. A class that is missing, or that cannot be used on this side, is logged and the bridge is skipped                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `add`          | yes            | object                    | none    | The call that adds one recipe. It has `method` (a method of `class`) or `new` (a constructor), exactly one, plus `args`, the argument list, and `then`, calls run on the object the call returns. Each `then` call has a `method` and its own `args`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `list`         | yes            | object                    | none    | Where the recipes are. `field` is a static field of `class`. `get` is a method with no arguments called on that field when the list sits one step further. `input` and `output` name the fields of each entry that hold its inputs and outputs, as text or a list of text. `key` is `input` or `field:<name>` and is the key of a map store, required with `new`. `by`, `kind` and `sort` are described below this table                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `refresh`      | no             | object or list of objects | none    | A call with `method` or `new` and `args`, run after the bridge changes its list, or a list of such calls run in order. A failure is logged and the next call still runs. A call may also have `each`, described below this table                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `refresh_with` | no             | object                    | none    | Values for the arguments of the `refresh` call, named as in a `machine_recipes` entry. Needs `refresh`; without it the key is logged and ignored. `{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }` is how a bridge gives its refresh call a boolean                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `adapter`      | no             | text                      | none    | A built-in adapter by name, used in place of `class`, `add`, `list` and `refresh`. The adapters are `enderio_xml` (see Ender IO machines below), `thermalexpansion_native` (Thermal Expansion machines), `chisel_native`, `draconicevolution_native` and `industrialforegoing_native` (the three sections after Thermal Expansion), and `appliedenergistics2_native` (Applied Energistics 2 machines), `ic2classic_native` (IndustrialCraft 2 Classic machines), `extrautils2_native` (Extra Utilities 2 machines), `botania_native` (Botania), `astralsorcery_native` (Astral Sorcery), `armorplus_native` (ArmorPlus benches), `avaritia_native` (Avaritia Extreme Crafting Table), `extendedcrafting_native` (Extended Crafting table and Ender Crafter), `betterwithmods_native` (Better With Mods anvil) and `pyrotech_native` (Pyrotech settings); an unknown name, or one whose mod is not loaded, is logged and the bridge is skipped |
-| `machine`      | with `adapter` | text                      | none    | The machine the adapter feeds. For `enderio_xml` it is `alloying`, `sagmilling`, `enchanting` or `slicing`; the other adapters list theirs in their own section                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Key            | Required       | Value                     | Default | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------- | -------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | yes            | `mod:name` text           | none    | The id that `machine_recipes` files name. Two packs may not define one id; a pack file with the id of a bridge shipped in RDPL replaces the shipped one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `requires`     | no             | list of text              | none    | Mod ids, pack namespaces or `config:` options that must be present. The bridge is skipped otherwise                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `class`        | yes            | class name                | none    | The class that holds the list field and the add call, by its full name. A class that is missing, or that cannot be used on this side, is logged and the bridge is skipped                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `add`          | yes            | object                    | none    | The call that adds one recipe. It has `method` (a method of `class`) or `new` (a constructor), exactly one, plus `args`, the argument list, and `then`, calls run on the object the call returns. Each `then` call has a `method` and its own `args`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `list`         | yes            | object                    | none    | Where the recipes are. `field` is a static field of `class`. `get` is a method with no arguments called on that field when the list sits one step further. `input` and `output` name the fields of each entry that hold its inputs and outputs, as text or a list of text. `key` is `input` or `field:<name>` and is the key of a map store, required with `new`. `by`, `kind` and `sort` are described below this table                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `refresh`      | no             | object or list of objects | none    | A call with `method` or `new` and `args`, run after the bridge changes its list, or a list of such calls run in order. A failure is logged and the next call still runs. A call may also have `each`, described below this table                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `refresh_with` | no             | object                    | none    | Values for the arguments of the `refresh` call, named as in a `machine_recipes` entry. Needs `refresh`; without it the key is logged and ignored. `{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }` is how a bridge gives its refresh call a boolean                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `adapter`      | no             | text                      | none    | A built-in adapter by name, used in place of `class`, `add`, `list` and `refresh`. The adapters are `enderio_xml` (see Ender IO machines below), `thermalexpansion_native` (Thermal Expansion machines), `chisel_native`, `draconicevolution_native` and `industrialforegoing_native` (the three sections after Thermal Expansion), and `appliedenergistics2_native` (Applied Energistics 2 machines), `ic2classic_native` (IndustrialCraft 2 Classic machines), `extrautils2_native` (Extra Utilities 2 machines), `botania_native` (Botania), `astralsorcery_native` (Astral Sorcery), `armorplus_native` (ArmorPlus benches), `avaritia_native` (Avaritia Extreme Crafting Table), `extendedcrafting_native` (Extended Crafting table and Ender Crafter), `betterwithmods_native` (Better With Mods anvil), `pyrotech_native` (Pyrotech settings), `quarryplus_native` (Quarry Plus), `advancedmortars_native` (Advanced Mortars), `advancedrocketry_native` (Advanced Rocketry) and `alchemistry_native` (Alchemistry electrolyzer); an unknown name, or one whose mod is not loaded, is logged and the bridge is skipped |
+| `machine`      | with `adapter` | text                      | none    | The machine the adapter feeds. For `enderio_xml` it is `alloying`, `sagmilling`, `enchanting` or `slicing`; the other adapters list theirs in their own section                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 A mod that keeps a lookup cache beside its recipe list needs the cache rebuilt after RDPL edits the list, or a removed recipe keeps working. A `refresh` list can do that. A call with `each` names a path, written as a `list` field is, that gives a collection, and its `method` runs once for every element of it. Every argument of such a call is `name:each`, which hands over the element itself, and `then` is not allowed on it. The shipped IC2 machine bridges clear the two caches of the manager and add every remaining recipe back:
 
@@ -507,7 +507,7 @@ A mod that keeps a lookup cache beside its recipe list needs the cache rebuilt a
 }
 ```
 
-Three keys of `list` reach stores that are not a plain list. They go beside `field`, and the list's own `field`, `input` and `output` still name the store and the entries.
+Four keys of `list` change how the store is read. They go beside `field`, and the list's own `field`, `input` and `output` still name the store and the entries.
 
 ```json
 {
@@ -519,11 +519,12 @@ Three keys of `list` reach stores that are not a plain list. They go beside `fie
 }
 ```
 
-| Key    | Value                                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `by`   | `key`                                  | The store is a map whose keys are the recipes and whose values are only a weight or an amount. Entries are read, matched and removed by key, and a removed pair is put back whole on reload. An add must go through `method`, and that method has to put the pair itself; `new` into such a map is not supported. A field that is not a map is logged and the key ignored                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `kind` | `forge_registry`                       | `field` is a static Forge registry. RDPL unfreezes it, registers each added object and removes by editing the registry's own tables, then freezes it again if it was frozen. The added object needs a registry name, so its `add` sets one with a `then` call to `setRegistryName`. A reload puts removed entries back and drops added ones. The name is a full `namespace:name` text, and an add whose name is already registered is logged and skipped. Variants a mod derives itself, such as Pyrotech's brick and mechanical copies, are separate adds. A registry that is saved with the world and synced to players keeps the added entries: every client needs the same pack, and removing the pack from an existing world makes Forge ask about the missing entries. It cannot be set with `by` |
-| `sort` | path, with `-` in front for descending | A path, written as in `input` and `output`, to a number on each entry of a list store. After the adds the list is sorted by it, keeping the order of equal entries. A path that gives no number is logged and the order is left. A reload undoes the sort before the other entries are put back                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Key       | Value                                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| --------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `by`      | `key`                                  | The store is a map whose keys are the recipes and whose values are only a weight or an amount. Entries are read, matched and removed by key, and a removed pair is put back whole on reload. An add must go through `method`, and that method has to put the pair itself; `new` into such a map is not supported. A field that is not a map is logged and the key ignored                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `entries` | class name                             | Only entries of this class are read, matched and removed; any other entry in the store is left alone. Use it when a mod keeps several kinds of recipe in one list. A class that is not found is logged and every entry is read                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `kind`    | `forge_registry`                       | `field` is a static Forge registry. RDPL unfreezes it, registers each added object and removes by editing the registry's own tables, then freezes it again if it was frozen. The added object needs a registry name, so its `add` sets one with a `then` call to `setRegistryName`. A reload puts removed entries back and drops added ones. The name is a full `namespace:name` text, and an add whose name is already registered is logged and skipped. Variants a mod derives itself, such as Pyrotech's brick and mechanical copies, are separate adds. A registry that is saved with the world and synced to players keeps the added entries: every client needs the same pack, and removing the pack from an existing world makes Forge ask about the missing entries. It cannot be set with `by` |
+| `sort`    | path, with `-` in front for descending | A path, written as in `input` and `output`, to a number on each entry of a list store. After the adds the list is sorted by it, keeping the order of equal entries. A path that gives no number is logged and the order is left. A reload undoes the sort before the other entries are put back                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 In an `input` or `output` path, a segment may give several names separated by `|`, such as `getMatchingStacks|func_193365_a()`. RDPL tries them in order on the entry and uses the first that exists, as a field or a method, which lets one bridge file work on both a development and a released copy of a mod. The `()` at the end marks the whole segment as a method call. The same goes for a `lookup` kind, written `lookup:<class>.<name>|<name>`, which uses the first public static method of that name taking one text. Nothing is logged unless no name exists.
 
@@ -577,7 +578,7 @@ Each entry of `args` is `name:kind`, such as `output:stack`. A `?` after the kin
 | `map`        | A JSON object or a list of pairs, written as `map:<key kind>:<value kind>`. The key kind is a plain kind such as `stack`; the value kind is any kind, so `map:stack:float` maps items to numbers. As an object the keys are the key texts; as a list of pairs each entry is `[key, value]`                                        | `"products:map:stack:float"` with `{ "minecraft:string": 0.5 }` or `[["minecraft:string", 0.5]]`             |
 | `entity`     | An entity id, which becomes the entity's class. An unknown id is logged and the entry is skipped. The parameter must take a class                                                                                                                                                                                                 | `minecraft:zombie`                                                                                           |
 | `object`     | Written as an object, not as text: `name`, `kind` set to `object`, `class` and `args`. The argument is built by the `class` constructor from its own `args`, and `optional` may be set                                                                                                                                            | `{ "name": "left", "kind": "object", "class": "<class>", "args": [] }`                                       |
-| `objects`    | Written as an object like `object`, with `kind` set to `objects`. The `machine_recipes` value is a JSON list of objects, and each is built by the `class` constructor from the `args`. The argument is an array of that class, for a call that takes it as varargs                                                                | `{ "name": "outputs", "kind": "objects", "class": "<class>", "args": ["name:string", "amount:int"] }`        |
+| `objects`    | Written as an object like `object`, with `kind` set to `objects`. The `machine_recipes` value is a JSON list of objects, and each is built by the `class` constructor from the `args`. The argument is a list when the call takes a List, and an array of that class when it takes varargs; when both fit, the List one is chosen | `{ "name": "outputs", "kind": "objects", "class": "<class>", "args": ["name:string", "amount:int"] }`        |
 
 The shipped Mekanism bridges use `lookup` for their gas and infuse type arguments.
 
@@ -1237,6 +1238,237 @@ For the `pyrotech:lists` targets, `item` is an item, `#<ore name>` or items join
 `value` on `pyrotech:fuel_modifier` multiplies the burn. Entries are checked in order and the first match counts.
 
 "Blacklist everything" has no bridge.
+
+### Advanced Mortars
+
+The `advancedmortars:mortar` bridge loads only when Advanced Mortars is installed and uses the `advancedmortars_native` adapter.
+
+```json
+{
+  "bridge": "advancedmortars:mortar",
+  "add": [
+    { "types": ["stone", "iron"], "output": "minecraft:blaze_powder 0*2", "duration": 3, "secondaryOutput": "minecraft:gunpowder", "secondaryChance": 0.25, "inputs": ["minecraft:blaze_rod"] }
+  ]
+}
+```
+
+`types` lists the mortars that get the recipe: `wood`, `stone`, `iron`, `diamond`, `gold`, `obsidian` or `emerald`. `output` is one item and `duration` a whole number, 1 or more. `secondaryOutput` is an optional second item and `secondaryChance` its chance, from 0 to 1, default 0. `inputs` is one to eight items or `#ore` names. A `remove` by `input` or `output` takes the recipe out of every mortar type that has it; `output` also matches the secondary output.
+
+### Advanced Rocketry
+
+The Advanced Rocketry bridges load only when Advanced Rocketry and LibVulpes are installed and use the `advancedrocketry_native` adapter. There is one bridge per machine, named in its `machine` key: `advancedrocketry:arc_furnace`, `centrifuge`, `chemical_reactor`, `crystallizer`, `cutting_machine`, `electrolyser`, `laser_etcher`, `lathe`, `plate_press`, `precision_assembler` and `rolling_machine`.
+
+```json
+{
+  "bridge": "advancedrocketry:crystallizer",
+  "add": [
+    { "inputs": ["minecraft:quartz 0*2"], "fluidInputs": ["water 500"], "outputs": ["minecraft:quartz_block", { "item": "minecraft:diamond", "chance": 0.1 }], "time": 100, "power": 40 }
+  ]
+}
+```
+
+`time` is 1 or more and `power` 0 or more, in the mod's own units. `inputs` is a list of items or `#ore` names, `fluidInputs` a list of fluids with an optional amount in millibuckets (1000 when left out). `outputs` is a list whose entries are an item or an object with `item` and `chance` (0 to 1, default 1), and `fluidOutputs` a list of fluids. An entry needs at least one input of either kind and at least one output of either kind. `outputSize` is optional, 0 or more, and caps the output count; 0 or absent sets no cap. A `remove` by `input` or `output` works; `{ "all": true }` does not, since these bridges use an adapter.
+
+### Aether
+
+The Aether bridges load only when the Aether (legacy) is installed. They add to the Aether's own registries, so a `remove` takes an entry out of the registry and a reload puts it back.
+
+```json
+{
+  "bridge": "aether:enchanter",
+  "add": [
+    { "input": "minecraft:gold_ingot", "output": "minecraft:gold_block", "time": 1000 }
+  ]
+}
+```
+
+| Bridge                  | Keys                                       |
+| ----------------------- | ------------------------------------------ |
+| `aether:enchanter`      | `input`, `output`, `time` (a whole number) |
+| `aether:enchanter_fuel` | `fuel`, `time`                             |
+| `aether:freezer`        | `input`, `output`, `time`                  |
+| `aether:freezer_fuel`   | `fuel`, `time`                             |
+| `aether:accessory`      | `item`, `type`                             |
+
+`type` of `aether:accessory` is the name of one of the Aether's accessory types, in any case. The two fuel bridges and the accessory bridge have no output, so a `remove` names `input` (the fuel or the item).
+
+### Alchemistry
+
+The Alchemistry bridges load only when Alchemistry is installed. Five are plain bridges and `alchemistry:electrolyzer` uses the `alchemistry_native` adapter.
+
+```json
+{
+  "bridge": "alchemistry:combiner",
+  "add": [
+    { "output": "minecraft:diamond", "inputs": ["minecraft:coal 0*4", "minecraft:coal_block"] }
+  ]
+}
+```
+
+| Bridge                     | Keys                                                           |
+| -------------------------- | -------------------------------------------------------------- |
+| `alchemistry:atomizer`     | `reversible?`, `input` (a fluid), `output`                     |
+| `alchemistry:combiner`     | `output`, `inputs`, `gamestage?`                               |
+| `alchemistry:dissolver`    | `input`, `reversible?`, `outputs`                              |
+| `alchemistry:evaporator`   | `input` (a fluid), `output`                                    |
+| `alchemistry:liquifier`    | `input`, `output` (a fluid)                                    |
+| `alchemistry:electrolyzer` | `input`, `electrolyte?`, `consumption?`, `outputs`, `chances?` |
+
+`reversible` defaults to false. A dissolver `outputs` is an object written as in the table of kinds above: `groups`, a list of objects with `items` (a list of items) and `probability` (default 1.0), plus `relativeProbability` (default true) and `rolls` (default 1). A dissolver is removed by `input` only.
+
+```json
+{
+  "bridge": "alchemistry:electrolyzer",
+  "add": [
+    { "input": "water 1000", "electrolyte": "minecraft:redstone", "consumption": 10, "outputs": ["minecraft:redstone", "minecraft:glowstone_dust"], "chances": [50] }
+  ]
+}
+```
+
+For the electrolyzer, `input` is a fluid with an optional amount (1000 when left out) and `electrolyte` an optional item or `#ore` name. `consumption` is a whole number from 0 to 100, default 0. `outputs` is one to four items, and `chances` up to two whole numbers from 0 to 100, for the third and the fourth output in order; a chance left out is 50.
+
+### Arcane Archives
+
+`arcanearchives:gem_cutting_table` loads only when Arcane Archives is installed.
+
+```json
+{
+  "bridge": "arcanearchives:gem_cutting_table",
+  "add": [
+    {
+      "recipe": {
+        "name": "mypack:cut_diamond",
+        "result": "minecraft:diamond 0*2",
+        "ingredients": [ { "stack": "minecraft:diamond_ore" } ]
+      }
+    }
+  ]
+}
+```
+
+The entry has one key, `recipe`, an object holding `name` (a text), `result` (an item) and `ingredients`, a list of objects that each hold one `stack` (an item). The bridge's `refresh` removes a recipe by its `name` before RDPL puts the list back on reload. A `remove` goes by `output`.
+
+### Arcane World
+
+The Arcane World ritual bridges load only when Arcane World is installed. Each adds one ritual type to the ritual registry, so every entry takes `name` (the registry name, `mod:name`), `key` (the translation key) and `ingredients` (a list of items or `#ore` names) plus the keys in the table.
+
+```json
+{
+  "bridge": "arcaneworld:ritual_time",
+  "add": [
+    { "name": "mypack:ritual_midnight", "key": "mypack.ritual.midnight", "time": 18000, "ingredients": ["minecraft:clock", "minecraft:ender_pearl"] }
+  ]
+}
+```
+
+| Bridge                             | Extra keys                                    |
+| ---------------------------------- | --------------------------------------------- |
+| `arcaneworld:ritual_arena`         | `entity`, an entity id                        |
+| `arcaneworld:ritual_command`       | `commands`, a list of texts                   |
+| `arcaneworld:ritual_create_item`   | `result`, an item                             |
+| `arcaneworld:ritual_dragon_breath` | none                                          |
+| `arcaneworld:ritual_dungeon`       | none                                          |
+| `arcaneworld:ritual_summon`        | `entity`, an entity id                        |
+| `arcaneworld:ritual_time`          | `time`, a whole number                        |
+| `arcaneworld:ritual_weather`       | `weather`, the name of a weather, in any case |
+
+A `remove` goes by `input`, which matches the ritual's ingredients. `arcaneworld:ritual_command` is add-only. An added ritual is dropped again on reload.
+
+### Atum
+
+The Atum bridges load only when Atum is installed. Each adds to Atum's own recipe lists, so every entry takes a `name`, the registry name of the recipe.
+
+```json
+{
+  "bridge": "atum:quern",
+  "add": [
+    { "name": "mypack:flint_dust", "input": "minecraft:flint", "output": "minecraft:gunpowder", "rotations": 3 }
+  ]
+}
+```
+
+| Bridge                    | Keys                                                    |
+| ------------------------- | ------------------------------------------------------- |
+| `atum:kiln`               | `name`, `input`, `output`, `experience` (a number)      |
+| `atum:kiln_ore`           | `name`, `input` (an ore name), `output`, `experience`   |
+| `atum:quern`              | `name`, `input`, `output`, `rotations` (a whole number) |
+| `atum:quern_ore`          | `name`, `input` (an ore name), `output`, `rotations`    |
+| `atum:spinning_wheel`     | `name`, `input`, `output`, `rotations`                  |
+| `atum:spinning_wheel_ore` | `name`, `input` (an ore name), `output`, `rotations`    |
+
+The `_ore` bridges take an ore dictionary name as the `input` text, such as `ingotIron`, and share the list of their plain bridge; both kinds are read and removed by `input` and `output`.
+
+### Better With Addons
+
+The Better With Addons bridges load only when Better With Addons is installed. Two of them also need a Better With Mods module: `betterwithaddons:packing` and `betterwithaddons:spindle` need the Better With Mods CondensedOutputs module, and a bridge whose class is missing is logged and skipped.
+
+```json
+{
+  "bridge": "betterwithaddons:sand_net",
+  "add": [
+    { "outputs": ["minecraft:gold_nugget", "minecraft:flint"], "input": "minecraft:gravel", "sand": 2 }
+  ]
+}
+```
+
+| Bridge                           | Keys                                  |
+| -------------------------------- | ------------------------------------- |
+| `betterwithaddons:drying_box`    | `input`, `output`                     |
+| `betterwithaddons:soaking_box`   | `input`, `output`                     |
+| `betterwithaddons:tatara`        | `input`, `output`                     |
+| `betterwithaddons:fire_net`      | `outputs`, `input`, `sand?`           |
+| `betterwithaddons:sand_net`      | `outputs`, `input`, `sand?`           |
+| `betterwithaddons:water_net`     | `outputs`, `input`, `sand?`           |
+| `betterwithaddons:infuser`       | `recipe`, `spirits`                   |
+| `betterwithaddons:transmutation` | `input`, `spirits`, `output`          |
+| `betterwithaddons:packing`       | `output`, `jeiOutput?`, `input`       |
+| `betterwithaddons:spindle`       | `outputs`, `input`, `consumesSpindle` |
+| `betterwithaddons:lure_tree`     | `stack`, `amount`                     |
+| `betterwithaddons:rotting`       | `match`, `time`, `baseName`, `rotted` |
+
+`input` is an item, an `#ore` name or items joined with `|`. `outputs` is a list of items. `spirits`, `sand`, `amount` and `time` are whole numbers, and `consumesSpindle` is true or false. `recipe` of the infuser is a crafting recipe in the shared format of the `crafting` kind. `output` of `betterwithaddons:packing` is a block state, a block name with optional properties as in `minecraft:stone[variant=granite]`, and `jeiOutput` is an item shown in JEI. `betterwithaddons:lure_tree` has no output, so a `remove` names the food as `input`. `betterwithaddons:rotting` takes `match` as the item that rots, `baseName` as a name for the rotting stage and `rotted` as the item it becomes.
+
+### The Betweenlands
+
+The Betweenlands bridges load only when The Betweenlands is installed. Their ids use the mod id `thebetweenlands`.
+
+```json
+{
+  "bridge": "thebetweenlands:purifier",
+  "add": [
+    { "output": "minecraft:iron_ingot", "input": "minecraft:iron_ore" }
+  ]
+}
+```
+
+| Bridge                             | Keys                                             |
+| ---------------------------------- | ------------------------------------------------ |
+| `thebetweenlands:animator`         | `input`, `fuel`, `life`, `result`                |
+| `thebetweenlands:compost`          | `amount`, `time`, `input`                        |
+| `thebetweenlands:crab_pot_bubbler` | `output`, `input`                                |
+| `thebetweenlands:crab_pot_silt`    | `output`, `input`                                |
+| `thebetweenlands:druid_altar`      | `input1`, `input2`, `input3`, `input4`, `output` |
+| `thebetweenlands:pestle_mortar`    | `output`, `input`                                |
+| `thebetweenlands:purifier`         | `output`, `input`                                |
+| `thebetweenlands:smoking_rack`     | `output`, `time`, `input`                        |
+| `thebetweenlands:steeping_pot`     | `output`, `fluid`, `input`, a list of items      |
+
+All items are written as `stack`; `fluid` is a fluid with an optional amount. `amount`, `fuel`, `life` and `time` are whole numbers. The animator is removed by `input` or `result`, the compost bridge by `input` only, and the others by `input` or `output`.
+
+### Quarry Plus
+
+`quarryplus:workbench` loads only when Quarry Plus is installed and uses the `quarryplus_native` adapter.
+
+```json
+{
+  "bridge": "quarryplus:workbench",
+  "add": [
+    { "name": "mypack:iron_block_craft", "output": "minecraft:iron_block", "energy": 4000, "inputs": ["minecraft:iron_ingot 0*9"] }
+  ]
+}
+```
+
+`name` is the recipe name; without a `:` it goes in the `rdpl` namespace. `output` is one item and `energy` a number above 0. `inputs` is a list of one or more items or `#ore` names, one slot each. An item carries its count as `minecraft:iron_ingot 0*9`, an ore name as `#ingotIron*9`; a count is 1 when left out. A `remove` by `input` or `output` works.
 
 ### Astral Sorcery
 

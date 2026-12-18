@@ -126,6 +126,8 @@ public final class BridgeMatch {
     }
 
     private static void eachLeaf(RecipeBridge bridge, Object entry, List<String> paths, String side, BiConsumer<String, Object> sink) {
+        RecipeBridge.ListSpec list = bridge.list();
+        if (list != null && !list.holds(entry)) { return; }
         for (String path : paths) {
             Object value = BridgePath.walk(entry, path);
             if (value == null) { continue; }

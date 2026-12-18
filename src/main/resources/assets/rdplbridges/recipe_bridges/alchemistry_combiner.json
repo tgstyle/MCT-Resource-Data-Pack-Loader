@@ -1,0 +1,10 @@
+{
+  "id": "alchemistry:combiner",
+  "requires": ["alchemistry"],
+  "class": "al132.alchemistry.recipes.ModRecipes",
+  "add": {
+    "new": "al132.alchemistry.recipes.CombinerRecipe",
+    "args": ["output:stack", "inputs:list:stack", "gamestage:string?=\"\""]
+  },
+  "list": { "field": "INSTANCE.combinerRecipes", "input": ["inputs"], "output": ["output"] }
+}

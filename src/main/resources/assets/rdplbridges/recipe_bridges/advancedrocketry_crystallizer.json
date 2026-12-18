@@ -1,0 +1,1 @@
+{ "id": "advancedrocketry:crystallizer", "requires": ["advancedrocketry", "libvulpes"], "adapter": "advancedrocketry_native", "machine": "crystallizer" }

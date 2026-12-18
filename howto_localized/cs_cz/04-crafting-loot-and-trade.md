@@ -483,17 +483,17 @@ Most je sám soubor JSON. Tento vymyšlený příklad dosáhne na seznam recept�
 }
 ```
 
-| Klíč           | Povinné     | Hodnota                    | Výchozí | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| -------------- | ----------- | -------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`           | ano         | text `mod:name`            | žádný   | Id, které jmenují soubory `machine_recipes`. Dva balíčky nemohou definovat stejné id; soubor balíčku se stejným id jako most dodaný s RDPL ten dodaný nahradí                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `requires`     | ne          | seznam textů               | žádný   | Id módů, namespace balíčků nebo položky `config:`, které musí být přítomny. Most se jinak přeskočí                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `class`        | ano         | název třídy                | žádný   | Třída, která drží pole seznamu a volání přidání, plným jménem. Chybějící třída, nebo ta, kterou nelze na této straně použít, se zaloguje a most se přeskočí                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `add`          | ano         | objekt                     | žádný   | Volání, které přidá jeden recept. Má `method` (metodu `class`) nebo `new` (konstruktor), přesně jedno, dále `args`, seznam argumentů, a `then`, volání spuštěná nad objektem, který volání vrátí. Každé volání `then` má `method` a vlastní `args`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `list`         | ano         | objekt                     | žádný   | Kde jsou recepty. `field` je statické pole `class`. `get` je metoda bez argumentů volaná nad tím polem, když seznam leží o krok dál. `input` a `output` jmenují pole každé položky, která drží její vstupy a výstupy, jako text nebo seznam textů. `key` je `input` nebo `field:<name>` a je klíčem úložiště mapy, povinný u `new`. `by`, `kind` a `sort` jsou popsány pod touto tabulkou                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `refresh`      | ne          | objekt nebo seznam objektů | žádný   | Volání s `method` nebo `new` a `args`, spuštěné poté, co most změní svůj seznam, nebo seznam takových volání spuštěných postupně. Selhání se zaloguje a další volání se přesto spustí. Volání může mít také `each`, popsané pod touto tabulkou                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `refresh_with` | ne          | objekt                     | žádný   | Hodnoty argumentů volání `refresh`, pojmenované jako v položce `machine_recipes`. Vyžaduje `refresh`; bez něj se klíč zaloguje a ignoruje. `{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }` je způsob, jak most dá svému volání refresh logickou hodnotu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `adapter`      | ne          | text                       | žádný   | Vestavěný adaptér podle jména, použitý místo `class`, `add`, `list` a `refresh`. Adaptéry jsou `enderio_xml` (viz Stroje Ender IO níže), `thermalexpansion_native` (stroje Thermal Expansion), `chisel_native`, `draconicevolution_native`, `industrialforegoing_native` (tři oddíly za Thermal Expansion) a `appliedenergistics2_native` (stroje Applied Energistics 2), `ic2classic_native` (stroje IndustrialCraft 2 Classic), `extrautils2_native` (stroje Extra Utilities 2), `botania_native` (stroje Botania), `astralsorcery_native` (stroje Astral Sorcery), `armorplus_native` (pracovní stoly ArmorPlus), `avaritia_native` (Avaritia Extreme Crafting Table), `extendedcrafting_native` (stůl Extended Crafting a Ender Crafter), `betterwithmods_native` (kovadlina Better With Mods) a `pyrotech_native` (nastavení Pyrotech); neznámé jméno, nebo jméno adaptéru, jehož mód není načten, se zaloguje a most se přeskočí |
-| `machine`      | s `adapter` | text                       | žádný   | Stroj, který adaptér krmí. U `enderio_xml` je to `alloying`, `sagmilling`, `enchanting` nebo `slicing`; ostatní adaptéry uvádějí své v dílčí sekci                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Klíč           | Povinné     | Hodnota                    | Výchozí | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------- | ----------- | -------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | ano         | text `mod:name`            | žádný   | Id, které jmenují soubory `machine_recipes`. Dva balíčky nemohou definovat stejné id; soubor balíčku se stejným id jako most dodaný s RDPL ten dodaný nahradí                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `requires`     | ne          | seznam textů               | žádný   | Id módů, namespace balíčků nebo položky `config:`, které musí být přítomny. Most se jinak přeskočí                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `class`        | ano         | název třídy                | žádný   | Třída, která drží pole seznamu a volání přidání, plným jménem. Chybějící třída, nebo ta, kterou nelze na této straně použít, se zaloguje a most se přeskočí                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `add`          | ano         | objekt                     | žádný   | Volání, které přidá jeden recept. Má `method` (metodu `class`) nebo `new` (konstruktor), přesně jedno, dále `args`, seznam argumentů, a `then`, volání spuštěná nad objektem, který volání vrátí. Každé volání `then` má `method` a vlastní `args`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `list`         | ano         | objekt                     | žádný   | Kde jsou recepty. `field` je statické pole `class`. `get` je metoda bez argumentů volaná nad tím polem, když seznam leží o krok dál. `input` a `output` jmenují pole každé položky, která drží její vstupy a výstupy, jako text nebo seznam textů. `key` je `input` nebo `field:<name>` a je klíčem úložiště mapy, povinný u `new`. `by`, `kind` a `sort` jsou popsány pod touto tabulkou                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `refresh`      | ne          | objekt nebo seznam objektů | žádný   | Volání s `method` nebo `new` a `args`, spuštěné poté, co most změní svůj seznam, nebo seznam takových volání spuštěných postupně. Selhání se zaloguje a další volání se přesto spustí. Volání může mít také `each`, popsané pod touto tabulkou                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `refresh_with` | ne          | objekt                     | žádný   | Hodnoty argumentů volání `refresh`, pojmenované jako v položce `machine_recipes`. Vyžaduje `refresh`; bez něj se klíč zaloguje a ignoruje. `{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }` je způsob, jak most dá svému volání refresh logickou hodnotu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `adapter`      | ne          | text                       | žádný   | Vestavěný adaptér podle jména, použitý místo `class`, `add`, `list` a `refresh`. Adaptéry jsou `enderio_xml` (viz Stroje Ender IO níže), `thermalexpansion_native` (stroje Thermal Expansion), `chisel_native`, `draconicevolution_native`, `industrialforegoing_native` (tři oddíly za Thermal Expansion) a `appliedenergistics2_native` (stroje Applied Energistics 2), `ic2classic_native` (stroje IndustrialCraft 2 Classic), `extrautils2_native` (stroje Extra Utilities 2), `botania_native` (stroje Botania), `astralsorcery_native` (stroje Astral Sorcery), `armorplus_native` (pracovní stoly ArmorPlus), `avaritia_native` (Avaritia Extreme Crafting Table), `extendedcrafting_native` (stůl Extended Crafting a Ender Crafter), `betterwithmods_native` (kovadlina Better With Mods), `pyrotech_native` (nastavení Pyrotech), `quarryplus_native` (Quarry Plus), `advancedmortars_native` (Advanced Mortars), `advancedrocketry_native` (Advanced Rocketry) a `alchemistry_native` (elektrolyzér Alchemistry); neznámé jméno, nebo jméno adaptéru, jehož mód není načten, se zaloguje a most se přeskočí |
+| `machine`      | s `adapter` | text                       | žádný   | Stroj, který adaptér krmí. U `enderio_xml` je to `alloying`, `sagmilling`, `enchanting` nebo `slicing`; ostatní adaptéry uvádějí své v dílčí sekci                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 Mod, který vedle svého seznamu receptů drží vlastní cache vyhledávání, potřebuje cache přestavět poté, co RDPL seznam upraví, jinak odstraněný recept dál funguje. Seznam `refresh` to zvládne. Volání s `each` pojmenuje cestu, zapsanou tak, jak se zapisuje pole `list`, která dává kolekci, a jeho `method` se spustí jednou pro každý prvek. Každý argument takového volání je `name:each`, který předá samotný prvek, a `then` se u něj nepovoluje. Dodané mosty strojů IC2 vyprázdní obě cache správce a každý zbylý recept přidají zpět:
 
@@ -507,7 +507,7 @@ Mod, který vedle svého seznamu receptů drží vlastní cache vyhledávání, 
 }
 ```
 
-Tři klíče `list` dosáhnou na úložiště, která nejsou prostým seznamem. Jdou vedle `field`, a `field`, `input` a `output` seznamu pořád jmenují úložiště a jeho položky.
+Čtyři klíče `list` mění způsob, jakým se úložiště čte. Jdou vedle `field`, a `field`, `input` a `output` seznamu pořád jmenují úložiště a jeho položky.
 
 ```json
 {
@@ -519,11 +519,12 @@ Tři klíče `list` dosáhnou na úložiště, která nejsou prostým seznamem. 
 }
 ```
 
-| Klíč   | Hodnota                                       | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------ | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `by`   | `key`                                         | Úložiště je mapa, jejíž klíče jsou recepty a jejíž hodnoty jsou jen váha nebo množství. Položky se čtou, páruji a odebírají podle klíče a odebraný pár se při reloadu vrátí celý. Přidání musí jít přes `method` a ta metoda musí pár vložit sama; `new` do takové mapy se nepodporuje. Pole, které není mapou, se zaloguje a klíč se ignoruje                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `kind` | `forge_registry`                              | `field` je statický Forge registr. RDPL ho odemkne, zaregistruje každý přidaný objekt a odebírá úpravou vlastních tabulek registru, pak ho zase zamkne, pokud byl zamčený. Přidaný objekt potřebuje jméno v registru, takže jeho `add` ho nastaví volání `then` na `setRegistryName`. Reload vrátí odebrané položky a přidané zahodí. Název je celý text `namespace:name` a přidání, jehož název je už zaregistrován, se zaloguje a přeskočí. Varianty, které si mód odvozuje sám, například kopie Pyrotech pro cihlu a mechanickou variantu, jsou samostatná přidání. Registr, který se ukládá se světem a synchronizuje s hráči, si přidané položky ponechá: každý klient potřebuje stejný balíček a odebrání balíčku z existujícího světa způsobí, že se Forge zeptá na chybějící položky. Nedá se nastavit s `by` |
-| `sort` | cesta, před kterou je `-` pro sestupné řazení | Cesta, zapsaná jako v `input` a `output`, k číslu na každé položce seznamu. Po přidáních se seznam podle ní seřadí a rovné položky si zachovají pořadí. Cesta, která nedá číslo, se zaloguje a pořadí zůstane. Reload řazení zruší dřív, než se vrátí ostatní položky                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Klíč      | Hodnota                                       | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `by`      | `key`                                         | Úložiště je mapa, jejíž klíče jsou recepty a jejíž hodnoty jsou jen váha nebo množství. Položky se čtou, páruji a odebírají podle klíče a odebraný pár se při reloadu vrátí celý. Přidání musí jít přes `method` a ta metoda musí pár vložit sama; `new` do takové mapy se nepodporuje. Pole, které není mapou, se zaloguje a klíč se ignoruje                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `entries` | název třídy                                   | Čtou se, páruji a odebírají jen položky této třídy; každá jiná položka v úložišti zůstane nedotčena. Použije se, když mód drží v jednom seznamu několik druhů receptů. Třída, která se nenajde, se zaloguje a čtou se všechny položky                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `kind`    | `forge_registry`                              | `field` je statický Forge registr. RDPL ho odemkne, zaregistruje každý přidaný objekt a odebírá úpravou vlastních tabulek registru, pak ho zase zamkne, pokud byl zamčený. Přidaný objekt potřebuje jméno v registru, takže jeho `add` ho nastaví volání `then` na `setRegistryName`. Reload vrátí odebrané položky a přidané zahodí. Název je celý text `namespace:name` a přidání, jehož název je už zaregistrován, se zaloguje a přeskočí. Varianty, které si mód odvozuje sám, například kopie Pyrotech pro cihlu a mechanickou variantu, jsou samostatná přidání. Registr, který se ukládá se světem a synchronizuje s hráči, si přidané položky ponechá: každý klient potřebuje stejný balíček a odebrání balíčku z existujícího světa způsobí, že se Forge zeptá na chybějící položky. Nedá se nastavit s `by` |
+| `sort`    | cesta, před kterou je `-` pro sestupné řazení | Cesta, zapsaná jako v `input` a `output`, k číslu na každé položce seznamu. Po přidáních se seznam podle ní seřadí a rovné položky si zachovají pořadí. Cesta, která nedá číslo, se zaloguje a pořadí zůstane. Reload řazení zruší dřív, než se vrátí ostatní položky                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 V cestě `input` nebo `output` může segment uvádět více jmen oddělených `|`, například `getMatchingStacks|func_193365_a()`. RDPL je zkouší postupně na položce a použije první, které existuje, jako pole nebo metodu, takže jeden soubor mostu funguje na vývojové i na vydané kopii módu. Závorky `()` na konci označují celý segment jako volání metody. Totéž platí pro druh `lookup`, zapsaný jako `lookup:<class>.<name>|<name>`, který použije první veřejnou statickou metodu daného jména přijímající jeden text. Nic se nezaloguje, dokud neexistuje žádné jméno.
 
@@ -577,7 +578,7 @@ Každá položka `args` je `name:kind`, například `output:stack`. Znak `?` za 
 | `map`        | Objekt JSON, nebo seznam dvojic, psaný jako `map:<druh klíče>:<druh hodnoty>`. Druh klíče je prostý druh, například `stack`; druh hodnoty je libovolný druh, takže `map:stack:float` mapuje předměty na čísla. Jako objekt mají klíče texty klíčů; v seznamu dvojic je každá položka `[klíč, hodnota]`                                         | `"products:map:stack:float"` s `{ "minecraft:string": 0.5 }` nebo `[["minecraft:string", 0.5]]`              |
 | `entity`     | Id entity, které se stane třídou entity. Neznámé id se zaloguje a položka se přeskočí. Parametr musí přijímat třídu                                                                                                                                                                                                                            | `minecraft:zombie`                                                                                           |
 | `object`     | Psaný jako objekt, ne jako text: `name`, `kind` nastavené na `object`, `class` a `args`. Argument postaví konstruktor `class` z vlastních `args`, a `optional` může být nastaveno                                                                                                                                                              | `{ "name": "left", "kind": "object", "class": "<class>", "args": [] }`                                       |
-| `objects`    | Psaný jako objekt jako `object`, s `kind` nastaveným na `objects`. Hodnota `machine_recipes` je JSON seznam objektů a každý z nich postaví konstruktor `class` z `args`. Argument je pole té třídy, pro volání, které ho bere jako varargs                                                                                                     | `{ "name": "outputs", "kind": "objects", "class": "<class>", "args": ["name:string", "amount:int"] }`        |
+| `objects`    | Psaný jako objekt jako `object`, s `kind` nastaveným na `objects`. Hodnota `machine_recipes` je JSON seznam objektů a každý z nich postaví konstruktor `class` z `args`. Argument je seznam (`List`), když volání bere `List`, a pole té třídy, když bere varargs; když se hodí obojí, vybere se varianta s `List`                             | `{ "name": "outputs", "kind": "objects", "class": "<class>", "args": ["name:string", "amount:int"] }`        |
 
 Dodané mosty Mekanism používají `lookup` pro argumenty typu plynu a infuze.
 
@@ -1237,6 +1238,237 @@ U cílů `pyrotech:lists` je `item` předmět, `#<název ore>` nebo předměty s
 `value` u `pyrotech:fuel_modifier` násobí dobu hoření. Položky se kontrolují po řadě a počítá se první shoda.
 
 „Blacklist everything“ nemá žádný most.
+
+### Advanced Mortars
+
+Most `advancedmortars:mortar` se načte, jen když je Advanced Mortars nainstalovaný, a používá adaptér `advancedmortars_native`.
+
+```json
+{
+  "bridge": "advancedmortars:mortar",
+  "add": [
+    { "types": ["stone", "iron"], "output": "minecraft:blaze_powder 0*2", "duration": 3, "secondaryOutput": "minecraft:gunpowder", "secondaryChance": 0.25, "inputs": ["minecraft:blaze_rod"] }
+  ]
+}
+```
+
+`types` vyjmenovává hmoždíře, které recept dostanou: `wood`, `stone`, `iron`, `diamond`, `gold`, `obsidian` nebo `emerald`. `output` je jeden předmět a `duration` celé číslo, 1 nebo více. `secondaryOutput` je volitelný druhý předmět a `secondaryChance` jeho šance od 0 do 1, výchozí 0. `inputs` je jeden až osm předmětů nebo názvů `#ore`. `remove` podle `input` nebo `output` odebere recept z každého typu hmoždíře, který ho má; `output` se shoduje i s vedlejším výstupem.
+
+### Advanced Rocketry
+
+Mosty Advanced Rocketry se načtou, jen když jsou nainstalované Advanced Rocketry a LibVulpes, a používají adaptér `advancedrocketry_native`. Každý stroj má vlastní most, pojmenovaný v klíči `machine`: `advancedrocketry:arc_furnace`, `centrifuge`, `chemical_reactor`, `crystallizer`, `cutting_machine`, `electrolyser`, `laser_etcher`, `lathe`, `plate_press`, `precision_assembler` a `rolling_machine`.
+
+```json
+{
+  "bridge": "advancedrocketry:crystallizer",
+  "add": [
+    { "inputs": ["minecraft:quartz 0*2"], "fluidInputs": ["water 500"], "outputs": ["minecraft:quartz_block", { "item": "minecraft:diamond", "chance": 0.1 }], "time": 100, "power": 40 }
+  ]
+}
+```
+
+`time` je 1 nebo více a `power` 0 nebo více, ve vlastních jednotkách módu. `inputs` je seznam předmětů nebo názvů `#ore`, `fluidInputs` seznam tekutin s volitelným množstvím v milibucketech (1000, když se vynechá). `outputs` je seznam, jehož položky jsou předmět nebo objekt s `item` a `chance` (0 až 1, výchozí 1), a `fluidOutputs` seznam tekutin. Položka potřebuje alespoň jeden vstup některého druhu a alespoň jeden výstup některého druhu. `outputSize` je volitelné, 0 nebo více, a omezuje počet výstupů; 0 nebo chybějící hodnota žádný strop nenastaví. `remove` podle `input` nebo `output` funguje; `{ "all": true }` ne, protože tyto mosty používají adaptér.
+
+### Aether
+
+Mosty Aetheru se načtou, jen když je nainstalovaný Aether (legacy). Přidávají do vlastních registrů Aetheru, takže `remove` záznam z registru odebere a opětovné načtení ho vrátí.
+
+```json
+{
+  "bridge": "aether:enchanter",
+  "add": [
+    { "input": "minecraft:gold_ingot", "output": "minecraft:gold_block", "time": 1000 }
+  ]
+}
+```
+
+| Most                    | Klíče                                  |
+| ----------------------- | -------------------------------------- |
+| `aether:enchanter`      | `input`, `output`, `time` (celé číslo) |
+| `aether:enchanter_fuel` | `fuel`, `time`                         |
+| `aether:freezer`        | `input`, `output`, `time`              |
+| `aether:freezer_fuel`   | `fuel`, `time`                         |
+| `aether:accessory`      | `item`, `type`                         |
+
+`type` u `aether:accessory` je název jednoho z typů doplňků Aetheru, na velikosti písmen nezáleží. Oba mosty paliva a most doplňků nemají výstup, takže `remove` pojmenuje `input` (palivo nebo předmět).
+
+### Alchemistry
+
+Mosty Alchemistry se načtou, jen když je Alchemistry nainstalovaná. Pět jich je obyčejných mostů a `alchemistry:electrolyzer` používá adaptér `alchemistry_native`.
+
+```json
+{
+  "bridge": "alchemistry:combiner",
+  "add": [
+    { "output": "minecraft:diamond", "inputs": ["minecraft:coal 0*4", "minecraft:coal_block"] }
+  ]
+}
+```
+
+| Most                       | Klíče                                                          |
+| -------------------------- | -------------------------------------------------------------- |
+| `alchemistry:atomizer`     | `reversible?`, `input` (tekutina), `output`                    |
+| `alchemistry:combiner`     | `output`, `inputs`, `gamestage?`                               |
+| `alchemistry:dissolver`    | `input`, `reversible?`, `outputs`                              |
+| `alchemistry:evaporator`   | `input` (tekutina), `output`                                   |
+| `alchemistry:liquifier`    | `input`, `output` (tekutina)                                   |
+| `alchemistry:electrolyzer` | `input`, `electrolyte?`, `consumption?`, `outputs`, `chances?` |
+
+`reversible` je ve výchozím stavu false. `outputs` u dissolveru je objekt zapsaný jako v tabulce druhů výše: `groups`, seznam objektů s `items` (seznam předmětů) a `probability` (výchozí 1.0), plus `relativeProbability` (výchozí true) a `rolls` (výchozí 1). Dissolver se odebírá jen podle `input`.
+
+```json
+{
+  "bridge": "alchemistry:electrolyzer",
+  "add": [
+    { "input": "water 1000", "electrolyte": "minecraft:redstone", "consumption": 10, "outputs": ["minecraft:redstone", "minecraft:glowstone_dust"], "chances": [50] }
+  ]
+}
+```
+
+U elektrolyzéru je `input` tekutina s volitelným množstvím (1000, když se vynechá) a `electrolyte` volitelný předmět nebo název `#ore`. `consumption` je celé číslo od 0 do 100, výchozí 0. `outputs` je jeden až čtyři předměty a `chances` nejvýše dvě celá čísla od 0 do 100, popořadě pro třetí a čtvrtý výstup; vynechaná šance je 50.
+
+### Arcane Archives
+
+`arcanearchives:gem_cutting_table` se načte, jen když je Arcane Archives nainstalovaný.
+
+```json
+{
+  "bridge": "arcanearchives:gem_cutting_table",
+  "add": [
+    {
+      "recipe": {
+        "name": "mypack:cut_diamond",
+        "result": "minecraft:diamond 0*2",
+        "ingredients": [ { "stack": "minecraft:diamond_ore" } ]
+      }
+    }
+  ]
+}
+```
+
+Položka má jediný klíč, `recipe`, objekt s `name` (text), `result` (předmět) a `ingredients`, seznamem objektů, z nichž každý drží jeden `stack` (předmět). `refresh` mostu odebere recept podle jeho `name`, než ho RDPL při opětovném načtení vrátí do seznamu. `remove` jde podle `output`.
+
+### Arcane World
+
+Rituálové mosty Arcane World se načtou, jen když je Arcane World nainstalovaný. Každý přidává do registru rituálů jeden typ rituálu, takže každá položka bere `name` (název v registru, `mod:name`), `key` (překladový klíč) a `ingredients` (seznam předmětů nebo názvů `#ore`) plus klíče z tabulky.
+
+```json
+{
+  "bridge": "arcaneworld:ritual_time",
+  "add": [
+    { "name": "mypack:ritual_midnight", "key": "mypack.ritual.midnight", "time": 18000, "ingredients": ["minecraft:clock", "minecraft:ender_pearl"] }
+  ]
+}
+```
+
+| Most                               | Další klíče                                    |
+| ---------------------------------- | ---------------------------------------------- |
+| `arcaneworld:ritual_arena`         | `entity`, id entity                            |
+| `arcaneworld:ritual_command`       | `commands`, seznam textů                       |
+| `arcaneworld:ritual_create_item`   | `result`, předmět                              |
+| `arcaneworld:ritual_dragon_breath` | žádné                                          |
+| `arcaneworld:ritual_dungeon`       | žádné                                          |
+| `arcaneworld:ritual_summon`        | `entity`, id entity                            |
+| `arcaneworld:ritual_time`          | `time`, celé číslo                             |
+| `arcaneworld:ritual_weather`       | `weather`, název počasí, na velikosti nezáleží |
+
+`remove` jde podle `input`, který se shoduje se surovinami rituálu. `arcaneworld:ritual_command` jen přidává. Přidaný rituál se při opětovném načtení znovu zahodí.
+
+### Atum
+
+Mosty Atum se načtou, jen když je Atum nainstalovaný. Každý přidává do vlastních seznamů receptů Atum, takže každá položka bere `name`, název receptu v registru.
+
+```json
+{
+  "bridge": "atum:quern",
+  "add": [
+    { "name": "mypack:flint_dust", "input": "minecraft:flint", "output": "minecraft:gunpowder", "rotations": 3 }
+  ]
+}
+```
+
+| Most                      | Klíče                                               |
+| ------------------------- | --------------------------------------------------- |
+| `atum:kiln`               | `name`, `input`, `output`, `experience` (číslo)     |
+| `atum:kiln_ore`           | `name`, `input` (název ore), `output`, `experience` |
+| `atum:quern`              | `name`, `input`, `output`, `rotations` (celé číslo) |
+| `atum:quern_ore`          | `name`, `input` (název ore), `output`, `rotations`  |
+| `atum:spinning_wheel`     | `name`, `input`, `output`, `rotations`              |
+| `atum:spinning_wheel_ore` | `name`, `input` (název ore), `output`, `rotations`  |
+
+Mosty `_ore` berou jako text `input` název z ore dictionary, například `ingotIron`, a sdílejí seznam svého obyčejného mostu; oba druhy se čtou a odebírají podle `input` a `output`.
+
+### Better With Addons
+
+Mosty Better With Addons se načtou, jen když je Better With Addons nainstalovaný. Dva z nich potřebují také modul Better With Mods: `betterwithaddons:packing` a `betterwithaddons:spindle` potřebují modul CondensedOutputs z Better With Mods a most, jehož třída chybí, se zaloguje a přeskočí.
+
+```json
+{
+  "bridge": "betterwithaddons:sand_net",
+  "add": [
+    { "outputs": ["minecraft:gold_nugget", "minecraft:flint"], "input": "minecraft:gravel", "sand": 2 }
+  ]
+}
+```
+
+| Most                             | Klíče                                 |
+| -------------------------------- | ------------------------------------- |
+| `betterwithaddons:drying_box`    | `input`, `output`                     |
+| `betterwithaddons:soaking_box`   | `input`, `output`                     |
+| `betterwithaddons:tatara`        | `input`, `output`                     |
+| `betterwithaddons:fire_net`      | `outputs`, `input`, `sand?`           |
+| `betterwithaddons:sand_net`      | `outputs`, `input`, `sand?`           |
+| `betterwithaddons:water_net`     | `outputs`, `input`, `sand?`           |
+| `betterwithaddons:infuser`       | `recipe`, `spirits`                   |
+| `betterwithaddons:transmutation` | `input`, `spirits`, `output`          |
+| `betterwithaddons:packing`       | `output`, `jeiOutput?`, `input`       |
+| `betterwithaddons:spindle`       | `outputs`, `input`, `consumesSpindle` |
+| `betterwithaddons:lure_tree`     | `stack`, `amount`                     |
+| `betterwithaddons:rotting`       | `match`, `time`, `baseName`, `rotted` |
+
+`input` je předmět, název `#ore` nebo předměty spojené `|`. `outputs` je seznam předmětů. `spirits`, `sand`, `amount` a `time` jsou celá čísla a `consumesSpindle` je true nebo false. `recipe` u infuseru je craftingový recept ve sdíleném formátu druhu `crafting`. `output` u `betterwithaddons:packing` je stav bloku, název bloku s volitelnými vlastnostmi jako v `minecraft:stone[variant=granite]`, a `jeiOutput` je předmět zobrazený v JEI. `betterwithaddons:lure_tree` nemá výstup, takže `remove` pojmenuje jídlo jako `input`. `betterwithaddons:rotting` bere `match` jako předmět, který hnije, `baseName` jako název stadia hnití a `rotted` jako předmět, na který se promění.
+
+### The Betweenlands
+
+Mosty The Betweenlands se načtou, jen když je The Betweenlands nainstalovaný. Jejich id používají id módu `thebetweenlands`.
+
+```json
+{
+  "bridge": "thebetweenlands:purifier",
+  "add": [
+    { "output": "minecraft:iron_ingot", "input": "minecraft:iron_ore" }
+  ]
+}
+```
+
+| Most                               | Klíče                                            |
+| ---------------------------------- | ------------------------------------------------ |
+| `thebetweenlands:animator`         | `input`, `fuel`, `life`, `result`                |
+| `thebetweenlands:compost`          | `amount`, `time`, `input`                        |
+| `thebetweenlands:crab_pot_bubbler` | `output`, `input`                                |
+| `thebetweenlands:crab_pot_silt`    | `output`, `input`                                |
+| `thebetweenlands:druid_altar`      | `input1`, `input2`, `input3`, `input4`, `output` |
+| `thebetweenlands:pestle_mortar`    | `output`, `input`                                |
+| `thebetweenlands:purifier`         | `output`, `input`                                |
+| `thebetweenlands:smoking_rack`     | `output`, `time`, `input`                        |
+| `thebetweenlands:steeping_pot`     | `output`, `fluid`, `input`, seznam předmětů      |
+
+Všechny předměty se zapisují jako `stack`; `fluid` je tekutina s volitelným množstvím. `amount`, `fuel`, `life` a `time` jsou celá čísla. Animator se odebírá podle `input` nebo `result`, most compost jen podle `input` a ostatní podle `input` nebo `output`.
+
+### Quarry Plus
+
+`quarryplus:workbench` se načte, jen když je Quarry Plus nainstalovaný, a používá adaptér `quarryplus_native`.
+
+```json
+{
+  "bridge": "quarryplus:workbench",
+  "add": [
+    { "name": "mypack:iron_block_craft", "output": "minecraft:iron_block", "energy": 4000, "inputs": ["minecraft:iron_ingot 0*9"] }
+  ]
+}
+```
+
+`name` je název receptu; bez `:` jde do jmenného prostoru `rdpl`. `output` je jeden předmět a `energy` číslo větší než 0. `inputs` je seznam jednoho nebo více předmětů nebo názvů `#ore`, každý do jednoho slotu. Předmět nese počet jako `minecraft:iron_ingot 0*9`, název ore jako `#ingotIron*9`; vynechaný počet je 1. `remove` podle `input` nebo `output` funguje.
 
 ### Astral Sorcery
 

@@ -1,0 +1,11 @@
+{
+  "id": "atum:quern",
+  "requires": ["atum"],
+  "class": "com.teammetallurgy.atum.api.recipe.RecipeHandlers",
+  "add": {
+    "new": "com.teammetallurgy.atum.api.recipe.quern.QuernRecipe",
+    "args": ["input:stack", "output:stack", "rotations:int"],
+    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+  },
+  "list": { "field": "quernRecipes", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "aether:enchanter",
+  "requires": ["aether_legacy"],
+  "class": "com.gildedgames.the_aether.api.AetherAPI",
+  "add": {
+    "new": "com.gildedgames.the_aether.api.enchantments.AetherEnchantment",
+    "args": ["input:stack", "output:stack", "time:int"]
+  },
+  "list": { "field": "iEnchantmentRegistry", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] }
+}

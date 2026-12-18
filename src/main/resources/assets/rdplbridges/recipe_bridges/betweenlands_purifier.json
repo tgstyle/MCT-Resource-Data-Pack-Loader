@@ -1,0 +1,7 @@
+{
+  "id": "thebetweenlands:purifier",
+  "requires": ["thebetweenlands"],
+  "class": "thebetweenlands.common.recipe.purifier.PurifierRecipe",
+  "add": { "method": "addRecipe", "args": ["output:stack", "input:stack"] },
+  "list": { "field": "RECIPES", "entries": "thebetweenlands.common.recipe.purifier.PurifierRecipeStandard", "input": ["input"], "output": ["output"] }
+}

@@ -1,0 +1,1 @@
+{ "id": "advancedrocketry:arc_furnace", "requires": ["advancedrocketry", "libvulpes"], "adapter": "advancedrocketry_native", "machine": "arc_furnace" }

@@ -1,0 +1,10 @@
+{
+  "id": "alchemistry:liquifier",
+  "requires": ["alchemistry"],
+  "class": "al132.alchemistry.recipes.ModRecipes",
+  "add": {
+    "new": "al132.alchemistry.recipes.LiquifierRecipe",
+    "args": ["input:stack", "output:fluid"]
+  },
+  "list": { "field": "INSTANCE.liquifierRecipes", "input": ["input"], "output": ["output"] }
+}

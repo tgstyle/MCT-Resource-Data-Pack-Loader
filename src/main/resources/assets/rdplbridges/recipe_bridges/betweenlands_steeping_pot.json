@@ -1,0 +1,7 @@
+{
+  "id": "thebetweenlands:steeping_pot",
+  "requires": ["thebetweenlands"],
+  "class": "thebetweenlands.common.recipe.misc.SteepingPotRecipes",
+  "add": { "method": "addRecipe", "args": ["output:stack", "fluid:fluid", "input:list:stack"] },
+  "list": { "field": "recipes", "input": ["input", "fluidStackIn"], "output": ["output", "fluidStackOut"] }
+}

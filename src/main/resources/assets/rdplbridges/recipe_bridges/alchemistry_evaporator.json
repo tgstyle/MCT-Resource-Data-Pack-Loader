@@ -1,0 +1,10 @@
+{
+  "id": "alchemistry:evaporator",
+  "requires": ["alchemistry"],
+  "class": "al132.alchemistry.recipes.ModRecipes",
+  "add": {
+    "new": "al132.alchemistry.recipes.EvaporatorRecipe",
+    "args": ["input:fluid", "output:stack"]
+  },
+  "list": { "field": "INSTANCE.evaporatorRecipes", "input": ["input"], "output": ["output"] }
+}

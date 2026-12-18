@@ -1,0 +1,7 @@
+{
+  "id": "betterwithaddons:infuser",
+  "requires": ["betterwithaddons"],
+  "class": "betterwithaddons.crafting.manager.CraftingManagerInfuser",
+  "add": { "method": "INSTANCE#addRecipe", "args": ["recipe:crafting", "spirits:int"] },
+  "list": { "field": "INSTANCE.recipes", "input": ["internal.getIngredients|func_192400_c()"], "output": ["internal.getRecipeOutput|func_77571_b()"] }
+}

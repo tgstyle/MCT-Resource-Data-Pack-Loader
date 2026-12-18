@@ -1,0 +1,7 @@
+{
+  "id": "thebetweenlands:smoking_rack",
+  "requires": ["thebetweenlands"],
+  "class": "thebetweenlands.common.recipe.misc.SmokingRackRecipe",
+  "add": { "method": "addRecipe", "args": ["output:stack", "time:int", "input:stack"] },
+  "list": { "field": "RECIPES", "entries": "thebetweenlands.common.recipe.misc.SmokingRackRecipe", "input": ["input"], "output": ["output"] }
+}

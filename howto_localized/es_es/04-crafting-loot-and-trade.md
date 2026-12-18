@@ -483,17 +483,17 @@ Un puente también es un archivo JSON. Este ejemplo inventado llega a la lista d
 }
 ```
 
-| Clave          | Obligatorio   | Valor                     | Por defecto | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| -------------- | ------------- | ------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`           | sí            | texto `mod:name`          | ninguno     | El id que nombran los archivos `machine_recipes`. Dos packs no pueden definir el mismo id; un archivo de pack con el id de un puente incluido en RDPL sustituye al incluido                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `requires`     | no            | lista de texto            | ninguno     | Ids de mod, espacios de nombres de pack u opciones `config:` que deben estar presentes. Si no, el puente se omite                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `class`        | sí            | nombre de clase           | ninguno     | La clase que tiene el campo de la lista y la llamada de añadir, por su nombre completo. Una clase que falta, o que no puede usarse en este lado, se registra y el puente se omite                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `add`          | sí            | objeto                    | ninguno     | La llamada que añade una receta. Tiene `method` (un método de `class`) o `new` (un constructor), exactamente uno, más `args`, la lista de argumentos, y `then`, llamadas que se ejecutan sobre el objeto que devuelve la llamada. Cada llamada de `then` tiene un `method` y sus propios `args`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `list`         | sí            | objeto                    | ninguno     | Dónde están las recetas. `field` es un campo estático de `class`. `get` es un método sin argumentos que se llama sobre ese campo cuando la lista está un paso más allá. `input` y `output` nombran los campos de cada entrada que guardan sus entradas y salidas, como texto o lista de texto. `key` es `input` o `field:<name>` y es la clave de un almacén de tipo mapa, obligatoria con `new`. `by`, `kind` y `sort` se describen debajo de esta tabla                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `refresh`      | no            | objeto o lista de objetos | ninguno     | Una llamada con `method` o `new` y `args`, o una lista de llamadas de ese tipo que se ejecutan en orden, que se ejecuta después de que el puente cambie su lista. Un fallo se registra y la siguiente llamada se ejecuta igual. Una llamada puede tener también `each`, descrito debajo de esta tabla                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `refresh_with` | no            | objeto                    | ninguno     | Valores para los argumentos de la llamada `refresh`, con los nombres que tiene una entrada de `machine_recipes`. Necesita `refresh`; sin él, la clave se registra y se ignora. `{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }` es la forma en que un puente da a su llamada de refresco un booleano                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `adapter`      | no            | texto                     | ninguno     | Un adaptador incluido por nombre, que se usa en lugar de `class`, `add`, `list` y `refresh`. Los adaptadores son `enderio_xml` (véase Máquinas de Ender IO más abajo), `thermalexpansion_native` (máquinas de Thermal Expansion), `chisel_native`, `draconicevolution_native` e `industrialforegoing_native` (las tres secciones tras la de Thermal Expansion), y `appliedenergistics2_native` (máquinas de Applied Energistics 2), `ic2classic_native` (máquinas de IndustrialCraft 2 Classic), `extrautils2_native` (máquinas de Extra Utilities 2), `botania_native` (Botania), `astralsorcery_native` (Astral Sorcery), `armorplus_native` (bancos de ArmorPlus), `avaritia_native` (Mesa de Crafteo Extrema de Avaritia), `extendedcrafting_native` (mesas de Extended Crafting y Ender Crafter), `betterwithmods_native` (yunque de Better With Mods) y `pyrotech_native` (ajustes de Pyrotech); un nombre desconocido, o uno cuyo mod no está cargado, se registra y el puente se omite |
-| `machine`      | con `adapter` | texto                     | ninguno     | La máquina que alimenta el adaptador. Para `enderio_xml` es `alloying`, `sagmilling`, `enchanting` o `slicing`; los demás adaptadores enumeran las suyas en su propia sección                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Clave          | Obligatorio   | Valor                     | Por defecto | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------- | ------------- | ------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | sí            | texto `mod:name`          | ninguno     | El id que nombran los archivos `machine_recipes`. Dos packs no pueden definir el mismo id; un archivo de pack con el id de un puente incluido en RDPL sustituye al incluido                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `requires`     | no            | lista de texto            | ninguno     | Ids de mod, espacios de nombres de pack u opciones `config:` que deben estar presentes. Si no, el puente se omite                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `class`        | sí            | nombre de clase           | ninguno     | La clase que tiene el campo de la lista y la llamada de añadir, por su nombre completo. Una clase que falta, o que no puede usarse en este lado, se registra y el puente se omite                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `add`          | sí            | objeto                    | ninguno     | La llamada que añade una receta. Tiene `method` (un método de `class`) o `new` (un constructor), exactamente uno, más `args`, la lista de argumentos, y `then`, llamadas que se ejecutan sobre el objeto que devuelve la llamada. Cada llamada de `then` tiene un `method` y sus propios `args`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `list`         | sí            | objeto                    | ninguno     | Dónde están las recetas. `field` es un campo estático de `class`. `get` es un método sin argumentos que se llama sobre ese campo cuando la lista está un paso más allá. `input` y `output` nombran los campos de cada entrada que guardan sus entradas y salidas, como texto o lista de texto. `key` es `input` o `field:<name>` y es la clave de un almacén de tipo mapa, obligatoria con `new`. `by`, `kind` y `sort` se describen debajo de esta tabla                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `refresh`      | no            | objeto o lista de objetos | ninguno     | Una llamada con `method` o `new` y `args`, o una lista de llamadas de ese tipo que se ejecutan en orden, que se ejecuta después de que el puente cambie su lista. Un fallo se registra y la siguiente llamada se ejecuta igual. Una llamada puede tener también `each`, descrito debajo de esta tabla                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `refresh_with` | no            | objeto                    | ninguno     | Valores para los argumentos de la llamada `refresh`, con los nombres que tiene una entrada de `machine_recipes`. Necesita `refresh`; sin él, la clave se registra y se ignora. `{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }` es la forma en que un puente da a su llamada de refresco un booleano                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `adapter`      | no            | texto                     | ninguno     | Un adaptador incluido por nombre, que se usa en lugar de `class`, `add`, `list` y `refresh`. Los adaptadores son `enderio_xml` (véase Máquinas de Ender IO más abajo), `thermalexpansion_native` (máquinas de Thermal Expansion), `chisel_native`, `draconicevolution_native` e `industrialforegoing_native` (las tres secciones tras la de Thermal Expansion), y `appliedenergistics2_native` (máquinas de Applied Energistics 2), `ic2classic_native` (máquinas de IndustrialCraft 2 Classic), `extrautils2_native` (máquinas de Extra Utilities 2), `botania_native` (Botania), `astralsorcery_native` (Astral Sorcery), `armorplus_native` (bancos de ArmorPlus), `avaritia_native` (Mesa de Crafteo Extrema de Avaritia), `extendedcrafting_native` (mesas de Extended Crafting y Ender Crafter), `betterwithmods_native` (yunque de Better With Mods), `pyrotech_native` (ajustes de Pyrotech), `quarryplus_native` (Quarry Plus), `advancedmortars_native` (Advanced Mortars), `advancedrocketry_native` (Advanced Rocketry) y `alchemistry_native` (electrolizador de Alchemistry); un nombre desconocido, o uno cuyo mod no está cargado, se registra y el puente se omite |
+| `machine`      | con `adapter` | texto                     | ninguno     | La máquina que alimenta el adaptador. Para `enderio_xml` es `alloying`, `sagmilling`, `enchanting` o `slicing`; los demás adaptadores enumeran las suyas en su propia sección                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 Un mod que guarda una caché de búsqueda junto a su lista de recetas necesita que la caché se reconstruya después de que RDPL edite la lista; si no, una receta quitada sigue funcionando. Una lista `refresh` puede hacerlo. Una llamada con `each` nombra una ruta, escrita como lo es un campo de `list`, que da una colección, y su `method` se ejecuta una vez por cada elemento. Cada argumento de una llamada así es `name:each`, que entrega el propio elemento, y `then` no está permitido en ella. Los puentes de máquinas de IC2 que vienen con RDPL vacían las dos cachés del gestor y vuelven a añadir cada receta que queda:
 
@@ -507,7 +507,7 @@ Un mod que guarda una caché de búsqueda junto a su lista de recetas necesita q
 }
 ```
 
-Tres claves de `list` llegan a almacenes que no son una lista simple. Van junto a `field`, y `field`, `input` y `output` de la lista siguen nombrando el almacén y sus entradas.
+Cuatro claves de `list` cambian cómo se lee el almacén. Van junto a `field`, y `field`, `input` y `output` de la lista siguen nombrando el almacén y sus entradas.
 
 ```json
 {
@@ -519,11 +519,12 @@ Tres claves de `list` llegan a almacenes que no son una lista simple. Van junto 
 }
 ```
 
-| Clave  | Valor                                        | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `by`   | `key`                                        | El almacén es un mapa cuyas claves son las recetas y cuyos valores son solo un peso o una cantidad. Las entradas se leen, se emparejan y se quitan por clave, y un par quitado se devuelve entero al recargar. Una adición debe ir por `method`, y ese método tiene que poner el par él mismo; `new` sobre un mapa así no está soportado. Un campo que no es un mapa se registra y la clave se ignora                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `kind` | `forge_registry`                             | `field` es un registro estático de Forge. RDPL lo desbloquea, registra cada objeto añadido y quita las entradas editando las tablas propias del registro, y luego lo vuelve a bloquear si estaba bloqueado. El objeto añadido necesita un nombre de registro, así que su `add` le pone uno con una llamada `then` a `setRegistryName`. Al recargar se devuelven las entradas quitadas y se descartan las añadidas. El nombre es un texto completo `espacio:nombre`, y un `add` cuyo nombre ya está registrado se registra y se omite. Las variantes que un mod deriva por su cuenta, como las copias de ladrillo y mecánicas de Pyrotech, son `add` separados. Un registro que se guarda con el mundo y se sincroniza con los jugadores conserva las entradas añadidas: cada cliente necesita el mismo pack, y quitar el pack de un mundo existente hace que Forge pregunte por las entradas que faltan. No puede combinarse con `by` |
-| `sort` | ruta, con `-` delante para orden descendente | Una ruta, escrita como en `input` y `output`, hasta un número de cada entrada de un almacén de lista. Tras las adiciones, la lista se ordena por ella, manteniendo el orden de las entradas iguales. Una ruta que no da un número se registra y el orden se deja como está. Al recargar se deshace el orden antes de devolver las demás entradas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Clave     | Valor                                        | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `by`      | `key`                                        | El almacén es un mapa cuyas claves son las recetas y cuyos valores son solo un peso o una cantidad. Las entradas se leen, se emparejan y se quitan por clave, y un par quitado se devuelve entero al recargar. Una adición debe ir por `method`, y ese método tiene que poner el par él mismo; `new` sobre un mapa así no está soportado. Un campo que no es un mapa se registra y la clave se ignora                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `entries` | nombre de clase                              | Solo se leen, emparejan y quitan las entradas de esta clase; cualquier otra entrada del almacén se deja intacta. Úsala cuando un mod guarda varios tipos de receta en una misma lista. Una clase que no se encuentra se registra en el log y se leen todas las entradas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `kind`    | `forge_registry`                             | `field` es un registro estático de Forge. RDPL lo desbloquea, registra cada objeto añadido y quita las entradas editando las tablas propias del registro, y luego lo vuelve a bloquear si estaba bloqueado. El objeto añadido necesita un nombre de registro, así que su `add` le pone uno con una llamada `then` a `setRegistryName`. Al recargar se devuelven las entradas quitadas y se descartan las añadidas. El nombre es un texto completo `espacio:nombre`, y un `add` cuyo nombre ya está registrado se registra y se omite. Las variantes que un mod deriva por su cuenta, como las copias de ladrillo y mecánicas de Pyrotech, son `add` separados. Un registro que se guarda con el mundo y se sincroniza con los jugadores conserva las entradas añadidas: cada cliente necesita el mismo pack, y quitar el pack de un mundo existente hace que Forge pregunte por las entradas que faltan. No puede combinarse con `by` |
+| `sort`    | ruta, con `-` delante para orden descendente | Una ruta, escrita como en `input` y `output`, hasta un número de cada entrada de un almacén de lista. Tras las adiciones, la lista se ordena por ella, manteniendo el orden de las entradas iguales. Una ruta que no da un número se registra y el orden se deja como está. Al recargar se deshace el orden antes de devolver las demás entradas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 En una ruta de `input` o `output`, un segmento puede dar varios nombres separados por `|`, como `getMatchingStacks|func_193365_a()`. RDPL los prueba en orden sobre la entrada y usa el primero que exista, como campo o como método, lo que permite que un archivo de puente funcione tanto en una copia de desarrollo como en una publicada de un mod. Los `()` al final marcan todo el segmento como llamada a método. Lo mismo vale para el tipo `lookup`, escrito `lookup:<class>.<name>|<name>`, que usa el primer método estático público de ese nombre que toma un texto. No se registra nada salvo que no exista ningún nombre.
 
@@ -577,7 +578,7 @@ Cada entrada de `args` es `name:kind`, como `output:stack`. Un `?` tras el tipo,
 | `map`        | Un objeto JSON o una lista de pares, escrito como `map:<key kind>:<value kind>`. La clave es un tipo simple como `stack`; el valor puede ser cualquier tipo, así que `map:stack:float` asigna ítems a números. Como objeto, las claves son los textos de clave; como lista de pares, cada entrada es `[key, value]`                                                                                          | `"products:map:stack:float"` con `{ "minecraft:string": 0.5 }` o `[["minecraft:string", 0.5]]`               |
 | `entity`     | Un id de entidad, que se convierte en la clase de la entidad. Un id desconocido se registra y la entrada se omite. El parámetro tiene que aceptar una clase                                                                                                                                                                                                                                                  | `minecraft:zombie`                                                                                           |
 | `object`     | Escrito como objeto, no como texto: `name`, `kind` con el valor `object`, `class` y `args`. El argumento lo construye el constructor de `class` con sus propios `args`, y puede ponerse `optional`                                                                                                                                                                                                           | `{ "name": "left", "kind": "object", "class": "<class>", "args": [] }`                                       |
-| `objects`    | Escrito como objeto, igual que `object`, con `kind` con el valor `objects`. El valor `machine_recipes` es una lista JSON de objetos, y cada uno lo construye el constructor de `class` con los `args`. El argumento es un array de esa clase, para una llamada que la recibe como varargs                                                                                                                    | `{ "name": "outputs", "kind": "objects", "class": "<class>", "args": ["name:string", "amount:int"] }`        |
+| `objects`    | Escrito como objeto, igual que `object`, con `kind` con el valor `objects`. El valor `machine_recipes` es una lista JSON de objetos, y cada uno lo construye el constructor de `class` con los `args`. El argumento es una lista cuando la llamada recibe un List, y un array de esa clase cuando la recibe como varargs; si encajan las dos, se elige la de List                                            | `{ "name": "outputs", "kind": "objects", "class": "<class>", "args": ["name:string", "amount:int"] }`        |
 
 Los puentes de Mekanism que trae RDPL usan `lookup` para sus argumentos de gas y de tipo de infusión.
 
@@ -1237,6 +1238,237 @@ Para los destinos de `pyrotech:lists`, `item` es un ítem, `#<nombre de mineral>
 `value` en `pyrotech:fuel_modifier` multiplica la quema. Las entradas se comprueban en orden y cuenta la primera que encaja.
 
 «Bloquear todo» no tiene puente.
+
+### Advanced Mortars
+
+El puente `advancedmortars:mortar` solo se carga cuando Advanced Mortars está instalado y usa el adaptador `advancedmortars_native`.
+
+```json
+{
+  "bridge": "advancedmortars:mortar",
+  "add": [
+    { "types": ["stone", "iron"], "output": "minecraft:blaze_powder 0*2", "duration": 3, "secondaryOutput": "minecraft:gunpowder", "secondaryChance": 0.25, "inputs": ["minecraft:blaze_rod"] }
+  ]
+}
+```
+
+`types` lista los morteros que reciben la receta: `wood`, `stone`, `iron`, `diamond`, `gold`, `obsidian` o `emerald`. `output` es un ítem y `duration` un número entero, 1 o más. `secondaryOutput` es un segundo ítem opcional y `secondaryChance` su probabilidad, de 0 a 1, por defecto 0. `inputs` son de uno a ocho ítems o nombres `#ore`. Un `remove` por `input` o `output` quita la receta de todos los tipos de mortero que la tengan; `output` también coincide con la salida secundaria.
+
+### Advanced Rocketry
+
+Los puentes de Advanced Rocketry solo se cargan cuando Advanced Rocketry y LibVulpes están instalados y usan el adaptador `advancedrocketry_native`. Hay un puente por máquina, nombrada en su clave `machine`: `advancedrocketry:arc_furnace`, `centrifuge`, `chemical_reactor`, `crystallizer`, `cutting_machine`, `electrolyser`, `laser_etcher`, `lathe`, `plate_press`, `precision_assembler` y `rolling_machine`.
+
+```json
+{
+  "bridge": "advancedrocketry:crystallizer",
+  "add": [
+    { "inputs": ["minecraft:quartz 0*2"], "fluidInputs": ["water 500"], "outputs": ["minecraft:quartz_block", { "item": "minecraft:diamond", "chance": 0.1 }], "time": 100, "power": 40 }
+  ]
+}
+```
+
+`time` es 1 o más y `power` 0 o más, en las unidades propias del mod. `inputs` es una lista de ítems o nombres `#ore`, y `fluidInputs` una lista de fluidos con una cantidad opcional en milicubos (1000 si se omite). `outputs` es una lista cuyas entradas son un ítem o un objeto con `item` y `chance` (0 a 1, por defecto 1), y `fluidOutputs` una lista de fluidos. Una entrada necesita al menos un input de cualquiera de los dos tipos y al menos un output de cualquiera de los dos tipos. `outputSize` es opcional, 0 o más, y limita la cantidad de salida; 0 o ausente no fija límite. Un `remove` por `input` o `output` funciona; `{ "all": true }` no, porque estos puentes usan un adaptador.
+
+### Aether
+
+Los puentes de Aether solo se cargan cuando el Aether (legacy) está instalado. Añaden a los registros propios del Aether, así que un `remove` quita una entrada del registro y una recarga la vuelve a poner.
+
+```json
+{
+  "bridge": "aether:enchanter",
+  "add": [
+    { "input": "minecraft:gold_ingot", "output": "minecraft:gold_block", "time": 1000 }
+  ]
+}
+```
+
+| Puente                  | Claves                                       |
+| ----------------------- | -------------------------------------------- |
+| `aether:enchanter`      | `input`, `output`, `time` (un número entero) |
+| `aether:enchanter_fuel` | `fuel`, `time`                               |
+| `aether:freezer`        | `input`, `output`, `time`                    |
+| `aether:freezer_fuel`   | `fuel`, `time`                               |
+| `aether:accessory`      | `item`, `type`                               |
+
+`type` de `aether:accessory` es el nombre de uno de los tipos de accesorio del Aether, en mayúsculas o minúsculas. Los dos puentes de combustible y el de accesorios no tienen output, así que un `remove` nombra `input` (el combustible o el ítem).
+
+### Alchemistry
+
+Los puentes de Alchemistry solo se cargan cuando Alchemistry está instalado. Cinco son puentes sencillos y `alchemistry:electrolyzer` usa el adaptador `alchemistry_native`.
+
+```json
+{
+  "bridge": "alchemistry:combiner",
+  "add": [
+    { "output": "minecraft:diamond", "inputs": ["minecraft:coal 0*4", "minecraft:coal_block"] }
+  ]
+}
+```
+
+| Puente                     | Claves                                                         |
+| -------------------------- | -------------------------------------------------------------- |
+| `alchemistry:atomizer`     | `reversible?`, `input` (un fluido), `output`                   |
+| `alchemistry:combiner`     | `output`, `inputs`, `gamestage?`                               |
+| `alchemistry:dissolver`    | `input`, `reversible?`, `outputs`                              |
+| `alchemistry:evaporator`   | `input` (un fluido), `output`                                  |
+| `alchemistry:liquifier`    | `input`, `output` (un fluido)                                  |
+| `alchemistry:electrolyzer` | `input`, `electrolyte?`, `consumption?`, `outputs`, `chances?` |
+
+`reversible` es false por defecto. El `outputs` de un dissolver es un objeto escrito como en la tabla de tipos de más arriba: `groups`, una lista de objetos con `items` (una lista de ítems) y `probability` (por defecto 1.0), más `relativeProbability` (por defecto true) y `rolls` (por defecto 1). Un dissolver se quita solo por `input`.
+
+```json
+{
+  "bridge": "alchemistry:electrolyzer",
+  "add": [
+    { "input": "water 1000", "electrolyte": "minecraft:redstone", "consumption": 10, "outputs": ["minecraft:redstone", "minecraft:glowstone_dust"], "chances": [50] }
+  ]
+}
+```
+
+En el electrolyzer, `input` es un fluido con una cantidad opcional (1000 si se omite) y `electrolyte` un ítem o nombre `#ore` opcional. `consumption` es un número entero de 0 a 100, por defecto 0. `outputs` son de uno a cuatro ítems, y `chances` hasta dos números enteros de 0 a 100, para la tercera y la cuarta salida por orden; una probabilidad omitida es 50.
+
+### Arcane Archives
+
+`arcanearchives:gem_cutting_table` solo se carga cuando Arcane Archives está instalado.
+
+```json
+{
+  "bridge": "arcanearchives:gem_cutting_table",
+  "add": [
+    {
+      "recipe": {
+        "name": "mypack:cut_diamond",
+        "result": "minecraft:diamond 0*2",
+        "ingredients": [ { "stack": "minecraft:diamond_ore" } ]
+      }
+    }
+  ]
+}
+```
+
+La entrada tiene una sola clave, `recipe`, un objeto con `name` (un texto), `result` (un ítem) e `ingredients`, una lista de objetos que llevan cada uno un `stack` (un ítem). El `refresh` del puente quita una receta por su `name` antes de que RDPL vuelva a poner la lista al recargar. Un `remove` va por `output`.
+
+### Arcane World
+
+Los puentes de rituales de Arcane World solo se cargan cuando Arcane World está instalado. Cada uno añade un tipo de ritual al registro de rituales, así que toda entrada lleva `name` (el nombre de registro, `mod:name`), `key` (la clave de traducción) e `ingredients` (una lista de ítems o nombres `#ore`) más las claves de la tabla.
+
+```json
+{
+  "bridge": "arcaneworld:ritual_time",
+  "add": [
+    { "name": "mypack:ritual_midnight", "key": "mypack.ritual.midnight", "time": 18000, "ingredients": ["minecraft:clock", "minecraft:ender_pearl"] }
+  ]
+}
+```
+
+| Puente                             | Claves adicionales                                           |
+| ---------------------------------- | ------------------------------------------------------------ |
+| `arcaneworld:ritual_arena`         | `entity`, un id de entidad                                   |
+| `arcaneworld:ritual_command`       | `commands`, una lista de textos                              |
+| `arcaneworld:ritual_create_item`   | `result`, un ítem                                            |
+| `arcaneworld:ritual_dragon_breath` | ninguna                                                      |
+| `arcaneworld:ritual_dungeon`       | ninguna                                                      |
+| `arcaneworld:ritual_summon`        | `entity`, un id de entidad                                   |
+| `arcaneworld:ritual_time`          | `time`, un número entero                                     |
+| `arcaneworld:ritual_weather`       | `weather`, el nombre de un clima, en mayúsculas o minúsculas |
+
+Un `remove` va por `input`, que coincide con los ingredientes del ritual. `arcaneworld:ritual_command` solo añade. Un ritual añadido se descarta de nuevo al recargar.
+
+### Atum
+
+Los puentes de Atum solo se cargan cuando Atum está instalado. Cada uno añade a las listas de recetas propias de Atum, así que toda entrada lleva un `name`, el nombre de registro de la receta.
+
+```json
+{
+  "bridge": "atum:quern",
+  "add": [
+    { "name": "mypack:flint_dust", "input": "minecraft:flint", "output": "minecraft:gunpowder", "rotations": 3 }
+  ]
+}
+```
+
+| Puente                    | Claves                                                         |
+| ------------------------- | -------------------------------------------------------------- |
+| `atum:kiln`               | `name`, `input`, `output`, `experience` (un número)            |
+| `atum:kiln_ore`           | `name`, `input` (un nombre de mineral), `output`, `experience` |
+| `atum:quern`              | `name`, `input`, `output`, `rotations` (un número entero)      |
+| `atum:quern_ore`          | `name`, `input` (un nombre de mineral), `output`, `rotations`  |
+| `atum:spinning_wheel`     | `name`, `input`, `output`, `rotations`                         |
+| `atum:spinning_wheel_ore` | `name`, `input` (un nombre de mineral), `output`, `rotations`  |
+
+Los puentes `_ore` toman como texto de `input` un nombre del diccionario de minerales, como `ingotIron`, y comparten la lista de su puente sencillo; los dos tipos se leen y se quitan por `input` y `output`.
+
+### Better With Addons
+
+Los puentes de Better With Addons solo se cargan cuando Better With Addons está instalado. Dos de ellos necesitan además un módulo de Better With Mods: `betterwithaddons:packing` y `betterwithaddons:spindle` necesitan el módulo CondensedOutputs de Better With Mods, y un puente cuya clase falta se registra y se omite.
+
+```json
+{
+  "bridge": "betterwithaddons:sand_net",
+  "add": [
+    { "outputs": ["minecraft:gold_nugget", "minecraft:flint"], "input": "minecraft:gravel", "sand": 2 }
+  ]
+}
+```
+
+| Puente                           | Claves                                |
+| -------------------------------- | ------------------------------------- |
+| `betterwithaddons:drying_box`    | `input`, `output`                     |
+| `betterwithaddons:soaking_box`   | `input`, `output`                     |
+| `betterwithaddons:tatara`        | `input`, `output`                     |
+| `betterwithaddons:fire_net`      | `outputs`, `input`, `sand?`           |
+| `betterwithaddons:sand_net`      | `outputs`, `input`, `sand?`           |
+| `betterwithaddons:water_net`     | `outputs`, `input`, `sand?`           |
+| `betterwithaddons:infuser`       | `recipe`, `spirits`                   |
+| `betterwithaddons:transmutation` | `input`, `spirits`, `output`          |
+| `betterwithaddons:packing`       | `output`, `jeiOutput?`, `input`       |
+| `betterwithaddons:spindle`       | `outputs`, `input`, `consumesSpindle` |
+| `betterwithaddons:lure_tree`     | `stack`, `amount`                     |
+| `betterwithaddons:rotting`       | `match`, `time`, `baseName`, `rotted` |
+
+`input` es un ítem, un nombre `#ore` o ítems unidos por `|`. `outputs` es una lista de ítems. `spirits`, `sand`, `amount` y `time` son números enteros, y `consumesSpindle` es true o false. `recipe` del infuser es una receta de crafteo en el formato compartido del tipo `crafting`. `output` de `betterwithaddons:packing` es un estado de bloque, un nombre de bloque con propiedades opcionales como en `minecraft:stone[variant=granite]`, y `jeiOutput` es un ítem que se muestra en JEI. `betterwithaddons:lure_tree` no tiene output, así que un `remove` nombra la comida como `input`. `betterwithaddons:rotting` toma `match` como el ítem que se pudre, `baseName` como un nombre para la etapa de podredumbre y `rotted` como el ítem en que se convierte.
+
+### The Betweenlands
+
+Los puentes de The Betweenlands solo se cargan cuando The Betweenlands está instalado. Sus ids usan el id de mod `thebetweenlands`.
+
+```json
+{
+  "bridge": "thebetweenlands:purifier",
+  "add": [
+    { "output": "minecraft:iron_ingot", "input": "minecraft:iron_ore" }
+  ]
+}
+```
+
+| Puente                             | Claves                                           |
+| ---------------------------------- | ------------------------------------------------ |
+| `thebetweenlands:animator`         | `input`, `fuel`, `life`, `result`                |
+| `thebetweenlands:compost`          | `amount`, `time`, `input`                        |
+| `thebetweenlands:crab_pot_bubbler` | `output`, `input`                                |
+| `thebetweenlands:crab_pot_silt`    | `output`, `input`                                |
+| `thebetweenlands:druid_altar`      | `input1`, `input2`, `input3`, `input4`, `output` |
+| `thebetweenlands:pestle_mortar`    | `output`, `input`                                |
+| `thebetweenlands:purifier`         | `output`, `input`                                |
+| `thebetweenlands:smoking_rack`     | `output`, `time`, `input`                        |
+| `thebetweenlands:steeping_pot`     | `output`, `fluid`, `input`, una lista de ítems   |
+
+Todos los ítems se escriben como `stack`; `fluid` es un fluido con una cantidad opcional. `amount`, `fuel`, `life` y `time` son números enteros. El animator se quita por `input` o `result`, el puente compost solo por `input`, y los demás por `input` o `output`.
+
+### Quarry Plus
+
+`quarryplus:workbench` solo se carga cuando Quarry Plus está instalado y usa el adaptador `quarryplus_native`.
+
+```json
+{
+  "bridge": "quarryplus:workbench",
+  "add": [
+    { "name": "mypack:iron_block_craft", "output": "minecraft:iron_block", "energy": 4000, "inputs": ["minecraft:iron_ingot 0*9"] }
+  ]
+}
+```
+
+`name` es el nombre de la receta; sin un `:` va al espacio de nombres `rdpl`. `output` es un ítem y `energy` un número mayor que 0. `inputs` es una lista de uno o más ítems o nombres `#ore`, uno por ranura. Un ítem lleva su cantidad como `minecraft:iron_ingot 0*9`, un nombre de mineral como `#ingotIron*9`; una cantidad omitida es 1. Un `remove` por `input` o `output` funciona.
 
 ### Astral Sorcery
 

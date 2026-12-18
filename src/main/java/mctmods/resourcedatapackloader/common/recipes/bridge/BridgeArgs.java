@@ -119,7 +119,10 @@ final class BridgeArgs {
 
     private static int listScore(ArgSpec spec, Class<?> param) {
         ArgSpec element = spec.element();
-        if (param.isArray()) { return element == null ? -1 : score(element, param.getComponentType()); }
+        if (param.isArray()) {
+            int each = element == null ? -1 : score(element, param.getComponentType());
+            return each < 0 ? -1 : each + 1;
+        }
         if (param == List.class) { return 0; }
         return param.isAssignableFrom(ArrayList.class) ? 1 : -1;
     }

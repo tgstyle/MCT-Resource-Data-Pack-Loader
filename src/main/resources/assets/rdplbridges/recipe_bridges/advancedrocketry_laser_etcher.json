@@ -1,0 +1,1 @@
+{ "id": "advancedrocketry:laser_etcher", "requires": ["advancedrocketry", "libvulpes"], "adapter": "advancedrocketry_native", "machine": "laser_etcher" }

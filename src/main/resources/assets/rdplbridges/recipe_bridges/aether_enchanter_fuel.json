@@ -1,0 +1,10 @@
+{
+  "id": "aether:enchanter_fuel",
+  "requires": ["aether_legacy"],
+  "class": "com.gildedgames.the_aether.api.AetherAPI",
+  "add": {
+    "new": "com.gildedgames.the_aether.api.enchantments.AetherEnchantmentFuel",
+    "args": ["fuel:stack", "time:int"]
+  },
+  "list": { "field": "iEnchantmentFuelRegistry", "kind": "forge_registry", "input": ["getFuelStack()"], "output": [] }
+}

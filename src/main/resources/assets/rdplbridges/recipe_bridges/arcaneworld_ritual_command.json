@@ -1,0 +1,14 @@
+{
+  "id": "arcaneworld:ritual_command",
+  "requires": ["arcaneworld"],
+  "class": "party.lemons.arcaneworld.crafting.ritual.RitualRegistry",
+  "add": {
+    "new": "party.lemons.arcaneworld.crafting.ritual.impl.RitualCommand",
+    "args": ["commands:list:string", "ingredients:list:ingredient"],
+    "then": [
+      { "method": "setRegistryName", "args": ["name:string"] },
+      { "method": "setTranslationKey", "args": ["key:string"] }
+    ]
+  },
+  "list": { "field": "REGISTRY", "kind": "forge_registry", "input": ["getRequiredItems()"], "output": [] }
+}

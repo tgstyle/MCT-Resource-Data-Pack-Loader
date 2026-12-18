@@ -1,0 +1,1 @@
+{ "id": "advancedrocketry:plate_press", "requires": ["advancedrocketry", "libvulpes"], "adapter": "advancedrocketry_native", "machine": "plate_press" }

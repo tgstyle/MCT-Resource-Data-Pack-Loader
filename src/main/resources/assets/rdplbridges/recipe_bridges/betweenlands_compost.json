@@ -1,0 +1,7 @@
+{
+  "id": "thebetweenlands:compost",
+  "requires": ["thebetweenlands"],
+  "class": "thebetweenlands.common.recipe.misc.CompostRecipe",
+  "add": { "method": "addRecipe", "args": ["amount:int", "time:int", "input:stack"] },
+  "list": { "field": "RECIPES", "input": ["input"] }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "atum:kiln",
+  "requires": ["atum"],
+  "class": "com.teammetallurgy.atum.api.recipe.RecipeHandlers",
+  "add": {
+    "new": "com.teammetallurgy.atum.api.recipe.kiln.KilnRecipe",
+    "args": ["input:stack", "output:stack", "experience:float"],
+    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+  },
+  "list": { "field": "kilnRecipes", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] }
+}

@@ -483,17 +483,17 @@
 }
 ```
 
-| 키             | 필수             | 값                  | 기본값 | 설명                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| -------------- | ---------------- | ------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`           | 예               | `mod:name` 텍스트   | 없음   | `machine_recipes` 파일이 적는 ID입니다. 팩 두 개가 한 ID를 정의할 수 없으며, RDPL에 들어 있는 브리지와 같은 ID의 팩 파일은 그 기본 제공 브리지를 대신합니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `requires`     | 아니요           | 텍스트 목록         | 없음   | 있어야 하는 모드 ID, 팩 네임스페이스 또는 `config:` 옵션입니다. 없으면 브리지를 건너뜁니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `class`        | 예               | 클래스 이름         | 없음   | 목록 필드와 add 호출을 가진 클래스로, 전체 이름으로 적습니다. 클래스가 없거나 이 쪽에서 쓸 수 없으면 로그에 남고 브리지를 건너뜁니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `add`          | 예               | 객체                | 없음   | 레시피 하나를 추가하는 호출입니다. `method`(`class`의 메서드) 또는 `new`(생성자) 중 정확히 하나, 인수 목록인 `args`, 그리고 호출이 돌려준 객체에 실행하는 `then`을 가집니다. `then`의 각 호출은 `method`와 자기 `args`를 가집니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `list`         | 예               | 객체                | 없음   | 레시피가 있는 곳입니다. `field`는 `class`의 정적 필드입니다. `get`은 목록이 그 필드에서 한 단계 더 들어가 있을 때 필드에 호출하는, 인수 없는 메서드입니다. `input`과 `output`은 각 항목에서 입력과 출력을 담은 필드 이름으로, 텍스트 또는 텍스트 목록입니다. `key`는 `input` 또는 `field:<name>`이며 맵 저장소의 키로, `new`와 함께 필요합니다. `by`, `kind`, `sort`는 이 표 아래에서 설명합니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `refresh`      | 아니요           | 객체 또는 객체 목록 | 없음   | `method` 또는 `new`와 `args`를 가진 호출로, 브리지가 목록을 바꾼 뒤 실행합니다. 목록으로 주면 순서대로 실행합니다. 실패하면 로그에 남고 다음 호출은 계속 실행합니다. 호출에 `each`를 넣을 수도 있으며, 이 표 아래에서 설명합니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `refresh_with` | 아니요           | 객체                | 없음   | `refresh` 호출의 인수 값으로, `machine_recipes` 항목에서처럼 이름을 적습니다. `refresh`가 있어야 하며, 없으면 그 키는 로그에 남고 무시됩니다. `{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }`처럼 쓰면 브리지가 refresh 호출에 불리언 값을 넘깁니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `adapter`      | 아니요           | 텍스트              | 없음   | 이름으로 지정하는 내장 어댑터로, `class`, `add`, `list`, `refresh` 대신 씁니다. 어댑터는 `enderio_xml`(아래 Ender IO 기계 참고), `thermalexpansion_native`(Thermal Expansion 기계), `chisel_native`, `draconicevolution_native`, `industrialforegoing_native`(Thermal Expansion 뒤의 세 절), `appliedenergistics2_native`(Applied Energistics 2 기계), `ic2classic_native`(IndustrialCraft 2 Classic 기계), `extrautils2_native`(Extra Utilities 2 기계), `botania_native`(Botania), `astralsorcery_native`(Astral Sorcery), `armorplus_native`(ArmorPlus 벤치), `avaritia_native`(Avaritia Extreme Crafting Table), `extendedcrafting_native`(Extended Crafting table과 Ender Crafter), `betterwithmods_native`(Better With Mods 모루), `pyrotech_native`(Pyrotech 설정)입니다. 알 수 없는 이름이거나 그 모드가 로드되지 않았으면 로그에 남고 브리지를 건너뜁니다 |
-| `machine`      | `adapter`와 함께 | 텍스트              | 없음   | 어댑터가 공급하는 기계입니다. `enderio_xml`에서는 `alloying`, `sagmilling`, `enchanting` 또는 `slicing`이며, 다른 어댑터는 각자 절에 기계를 적습니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 키             | 필수             | 값                  | 기본값 | 설명                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------- | ---------------- | ------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | 예               | `mod:name` 텍스트   | 없음   | `machine_recipes` 파일이 적는 ID입니다. 팩 두 개가 한 ID를 정의할 수 없으며, RDPL에 들어 있는 브리지와 같은 ID의 팩 파일은 그 기본 제공 브리지를 대신합니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `requires`     | 아니요           | 텍스트 목록         | 없음   | 있어야 하는 모드 ID, 팩 네임스페이스 또는 `config:` 옵션입니다. 없으면 브리지를 건너뜁니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `class`        | 예               | 클래스 이름         | 없음   | 목록 필드와 add 호출을 가진 클래스로, 전체 이름으로 적습니다. 클래스가 없거나 이 쪽에서 쓸 수 없으면 로그에 남고 브리지를 건너뜁니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `add`          | 예               | 객체                | 없음   | 레시피 하나를 추가하는 호출입니다. `method`(`class`의 메서드) 또는 `new`(생성자) 중 정확히 하나, 인수 목록인 `args`, 그리고 호출이 돌려준 객체에 실행하는 `then`을 가집니다. `then`의 각 호출은 `method`와 자기 `args`를 가집니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `list`         | 예               | 객체                | 없음   | 레시피가 있는 곳입니다. `field`는 `class`의 정적 필드입니다. `get`은 목록이 그 필드에서 한 단계 더 들어가 있을 때 필드에 호출하는, 인수 없는 메서드입니다. `input`과 `output`은 각 항목에서 입력과 출력을 담은 필드 이름으로, 텍스트 또는 텍스트 목록입니다. `key`는 `input` 또는 `field:<name>`이며 맵 저장소의 키로, `new`와 함께 필요합니다. `by`, `kind`, `sort`는 이 표 아래에서 설명합니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `refresh`      | 아니요           | 객체 또는 객체 목록 | 없음   | `method` 또는 `new`와 `args`를 가진 호출로, 브리지가 목록을 바꾼 뒤 실행합니다. 목록으로 주면 순서대로 실행합니다. 실패하면 로그에 남고 다음 호출은 계속 실행합니다. 호출에 `each`를 넣을 수도 있으며, 이 표 아래에서 설명합니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `refresh_with` | 아니요           | 객체                | 없음   | `refresh` 호출의 인수 값으로, `machine_recipes` 항목에서처럼 이름을 적습니다. `refresh`가 있어야 하며, 없으면 그 키는 로그에 남고 무시됩니다. `{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }`처럼 쓰면 브리지가 refresh 호출에 불리언 값을 넘깁니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `adapter`      | 아니요           | 텍스트              | 없음   | 이름으로 지정하는 내장 어댑터로, `class`, `add`, `list`, `refresh` 대신 씁니다. 어댑터는 `enderio_xml`(아래 Ender IO 기계 참고), `thermalexpansion_native`(Thermal Expansion 기계), `chisel_native`, `draconicevolution_native`, `industrialforegoing_native`(Thermal Expansion 뒤의 세 절), `appliedenergistics2_native`(Applied Energistics 2 기계), `ic2classic_native`(IndustrialCraft 2 Classic 기계), `extrautils2_native`(Extra Utilities 2 기계), `botania_native`(Botania), `astralsorcery_native`(Astral Sorcery), `armorplus_native`(ArmorPlus 벤치), `avaritia_native`(Avaritia Extreme Crafting Table), `extendedcrafting_native`(Extended Crafting table과 Ender Crafter), `betterwithmods_native`(Better With Mods 모루), `pyrotech_native`(Pyrotech 설정), `quarryplus_native`(Quarry Plus), `advancedmortars_native`(Advanced Mortars), `advancedrocketry_native`(Advanced Rocketry), `alchemistry_native`(Alchemistry 전해기)입니다. 알 수 없는 이름이거나 그 모드가 로드되지 않았으면 로그에 남고 브리지를 건너뜁니다 |
+| `machine`      | `adapter`와 함께 | 텍스트              | 없음   | 어댑터가 공급하는 기계입니다. `enderio_xml`에서는 `alloying`, `sagmilling`, `enchanting` 또는 `slicing`이며, 다른 어댑터는 각자 절에 기계를 적습니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 조회 캐시를 레시피 목록 옆에 따로 두는 모드는 RDPL이 목록을 고친 뒤 캐시를 다시 만들어야 합니다. 그러지 않으면 제거한 레시피가 계속 동작합니다. `refresh` 목록으로 이를 처리할 수 있습니다. `each`가 있는 호출은 `list`의 필드처럼 적은 경로로 컬렉션을 가리키며, 그 `method`를 컬렉션의 원소마다 한 번씩 실행합니다. 이런 호출의 모든 인수는 `name:each` 형태로, 원소 자체를 넘겨주며, `then`은 쓸 수 없습니다. 기본 제공 IC2 기계 브리지는 매니저의 캐시 두 개를 비운 뒤 남은 레시피를 모두 다시 넣습니다.
 
@@ -507,7 +507,7 @@
 }
 ```
 
-`list`의 키 세 개는 단순한 목록이 아닌 저장소에 닿습니다. 이 키들은 `field` 옆에 적으며, 목록의 `field`, `input`, `output`은 여전히 저장소와 항목을 가리킵니다.
+`list`의 키 네 개는 저장소를 읽는 방식을 바꿉니다. 이 키들은 `field` 옆에 적으며, 목록의 `field`, `input`, `output`은 여전히 저장소와 항목을 가리킵니다.
 
 ```json
 {
@@ -519,11 +519,12 @@
 }
 ```
 
-| 키     | 값                                       | 설명                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------ | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `by`   | `key`                                    | 저장소가 키는 레시피이고 값은 가중치나 양뿐인 맵입니다. 항목은 키로 읽히고 맞춰지고 제거되며, 제거된 쌍은 다시 불러올 때 통째로 돌아갑니다. add는 `method`를 거쳐야 하며, 그 메서드가 쌍을 직접 넣어야 합니다. 이런 맵에 `new`로 추가하는 것은 지원하지 않습니다. 맵이 아닌 필드는 로그에 남고 키는 무시됩니다                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `kind` | `forge_registry`                         | `field`는 정적 Forge 레지스트리입니다. RDPL은 레지스트리를 잠금 해제하고, 추가하는 객체를 등록하며, 레지스트리 내부 테이블을 편집해 제거하고, 원래 잠겨 있었다면 다시 잠급니다. 추가하는 객체에는 레지스트리 이름이 필요하므로, `add`에서 `then` 호출 `setRegistryName`으로 이름을 정합니다. 다시 불러오면 제거된 항목은 돌아가고 추가된 항목은 사라집니다. 이름은 완전한 `namespace:name` 텍스트이며, 이미 등록된 이름으로 추가하면 로그에 남고 건너뜁니다. Pyrotech의 벽돌과 기계식 사본처럼 모드가 스스로 파생하는 변형은 별도의 추가 항목입니다. 월드와 함께 저장되고 플레이어에게 동기화되는 레지스트리는 추가된 항목을 유지합니다. 모든 클라이언트에 같은 팩이 있어야 하며, 기존 월드에서 팩을 빼면 Forge가 없는 항목에 대해 묻습니다. `by`와 함께 쓸 수 없습니다 |
-| `sort` | 경로이며, 내림차순은 앞에 `-`를 붙입니다 | `input`과 `output`처럼 적는 경로로, 목록 저장소 항목의 숫자를 가리킵니다. 추가 뒤 목록을 그 숫자로 정렬하며, 같은 값의 항목은 순서를 유지합니다. 숫자가 없는 경로는 로그에 남고 순서는 그대로 둡니다. 다시 불러오면 정렬을 되돌린 뒤 나머지 항목을 돌려놓습니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 키        | 값                                       | 설명                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `by`      | `key`                                    | 저장소가 키는 레시피이고 값은 가중치나 양뿐인 맵입니다. 항목은 키로 읽히고 맞춰지고 제거되며, 제거된 쌍은 다시 불러올 때 통째로 돌아갑니다. add는 `method`를 거쳐야 하며, 그 메서드가 쌍을 직접 넣어야 합니다. 이런 맵에 `new`로 추가하는 것은 지원하지 않습니다. 맵이 아닌 필드는 로그에 남고 키는 무시됩니다                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `entries` | 클래스 이름                              | 이 클래스의 항목만 읽고 맞추고 제거하며, 저장소의 다른 항목은 건드리지 않습니다. 모드가 여러 종류의 레시피를 한 목록에 담을 때 씁니다. 찾지 못한 클래스는 로그에 남고 모든 항목을 읽습니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `kind`    | `forge_registry`                         | `field`는 정적 Forge 레지스트리입니다. RDPL은 레지스트리를 잠금 해제하고, 추가하는 객체를 등록하며, 레지스트리 내부 테이블을 편집해 제거하고, 원래 잠겨 있었다면 다시 잠급니다. 추가하는 객체에는 레지스트리 이름이 필요하므로, `add`에서 `then` 호출 `setRegistryName`으로 이름을 정합니다. 다시 불러오면 제거된 항목은 돌아가고 추가된 항목은 사라집니다. 이름은 완전한 `namespace:name` 텍스트이며, 이미 등록된 이름으로 추가하면 로그에 남고 건너뜁니다. Pyrotech의 벽돌과 기계식 사본처럼 모드가 스스로 파생하는 변형은 별도의 추가 항목입니다. 월드와 함께 저장되고 플레이어에게 동기화되는 레지스트리는 추가된 항목을 유지합니다. 모든 클라이언트에 같은 팩이 있어야 하며, 기존 월드에서 팩을 빼면 Forge가 없는 항목에 대해 묻습니다. `by`와 함께 쓸 수 없습니다 |
+| `sort`    | 경로이며, 내림차순은 앞에 `-`를 붙입니다 | `input`과 `output`처럼 적는 경로로, 목록 저장소 항목의 숫자를 가리킵니다. 추가 뒤 목록을 그 숫자로 정렬하며, 같은 값의 항목은 순서를 유지합니다. 숫자가 없는 경로는 로그에 남고 순서는 그대로 둡니다. 다시 불러오면 정렬을 되돌린 뒤 나머지 항목을 돌려놓습니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 `input`이나 `output` 경로에서 한 구간은 `|`로 구분한 여러 이름을 적을 수 있습니다. 예를 들면 `getMatchingStacks|func_193365_a()`입니다. RDPL은 항목에서 이름들을 차례로 찾아 처음 존재하는 것을 씁니다. 필드든 메서드든 상관없으며, 그래서 한 브리지 파일이 모드의 개발용 복사본과 배포된 복사본 모두에서 동작합니다. 구간 끝의 `()`는 그 구간 전체가 메서드 호출임을 뜻합니다. `lookup` 종류도 같으며, `lookup:<class>.<name>|<name>` 형식으로 적고, 텍스트 하나를 받는 첫 공개 정적 메서드를 씁니다. 어떤 이름도 없을 때만 로그에 남습니다.
 
@@ -577,7 +578,7 @@
 | `map`        | `map:<key kind>:<value kind>`로 적는 JSON 객체 또는 쌍 목록입니다. 키 종류는 `stack` 같은 단순 종류이며, 값 종류는 어떤 종류든 됩니다. 그래서 `map:stack:float`은 아이템을 수에 대응시킵니다. 객체로 적으면 키는 키 텍스트이고, 쌍 목록으로 적으면 각 항목은 `[key, value]`입니다            | `"products:map:stack:float"`과 `{ "minecraft:string": 0.5 }` 또는 `[["minecraft:string", 0.5]]`              |
 | `entity`     | 엔티티 ID이며, 그 엔티티의 클래스가 됩니다. 알 수 없는 ID는 로그에 남고 항목을 건너뜁니다. 매개변수는 클래스를 받아야 합니다                                                                                                                                                                 | `minecraft:zombie`                                                                                           |
 | `object`     | 텍스트가 아니라 객체로 적습니다. `name`, `kind`를 `object`로 하고, `class`와 `args`를 적습니다. 인수는 `class` 생성자가 자기 `args`로 만들며, `optional`을 설정할 수 있습니다                                                                                                                | `{ "name": "left", "kind": "object", "class": "<class>", "args": [] }`                                       |
-| `objects`    | `object`와 같이 객체로 적으며, `kind`를 `objects`로 합니다. `machine_recipes` 값은 객체의 JSON 목록이고, 각 객체는 `args`로 `class` 생성자가 만듭니다. 인수는 그 클래스의 배열이며, 가변 인수로 받는 호출에 씁니다                                                                           | `{ "name": "outputs", "kind": "objects", "class": "<class>", "args": ["name:string", "amount:int"] }`        |
+| `objects`    | `object`와 같이 객체로 적으며, `kind`를 `objects`로 합니다. `machine_recipes` 값은 객체의 JSON 목록이고, 각 객체는 `args`로 `class` 생성자가 만듭니다. 호출이 `List`로 받으면 인수는 목록이고, 가변 인수로 받으면 그 클래스의 배열입니다. 둘 다 맞으면 `List` 쪽을 고릅니다                  | `{ "name": "outputs", "kind": "objects", "class": "<class>", "args": ["name:string", "amount:int"] }`        |
 
 기본 제공 Mekanism 브리지는 가스와 주입 타입 인수에 `lookup`을 씁니다.
 
@@ -1237,6 +1238,237 @@ Pyrotech 브리지는 Pyrotech가 설치되어 있을 때만 로드되며, `pyro
 `pyrotech:fuel_modifier`의 `value`는 연소를 곱합니다. 항목은 순서대로 검사하며 처음 맞는 것이 적용됩니다.
 
 "모두 막기"에 해당하는 브리지는 없습니다.
+
+### Advanced Mortars
+
+`advancedmortars:mortar` 브리지는 Advanced Mortars가 설치되어 있을 때만 로드되며 `advancedmortars_native` 어댑터를 씁니다.
+
+```json
+{
+  "bridge": "advancedmortars:mortar",
+  "add": [
+    { "types": ["stone", "iron"], "output": "minecraft:blaze_powder 0*2", "duration": 3, "secondaryOutput": "minecraft:gunpowder", "secondaryChance": 0.25, "inputs": ["minecraft:blaze_rod"] }
+  ]
+}
+```
+
+`types`는 레시피를 받을 절구를 나열하며, `wood`, `stone`, `iron`, `diamond`, `gold`, `obsidian`, `emerald` 중에서 고릅니다. `output`은 아이템 하나이고 `duration`은 1 이상의 정수입니다. `secondaryOutput`은 선택 사항인 두 번째 아이템이고 `secondaryChance`는 그 확률로, 0에서 1 사이이며 기본값은 0입니다. `inputs`는 아이템 또는 `#ore` 이름 한 개에서 여덟 개입니다. `input`이나 `output`으로 하는 `remove`는 그 레시피를 가진 모든 절구 종류에서 레시피를 지웁니다. `output`은 보조 출력과도 맞춰 봅니다.
+
+### Advanced Rocketry
+
+Advanced Rocketry 브리지는 Advanced Rocketry와 LibVulpes가 설치되어 있을 때만 로드되며 `advancedrocketry_native` 어댑터를 씁니다. 기계마다 브리지가 하나씩 있고, `machine` 키에 적힌 이름은 `advancedrocketry:arc_furnace`, `centrifuge`, `chemical_reactor`, `crystallizer`, `cutting_machine`, `electrolyser`, `laser_etcher`, `lathe`, `plate_press`, `precision_assembler`, `rolling_machine`입니다.
+
+```json
+{
+  "bridge": "advancedrocketry:crystallizer",
+  "add": [
+    { "inputs": ["minecraft:quartz 0*2"], "fluidInputs": ["water 500"], "outputs": ["minecraft:quartz_block", { "item": "minecraft:diamond", "chance": 0.1 }], "time": 100, "power": 40 }
+  ]
+}
+```
+
+`time`은 1 이상, `power`는 0 이상이며 모드 자체의 단위를 씁니다. `inputs`는 아이템 또는 `#ore` 이름의 목록이고, `fluidInputs`는 유체의 목록이며 양은 밀리버킷으로 선택 사항입니다(생략하면 1000). `outputs`는 목록이고 각 항목은 아이템이거나 `item`과 `chance`(0에서 1, 기본값 1)를 가진 객체이며, `fluidOutputs`는 유체의 목록입니다. 항목에는 입력이 종류와 관계없이 하나 이상, 출력도 종류와 관계없이 하나 이상 있어야 합니다. `outputSize`는 선택 사항으로 0 이상이며 출력 개수의 상한을 정합니다. 0이거나 없으면 상한이 없습니다. `input`이나 `output`으로 하는 `remove`는 되지만, 이 브리지들은 어댑터를 쓰기 때문에 `{ "all": true }`는 되지 않습니다.
+
+### Aether
+
+Aether 브리지는 Aether(legacy)가 설치되어 있을 때만 로드됩니다. Aether 자체 레지스트리에 추가하므로, `remove`는 항목을 레지스트리에서 빼고 다시 불러오면 되돌아옵니다.
+
+```json
+{
+  "bridge": "aether:enchanter",
+  "add": [
+    { "input": "minecraft:gold_ingot", "output": "minecraft:gold_block", "time": 1000 }
+  ]
+}
+```
+
+| 브리지                  | 키                              |
+| ----------------------- | ------------------------------- |
+| `aether:enchanter`      | `input`, `output`, `time`(정수) |
+| `aether:enchanter_fuel` | `fuel`, `time`                  |
+| `aether:freezer`        | `input`, `output`, `time`       |
+| `aether:freezer_fuel`   | `fuel`, `time`                  |
+| `aether:accessory`      | `item`, `type`                  |
+
+`aether:accessory`의 `type`은 Aether 장신구 종류 중 하나의 이름이며 대소문자는 구분하지 않습니다. 연료 브리지 두 개와 장신구 브리지에는 출력이 없으므로, `remove`는 `input`(연료 또는 아이템)으로 지정합니다.
+
+### Alchemistry
+
+Alchemistry 브리지는 Alchemistry가 설치되어 있을 때만 로드됩니다. 다섯 개는 일반 브리지이고 `alchemistry:electrolyzer`는 `alchemistry_native` 어댑터를 씁니다.
+
+```json
+{
+  "bridge": "alchemistry:combiner",
+  "add": [
+    { "output": "minecraft:diamond", "inputs": ["minecraft:coal 0*4", "minecraft:coal_block"] }
+  ]
+}
+```
+
+| 브리지                     | 키                                                             |
+| -------------------------- | -------------------------------------------------------------- |
+| `alchemistry:atomizer`     | `reversible?`, `input`(유체), `output`                         |
+| `alchemistry:combiner`     | `output`, `inputs`, `gamestage?`                               |
+| `alchemistry:dissolver`    | `input`, `reversible?`, `outputs`                              |
+| `alchemistry:evaporator`   | `input`(유체), `output`                                        |
+| `alchemistry:liquifier`    | `input`, `output`(유체)                                        |
+| `alchemistry:electrolyzer` | `input`, `electrolyte?`, `consumption?`, `outputs`, `chances?` |
+
+`reversible`의 기본값은 false입니다. 용해기의 `outputs`는 위 종류 표에서처럼 적는 객체이며, `groups`는 `items`(아이템의 목록)와 `probability`(기본값 1.0)를 가진 객체의 목록이고, 여기에 `relativeProbability`(기본값 true)와 `rolls`(기본값 1)가 더해집니다. 용해기는 `input`으로만 제거합니다.
+
+```json
+{
+  "bridge": "alchemistry:electrolyzer",
+  "add": [
+    { "input": "water 1000", "electrolyte": "minecraft:redstone", "consumption": 10, "outputs": ["minecraft:redstone", "minecraft:glowstone_dust"], "chances": [50] }
+  ]
+}
+```
+
+전해기의 `input`은 유체이고 양은 선택 사항입니다(생략하면 1000). `electrolyte`는 선택 사항인 아이템 또는 `#ore` 이름입니다. `consumption`은 0에서 100 사이의 정수이며 기본값은 0입니다. `outputs`는 아이템 한 개에서 네 개이고, `chances`는 0에서 100 사이의 정수 최대 두 개로 순서대로 세 번째와 네 번째 출력에 해당하며, 생략한 확률은 50입니다.
+
+### Arcane Archives
+
+`arcanearchives:gem_cutting_table`은 Arcane Archives가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "arcanearchives:gem_cutting_table",
+  "add": [
+    {
+      "recipe": {
+        "name": "mypack:cut_diamond",
+        "result": "minecraft:diamond 0*2",
+        "ingredients": [ { "stack": "minecraft:diamond_ore" } ]
+      }
+    }
+  ]
+}
+```
+
+항목의 키는 `recipe` 하나이며, `name`(텍스트), `result`(아이템), `ingredients`를 가진 객체입니다. `ingredients`는 각각 `stack`(아이템) 하나를 가진 객체의 목록입니다. 브리지의 `refresh`는 RDPL이 다시 불러올 때 목록을 되돌려 놓기 전에 `name`으로 레시피를 제거합니다. `remove`는 `output`으로 지정합니다.
+
+### Arcane World
+
+Arcane World 의식 브리지는 Arcane World가 설치되어 있을 때만 로드됩니다. 각 브리지는 의식 레지스트리에 의식 종류를 하나씩 추가하므로, 모든 항목에 `name`(레지스트리 이름, `mod:name`), `key`(번역 키), `ingredients`(아이템 또는 `#ore` 이름의 목록)와 표의 키가 들어갑니다.
+
+```json
+{
+  "bridge": "arcaneworld:ritual_time",
+  "add": [
+    { "name": "mypack:ritual_midnight", "key": "mypack.ritual.midnight", "time": 18000, "ingredients": ["minecraft:clock", "minecraft:ender_pearl"] }
+  ]
+}
+```
+
+| 브리지                             | 추가 키                                |
+| ---------------------------------- | -------------------------------------- |
+| `arcaneworld:ritual_arena`         | `entity`, 엔티티 id                    |
+| `arcaneworld:ritual_command`       | `commands`, 텍스트의 목록              |
+| `arcaneworld:ritual_create_item`   | `result`, 아이템                       |
+| `arcaneworld:ritual_dragon_breath` | 없음                                   |
+| `arcaneworld:ritual_dungeon`       | 없음                                   |
+| `arcaneworld:ritual_summon`        | `entity`, 엔티티 id                    |
+| `arcaneworld:ritual_time`          | `time`, 정수                           |
+| `arcaneworld:ritual_weather`       | `weather`, 날씨 이름이며 대소문자 무관 |
+
+`remove`는 의식의 재료와 맞춰 보는 `input`으로 지정합니다. `arcaneworld:ritual_command`는 추가만 할 수 있습니다. 추가한 의식은 다시 불러올 때 도로 빠집니다.
+
+### Atum
+
+Atum 브리지는 Atum이 설치되어 있을 때만 로드됩니다. 각 브리지는 Atum 자체 레시피 목록에 추가하므로, 모든 항목에 레시피의 레지스트리 이름인 `name`이 들어갑니다.
+
+```json
+{
+  "bridge": "atum:quern",
+  "add": [
+    { "name": "mypack:flint_dust", "input": "minecraft:flint", "output": "minecraft:gunpowder", "rotations": 3 }
+  ]
+}
+```
+
+| 브리지                    | 키                                                 |
+| ------------------------- | -------------------------------------------------- |
+| `atum:kiln`               | `name`, `input`, `output`, `experience`(숫자)      |
+| `atum:kiln_ore`           | `name`, `input`(광석 이름), `output`, `experience` |
+| `atum:quern`              | `name`, `input`, `output`, `rotations`(정수)       |
+| `atum:quern_ore`          | `name`, `input`(광석 이름), `output`, `rotations`  |
+| `atum:spinning_wheel`     | `name`, `input`, `output`, `rotations`             |
+| `atum:spinning_wheel_ore` | `name`, `input`(광석 이름), `output`, `rotations`  |
+
+`_ore` 브리지는 `input` 텍스트로 `ingotIron` 같은 광물 사전 이름을 받으며, 짝이 되는 일반 브리지와 목록을 공유합니다. 두 종류 모두 `input`과 `output`으로 읽고 제거합니다.
+
+### Better With Addons
+
+Better With Addons 브리지는 Better With Addons가 설치되어 있을 때만 로드됩니다. 그중 둘은 Better With Mods 모듈도 필요합니다. `betterwithaddons:packing`과 `betterwithaddons:spindle`은 Better With Mods CondensedOutputs 모듈이 필요하며, 클래스가 없는 브리지는 로그에 남고 건너뜁니다.
+
+```json
+{
+  "bridge": "betterwithaddons:sand_net",
+  "add": [
+    { "outputs": ["minecraft:gold_nugget", "minecraft:flint"], "input": "minecraft:gravel", "sand": 2 }
+  ]
+}
+```
+
+| 브리지                           | 키                                    |
+| -------------------------------- | ------------------------------------- |
+| `betterwithaddons:drying_box`    | `input`, `output`                     |
+| `betterwithaddons:soaking_box`   | `input`, `output`                     |
+| `betterwithaddons:tatara`        | `input`, `output`                     |
+| `betterwithaddons:fire_net`      | `outputs`, `input`, `sand?`           |
+| `betterwithaddons:sand_net`      | `outputs`, `input`, `sand?`           |
+| `betterwithaddons:water_net`     | `outputs`, `input`, `sand?`           |
+| `betterwithaddons:infuser`       | `recipe`, `spirits`                   |
+| `betterwithaddons:transmutation` | `input`, `spirits`, `output`          |
+| `betterwithaddons:packing`       | `output`, `jeiOutput?`, `input`       |
+| `betterwithaddons:spindle`       | `outputs`, `input`, `consumesSpindle` |
+| `betterwithaddons:lure_tree`     | `stack`, `amount`                     |
+| `betterwithaddons:rotting`       | `match`, `time`, `baseName`, `rotted` |
+
+`input`은 아이템, `#ore` 이름, 또는 `|`로 이은 아이템들입니다. `outputs`는 아이템의 목록입니다. `spirits`, `sand`, `amount`, `time`은 정수이고 `consumesSpindle`은 true 또는 false입니다. 주입기의 `recipe`는 `crafting` 종류의 공통 형식으로 쓴 조합 레시피입니다. `betterwithaddons:packing`의 `output`은 `minecraft:stone[variant=granite]`처럼 속성을 붙일 수 있는 블록 이름, 곧 블록 상태이고, `jeiOutput`은 JEI에 보여 줄 아이템입니다. `betterwithaddons:lure_tree`에는 출력이 없으므로 `remove`는 먹이를 `input`으로 지정합니다. `betterwithaddons:rotting`은 `match`를 썩는 아이템으로, `baseName`을 썩는 단계의 이름으로, `rotted`를 그 결과로 바뀌는 아이템으로 받습니다.
+
+### The Betweenlands
+
+The Betweenlands 브리지는 The Betweenlands가 설치되어 있을 때만 로드됩니다. id에는 모드 id `thebetweenlands`를 씁니다.
+
+```json
+{
+  "bridge": "thebetweenlands:purifier",
+  "add": [
+    { "output": "minecraft:iron_ingot", "input": "minecraft:iron_ore" }
+  ]
+}
+```
+
+| 브리지                             | 키                                               |
+| ---------------------------------- | ------------------------------------------------ |
+| `thebetweenlands:animator`         | `input`, `fuel`, `life`, `result`                |
+| `thebetweenlands:compost`          | `amount`, `time`, `input`                        |
+| `thebetweenlands:crab_pot_bubbler` | `output`, `input`                                |
+| `thebetweenlands:crab_pot_silt`    | `output`, `input`                                |
+| `thebetweenlands:druid_altar`      | `input1`, `input2`, `input3`, `input4`, `output` |
+| `thebetweenlands:pestle_mortar`    | `output`, `input`                                |
+| `thebetweenlands:purifier`         | `output`, `input`                                |
+| `thebetweenlands:smoking_rack`     | `output`, `time`, `input`                        |
+| `thebetweenlands:steeping_pot`     | `output`, `fluid`, `input`, 아이템의 목록        |
+
+모든 아이템은 `stack`으로 적고, `fluid`는 양을 선택적으로 붙일 수 있는 유체입니다. `amount`, `fuel`, `life`, `time`은 정수입니다. 애니메이터는 `input` 또는 `result`로, 퇴비 브리지는 `input`으로만, 나머지는 `input` 또는 `output`으로 제거합니다.
+
+### Quarry Plus
+
+`quarryplus:workbench`는 Quarry Plus가 설치되어 있을 때만 로드되며 `quarryplus_native` 어댑터를 씁니다.
+
+```json
+{
+  "bridge": "quarryplus:workbench",
+  "add": [
+    { "name": "mypack:iron_block_craft", "output": "minecraft:iron_block", "energy": 4000, "inputs": ["minecraft:iron_ingot 0*9"] }
+  ]
+}
+```
+
+`name`은 레시피 이름이며, `:`가 없으면 `rdpl` 네임스페이스에 들어갑니다. `output`은 아이템 하나이고 `energy`는 0보다 큰 숫자입니다. `inputs`는 아이템 또는 `#ore` 이름 하나 이상의 목록이며 칸 하나에 하나씩입니다. 아이템은 `minecraft:iron_ingot 0*9`처럼, 광석 이름은 `#ingotIron*9`처럼 개수를 붙이며, 생략하면 개수는 1입니다. `input`이나 `output`으로 하는 `remove`는 됩니다.
 
 ### Astral Sorcery
 

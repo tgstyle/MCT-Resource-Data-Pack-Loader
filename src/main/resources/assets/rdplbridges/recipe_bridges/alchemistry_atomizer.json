@@ -1,0 +1,10 @@
+{
+  "id": "alchemistry:atomizer",
+  "requires": ["alchemistry"],
+  "class": "al132.alchemistry.recipes.ModRecipes",
+  "add": {
+    "new": "al132.alchemistry.recipes.AtomizerRecipe",
+    "args": ["reversible:boolean?=false", "input:fluid", "output:stack"]
+  },
+  "list": { "field": "INSTANCE.atomizerRecipes", "input": ["input"], "output": ["output"] }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "thebetweenlands:druid_altar",
+  "requires": ["thebetweenlands"],
+  "class": "thebetweenlands.common.recipe.misc.DruidAltarRecipe",
+  "add": { "method": "addRecipe", "args": ["input1:stack", "input2:stack", "input3:stack", "input4:stack", "output:stack"] },
+  "list": { "field": "druidAltarRecipes", "entries": "thebetweenlands.common.recipe.misc.DruidAltarRecipe", "input": ["input1", "input2", "input3", "input4"], "output": ["output"] }
+}

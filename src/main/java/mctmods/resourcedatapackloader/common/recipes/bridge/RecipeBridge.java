@@ -15,7 +15,7 @@ import net.minecraft.util.ResourceLocation;
 
 public final class RecipeBridge {
     private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("id", "requires", "class", "add", "list", "refresh", "refresh_with", "adapter", "machine", "inherit"));
-    private static final List<String> LIST_KEYS = Collections.unmodifiableList(Arrays.asList("field", "get", "input", "output", "key", "by", "kind", "sort"));
+    private static final List<String> LIST_KEYS = Collections.unmodifiableList(Arrays.asList("field", "get", "input", "output", "key", "by", "kind", "sort", "entries"));
     private static final String FIELD_KEY = "field:";
     private static final String BY_KEY = "key";
     private static final String FORGE_REGISTRY = "forge_registry";
@@ -194,8 +194,12 @@ public final class RecipeBridge {
         private final boolean keyed;
         private final boolean registry;
         @Nullable private final String sort;
+        @Nullable private final String entries;
+        @Nullable private Class<?> entryType;
+        private boolean entryTypeResolved;
 
-        private ListSpec(String field, @Nullable String get, List<String> input, List<String> output, @Nullable String key, boolean keyed, boolean registry, @Nullable String sort) {
+        private ListSpec(String field, @Nullable String get, List<String> input, List<String> output, @Nullable String key, boolean keyed, boolean registry, @Nullable String sort, @Nullable String entries) {
+            this.entries = entries;
             this.field = field;
             this.get = get;
             this.input = input;
@@ -238,7 +242,22 @@ public final class RecipeBridge {
                 Json.bad(owner, "list.sort", json.get("sort"), "a field path, with - in front for descending");
                 return null;
             }
-            return new ListSpec(field.trim(), get == null ? null : get.trim(), names(json, "input"), names(json, "output"), key == null ? null : key.trim(), keyed, registry, sort == null ? null : sort.trim());
+            String entries = json.has("entries") ? Json.text(json.get("entries")) : null;
+            if (json.has("entries") && (entries == null || entries.trim().isEmpty())) {
+                Json.bad(owner, "list.entries", json.get("entries"), "a class name");
+                return null;
+            }
+            return new ListSpec(field.trim(), get == null ? null : get.trim(), names(json, "input"), names(json, "output"), key == null ? null : key.trim(), keyed, registry, sort == null ? null : sort.trim(), entries == null ? null : entries.trim());
+        }
+
+        synchronized boolean holds(Object entry) {
+            if (entries == null) { return true; }
+            if (!entryTypeResolved) {
+                entryTypeResolved = true;
+                entryType = BridgeArgs.load(entries);
+                if (entryType == null) { ContentLog.LOGGER.error("Recipe bridge list.entries class {} was not found, reading every entry", entries); }
+            }
+            return entryType == null || entryType.isInstance(entry);
         }
 
         private static boolean validKey(@Nullable String key) {

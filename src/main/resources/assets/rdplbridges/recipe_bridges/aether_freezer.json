@@ -1,0 +1,10 @@
+{
+  "id": "aether:freezer",
+  "requires": ["aether_legacy"],
+  "class": "com.gildedgames.the_aether.api.AetherAPI",
+  "add": {
+    "new": "com.gildedgames.the_aether.api.freezables.AetherFreezable",
+    "args": ["input:stack", "output:stack", "time:int"]
+  },
+  "list": { "field": "iFreezableRegistry", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] }
+}

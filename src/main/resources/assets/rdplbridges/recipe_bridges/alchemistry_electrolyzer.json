@@ -1,0 +1,1 @@
+{ "id": "alchemistry:electrolyzer", "requires": ["alchemistry"], "adapter": "alchemistry_native", "machine": "electrolyzer" }

@@ -1,0 +1,7 @@
+{
+  "id": "betterwithaddons:packing",
+  "requires": ["betterwithaddons"],
+  "class": "betterwithaddons.crafting.manager.CraftingManagerPacking",
+  "add": { "method": "instance#addRecipe", "args": ["output:blockstate", "jeiOutput:stack?", "input:ingredient"] },
+  "list": { "field": "instance.recipes", "input": ["input"], "output": ["output"] }
+}

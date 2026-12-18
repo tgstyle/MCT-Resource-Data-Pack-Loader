@@ -1,0 +1,7 @@
+{
+  "id": "betterwithaddons:lure_tree",
+  "requires": ["betterwithaddons"],
+  "class": "betterwithaddons.tileentity.TileEntityLureTree",
+  "add": { "method": "addTreeFood", "args": ["stack:stack", "amount:int"] },
+  "list": { "field": "TREE_FOODS", "input": ["stack"] }
+}

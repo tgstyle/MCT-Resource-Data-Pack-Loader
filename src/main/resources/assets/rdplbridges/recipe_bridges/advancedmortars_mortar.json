@@ -1,0 +1,1 @@
+{ "id": "advancedmortars:mortar", "requires": ["advancedmortars"], "adapter": "advancedmortars_native", "machine": "mortar" }

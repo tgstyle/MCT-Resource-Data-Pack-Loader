@@ -1,0 +1,1 @@
+{ "id": "quarryplus:workbench", "requires": ["quarryplus"], "adapter": "quarryplus_native", "machine": "workbench" }

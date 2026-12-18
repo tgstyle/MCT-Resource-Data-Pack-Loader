@@ -1,0 +1,1 @@
+{ "id": "advancedrocketry:chemical_reactor", "requires": ["advancedrocketry", "libvulpes"], "adapter": "advancedrocketry_native", "machine": "chemical_reactor" }

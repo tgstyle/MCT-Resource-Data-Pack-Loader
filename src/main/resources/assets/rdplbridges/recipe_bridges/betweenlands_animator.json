@@ -1,0 +1,12 @@
+{
+  "id": "thebetweenlands:animator",
+  "requires": ["thebetweenlands"],
+  "class": "thebetweenlands.common.recipe.misc.AnimatorRecipe",
+  "add": {
+    "method": "addRecipe",
+    "args": [
+      { "name": "recipe", "kind": "object", "class": "thebetweenlands.common.recipe.misc.AnimatorRecipe", "args": ["input:stack", "fuel:int", "life:int", "result:stack"] }
+    ]
+  },
+  "list": { "field": "RECIPES", "entries": "thebetweenlands.common.recipe.misc.AnimatorRecipe", "input": ["input"], "output": ["result"] }
+}

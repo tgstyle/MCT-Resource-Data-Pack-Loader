@@ -1,0 +1,7 @@
+{
+  "id": "betterwithaddons:soaking_box",
+  "requires": ["betterwithaddons"],
+  "class": "betterwithaddons.crafting.manager.CraftingManagerSoakingBox",
+  "add": { "method": "instance#addRecipe", "args": ["input:ingredient", "output:stack"] },
+  "list": { "field": "instance.recipes", "input": ["input"], "output": ["output"] }
+}

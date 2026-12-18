@@ -1,0 +1,7 @@
+{
+  "id": "betterwithaddons:water_net",
+  "requires": ["betterwithaddons"],
+  "class": "betterwithaddons.crafting.manager.CraftingManagerWaterNet",
+  "add": { "method": "instance#addRecipe", "args": ["outputs:list:stack", "input:ingredient", "sand:int?"] },
+  "list": { "field": "instance.recipes", "input": ["input"], "output": ["outputs"] }
+}

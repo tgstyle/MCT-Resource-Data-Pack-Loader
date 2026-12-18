@@ -1,0 +1,28 @@
+{
+  "id": "alchemistry:dissolver",
+  "requires": ["alchemistry"],
+  "class": "al132.alchemistry.recipes.ModRecipes",
+  "add": {
+    "new": "al132.alchemistry.recipes.DissolverRecipe",
+    "args": [
+      "input:ingredient",
+      "reversible:boolean?=false",
+      {
+        "name": "outputs",
+        "kind": "object",
+        "class": "al132.alchemistry.recipes.ProbabilitySet",
+        "args": [
+          {
+            "name": "groups",
+            "kind": "objects",
+            "class": "al132.alchemistry.recipes.ProbabilityGroup",
+            "args": ["items:list:stack", "probability:float?=1.0"]
+          },
+          "relativeProbability:boolean?=true",
+          "rolls:int?=1"
+        ]
+      }
+    ]
+  },
+  "list": { "field": "INSTANCE.dissolverRecipes", "input": ["getInputs()"], "output": [] }
+}
