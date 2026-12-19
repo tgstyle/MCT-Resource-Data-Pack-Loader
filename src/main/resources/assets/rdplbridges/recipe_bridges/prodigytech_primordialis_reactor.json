@@ -1,0 +1,1 @@
+{ "id": "prodigytech:primordialis_reactor", "requires": ["prodigytech"], "adapter": "prodigytech_native", "machine": "primordialis_reactor" }

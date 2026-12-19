@@ -4,11 +4,12 @@
   "class": "com.codetaylor.mc.pyrotech.modules.tech.machine.ModuleTechMachine$Registries",
   "add": {
     "new": "com.codetaylor.mc.pyrotech.modules.tech.machine.recipe.StoneSawmillRecipe",
-    "args": ["output:stack", "input:ingredient", "time:int", "blade:ingredient", "woodChips:int"],
+    "args": ["output:stack", "input:ingredient", "time:int", "blade:ingredient?=\"pyrotech:sawmill_blade_stone:*\"", "woodChips:int"],
     "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
   },
   "list": { "field": "STONE_SAWMILL_RECIPES", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] },
   "inherit": [
+    { "when": "tiers", "into": "pyrotech:stone_sawmill", "from": "add", "native": "pyrotech_stone_sawmill_tiers" },
     { "when": "inherit", "into": "pyrotech:brick_sawmill", "from": "add", "transform": { "class": "com.codetaylor.mc.pyrotech.modules.tech.machine.init.recipe.BrickSawmillRecipesAdd", "field": "INHERIT_TRANSFORMER" }, "prefix": "stone_sawmill" }
   ]
 }

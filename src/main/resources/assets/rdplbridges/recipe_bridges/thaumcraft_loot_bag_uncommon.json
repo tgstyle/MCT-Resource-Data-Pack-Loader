@@ -1,0 +1,7 @@
+{
+  "id": "thaumcraft:loot_bag_uncommon",
+  "requires": ["thaumcraft"],
+  "class": "thaumcraft.api.internal.WeightedRandomLoot",
+  "add": { "new": "thaumcraft.api.internal.WeightedRandomLoot", "args": ["item:stack", "weight:int"] },
+  "list": { "field": "lootBagUncommon", "input": [], "output": ["item"] }
+}

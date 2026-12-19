@@ -1,0 +1,7 @@
+{
+  "id": "projecte:entity_randomizer_mobs",
+  "requires": ["projecte"],
+  "class": "moze_intel.projecte.utils.WorldHelper",
+  "add": { "method": "addMob", "args": ["entity:entity"] },
+  "list": { "field": "mobs", "input": ["this"], "output": [] }
+}

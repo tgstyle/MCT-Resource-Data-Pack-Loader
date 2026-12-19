@@ -1,0 +1,1 @@
+{ "id": "essentialcraft:wind_rune", "requires": ["essentialcraft"], "adapter": "essentialcraft_native", "machine": "wind_rune" }

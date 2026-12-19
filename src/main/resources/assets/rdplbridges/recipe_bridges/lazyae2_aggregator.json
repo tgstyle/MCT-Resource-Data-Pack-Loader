@@ -1,0 +1,1 @@
+{ "id": "lazyae2:aggregator", "requires": ["threng"], "adapter": "lazyae2_native", "machine": "aggregator" }

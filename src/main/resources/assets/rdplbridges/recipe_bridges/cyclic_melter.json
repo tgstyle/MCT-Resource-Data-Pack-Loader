@@ -1,0 +1,10 @@
+{
+  "id": "cyclic:melter",
+  "requires": ["cyclicmagic"],
+  "class": "com.lothrazar.cyclicmagic.block.melter.RecipeMelter",
+  "add": {
+    "new": "com.lothrazar.cyclicmagic.block.melter.RecipeMelter",
+    "args": ["inputs:list:stack", "fluidName:lookup:mctmods.resourcedatapackloader.core.integration.cyclic.CyclicFluids.known", "amount:int"]
+  },
+  "list": { "field": "recipes", "input": ["getRecipeInput()"], "output": ["getOutputFluid()"] }
+}

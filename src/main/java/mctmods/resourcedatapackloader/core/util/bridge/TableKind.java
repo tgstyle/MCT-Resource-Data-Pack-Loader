@@ -10,6 +10,8 @@ public interface TableKind {
 
     default boolean timed() { return false; }
 
+    default boolean defaultMirrored() { return true; }
+
     List<Object> recipes() throws ReflectiveOperationException;
 
     int remove(Object recipe) throws ReflectiveOperationException;

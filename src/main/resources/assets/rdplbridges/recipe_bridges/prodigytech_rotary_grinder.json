@@ -1,0 +1,1 @@
+{ "id": "prodigytech:rotary_grinder", "requires": ["prodigytech"], "adapter": "prodigytech_native", "machine": "rotary_grinder" }

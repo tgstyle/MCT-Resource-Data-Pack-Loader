@@ -1,0 +1,6 @@
+{
+  "id": "magneticraft:hydraulic_press",
+  "requires": ["magneticraft"],
+  "adapter": "magneticraft_native",
+  "machine": "hydraulic_press"
+}

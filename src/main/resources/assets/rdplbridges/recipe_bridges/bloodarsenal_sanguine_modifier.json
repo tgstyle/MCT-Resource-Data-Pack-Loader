@@ -1,0 +1,15 @@
+{
+  "id": "bloodarsenal:sanguine_modifier",
+  "requires": ["bloodarsenal"],
+  "class": "arcaratus.bloodarsenal.recipe.SanguineInfusionRecipeRegistry",
+  "add": {
+    "method": "registerModificationRecipe",
+    "args": [
+      "cost:int?=0",
+      "modifier:string",
+      "levelMultiplier:int?=0",
+      { "name": "inputs", "kind": "objects", "class": "org.apache.commons.lang3.tuple.ImmutablePair", "args": ["left:lookup:mctmods.resourcedatapackloader.core.integration.bloodarsenal.BloodArsenalInputs.input", "right:int"] }
+    ]
+  },
+  "list": { "field": "infusionRecipes", "input": ["getModifierKey()", "getInputs()"], "output": [] }
+}

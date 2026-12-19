@@ -1,0 +1,6 @@
+{
+  "id": "magneticraft:oil_heater",
+  "requires": ["magneticraft"],
+  "adapter": "magneticraft_native",
+  "machine": "oil_heater"
+}

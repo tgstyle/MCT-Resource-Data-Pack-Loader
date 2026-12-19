@@ -1,0 +1,1 @@
+{ "id": "mysticalagriculture:reprocessor", "requires": ["mysticalagriculture"], "adapter": "mysticalagriculture_native", "machine": "reprocessor" }

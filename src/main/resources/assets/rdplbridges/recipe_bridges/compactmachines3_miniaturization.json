@@ -1,0 +1,1 @@
+{ "id": "compactmachines3:miniaturization", "requires": ["compactmachines3"], "adapter": "compactmachines_native", "machine": "miniaturization" }

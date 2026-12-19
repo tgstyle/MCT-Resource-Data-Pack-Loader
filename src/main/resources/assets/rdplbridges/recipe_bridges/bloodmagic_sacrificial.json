@@ -1,0 +1,10 @@
+{
+  "id": "bloodmagic:sacrificial",
+  "requires": ["bloodmagic"],
+  "class": "WayofTime.bloodmagic.api.impl.BloodMagicAPI",
+  "add": {
+    "method": "INSTANCE.valueManager#setSacrificialValue",
+    "args": ["entity:string", "value:int"]
+  },
+  "list": { "field": "INSTANCE.valueManager.sacrificial", "by": "key", "input": ["toString()"], "output": [] }
+}

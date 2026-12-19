@@ -1,0 +1,1 @@
+{ "id": "prodigytech:magnetic_reassembler", "requires": ["prodigytech"], "adapter": "prodigytech_native", "machine": "magnetic_reassembler" }

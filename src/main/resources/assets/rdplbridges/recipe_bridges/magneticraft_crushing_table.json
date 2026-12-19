@@ -1,0 +1,6 @@
+{
+  "id": "magneticraft:crushing_table",
+  "requires": ["magneticraft"],
+  "adapter": "magneticraft_native",
+  "machine": "crushing_table"
+}

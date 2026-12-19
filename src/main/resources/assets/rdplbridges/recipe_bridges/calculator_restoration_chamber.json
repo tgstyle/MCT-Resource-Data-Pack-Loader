@@ -1,0 +1,1 @@
+{ "id": "calculator:restoration_chamber", "requires": ["calculator"], "adapter": "calculator_native", "machine": "restoration_chamber" }

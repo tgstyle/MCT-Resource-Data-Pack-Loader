@@ -4,7 +4,7 @@
   "class": "com.blakebr0.extendedcrafting.crafting.CombinationRecipeManager",
   "add": {
     "new": "com.blakebr0.extendedcrafting.crafting.CombinationRecipe",
-    "args": ["output:stack", "cost:int", "perTick:int?", "input:stack", "pedestals:list:ingredient"]
+    "args": ["output:stack", "cost:long@0..", "perTick:int?", "input:stack", "pedestals:list:ingredient"]
   },
   "list": { "field": "INSTANCE.recipes", "input": ["getInput()", "getPedestalItems()"], "output": ["getOutput()"] }
 }

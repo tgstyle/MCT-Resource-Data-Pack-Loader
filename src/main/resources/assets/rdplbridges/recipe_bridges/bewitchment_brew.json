@@ -1,0 +1,16 @@
+{
+  "id": "bewitchment:brew",
+  "requires": ["bewitchment"],
+  "class": "net.minecraftforge.registries.RegistryManager",
+  "add": {
+    "new": "com.bewitchment.api.registry.Brew",
+    "args": [
+      "name:string",
+      "input:ingredient",
+      "outputCheck:predicate?",
+      "output:stack?",
+      { "name": "effect", "kind": "object", "class": "net.minecraft.potion.PotionEffect", "args": ["potion:registry:net.minecraft.potion.Potion", "duration:int", "amplifier:int"] }
+    ]
+  },
+  "list": { "field": "ACTIVE.registries.bewitchment:brew", "kind": "forge_registry", "input": ["input", "effect.getPotion|func_188419_a().getRegistryName().toString()"], "output": ["output"] }
+}

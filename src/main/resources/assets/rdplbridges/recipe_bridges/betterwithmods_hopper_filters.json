@@ -1,0 +1,10 @@
+{
+  "id": "betterwithmods:hopper_filters",
+  "requires": ["betterwithmods"],
+  "class": "betterwithmods.common.BWRegistry",
+  "add": {
+    "new": "betterwithmods.common.registry.HopperFilter",
+    "args": ["name:string", "filter:ingredient", "filtered:list:ingredient?=[]"]
+  },
+  "list": { "field": "HOPPER_FILTERS.FILTERS", "key": "field:name", "input": ["name", "filter", "filtered"], "output": [] }
+}

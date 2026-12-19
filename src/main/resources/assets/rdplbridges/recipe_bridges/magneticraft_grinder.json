@@ -1,0 +1,6 @@
+{
+  "id": "magneticraft:grinder",
+  "requires": ["magneticraft"],
+  "adapter": "magneticraft_native",
+  "machine": "grinder"
+}

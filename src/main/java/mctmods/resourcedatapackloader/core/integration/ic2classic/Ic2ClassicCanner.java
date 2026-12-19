@@ -84,7 +84,7 @@ final class Ic2ClassicCanner implements AdapterTarget {
         AdapterReflect.call(Ic2ClassicNativeAdapter.registry(), "registerCannerItem", container, input, output);
     }
 
-    @Nullable private static Object input(JsonObject entry, String where) throws ReflectiveOperationException {
+    @Nullable static Object input(JsonObject entry, String where) throws ReflectiveOperationException {
         String text = Json.text(entry.get("input"));
         if (text == null || text.trim().isEmpty()) { return AdapterJson.fail(where, "input must be an item or an ore name"); }
         String trimmed = text.trim();

@@ -1,0 +1,10 @@
+{
+  "id": "bewitchment:oven",
+  "requires": ["bewitchment"],
+  "class": "net.minecraftforge.registries.RegistryManager",
+  "add": {
+    "new": "com.bewitchment.api.registry.OvenRecipe",
+    "args": ["name:string", "input:stack", "output:stack", "byproduct:stack?=\"empty\"", "chance:float?=0", "requiresJar:boolean?=false"]
+  },
+  "list": { "field": "ACTIVE.registries.bewitchment:oven_recipe", "kind": "forge_registry", "input": ["input"], "output": ["output", "byproduct"] }
+}

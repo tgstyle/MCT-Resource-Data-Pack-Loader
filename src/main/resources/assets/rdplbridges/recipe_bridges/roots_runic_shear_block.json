@@ -1,0 +1,6 @@
+{
+  "id": "roots:runic_shear_block",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "runic_shear_block"
+}

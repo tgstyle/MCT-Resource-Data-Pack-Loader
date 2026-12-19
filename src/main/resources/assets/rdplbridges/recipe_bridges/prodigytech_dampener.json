@@ -1,0 +1,1 @@
+{ "id": "prodigytech:dampener", "requires": ["prodigytech"], "adapter": "prodigytech_native", "machine": "dampener" }

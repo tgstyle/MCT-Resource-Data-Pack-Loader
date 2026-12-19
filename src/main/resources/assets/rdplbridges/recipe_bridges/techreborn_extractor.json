@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:extractor",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "extractor"
+}

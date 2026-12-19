@@ -1,10 +1,6 @@
 {
   "id": "thermalexpansion:refinery_potion",
   "requires": ["thermalexpansion"],
-  "class": "cofh.thermalexpansion.util.managers.machine.RefineryManager",
-  "add": {
-    "method": "addRecipePotion",
-    "args": ["energy:int", "input:fluid", "output:fluid"]
-  },
-  "list": { "field": "recipeMapPotion", "input": "input", "output": ["outputFluid", "outputItem"] }
+  "adapter": "thermalexpansion_native",
+  "machine": "refinery_potion"
 }

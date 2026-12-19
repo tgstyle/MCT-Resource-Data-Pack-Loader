@@ -5,8 +5,8 @@
   "add": {
     "new": "com.codetaylor.mc.pyrotech.modules.tech.bloomery.recipe.BloomeryRecipe",
     "args": [
-      "output:stack", "input:ingredient", "burnTimeTicks:int", "experience:float", "failureChance:float",
-      "bloomYieldMin:int", "bloomYieldMax:int", "slagCount:int", "slagItem:stack",
+      "output:stack", "input:ingredient", "burnTimeTicks:int?=21600", "experience:float?=0", "failureChance:float?=0.25",
+      "bloomYieldMin:int?=12", "bloomYieldMax:int?=15", "slagCount:int", "slagItem:stack",
       { "name": "failureItems", "kind": "objects", "class": "com.codetaylor.mc.pyrotech.modules.tech.bloomery.recipe.BloomeryRecipeBase$FailureItem", "args": ["itemStack:stack", "weight:int"] },
       "anvilTiers:list:enum", "langKey:string?"
     ],

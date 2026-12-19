@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:solid_canning_machine",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "solid_canning_machine"
+}

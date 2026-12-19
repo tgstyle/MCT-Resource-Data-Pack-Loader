@@ -1,0 +1,1 @@
+{ "id": "theaurorian:scrapper", "requires": ["theaurorian"], "adapter": "theaurorian_native", "machine": "scrapper" }

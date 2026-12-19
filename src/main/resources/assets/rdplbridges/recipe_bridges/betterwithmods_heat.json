@@ -1,0 +1,13 @@
+{
+  "id": "betterwithmods:heat",
+  "requires": ["betterwithmods"],
+  "class": "betterwithmods.common.registry.heat.BWMHeatRegistry",
+  "add": {
+    "method": "addHeatSource",
+    "args": [
+      { "name": "input", "kind": "object", "class": "betterwithmods.common.registry.block.recipe.BlockIngredient", "args": ["ingredient:ingredient"] },
+      "heat:int"
+    ]
+  },
+  "list": { "field": "HEAT_SOURCES", "input": ["ingredient"], "output": [] }
+}

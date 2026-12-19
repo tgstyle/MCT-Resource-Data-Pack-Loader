@@ -18,7 +18,7 @@ final class Ae2Grinder extends Ae2Machine {
 
     Ae2Grinder() { super("grinder", "appeng.api.features.IGrinderRegistry"); }
 
-    @Override public List<Object> inputs(Object entry) throws ReflectiveOperationException { return Collections.singletonList(AdapterReflect.call(entry, "getInput")); }
+    @Override public List<Object> inputs(Object entry) throws ReflectiveOperationException { return AdapterReflect.single(entry, "getInput"); }
 
     @Override public List<Object> outputs(Object entry) throws ReflectiveOperationException {
         List<Object> found = new ArrayList<>();
@@ -50,9 +50,9 @@ final class Ae2Grinder extends Ae2Machine {
 
     private static AdapterEntry bonus(JsonObject entry, String where, String itemKey, String chanceKey) {
         if (!entry.has(itemKey) && !entry.has(chanceKey)) { return ABSENT; }
-        if (!entry.has(itemKey) || !entry.has(chanceKey)) { return AdapterJson.fail(where, itemKey + " and " + chanceKey + " go together"); }
+        if (!entry.has(itemKey)) { return AdapterJson.fail(where, chanceKey + " needs " + itemKey); }
         ItemStack stack = AdapterJson.item(entry, itemKey, where);
-        Float chance = Json.within(where, chanceKey, entry.get(chanceKey), false, 0.0F, 1.0F);
+        Float chance = entry.has(chanceKey) ? Json.within(where, chanceKey, entry.get(chanceKey), false, 0.0F, 1.0F) : Float.valueOf(1.0F);
         return stack == null || chance == null ? null : new AdapterEntry(stack, chance);
     }
 }

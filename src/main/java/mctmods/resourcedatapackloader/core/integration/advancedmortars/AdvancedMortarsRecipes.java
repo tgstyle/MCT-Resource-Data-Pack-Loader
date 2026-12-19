@@ -30,6 +30,7 @@ final class AdvancedMortarsRecipes implements AdapterTarget {
     private static final int MOST_INPUTS = 8;
     private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("types", "output", "duration", "secondaryOutput", "secondaryChance", "inputs"));
     private final AdapterIssued issued = new AdapterIssued();
+    private final Map<Object, Map<Object, Integer>> positions = new IdentityHashMap<>();
 
     private static Object registry() throws ReflectiveOperationException {
         Object value = AdapterReflect.field(AdapterReflect.type(API), "RECIPE_REGISTRY");
@@ -64,29 +65,35 @@ final class AdvancedMortarsRecipes implements AdapterTarget {
 
     @Override public List<Object> outputs(Object entry) throws ReflectiveOperationException {
         Object recipe = ((AdapterEntry) entry).key;
-        return Arrays.asList(AdapterReflect.call(recipe, "getOutput"), AdapterReflect.call(recipe, "getSecondaryOutput"));
+        return AdapterReflect.pair(recipe, "getOutput", "getSecondaryOutput");
     }
 
     @Override public int remove(Object entry) throws ReflectiveOperationException {
         AdapterEntry held = (AdapterEntry) entry;
         int first = -1;
-        for (List<Object> list : lists().values()) {
+        Map<Object, Integer> places = new IdentityHashMap<>();
+        for (Map.Entry<Object, List<Object>> each : lists().entrySet()) {
+            List<Object> list = each.getValue();
             for (int i = 0; i < list.size(); i++) {
                 if (list.get(i) != held.key) { continue; }
                 list.remove(i);
+                places.put(each.getKey(), i);
                 if (first < 0) { first = i; }
                 break;
             }
         }
+        positions.put(held.key, places);
         return first;
     }
 
     @Override public void restore(Object entry, int index) throws ReflectiveOperationException {
         AdapterEntry held = (AdapterEntry) entry;
         Map<Object, List<Object>> lists = lists();
+        Map<Object, Integer> places = positions.remove(held.key);
         for (Object type : held.values) {
             List<Object> list = lists.computeIfAbsent(type, key -> new ArrayList<>());
-            list.add(Math.min(index, list.size()), held.key);
+            Integer place = places == null ? null : places.get(type);
+            list.add(Math.min(place == null ? index : place, list.size()), held.key);
         }
     }
 
@@ -105,7 +112,7 @@ final class AdvancedMortarsRecipes implements AdapterTarget {
 
     @Nullable private static Float chance(JsonObject entry, String where) {
         JsonElement value = entry.get("secondaryChance");
-        return value == null ? Float.valueOf(0.0F) : Json.within(where, "secondaryChance", value, false, 0.0F, 1.0F);
+        return value == null ? Float.valueOf(1.0F) : Json.within(where, "secondaryChance", value, false, 0.0F, 1.0F);
     }
 
     @Nullable private static List<Object> types(JsonObject entry, String where) throws ReflectiveOperationException {

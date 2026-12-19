@@ -1,0 +1,10 @@
+{
+  "id": "bloodmagic:tartaric_forge",
+  "requires": ["bloodmagic"],
+  "class": "WayofTime.bloodmagic.api.impl.BloodMagicAPI",
+  "add": {
+    "method": "INSTANCE.recipeRegistrar#addTartaricForge",
+    "args": ["output:stack", "minimumSouls:float?=0", "soulDrain:float?=0", "inputs:list:ingredient"]
+  },
+  "list": { "field": "INSTANCE.recipeRegistrar.tartaricForgeRecipes", "input": ["getInput()"], "output": ["getOutput()"] }
+}

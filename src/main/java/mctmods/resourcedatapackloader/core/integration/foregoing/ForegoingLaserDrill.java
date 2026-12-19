@@ -72,20 +72,22 @@ final class ForegoingLaserDrill implements AdapterTarget {
 
     @Override public void add(JsonObject entry, String where) throws ReflectiveOperationException {
         Json.unknownKeys(entry, where, KEYS);
-        ItemStack stack = output(entry, where);
+        List<ItemStack> stacks = output(entry, where);
         Integer lens = AdapterJson.whole(entry, "lens", where, 0, Short.MAX_VALUE);
         Integer weight = AdapterJson.whole(entry, "weight", where, 1, Integer.MAX_VALUE);
         Integer minY = AdapterJson.whole(entry, "minY", where, 0, LEVELS - 1);
         Integer maxY = AdapterJson.whole(entry, "maxY", where, 0, LEVELS - 1);
         List<Biome> whitelist = biomes(entry, "whitelist", where);
         List<Biome> blacklist = biomes(entry, "blacklist", where);
-        if (stack == null || lens == null || weight == null || minY == null || maxY == null || whitelist == null || blacklist == null) { return; }
+        if (stacks == null || lens == null || weight == null || minY == null || maxY == null || whitelist == null || blacklist == null) { return; }
         if (minY > maxY) {
             AdapterJson.fail(where, "minY is above maxY");
             return;
         }
-        Object unique = AdapterReflect.invoke(null, AdapterReflect.type(ENTRY), "findForOre", stack, AdapterReflect.create(AdapterReflect.type(EXTENDED), lens, stack));
-        rarities(unique).add(AdapterReflect.create(AdapterReflect.type(RARITY), weight, whitelist, blacklist, maxY, minY));
+        for (ItemStack stack : stacks) {
+            Object unique = AdapterReflect.invoke(null, AdapterReflect.type(ENTRY), "findForOre", stack, AdapterReflect.create(AdapterReflect.type(EXTENDED), lens, stack));
+            rarities(unique).add(AdapterReflect.create(AdapterReflect.type(RARITY), weight, whitelist, blacklist, maxY, minY));
+        }
         rebuild();
     }
 
@@ -107,12 +109,18 @@ final class ForegoingLaserDrill implements AdapterTarget {
         }
     }
 
-    @Nullable private static ItemStack output(JsonObject entry, String where) {
+    @Nullable private static List<ItemStack> output(JsonObject entry, String where) {
         String text = Json.text(entry.get("output"));
-        if (text == null || !text.trim().startsWith("#")) { return AdapterJson.item(entry, "output", where); }
+        if (text == null || !text.trim().startsWith("#")) {
+            ItemStack single = AdapterJson.item(entry, "output", where);
+            return single == null ? null : Collections.singletonList(single);
+        }
         String ore = text.trim().substring(1);
         List<ItemStack> found = OreDictionary.doesOreNameExist(ore) ? OreDictionary.getOres(ore, false) : Collections.emptyList();
-        return found.isEmpty() ? AdapterJson.fail(where, "ore name " + ore + " has no items") : found.get(0).copy();
+        if (found.isEmpty()) { return AdapterJson.fail(where, "ore name " + ore + " has no items"); }
+        List<ItemStack> copies = new ArrayList<>();
+        for (ItemStack each : found) { copies.add(each.copy()); }
+        return copies;
     }
 
     @Nullable private static List<Biome> biomes(JsonObject entry, String member, String where) {

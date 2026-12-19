@@ -1,0 +1,10 @@
+{
+  "id": "factorytech:compressor",
+  "requires": ["factorytech"],
+  "class": "dalapo.factech.auxiliary.MachineRecipes",
+  "add": {
+    "new": "dalapo.factech.tileentity.specialized.TileEntityCompressionChamber$CompressorRecipe",
+    "args": ["input:stack", "fluidIn:fluid?=null", "output:stack"]
+  },
+  "list": { "field": "COMPRESSOR", "input": ["itemIn", "fluidIn"], "output": ["itemOut"] }
+}

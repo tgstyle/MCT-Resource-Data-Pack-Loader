@@ -1,0 +1,10 @@
+{
+  "id": "bewitchment:cauldron",
+  "requires": ["bewitchment"],
+  "class": "net.minecraftforge.registries.RegistryManager",
+  "add": {
+    "new": "com.bewitchment.api.registry.CauldronRecipe",
+    "args": ["name:string", "input:list:ingredient", "output:list:stack"]
+  },
+  "list": { "field": "ACTIVE.registries.bewitchment:cauldron_recipe", "kind": "forge_registry", "input": ["input"], "output": ["output"] }
+}

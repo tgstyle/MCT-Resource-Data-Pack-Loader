@@ -1,0 +1,1 @@
+{ "id": "woot:mob_config", "requires": ["woot"], "adapter": "woot_native", "machine": "mob_config" }

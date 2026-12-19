@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:centrifuge",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "centrifuge"
+}

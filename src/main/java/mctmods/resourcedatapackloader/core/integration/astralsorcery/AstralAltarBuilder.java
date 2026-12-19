@@ -63,13 +63,14 @@ final class AstralAltarBuilder {
             constellation = tier == 3 ? AdapterReflect.invoke(null, AdapterReflect.type(CONSTELLATIONS), "getConstellationByName", name) : null;
             if (constellation == null) { return AdapterJson.fail(where, "constellation " + name + " is unknown or the tier is not trait"); }
         }
-        Integer starlight = entry.has("starlight") ? AdapterJson.whole(entry, "starlight", where, 0, 1000000) : Integer.valueOf(-1);
+        Integer starlight = AdapterJson.wholeOr(entry, "starlight", where, Integer.MIN_VALUE, Integer.MAX_VALUE, 1);
         if (starlight == null) { return null; }
         Object builder = AdapterReflect.invoke(null, AdapterReflect.type(BUILDER), "newShapedRecipe", id, output);
         for (Map.Entry<Character, List<Object>> each : placed.entrySet()) { AdapterReflect.call(builder, "addPart", handles.get(each.getKey()), array(each.getValue())); }
         Object shaped = AdapterReflect.call(builder, "unregisteredAccessibleShapedRecipe");
         Object recipe = AdapterReflect.invoke(null, AdapterReflect.type(AstralAltar.REGISTRY), REGISTER.get(tier), shaped);
-        if (starlight >= 0) { AdapterReflect.call(recipe, "setPassiveStarlightRequirement", starlight); }
+        Object capacity = AdapterReflect.call(AdapterReflect.call(recipe, "getNeededLevel"), "getStarlightMaxStorage");
+        AdapterReflect.call(recipe, "setPassiveStarlightRequirement", Math.min(Math.max(starlight, 1), (Integer) capacity));
         if (constellation != null) { AdapterReflect.call(recipe, "setRequiredConstellation", constellation); }
         attach(recipe, extra);
         return recipe;

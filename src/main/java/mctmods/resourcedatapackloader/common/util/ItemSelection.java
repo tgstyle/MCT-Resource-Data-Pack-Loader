@@ -183,7 +183,7 @@ public final class ItemSelection {
             }
         }
         for (String name : names) {
-            if (!found.contains(name)) { ContentLog.LOGGER.error("{} name {} is no registered block or item, so it {} nothing", kind, name, verb); }
+            if (!found.contains(name) && !ForgeRegistries.ENTITIES.containsKey(new ResourceLocation(name))) { ContentLog.LOGGER.error("{} name {} is no registered block, item or entity, so it {} nothing", kind, name, verb); }
         }
         for (String name : namedMetas.keySet()) {
             if (!found.contains(name)) { ContentLog.LOGGER.error("{} name {} is no registered item, so it {} nothing", kind, name, verb); }

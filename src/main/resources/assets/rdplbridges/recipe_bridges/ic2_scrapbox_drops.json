@@ -1,10 +1,1 @@
-{
-  "id": "ic2:scrapbox_drops",
-  "requires": ["ic2", "class:ic2.core.recipe.MachineRecipeHelper"],
-  "class": "ic2.api.recipe.Recipes",
-  "add": {
-    "method": "scrapboxDrops#addDrop",
-    "args": ["drop:stack", "weight:float"]
-  },
-  "list": { "field": "scrapboxDrops.drops", "input": [], "output": ["item"] }
-}
+{ "id": "ic2:scrapbox_drops", "requires": ["ic2", "class:ic2.core.recipe.ScrapboxRecipeManager"], "adapter": "ic2_native", "machine": "scrapbox" }

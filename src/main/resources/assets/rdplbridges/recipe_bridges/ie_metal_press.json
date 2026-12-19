@@ -6,5 +6,5 @@
     "method": "addRecipe",
     "args": ["output:stack", "input:ingredient", "mold:stack", "energy:int"]
   },
-  "list": { "field": "recipeList", "input": ["getItemInputs()"], "output": ["output", "getItemOutputs()"] }
+  "list": { "field": "recipeList", "input": ["getItemInputs()", "mold.stack"], "output": ["output", "getItemOutputs()", "mold.stack"] }
 }

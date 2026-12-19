@@ -2,6 +2,6 @@
   "id": "betterwithaddons:rotting",
   "requires": ["betterwithaddons"],
   "class": "betterwithaddons.handler.RotHandler",
-  "add": { "method": "addRottingItem", "args": ["match:stack", "time:int", "baseName:string", "rotted:stack"] },
+  "add": { "method": "addRottingItem", "args": ["match:stack", "time:int?=72000", "baseName:string?=\"food\"", "rotted:stack?=\"betterwithaddons:rotten_food\""] },
   "list": { "field": "rottingItems", "input": ["itemStack"], "output": ["rottedStack"] }
 }

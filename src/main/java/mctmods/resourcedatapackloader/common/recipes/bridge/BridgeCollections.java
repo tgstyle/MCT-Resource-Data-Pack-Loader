@@ -43,18 +43,24 @@ final class BridgeCollections {
         Map<Object, Object> built = new LinkedHashMap<>();
         if (value.isJsonObject()) {
             for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) {
-                if (rejects(built, keySpec, new JsonPrimitive(entry.getKey()), valueSpec, entry.getValue(), where)) { return null; }
+                if (rejects(built, keySpec, new JsonPrimitive(entry.getKey()), valueSpec, orDefault(valueSpec, entry.getValue()), where)) { return null; }
             }
             return built;
         }
         if (!value.isJsonArray()) { return BridgeArgs.bad(where, spec, value, BridgeArgs.kindText(spec), null); }
         JsonArray pairs = value.getAsJsonArray();
         for (JsonElement pair : pairs) {
-            if (!pair.isJsonArray() || pair.getAsJsonArray().size() != 2) { return BridgeArgs.bad(where, spec, value, BridgeArgs.kindText(spec), null); }
+            int size = pair.isJsonArray() ? pair.getAsJsonArray().size() : 0;
+            if (size != 2 && !(size == 1 && valueSpec.fallback() != null)) { return BridgeArgs.bad(where, spec, value, BridgeArgs.kindText(spec), null); }
             JsonArray two = pair.getAsJsonArray();
-            if (rejects(built, keySpec, two.get(0), valueSpec, two.get(1), where)) { return null; }
+            if (rejects(built, keySpec, two.get(0), valueSpec, size == 2 ? orDefault(valueSpec, two.get(1)) : valueSpec.fallback(), where)) { return null; }
         }
         return built;
+    }
+
+    private static JsonElement orDefault(ArgSpec valueSpec, JsonElement given) {
+        JsonElement fallback = valueSpec.fallback();
+        return given.isJsonNull() && fallback != null ? fallback : given;
     }
 
     private static boolean rejects(Map<Object, Object> into, ArgSpec keySpec, JsonElement key, ArgSpec valueSpec, JsonElement value, String where) {

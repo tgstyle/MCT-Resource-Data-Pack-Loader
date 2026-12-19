@@ -1,0 +1,1 @@
+{ "id": "prodigytech:ore_refinery", "requires": ["prodigytech"], "adapter": "prodigytech_native", "machine": "ore_refinery" }

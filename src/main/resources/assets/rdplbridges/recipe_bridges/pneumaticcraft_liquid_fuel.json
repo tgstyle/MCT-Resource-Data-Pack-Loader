@@ -1,0 +1,1 @@
+{ "id": "pneumaticcraft:liquid_fuel", "requires": ["pneumaticcraft"], "adapter": "pneumaticcraft_native", "machine": "liquid_fuel" }

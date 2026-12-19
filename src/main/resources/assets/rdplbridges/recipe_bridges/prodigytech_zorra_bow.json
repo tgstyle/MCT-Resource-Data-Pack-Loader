@@ -1,0 +1,1 @@
+{ "id": "prodigytech:zorra_bow", "requires": ["prodigytech"], "adapter": "prodigytech_native", "machine": "zorra_bow" }

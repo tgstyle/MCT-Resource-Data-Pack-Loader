@@ -4,7 +4,7 @@
   "class": "cofh.thermalexpansion.util.managers.machine.SmelterManager",
   "add": {
     "method": "addRecipe",
-    "args": ["energy:int", "primaryInput:stack", "secondaryInput:stack", "primaryOutput:stack", "secondaryOutput:stack?", "secondaryChance:int?"]
+    "args": ["energy:int?=4000", "primaryInput:stack", "secondaryInput:stack", "primaryOutput:stack", "secondaryOutput:stack?=\"empty\"", "secondaryChance:int?=0"]
   },
   "list": { "field": "recipeMap", "input": ["primaryInput", "secondaryInput"], "output": ["primaryOutput", "secondaryOutput"] },
   "refresh": { "method": "refresh", "args": [] }

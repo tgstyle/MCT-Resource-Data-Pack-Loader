@@ -113,7 +113,7 @@ public final class ContentTradeSwitch {
     @SubscribeEvent public static void onTradeOffers(MerchantTradeOffersEvent event) {
         if (!(event.getMerchant() instanceof EntityVillager) || !Config.content.villagers) { return; }
         EntityVillager villager = (EntityVillager) event.getMerchant();
-        if (villager.world.isRemote) { return; }
+        if (villager.world == null || villager.world.isRemote) { return; }
         MerchantRecipeList live = offers(villager);
         if (live == null) { return; }
         MerchantRecipeList shown = new MerchantRecipeList();

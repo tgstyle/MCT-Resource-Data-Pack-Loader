@@ -7,7 +7,7 @@
     "args": ["name:string"],
     "then": [
       { "method": "setIcon", "args": [{ "name": "icon", "kind": "object", "class": "net.minecraft.util.ResourceLocation", "args": ["path:string"] }] },
-      { "method": "setPriority", "args": ["priority:int"] }
+      { "method": "setPriority", "args": ["priority:int?=5"] }
     ]
   },
   "list": { "field": "categories", "input": ["unlocalizedName"], "output": [] }

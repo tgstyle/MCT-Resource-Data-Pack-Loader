@@ -16,12 +16,7 @@ public final class PyrotechBloomAnvil implements BridgeInherit.NativeStep {
     private static final String BASIC = "com.codetaylor.mc.pyrotech.modules.tech.basic.ModuleTechBasic$Registries";
     private static final String ADD = "com.codetaylor.mc.pyrotech.modules.tech.bloomery.init.recipe.BloomeryRecipesAdd";
 
-    @Override public List<Object> apply(Object added, List<Object> previous) {
-        try { return register(previous); }
-        catch (ReflectiveOperationException ex) { throw new IllegalStateException(ex); }
-    }
-
-    private List<Object> register(List<Object> previous) throws ReflectiveOperationException {
+    @Override public List<Object> register(Object added, List<Object> previous) throws ReflectiveOperationException {
         Object registry = AdapterReflect.field(AdapterReflect.type(BASIC), "ANVIL_RECIPE");
         if (registry == null) {
             ContentLog.LOGGER.debug("Pyrotech bloom anvil inherit skipped, the basic tech module has no anvil registry");

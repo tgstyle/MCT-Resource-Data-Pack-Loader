@@ -1,0 +1,15 @@
+{
+  "id": "astralsorcery:light_transmutation_block",
+  "requires": ["astralsorcery"],
+  "class": "hellfirepvp.astralsorcery.common.base.LightOreTransmutations",
+  "add": {
+    "method": "registerTransmutation",
+    "args": [
+      { "name": "transmutation", "kind": "object", "class": "hellfirepvp.astralsorcery.common.base.LightOreTransmutations$Transmutation", "args": ["input:block", "output:blockstate", "inputDisplay:stack", "outputDisplay:stack?=\"empty\"", "cost:float"] }
+    ],
+    "then": [
+      { "method": "setRequiredType", "args": ["constellation:lookup:hellfirepvp.astralsorcery.common.constellation.ConstellationRegistry.getMajorConstellationByName?"] }
+    ]
+  },
+  "list": { "field": "registeredTransmutations", "input": ["getInputDisplayStack()"], "output": ["getOutputDisplayStack()"] }
+}

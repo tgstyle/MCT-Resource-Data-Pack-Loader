@@ -5,8 +5,8 @@
   "add": {
     "method": "addRecipe",
     "args": [
-      { "name": "recipe", "kind": "object", "class": "thebetweenlands.common.recipe.misc.AnimatorRecipe", "args": ["input:stack", "fuel:int", "life:int", "result:stack"] }
+      { "name": "recipe", "kind": "object", "class": "mctmods.resourcedatapackloader.core.integration.betweenlands.BetweenlandsAnimatorRecipe", "args": ["input:stack", "fuel:int", "life:int", "result:stack?", "lootTable:string?", "entity:entity?", "render:string?"] }
     ]
   },
-  "list": { "field": "RECIPES", "entries": "thebetweenlands.common.recipe.misc.AnimatorRecipe", "input": ["input"], "output": ["result"] }
+  "list": { "field": "RECIPES", "entries": "thebetweenlands.common.recipe.misc.AnimatorRecipe", "input": ["input"], "output": ["result", "lootTable.toString()", "spawnEntity"] }
 }

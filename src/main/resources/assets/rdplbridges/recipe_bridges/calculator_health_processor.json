@@ -1,0 +1,1 @@
+{ "id": "calculator:health_processor", "requires": ["calculator"], "adapter": "calculator_native", "machine": "health_processor" }

@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:fuel_semi_fluid_generator",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "fuel_semi_fluid_generator"
+}

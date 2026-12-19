@@ -1,0 +1,1 @@
+{ "id": "calculator:extraction_chamber", "requires": ["calculator"], "adapter": "calculator_native", "machine": "extraction_chamber" }

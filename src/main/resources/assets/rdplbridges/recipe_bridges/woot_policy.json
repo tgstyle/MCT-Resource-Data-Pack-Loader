@@ -1,0 +1,1 @@
+{ "id": "woot:policy", "requires": ["woot"], "adapter": "woot_native", "machine": "policy" }

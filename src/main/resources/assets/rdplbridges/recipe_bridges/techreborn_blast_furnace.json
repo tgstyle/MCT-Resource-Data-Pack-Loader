@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:blast_furnace",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "blast_furnace"
+}

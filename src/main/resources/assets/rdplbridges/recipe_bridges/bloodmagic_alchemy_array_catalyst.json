@@ -1,0 +1,6 @@
+{
+  "id": "bloodmagic:alchemy_array_catalyst",
+  "requires": ["bloodmagic"],
+  "class": "WayofTime.bloodmagic.api.impl.BloodMagicAPI",
+  "list": { "field": "INSTANCE.recipeRegistrar.alchemyArrayRecipes", "input": ["getCatalyst()"], "output": ["getOutput()"] }
+}

@@ -1,0 +1,1 @@
+{ "id": "calculator:reassembly_chamber", "requires": ["calculator"], "adapter": "calculator_native", "machine": "reassembly_chamber" }

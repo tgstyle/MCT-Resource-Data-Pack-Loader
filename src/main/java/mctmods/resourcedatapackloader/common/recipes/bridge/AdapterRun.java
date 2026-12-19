@@ -44,6 +44,13 @@ final class AdapterRun {
 
     private static void removeEntries(RecipeBridge bridge, BridgeAdapters.BridgeAdapter handler, BridgeLedger ledger, MachineRecipeFile file) {
         String where = "Machine recipes " + file.key();
+        if (file.removeAll()) {
+            List<Object> everything = new ArrayList<>();
+            for (Object entry : handler.entries()) {
+                if (entry != null) { everything.add(entry); }
+            }
+            drop(handler, ledger, everything);
+        }
         for (JsonObject json : file.remove()) {
             BridgeMatch.Remove remove = BridgeMatch.Remove.read(json, where);
             if (remove == null) { continue; }

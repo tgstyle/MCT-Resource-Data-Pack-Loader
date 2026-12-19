@@ -1,0 +1,7 @@
+{
+  "id": "erebus:composter_registry",
+  "requires": ["erebus"],
+  "class": "erebus.recipes.ComposterRegistry",
+  "add": { "method": "registry#add", "args": ["item:stack"] },
+  "list": { "field": "registry", "input": ["copy|func_77946_l()"], "output": [] }
+}

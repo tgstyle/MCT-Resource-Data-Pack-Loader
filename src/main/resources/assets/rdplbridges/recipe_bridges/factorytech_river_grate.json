@@ -1,0 +1,1 @@
+{ "id": "factorytech:river_grate", "requires": ["factorytech"], "adapter": "factorytech_native", "machine": "river_grate" }

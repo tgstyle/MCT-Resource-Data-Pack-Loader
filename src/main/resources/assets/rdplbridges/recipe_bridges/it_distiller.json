@@ -4,7 +4,7 @@
   "class": "mctmods.immersivetechnology.common.recipes.DistillerRecipe",
   "add": {
     "method": "addRecipe",
-    "args": ["fluidOutput:fluid", "fluidInput:fluid", "itemOutput:stack", "energy:int", "time:int", "chance:float"]
+    "args": ["fluidOutput:fluid", "fluidInput:fluid", "itemOutput:stack?=\"empty\"", "energy:int", "time:int", "chance:float?=0"]
   },
   "list": { "field": "recipeList", "input": ["fluidInput"], "output": ["fluidOutput", "itemOutput"] }
 }

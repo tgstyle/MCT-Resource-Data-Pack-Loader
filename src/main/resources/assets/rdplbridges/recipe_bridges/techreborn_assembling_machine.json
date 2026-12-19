@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:assembling_machine",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "assembling_machine"
+}

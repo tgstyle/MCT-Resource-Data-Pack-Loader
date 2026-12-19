@@ -1,0 +1,1 @@
+{ "id": "essentialcraft:demon_trade", "requires": ["essentialcraft"], "adapter": "essentialcraft_native", "machine": "demon_trade" }

@@ -82,12 +82,7 @@ final class AlchemistryElectrolyzer implements AdapterTarget {
 
     @Override public List<Object> entries() throws ReflectiveOperationException { return new ArrayList<>(store()); }
 
-    @Override public List<Object> inputs(Object entry) throws ReflectiveOperationException {
-        List<Object> found = new ArrayList<>();
-        found.add(AdapterReflect.call(entry, "getInput"));
-        found.add(AdapterReflect.call(entry, "getElectrolytes"));
-        return found;
-    }
+    @Override public List<Object> inputs(Object entry) throws ReflectiveOperationException { return new ArrayList<>(AdapterReflect.pair(entry, "getInput", "getElectrolytes")); }
 
     @Override public List<Object> outputs(Object entry) throws ReflectiveOperationException { return ReflectionUtil.cast(Objects.requireNonNull(AdapterReflect.call(entry, "getOutputs"))); }
 

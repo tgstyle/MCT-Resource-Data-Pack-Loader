@@ -1,0 +1,16 @@
+{
+  "id": "betterwithmods:turntable",
+  "requires": ["betterwithmods"],
+  "class": "betterwithmods.common.BWRegistry",
+  "add": {
+    "new": "betterwithmods.common.registry.block.recipe.TurntableRecipe",
+    "args": [
+      { "name": "input", "kind": "object", "class": "betterwithmods.common.registry.block.recipe.BlockIngredient", "args": ["ingredient:ingredient"] },
+      "output:list:stack?=[]",
+      "outputBlock:blockstate?=\"minecraft:air\"",
+      "rotations:int?=1"
+    ]
+  },
+  "list": { "field": "TURNTABLE.getRecipes()", "input": ["getInput()"], "output": ["getOutputs()"] },
+  "refresh": [{ "method": "TURNTABLE.recipeCache#clear" }]
+}

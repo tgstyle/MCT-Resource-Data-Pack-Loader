@@ -1,0 +1,10 @@
+{
+  "id": "cyclic:dehydrator",
+  "requires": ["cyclicmagic"],
+  "class": "com.lothrazar.cyclicmagic.block.dehydrator.RecipeDeHydrate",
+  "add": {
+    "new": "com.lothrazar.cyclicmagic.block.dehydrator.RecipeDeHydrate",
+    "args": ["input:stack", "output:stack", "time:int?=10", "water:int?=100"]
+  },
+  "list": { "field": "recipes", "input": ["getRecipeInput()"], "output": ["func_77571_b()|getRecipeOutput()"] }
+}

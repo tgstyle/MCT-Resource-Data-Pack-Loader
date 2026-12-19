@@ -102,9 +102,8 @@ final class Exu2Generators implements AdapterTarget {
         Json.unknownKeys(entry, where, FUEL_KEYS);
         ItemStack input = AdapterJson.item(entry, "input", where);
         Integer energy = AdapterJson.whole(entry, "energy", where, 1, 1000000000);
-        if (input == null || energy == null) { return; }
-        Integer rate = AdapterJson.wholeOr(entry, "rate", where, 1, 1000000, Math.max(1, energy / 400));
-        if (rate == null) { return; }
+        Integer rate = AdapterJson.whole(entry, "rate", where, 1, 1000000);
+        if (input == null || energy == null || rate == null) { return; }
         if (claimed(input)) {
             AdapterJson.fail(where, "the " + name + " generator already burns " + input.getItem().getRegistryName() + ":" + input.getMetadata());
             return;

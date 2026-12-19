@@ -1,0 +1,1 @@
+{ "id": "thaumcraft:crucible", "requires": ["thaumcraft"], "adapter": "thaumcraft_native", "machine": "crucible" }

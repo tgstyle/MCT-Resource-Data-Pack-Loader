@@ -1,0 +1,10 @@
+{
+  "id": "bewitchment:pet",
+  "requires": ["bewitchment"],
+  "class": "com.bewitchment.api.BewitchmentAPI",
+  "add": {
+    "method": "VALID_PETS#add",
+    "args": ["entity:registry:net.minecraftforge.fml.common.registry.EntityEntry"]
+  },
+  "list": { "field": "VALID_PETS", "input": ["getRegistryName().getPath|getResourcePath|func_110623_a()"], "output": [] }
+}

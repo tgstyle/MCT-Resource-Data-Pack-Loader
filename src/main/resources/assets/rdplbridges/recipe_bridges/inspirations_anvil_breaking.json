@@ -1,0 +1,1 @@
+{ "id": "inspirations:anvil_breaking", "requires": ["inspirations"], "adapter": "inspirations_native", "machine": "anvil_breaking" }

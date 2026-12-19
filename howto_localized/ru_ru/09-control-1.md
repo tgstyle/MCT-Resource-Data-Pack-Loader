@@ -419,7 +419,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `command`     | имя команды                                       | Имя команды, для `command_run`                                                                                                       |
 | `advancement` | id достижения                                     | id достижения, для `advancement`                                                                                                     |
 | `button`      | `left` или `right`                                | Кнопка мыши, для `block_click`                                                                                                       |
-| `keybind`     | id клавиатурной привязки, например `mypack:board` | Нажатая клавиатурная привязка, для `key_press`. См. [Файлы клавиатурных привязок](09-control-1.md#файлы-клавиатурных-привязок)       |
+| `keybind`     | id клавиатурной привязки, например `mypack:board` | Нажатая клавиатурная привязка, для `key_press`. См. [Файлы клавиатурных привязок](#файлы-клавиатурных-привязок)                      |
 
 Запись без блока никогда не совпадает с фильтром `block`, поэтому запись `entity_hurt`, `entity_spawn`, `entity_despawn` или `player_login` с ключом `block` никогда не запускается.
 

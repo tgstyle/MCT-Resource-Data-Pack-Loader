@@ -1,0 +1,6 @@
+{
+  "id": "roots:pacifist",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "pacifist"
+}

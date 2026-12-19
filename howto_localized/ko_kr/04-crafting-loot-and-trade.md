@@ -450,12 +450,12 @@
 }
 ```
 
-| 키         | 필수   | 값          | 기본값 | 설명                                                                                                                                                                    |
-| ---------- | ------ | ----------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bridge`   | 예     | 브리지 ID   | 없음   | 레시피 브리지의 ID로, 예를 들면 `ie:crusher`입니다. 없으면 파일은 로그에 남고 무시됩니다                                                                                |
-| `add`      | 아니요 | 객체 목록   | 없음   | 객체 하나가 레시피 하나입니다. 각 키는 브리지 `add` 호출의 인수 이름으로, `ie:crusher`에서는 `output`, `input`, `energy`처럼 씁니다. 선택 인수는 빼도 됩니다            |
-| `remove`   | 아니요 | 객체 목록   | 없음   | 기계 목록에서 빼낼 항목입니다. 각 객체는 `input`, `output`, 또는 둘 다를 적거나, 목록을 비우는 `{ "all": true }`입니다. 이 중 하나도 없는 객체는 로그에 남고 건너뜁니다 |
-| `requires` | 아니요 | 텍스트 목록 | 없음   | 있어야 하는 모드 ID, 팩 네임스페이스 또는 `config:` 옵션입니다. 모든 정의에서와 같습니다                                                                                |
+| 키         | 필수   | 값          | 기본값 | 설명                                                                                                                                                                                                                                       |
+| ---------- | ------ | ----------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bridge`   | 예     | 브리지 ID   | 없음   | 레시피 브리지의 ID로, 예를 들면 `ie:crusher`입니다. 없으면 파일은 로그에 남고 무시됩니다                                                                                                                                                   |
+| `add`      | 아니요 | 객체 목록   | 없음   | 객체 하나가 레시피 하나입니다. 각 키는 브리지 `add` 호출의 인수 이름으로, `ie:crusher`에서는 `output`, `input`, `energy`처럼 씁니다. 선택 인수는 빼도 됩니다                                                                               |
+| `remove`   | 아니요 | 객체 목록   | 없음   | 기계 목록에서 빼낼 항목입니다. 각 객체는 `input`, `output`, 또는 둘 다를 적고, 그 옆에 `shape`(`shaped` 또는 `shapeless`)와 `exact`를 둘 수 있거나, 목록을 비우는 `{ "all": true }`입니다. 이 중 하나도 없는 객체는 로그에 남고 건너뜁니다 |
+| `requires` | 아니요 | 텍스트 목록 | 없음   | 있어야 하는 모드 ID, 팩 네임스페이스 또는 `config:` 옵션입니다. 모든 정의에서와 같습니다                                                                                                                                                   |
 
 `remove`에는 모드의 메서드가 필요 없습니다. 맞는 항목을 목록에서 직접 뺍니다. `{ "all": true }`는 파일의 다른 `remove`보다 먼저, 그리고 어떤 `add`보다도 앞서 목록 전체를 비웁니다. 그래서 파일 하나로 기계를 비우고 자기 레시피만 추가할 수 있습니다. 다시 불러오면 제거된 항목이 모두 돌아갑니다. `{ "all": true }`는 어댑터를 쓰는 브리지에서는 동작하지 않으며, 그 경우 로그에 남고 무시됩니다. 항목 하나씩 제거하는 `remove`는 어댑터 브리지에서도 동작합니다. 이름한 브리지의 모드가 없는 파일은 정보 로그 한 줄과 함께 건너뜁니다.
 
@@ -470,6 +470,19 @@
   ]
 }
 ```
+
+`remove` 항목은 `input` 또는 `output`에 여러 텍스트를 목록으로 적을 수 있고, `exact`를 주면 맞춤이 완전 일치가 됩니다. 이 예시는 두 꽃잎을 정확히 입력으로 가진 식물 제단 레시피만 제거합니다:
+
+```json
+{
+  "bridge": "botania:apothecary",
+  "remove": [
+    { "input": ["#petalYellow", "#petalBrown"], "exact": true }
+  ]
+}
+```
+
+`input`과 `output`에서는 텍스트 또는 텍스트 목록을 받으며, 목록의 모든 텍스트가 레시피에 맞아야 합니다. `exact: true`가 함께 있으면 모든 선택자가 칸 하나에 맞아야 하고, 레시피의 모든 칸이 선택자에 맞아야 합니다. `shape`는 그 형태의 레시피에만 맞도록 제한합니다. 기체는 `#gas:<이름>` 또는 이름만으로, 유체는 이름만으로, 엔티티 클래스는 엔티티 레지스트리 ID(예: `minecraft:zombie`)로 맞춥니다. 역할 토큰 `#<role>:<id>[:meta]`(예: `#catalyst:`, `#additive:`, `#no_additive`)와 이름 토큰 `#<name>`은 브리지가 노출하는 곳에서 맞습니다. 각 모드의 절에 토큰이 적혀 있습니다. 이름이나 역할 토큰을 노출하는 브리지에서는 `exact`가 실패합니다. 토큰이 아이템 선택자가 맞출 수 없는 칸을 차지하기 때문이므로, 그런 브리지에서는 목록 형태를 쓰십시오.
 
 브리지도 JSON 파일입니다. 다음은 가상의 예시로, 제분기 모드의 레시피 목록에 닿습니다:
 
@@ -488,8 +501,8 @@
 | `id`           | 예               | `mod:name` 텍스트   | 없음   | `machine_recipes` 파일이 적는 ID입니다. 팩 두 개가 한 ID를 정의할 수 없으며, RDPL에 들어 있는 브리지와 같은 ID의 팩 파일은 그 기본 제공 브리지를 대신합니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `requires`     | 아니요           | 텍스트 목록         | 없음   | 있어야 하는 모드 ID, 팩 네임스페이스 또는 `config:` 옵션입니다. 없으면 브리지를 건너뜁니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `class`        | 예               | 클래스 이름         | 없음   | 목록 필드와 add 호출을 가진 클래스로, 전체 이름으로 적습니다. 클래스가 없거나 이 쪽에서 쓸 수 없으면 로그에 남고 브리지를 건너뜁니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `add`          | 예               | 객체                | 없음   | 레시피 하나를 추가하는 호출입니다. `method`(`class`의 메서드) 또는 `new`(생성자) 중 정확히 하나, 인수 목록인 `args`, 그리고 호출이 돌려준 객체에 실행하는 `then`을 가집니다. `then`의 각 호출은 `method`와 자기 `args`를 가집니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `list`         | 예               | 객체                | 없음   | 레시피가 있는 곳입니다. `field`는 `class`의 정적 필드입니다. `get`은 목록이 그 필드에서 한 단계 더 들어가 있을 때 필드에 호출하는, 인수 없는 메서드입니다. `input`과 `output`은 각 항목에서 입력과 출력을 담은 필드 이름으로, 텍스트 또는 텍스트 목록입니다. `key`는 `input` 또는 `field:<name>`이며 맵 저장소의 키로, `new`와 함께 필요합니다. `by`, `kind`, `sort`는 이 표 아래에서 설명합니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `add`          | 아니요           | 객체                | 없음   | 레시피 하나를 추가하는 호출입니다. `method`(`class`의 메서드) 또는 `new`(생성자) 중 정확히 하나, 인수 목록인 `args`, 그리고 호출이 돌려준 객체에 실행하는 `then`을 가집니다. `then`의 각 호출은 `method`와 자기 `args`를 가집니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `list`         | 예               | 객체                | 없음   | 레시피가 있는 곳입니다. `field`는 `class`의 정적 필드입니다. `get`은 목록이 그 필드에서 한 단계 더 들어가 있을 때 필드에 호출하는, 인수 없는 메서드입니다. `input`과 `output`은 각 항목에서 입력과 출력을 담은 필드 이름으로, 텍스트 또는 텍스트 목록입니다. `key`는 `input` 또는 `field:<name>`이며 맵 저장소의 키로, `new`와 함께 필요합니다. `roles`는 역할 토큰을 `{ "<role>": ["<path>", ...] }` 형태로 줍니다. 각 경로는 `input`처럼 읽히고, 그 경로가 닿는 값마다 `<role>:<id>` 입력 토큰이 되며, `remove`는 이를 `#<role>:<id>[:meta]`로 고릅니다. 그래서 JSON 브리지는 자기 칸이 없는 부품을 노출할 수 있습니다. `by`, `kind`, `sort`는 이 표 아래에서 설명합니다                                                                                                                                                                                                                                                                                                                                                               |
 | `refresh`      | 아니요           | 객체 또는 객체 목록 | 없음   | `method` 또는 `new`와 `args`를 가진 호출로, 브리지가 목록을 바꾼 뒤 실행합니다. 목록으로 주면 순서대로 실행합니다. 실패하면 로그에 남고 다음 호출은 계속 실행합니다. 호출에 `each`를 넣을 수도 있으며, 이 표 아래에서 설명합니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `refresh_with` | 아니요           | 객체                | 없음   | `refresh` 호출의 인수 값으로, `machine_recipes` 항목에서처럼 이름을 적습니다. `refresh`가 있어야 하며, 없으면 그 키는 로그에 남고 무시됩니다. `{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }`처럼 쓰면 브리지가 refresh 호출에 불리언 값을 넘깁니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `adapter`      | 아니요           | 텍스트              | 없음   | 이름으로 지정하는 내장 어댑터로, `class`, `add`, `list`, `refresh` 대신 씁니다. 어댑터는 `enderio_xml`(아래 Ender IO 기계 참고), `thermalexpansion_native`(Thermal Expansion 기계), `chisel_native`, `draconicevolution_native`, `industrialforegoing_native`(Thermal Expansion 뒤의 세 절), `appliedenergistics2_native`(Applied Energistics 2 기계), `ic2classic_native`(IndustrialCraft 2 Classic 기계), `extrautils2_native`(Extra Utilities 2 기계), `botania_native`(Botania), `astralsorcery_native`(Astral Sorcery), `armorplus_native`(ArmorPlus 벤치), `avaritia_native`(Avaritia Extreme Crafting Table), `extendedcrafting_native`(Extended Crafting table과 Ender Crafter), `betterwithmods_native`(Better With Mods 모루), `pyrotech_native`(Pyrotech 설정), `quarryplus_native`(Quarry Plus), `advancedmortars_native`(Advanced Mortars), `advancedrocketry_native`(Advanced Rocketry), `alchemistry_native`(Alchemistry 전해기)입니다. 알 수 없는 이름이거나 그 모드가 로드되지 않았으면 로그에 남고 브리지를 건너뜁니다 |
@@ -557,28 +570,40 @@
 }
 ```
 
-`args`의 각 항목은 `name:kind`입니다. 예를 들면 `output:stack`입니다. 종류 뒤의 `?`, 예를 들면 `energy:int?`는 선택 인수를 뜻하며, `machine_recipes` 항목이 그 인수를 적지 않으면 빠집니다. 선택 인수를 `null`로 적으면 `machine_recipes` 항목에서 그 자리에 `null`을 넘기며, 그 자리에 값을 받지 않는 모드를 위한 것입니다. 목록 인수는 `null`을 받을 수 없습니다. 모드의 생성자가 짧은 형식과 전체 형식 중 하나만 받을 때는 선택 인수를 함께 적거나 함께 뺍니다. 예를 들어 `pyrotech:chopping_block`의 `chops`와 `quantities`는 둘 다 적거나 둘 다 뺍니다.
+`args`의 각 항목은 `name:kind`입니다. 예를 들면 `output:stack`입니다. 종류 뒤의 `?`, 예를 들면 `energy:int?`는 선택 인수를 뜻하며, `machine_recipes` 항목이 그 인수를 적지 않으면 빠집니다. 종류 뒤의 `?=<리터럴>`, 예를 들면 `chance:int?=0`은 항목이 그 인수를 적지 않을 때 쓸 값을 줍니다. 목록 기본값은 JSON 배열이며, `output:list:stack?=[]`처럼 씁니다. 맵 값의 기본값은 값 종류 뒤에 `=`를 붙여 쓰며, 예를 들면 `products:map:stack:float=1.0`입니다. 이 기본값은 값이 `null`이거나 빠진 키에 적용됩니다. 범위는 맨 뒤, 기본값 다음에 옵니다. 예를 들면 `chance:int?=0@0..100`이며, 양 끝을 포함하고 한쪽 끝은 빼도 됩니다(`int@1..`). 범위는 `int`, `long`, `float` 인수에만 검사합니다. 범위를 벗어난 값은 `<name> is X, which is outside the range a..b, skipping it`처럼 로그에 남고, 그 항목은 건너뜁니다. 선택 인수를 `null`로 적으면 `machine_recipes` 항목에서 그 자리에 `null`을 넘기며, 그 자리에 값을 받지 않는 모드를 위한 것입니다. 목록 인수는 `null`을 받을 수 없습니다. 모드의 생성자가 짧은 형식과 전체 형식 중 하나만 받을 때는 선택 인수를 함께 적거나 함께 뺍니다. 예를 들어 `pyrotech:chopping_block`의 `chops`와 `quantities`는 둘 다 적거나 둘 다 뺍니다.
 
-| 종류         | 받는 값                                                                                                                                                                                                                                                                                      | 예시                                                                                                         |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `stack`      | 아이템 이름이며, 공백 뒤에 메타데이터와 개수를 선택으로 적을 수 있습니다. `4*2`는 메타데이터 4, 개수 2입니다. 광석 사전 이름도 되며, 그 아래 첫 번째 아이템을 줍니다                                                                                                                         | `minecraft:dye 4*2`                                                                                          |
-| `ingredient` | `stack`과 같은 아이템, 광석 사전 이름, 또는 `\|`로 구분한 여러 아이템이며, 이들은 한 재료로 맞습니다. 바닐라 Ingredient를 받는 생성자에서는 광석 이름이 광석 재료가 되고, `\|`로 이은 아이템들은 그중 어느 것이든 받는 재료가 됩니다                                                         | `#ingotIron` 또는 `minecraft:coal\|minecraft:charcoal`                                                       |
-| `fluid`      | 유체 이름이며, 공백 뒤에 밀리버킷 단위 양을 선택으로 적을 수 있습니다. 양을 빼면 1000입니다                                                                                                                                                                                                  | `water 250`                                                                                                  |
-| `int`        | 정수                                                                                                                                                                                                                                                                                         | `6400`                                                                                                       |
-| `float`      | 소수를 허용하는 수                                                                                                                                                                                                                                                                           | `0.5`                                                                                                        |
-| `block`      | 블록 이름입니다. 인수는 상태가 아니라 블록이며, 메타데이터는 별도의 `int` 인수로 적습니다                                                                                                                                                                                                    | `minecraft:log`                                                                                              |
-| `registry`   | `registry:<class>`로 적는, 그 클래스를 담은 Forge 레지스트리에서 찾는 이름입니다. 클래스는 그 레지스트리의 항목 타입입니다. 알 수 없는 이름은 로그에 남고 항목을 건너뜁니다. 레시피는 먼저 추가되어 있어야 하므로, 다른 브리지의 항목을 이름으로 가리키는 브리지는 그 뒤에 정렬되어야 합니다 | `"name:registry:<class>"`                                                                                    |
-| `crafting`   | 3 x 3 격자의 바닐라 제작 레시피이며, 여러 브리지 표가 쓰는 형식의 오브젝트로 적습니다. 모양 있는 레시피는 `pattern`과 `key`, 모양 없는 레시피는 `ingredients`이며, 여기에 `output`(`mod:item meta*count`)을 더합니다. 이 인수는 `IRecipe`를 받는 매개변수를 위한 레시피입니다                | `{ "pattern": ["XX", "XX"], "key": { "X": "minecraft:cobblestone" }, "output": "minecraft:stonebrick 0*4" }` |
-| `string`     | 텍스트. ResourceLocation을 받는 매개변수는 이 텍스트를 읽어 받습니다                                                                                                                                                                                                                         | `"metal"`                                                                                                    |
-| `boolean`    | `true` 또는 `false`                                                                                                                                                                                                                                                                          | `true`                                                                                                       |
-| `enum`       | 매개변수 열거형 타입 상수 중 하나의 이름이며, 대소문자는 가리지 않습니다                                                                                                                                                                                                                     | `"HIGH"`                                                                                                     |
-| `list`       | `list:<kind>`로 적은 종류 뒤의 콜론에 따라, 각 항목이 그 종류를 받는 JSON 목록                                                                                                                                                                                                               | `"additives:list:ingredient"`                                                                                |
-| `lookup`     | `lookup:<class>.<method>`로 적는, 텍스트 하나를 받는 공개 정적 메서드에 넘기는 텍스트입니다. 그 메서드가 돌려준 객체가 인수가 됩니다. `null` 결과는 로그에 남고 항목을 건너뜁니다                                                                                                            | `"gas:lookup:<class>.<method>"`                                                                              |
-| `pattern`    | `Object[]`를 받는 매개변수의 모양 있는 격자이며, 바닐라 모양 있는 레시피 형식입니다. `rows`(격자 행마다 한 텍스트인 목록)와 `key`(행에 쓴 한 글자 기호를 `ingredient`(아이템 또는 광석 사전 이름)에 대응시키는 객체)를 가진 객체입니다. 행의 공백은 키가 필요 없고 빈 칸입니다               | `{ "rows": ["II", "I "], "key": { "I": "minecraft:iron_ingot" } }`                                           |
-| `map`        | `map:<key kind>:<value kind>`로 적는 JSON 객체 또는 쌍 목록입니다. 키 종류는 `stack` 같은 단순 종류이며, 값 종류는 어떤 종류든 됩니다. 그래서 `map:stack:float`은 아이템을 수에 대응시킵니다. 객체로 적으면 키는 키 텍스트이고, 쌍 목록으로 적으면 각 항목은 `[key, value]`입니다            | `"products:map:stack:float"`과 `{ "minecraft:string": 0.5 }` 또는 `[["minecraft:string", 0.5]]`              |
-| `entity`     | 엔티티 ID이며, 그 엔티티의 클래스가 됩니다. 알 수 없는 ID는 로그에 남고 항목을 건너뜁니다. 매개변수는 클래스를 받아야 합니다                                                                                                                                                                 | `minecraft:zombie`                                                                                           |
-| `object`     | 텍스트가 아니라 객체로 적습니다. `name`, `kind`를 `object`로 하고, `class`와 `args`를 적습니다. 인수는 `class` 생성자가 자기 `args`로 만들며, `optional`을 설정할 수 있습니다                                                                                                                | `{ "name": "left", "kind": "object", "class": "<class>", "args": [] }`                                       |
-| `objects`    | `object`와 같이 객체로 적으며, `kind`를 `objects`로 합니다. `machine_recipes` 값은 객체의 JSON 목록이고, 각 객체는 `args`로 `class` 생성자가 만듭니다. 호출이 `List`로 받으면 인수는 목록이고, 가변 인수로 받으면 그 클래스의 배열입니다. 둘 다 맞으면 `List` 쪽을 고릅니다                  | `{ "name": "outputs", "kind": "objects", "class": "<class>", "args": ["name:string", "amount:int"] }`        |
+```json
+{
+  "add": { "method": "addRecipe", "args": ["output:list:stack?=[]", "products:map:stack:float=1.0", "chance:int?=0@0..100", "energy:int@1.."] }
+}
+```
+
+| 종류               | 받는 값                                                                                                                                                                                                                                                                                                                                                            | 예시                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `stack`            | 아이템 이름이며, 공백 뒤에 메타데이터와 개수를 선택으로 적을 수 있습니다. `4*2`는 메타데이터 4, 개수 2입니다. `#ore`처럼 적은 광석 사전 이름은 표 아래에서 설명하듯 펼쳐집니다. 개수 뒤의 중괄호는 스택이 유지하는 SNBT이며, 예를 들면 `minecraft:stick 0*1 {Unbreakable:1b}`입니다. `empty`라고 쓰면 빈 스택을 줍니다                                             | `minecraft:dye 4*2`                                                                                          |
+| `ingredient`       | `stack`과 같은 아이템, 광석 사전 이름, 또는 `\|`로 구분한 여러 아이템이며, 이들은 한 재료로 맞습니다. 바닐라 Ingredient를 받는 생성자에서는 광석 이름이 광석 재료가 되고, `\|`로 이은 아이템들은 그중 어느 것이든 받는 재료가 됩니다                                                                                                                               | `#ingotIron` 또는 `minecraft:coal\|minecraft:charcoal`                                                       |
+| `fluid`            | 유체 이름이며, 공백 뒤에 밀리버킷 단위 양을 선택으로 적을 수 있습니다. 양을 빼면 1000입니다                                                                                                                                                                                                                                                                        | `water 250`                                                                                                  |
+| `int`              | 정수입니다. byte나 short 매개변수도 채우며, 그 범위를 벗어난 값은 오류입니다                                                                                                                                                                                                                                                                                       | `6400`                                                                                                       |
+| `long`             | long 범위까지의 정수입니다. int 매개변수도 채우며, 그 범위를 검사합니다. long이 아닌 값은 로그에 남고 항목을 건너뜁니다                                                                                                                                                                                                                                            | `9000000000`                                                                                                 |
+| `float`            | 소수를 허용하는 수                                                                                                                                                                                                                                                                                                                                                 | `0.5`                                                                                                        |
+| `block`            | 블록 이름입니다. 인수는 상태가 아니라 블록이며, 메타데이터는 별도의 `int` 인수로 적습니다                                                                                                                                                                                                                                                                          | `minecraft:log`                                                                                              |
+| `registry`         | `registry:<class>`로 적는, 그 클래스를 담은 Forge 레지스트리에서 찾는 이름입니다. 클래스는 그 레지스트리의 항목 타입입니다. 알 수 없는 이름은 로그에 남고 항목을 건너뜁니다. 레시피는 먼저 추가되어 있어야 하므로, 다른 브리지의 항목을 이름으로 가리키는 브리지는 그 뒤에 정렬되어야 합니다                                                                       | `"name:registry:<class>"`                                                                                    |
+| `crafting`         | 3 x 3 격자의 바닐라 제작 레시피이며, 여러 브리지 표가 쓰는 형식의 오브젝트로 적습니다. 모양 있는 레시피는 `pattern`과 `key`, 모양 없는 레시피는 `ingredients`이며, 여기에 `output`(`mod:item meta*count`)을 더합니다. 이 인수는 `IRecipe`를 받는 매개변수를 위한 레시피입니다                                                                                      | `{ "pattern": ["XX", "XX"], "key": { "X": "minecraft:cobblestone" }, "output": "minecraft:stonebrick 0*4" }` |
+| `string`           | 텍스트. ResourceLocation을 받는 매개변수는 이 텍스트를 읽어 받습니다                                                                                                                                                                                                                                                                                               | `"metal"`                                                                                                    |
+| `boolean`          | `true` 또는 `false`                                                                                                                                                                                                                                                                                                                                                | `true`                                                                                                       |
+| `enum`             | 매개변수 열거형 타입 상수 중 하나의 이름이며, 대소문자는 가리지 않습니다                                                                                                                                                                                                                                                                                           | `"HIGH"`                                                                                                     |
+| `list`             | `list:<kind>`로 적은 종류 뒤의 콜론에 따라, 각 항목이 그 종류를 받는 JSON 목록입니다. 기본값은 `?=[]`처럼 쓰는 JSON 배열입니다                                                                                                                                                                                                                                     | `"additives:list:ingredient"`                                                                                |
+| `lookup`           | `lookup:<class>.<method>`로 적는, 텍스트 하나를 받는 공개 정적 메서드에 넘기는 텍스트입니다. 그 메서드가 돌려준 객체가 인수가 됩니다. `null` 결과는 로그에 남고 항목을 건너뜁니다                                                                                                                                                                                  | `"gas:lookup:<class>.<method>"`                                                                              |
+| `field:<Class>`    | 클래스의 공개 정적 필드 이름으로, `field:<fully.qualified.Class>`로 적습니다. 필드 값이 인수이며 매개변수에 맞아야 합니다. 기본값은 따옴표로 묶은 이름입니다. 그런 필드가 없는 이름은 로그에 남고 항목을 건너뜁니다                                                                                                                                                | `"lensDefaultConversion"`                                                                                    |
+| `pattern`          | `Object[]`를 받는 매개변수의 모양 있는 격자이며, 바닐라 모양 있는 레시피 형식입니다. `rows`(격자 행마다 한 텍스트인 목록)와 `key`(행에 쓴 한 글자 기호를 `ingredient`(아이템 또는 광석 사전 이름)에 대응시키는 객체)를 가진 객체입니다. 행의 공백은 키가 필요 없고 빈 칸입니다                                                                                     | `{ "rows": ["II", "I "], "key": { "I": "minecraft:iron_ingot" } }`                                           |
+| `map`              | `map:<key kind>:<value kind>`로 적는 JSON 객체 또는 쌍 목록입니다. 키 종류는 `stack` 같은 단순 종류이며, 값 종류는 어떤 종류든 됩니다. 그래서 `map:stack:float`은 아이템을 수에 대응시킵니다. 객체로 적으면 키는 키 텍스트이고, 쌍 목록으로 적으면 각 항목은 `[key, value]`입니다. 값 기본값은 값 종류 뒤에 `=`를 붙여 쓰며, 예를 들면 `map:stack:float=1.0`입니다 | `"products:map:stack:float"`과 `{ "minecraft:string": 0.5 }` 또는 `[["minecraft:string", 0.5]]`              |
+| `entity`           | 엔티티 ID이며, 그 엔티티의 클래스가 됩니다. 알 수 없는 ID는 로그에 남고 항목을 건너뜁니다. 매개변수는 클래스를 받아야 합니다                                                                                                                                                                                                                                       | `minecraft:zombie`                                                                                           |
+| `entity_predicate` | 엔티티 ID이며, 레시피가 그 엔티티 종류와 맞는지 보는 검사로 받습니다. 알 수 없는 ID는 로그에 남고 항목을 건너뜁니다                                                                                                                                                                                                                                                | `minecraft:zombie`                                                                                           |
+| `predicate`        | `ingredient`가 받는 재료 텍스트이며, 그 재료가 받는 아이템을 모두 받는 아이템 스택의 술어로 만듭니다                                                                                                                                                                                                                                                               | `minecraft:nether_star`                                                                                      |
+| `object`           | 텍스트가 아니라 객체로 적습니다. `name`, `kind`를 `object`로 하고, `class`와 `args`를 적습니다. 인수는 `class` 생성자가 자기 `args`로 만들며, `optional`을 설정할 수 있습니다                                                                                                                                                                                      | `{ "name": "left", "kind": "object", "class": "<class>", "args": [] }`                                       |
+| `objects`          | `object`와 같이 객체로 적으며, `kind`를 `objects`로 합니다. `machine_recipes` 값은 객체의 JSON 목록이고, 각 객체는 `args`로 `class` 생성자가 만듭니다. 호출이 `List`로 받으면 인수는 목록이고, 가변 인수로 받으면 그 클래스의 배열입니다. 둘 다 맞으면 `List` 쪽을 고릅니다                                                                                        | `{ "name": "outputs", "kind": "objects", "class": "<class>", "args": ["name:string", "amount:int"] }`        |
+
+스택으로 적은 `#ore` 광석 사전 이름은 그 이름 아래 아이템마다 레시피 하나로 펼쳐지며, 스택은 개수 뒤에 적은 SNBT를 유지합니다. 이 펼침은 스택의 `list`에도, `object`와 `objects` 인수 안의 스택과 그 목록에도 닿으며, 조합마다 레시피 하나가 생깁니다.
 
 기본 제공 Mekanism 브리지는 가스와 주입 타입 인수에 `lookup`을 씁니다.
 
@@ -598,14 +623,17 @@ Ender IO는 레시피를 XML에서 읽으므로, 기본 제공 브리지는 `cla
 }
 ```
 
-| 브리지                 | 기계           | 항목 키                                                                                                                                                                                                                                            |
-| ---------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enderio:alloysmelter` | Alloy Smelter  | `input`은 아이템 1~3개; `output`은 아이템 1개; `energy`는 0보다 커야 함; `exp`는 0에서 1 사이, 기본값 0                                                                                                                                            |
-| `enderio:sagmill`      | SAG Mill       | `input`은 아이템 1개; `output`은 하나 이상의 아이템; `energy`는 0보다 커야 함; `chance`는 0에서 1 사이의 수이거나 출력마다 순서대로 하나씩 준 목록, 기본값 1; `bonus`는 `none`, `multiply_output`, `chance_only` 중 하나, 기본값 `multiply_output` |
-| `enderio:enchanter`    | Enchanter      | `input`은 아이템 1개; `enchantment`는 마법 부여 ID; `cost`는 0보다 커야 함, 기본값 1                                                                                                                                                               |
-| `enderio:slicensplice` | Slice'n'Splice | `input`은 아이템 6개; `output`은 아이템 1개; `energy`는 0보다 커야 함                                                                                                                                                                              |
+| 브리지                     | 기계                | 항목 키                                                                                                                                                                                                                                                                                                                            |
+| -------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enderio:alloysmelter`     | Alloy Smelter       | `input`은 아이템 1~3개; `output`은 아이템 1개; `energy`는 선택 사항, 기본값 5000(1보다 작은 값은 5000을 씀); `exp`는 선택 사항, 기본값 0, 0보다 작으면 0으로 하고 1보다 크면 그대로 둠                                                                                                                                             |
+| `enderio:sagmill`          | SAG Mill            | `input`은 아이템 1개; `output`은 아이템 1~4개; `energy`는 선택 사항, 기본값 5000(1보다 작은 값은 5000을 씀); `chance`는 0에서 1 사이의 수이거나 출력마다 순서대로 하나씩 준 목록, 기본값 1; `bonus`는 `none`, `multiply_output`, `chance_only` 중 하나, 기본값 `none`; `level`은 선택 사항, `simple`, `normal`, `advanced` 중 하나 |
+| `enderio:sagmill_grinding` | SAG Mill (grinding) | `input`은 개수 없는 아이템 1개; `duration`은 0보다 큰 정수; `chance`, `power`, `grinding`은 0보다 큰 배수이며 각각 선택 사항이고 기본값 1; 값이 5를 넘으면 5로 제한                                                                                                                                                                |
+| `enderio:enchanter`        | Enchanter           | `input`은 아이템 1개; `enchantment`는 마법 부여 ID; `cost`는 0보다 커야 함, 기본값 1                                                                                                                                                                                                                                               |
+| `enderio:slicensplice`     | Slice'n'Splice      | `input`은 아이템 1~6개; `output`은 아이템 1개; `energy`는 선택 사항, 기본값 5000(1보다 작은 값은 5000을 씀)                                                                                                                                                                                                                        |
 
 아이템은 `stack`과 같이 적거나, `#`으로 시작하는 광석 사전 이름으로 적습니다. 개수가 틀리거나, 아이템이나 마법 부여를 알 수 없거나, 광석 이름에 아이템이 없는 항목은 Ender IO가 보기 전에 로그에 남고 건너뜁니다. Ender IO는 이렇게 늦게 읽을 수 없는 레시피를 만나면 게임을 멈추기 때문입니다. Enchanter는 레시피를 입력으로 키를 잡으므로, 추가한 레시피의 입력이 이미 Ender IO 레시피가 쓰는 입력이면 그 레시피를 대체합니다. 다시 불러오면 원래대로 돌아갑니다.
+
+`enderio:sagmill_grinding`은 `input`으로 개수 없는 아이템 하나를 받으며, `remove` 항목은 `input`으로 맞춥니다.
 
 ### Thermal Expansion 기계
 
@@ -623,35 +651,35 @@ Thermal Expansion 브리지는 Thermal Expansion이 설치된 경우에만 로�
 }
 ```
 
-| 브리지                                | 기계                         | 항목 키                                                                                                                                                                              |
-| ------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `thermalexpansion:pulverizer`         | Pulverizer                   | `energy`, 정수; `input`, 아이템 1개; `output`, 아이템 1개; `secondary`, 아이템 1개, 선택; `chance`, 정수, 선택                                                                       |
-| `thermalexpansion:sawmill`            | Sawmill                      | `energy`, 정수; `input`, 아이템 1개; `output`, 아이템 1개; `secondary`, 아이템 1개, 선택; `chance`, 정수, 선택                                                                       |
-| `thermalexpansion:furnace`            | Redstone Furnace             | `energy`, 정수; `input`, 아이템 1개; `output`, 아이템 1개                                                                                                                            |
-| `thermalexpansion:furnace_pyrolysis`  | Pyrolyzer                    | `energy`, 정수; `input`, 아이템 1개; `output`, 아이템 1개; `creosote`, 정수                                                                                                          |
-| `thermalexpansion:charger`            | Charger                      | `energy`, 정수; `input`, 아이템 1개; `output`, 아이템 1개                                                                                                                            |
-| `thermalexpansion:smelter`            | Induction Smelter            | `energy`, 정수; `primaryInput`, 아이템 1개; `secondaryInput`, 아이템 1개; `primaryOutput`, 아이템 1개; `secondaryOutput`, 아이템 1개, 선택; `secondaryChance`, 정수, 선택            |
-| `thermalexpansion:insolator`          | Phytogenic Insolator         | `energy`, 정수; `primary`, 아이템 1개; `secondary`, 아이템 1개; `output`, 아이템 1개; `water`, 정수, 선택; `byproduct`, 아이템 1개, 선택; `chance`, 정수, 선택; `type`, 열거형, 선택 |
-| `thermalexpansion:crucible`           | Magma Crucible               | `energy`, 정수; `input`, 아이템 1개; `output`, 유체 1개                                                                                                                              |
-| `thermalexpansion:brewer`             | Alchemical Imbuer            | `energy`, 정수; `input`, 아이템 1개; `inputFluid`, 유체 1개; `outputFluid`, 유체 1개                                                                                                 |
-| `thermalexpansion:compactor_plate`    | Compactor (plate)            | `energy`, 정수; `input`, 아이템 1개; `output`, 아이템 1개; `mode`, 열거형                                                                                                            |
-| `thermalexpansion:compactor_coin`     | Compactor (coin)             | `energy`, 정수; `input`, 아이템 1개; `output`, 아이템 1개; `mode`, 열거형                                                                                                            |
-| `thermalexpansion:compactor_gear`     | Compactor (gear)             | `energy`, 정수; `input`, 아이템 1개; `output`, 아이템 1개; `mode`, 열거형                                                                                                            |
-| `thermalexpansion:transposer_fill`    | Fluid Transposer (fill)      | `energy`, 정수; `input`, 아이템 1개; `output`, 아이템 1개; `fluid`, 유체 1개; `reversible`, 불리언                                                                                   |
-| `thermalexpansion:transposer_extract` | Fluid Transposer (extract)   | `energy`, 정수; `input`, 아이템 1개; `output`, 아이템 1개; `fluid`, 유체 1개; `chance`, 정수; `reversible`, 불리언                                                                   |
-| `thermalexpansion:centrifuge`         | Centrifuge                   | `energy`, 정수; `input`, 아이템 1개; `output`, 아이템 목록; `chance`, 정수 목록, 선택; `fluid`, 유체 1개                                                                             |
-| `thermalexpansion:centrifuge_mobs`    | Centrifuge (mobs)            | `energy`, 정수; `input`, 아이템 1개; `output`, 아이템 목록; `chance`, 정수 목록; `fluid`, 유체 1개                                                                                   |
-| `thermalexpansion:refinery`           | Fractionating Still          | `energy`, 정수; `input`, 유체 1개; `output`, 유체 1개; `item`, 아이템 1개, 선택; `chance`, 정수, 선택                                                                                |
-| `thermalexpansion:refinery_potion`    | Fractionating Still (potion) | `energy`, 정수; `input`, 유체 1개; `output`, 유체 1개                                                                                                                                |
-| `thermalexpansion:enchanter`          | Arcane Ensorcellator         | `energy`, 정수; `primaryInput`, 아이템 1개; `secondaryInput`, 아이템 1개; `output`, 아이템 1개; `experience`, 정수; `type`, 열거형                                                   |
-| `thermalexpansion:factorizer`         | Pneumatic Servo              | `input`, 아이템 1개; `output`, 아이템 1개; `reverse`, 불리언                                                                                                                         |
-| `thermalexpansion:factorizer_reverse` | Pneumatic Servo (reverse)    | `input`, 아이템 1개; `output`, 아이템 1개; `reverse`, 불리언                                                                                                                         |
-| `thermalexpansion:reactant`           | Reactant Dynamo              | `reactant`, 아이템 1개; `fluid`, 유체 1개; `energy`, 정수                                                                                                                            |
-| `thermalexpansion:reactant_elemental` | Reactant Dynamo (elemental)  | `reactant`, 아이템 1개; `fluid`, 유체 1개; `energy`, 정수                                                                                                                            |
+| 브리지                                | 기계                         | 항목 키                                                                                                                                                                                                                                                                |
+| ------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `thermalexpansion:pulverizer`         | Pulverizer                   | `energy`, 정수, 선택, 기본값 4000; `input`, 아이템 1개; `output`, 아이템 1개; `secondary`, 아이템 1개, 선택, 기본값 `empty`; `chance`, 정수, 선택, 기본값 0                                                                                                            |
+| `thermalexpansion:sawmill`            | Sawmill                      | `energy`, 정수, 선택, 기본값 2000; `input`, 아이템 1개; `output`, 아이템 1개; `secondary`, 아이템 1개, 선택, 기본값 `empty`; `chance`, 정수, 선택, 기본값 0                                                                                                            |
+| `thermalexpansion:furnace`            | Redstone Furnace             | `energy`, 정수, 선택, 기본값 2000; `input`, 아이템 1개; `output`, 아이템 1개                                                                                                                                                                                           |
+| `thermalexpansion:furnace_pyrolysis`  | Pyrolyzer                    | `energy`, 정수, 선택, 기본값 2000; `input`, 아이템 1개; `output`, 아이템 1개; `creosote`, 정수, 선택, 기본값 0                                                                                                                                                         |
+| `thermalexpansion:charger`            | Charger                      | `energy`, 정수, 선택, 기본값 8000; `input`, 아이템 1개; `output`, 아이템 1개                                                                                                                                                                                           |
+| `thermalexpansion:smelter`            | Induction Smelter            | `energy`, 정수, 선택, 기본값 4000; `primaryInput`, 아이템 1개; `secondaryInput`, 아이템 1개; `primaryOutput`, 아이템 1개; `secondaryOutput`, 아이템 1개, 선택, 기본값 `empty`; `secondaryChance`, 정수, 선택, 기본값 0                                                 |
+| `thermalexpansion:insolator`          | Phytogenic Insolator         | `energy`, 정수, 선택, 기본값 4800; `primary`, 아이템 1개; `secondary`, 아이템 1개; `output`, 아이템 1개; `water`, 정수, 선택, 기본값 0; `byproduct`, 아이템 1개, 선택, 기본값 `empty`; `chance`, 정수, 선택, 기본값 0, 0 이상; `type`, 열거형, 선택, 기본값 `STANDARD` |
+| `thermalexpansion:crucible`           | Magma Crucible               | `energy`, 정수, 선택, 기본값 8000; `input`, 아이템 1개; `output`, 유체 1개                                                                                                                                                                                             |
+| `thermalexpansion:brewer`             | Alchemical Imbuer            | `energy`, 정수, 선택, 기본값 4800; `input`, 아이템 1개; `inputFluid`, 유체 1개; `outputFluid`, 유체 1개                                                                                                                                                                |
+| `thermalexpansion:compactor_plate`    | Compactor (plate)            | `energy`, 정수, 선택, 기본값 4000; `input`, 아이템 1개; `output`, 아이템 1개; `mode`, 열거형, 선택, 기본값은 파일 자체의 mode(PLATE)                                                                                                                                   |
+| `thermalexpansion:compactor_coin`     | Compactor (coin)             | `energy`, 정수, 선택, 기본값 4000; `input`, 아이템 1개; `output`, 아이템 1개; `mode`, 열거형, 선택, 기본값은 파일 자체의 mode(COIN)                                                                                                                                    |
+| `thermalexpansion:compactor_gear`     | Compactor (gear)             | `energy`, 정수, 선택, 기본값 4000; `input`, 아이템 1개; `output`, 아이템 1개; `mode`, 열거형, 선택, 기본값은 파일 자체의 mode(GEAR)                                                                                                                                    |
+| `thermalexpansion:transposer_fill`    | Fluid Transposer (fill)      | `energy`, 정수, 선택, 기본값 400; `input`, 아이템 1개; `output`, 아이템 1개, 선택, 기본값 `empty`; `fluid`, 유체 1개; `chance`, 정수, 선택, 기본값 0, 0~100; `reversible`, 불리언, 선택, 기본값 `false`                                                                |
+| `thermalexpansion:transposer_extract` | Fluid Transposer (extract)   | `energy`, 정수, 선택, 기본값 400; `input`, 아이템 1개; `output`, 아이템 1개, 선택, 기본값 `empty`; `fluid`, 유체 1개; `chance`, 정수, 선택, 기본값 0, 0~100; `reversible`, 불리언, 선택, 기본값 `false`                                                                |
+| `thermalexpansion:centrifuge`         | Centrifuge                   | `energy`, 정수, 선택, 기본값 2000; `input`, 아이템 1개; `output`, 아이템 목록; `chance`, 0~100 정수 목록, 선택, 출력마다 기본값 100; `fluid`, 유체 1개, 선택                                                                                                           |
+| `thermalexpansion:centrifuge_mobs`    | Centrifuge (mobs)            | `energy`, 정수, 선택, 기본값 2000; `input`, 아이템 1개; `output`, 아이템 목록; `chance`, 정수 목록, 필수; `fluid`, 유체 1개, 선택                                                                                                                                      |
+| `thermalexpansion:refinery`           | Fractionating Still          | `energy`, 정수, 선택, 기본값 5000; `input`, 유체 1개; `output`, 유체 1개; `item`, 아이템 1개, 선택, 기본값 `empty`; `chance`, 정수, 선택, 기본값 0                                                                                                                     |
+| `thermalexpansion:refinery_potion`    | Fractionating Still (potion) | `energy`, 정수, 선택, 기본값 5000; `input`, 유체 1개; `output`, 유체 1개; `item`, 아이템 1개, 선택, 기본값 `empty`; `chance`, 정수, 선택, 기본값 0, 0~100                                                                                                              |
+| `thermalexpansion:enchanter`          | Arcane Ensorcellator         | `energy`, 정수, 선택, 기본값 4000; `primaryInput`, 아이템 1개; `secondaryInput`, 아이템 1개; `output`, 아이템 1개; `experience`, 정수, 선택, 기본값 500; `type`, 열거형, 선택, 기본값 `STANDARD`                                                                       |
+| `thermalexpansion:factorizer`         | Pneumatic Servo              | `input`, 아이템 1개; `output`, 아이템 1개; `reverse`, 불리언, 선택, 기본값 `false`                                                                                                                                                                                     |
+| `thermalexpansion:factorizer_reverse` | Pneumatic Servo (reverse)    | `input`, 아이템 1개; `output`, 아이템 1개; `reverse`, 불리언, 선택, 기본값 `true`                                                                                                                                                                                      |
+| `thermalexpansion:reactant`           | Reactant Dynamo              | `reactant`, 아이템 1개; `fluid`, 유체 1개; `energy`, 정수, 선택, 기본값 100000, 10000~200000000 범위                                                                                                                                                                   |
+| `thermalexpansion:reactant_elemental` | Reactant Dynamo (elemental)  | `reactant`, 아이템 1개; `fluid`, 유체 1개; `energy`, 정수, 10000~200000000 범위, 필수                                                                                                                                                                                  |
 
-`remove` 항목은 `input`과 `output`으로 맞추며, Reactant 브리지는 `input`(`reactant`) 하나로만 제거합니다. 선택으로 표시된 키는 빼도 되고, 나머지 키는 모두 필수입니다.
+`remove` 항목은 `input`과 `output`으로 맞추며, Reactant 브리지는 `input`(`reactant`) 하나로만 제거합니다. 선택으로 표시된 키는 빼도 되고, 나머지 키는 모두 필수입니다. `transposer_fill`, `insolator`, `refinery_potion` 브리지는 추가할 때 거부하는 대신 같은 키의 레시피를 대체합니다. `transposer_extract`, `transposer_fill`, `refinery_potion`의 `chance` 키는 0에서 100까지이며, `insolator`의 `chance`는 0 이상입니다.
 
-`thermalexpansion_native` 어댑터는 클래스 대신 이름으로 Thermal Expansion 기계에 닿으므로, 브리지는 `class`, `add`, `list` 대신 `machine`을 적습니다. Magmatic Dynamo의 브리지 파일은 `"id": "thermalexpansion:magmatic"`, `"requires": ["thermalexpansion"]`, `"adapter": "thermalexpansion_native"`, `"machine": "magmatic"`을 설정하며, 그 machine_recipes 파일은 다음과 같습니다.
+`thermalexpansion_native` 어댑터는 클래스 대신 이름으로 Thermal Expansion 기계에 닿으므로, 브리지는 `class`, `add`, `list` 대신 `machine`을 적습니다. 메서드 인수로 레시피를 받는 브리지 13개(`compactor_plate`, `compactor_coin`, `compactor_gear`, `factorizer`, `factorizer_reverse`, `transposer_fill`, `transposer_extract`, `insolator`, `refinery_potion`, `reactant`, `reactant_elemental`, `centrifuge`, `centrifuge_mobs`)도 이 어댑터를 씁니다. Magmatic Dynamo의 브리지 파일은 `"id": "thermalexpansion:magmatic"`, `"requires": ["thermalexpansion"]`, `"adapter": "thermalexpansion_native"`, `"machine": "magmatic"`을 설정하며, 그 machine_recipes 파일은 다음과 같습니다.
 
 ```json
 {
@@ -707,13 +735,13 @@ Thermal Expansion 브리지는 Thermal Expansion이 설치된 경우에만 로�
 }
 ```
 
-| 항목 키  | 위치 | 값              | 설명                                                                                    |
-| -------- | ---- | --------------- | --------------------------------------------------------------------------------------- |
-| `input`  | 제거 | `#<group name>` | 변형과 함께 그룹 전체를 제거합니다                                                      |
-| `output` | 제거 | 아이템          | 그 변형을 그것을 담고 있는 모든 그룹에서 제거합니다                                     |
-| `group`  | 추가 | 텍스트, 필수    | 그룹의 이름입니다. 없는 그룹은 만듭니다                                                 |
-| `output` | 추가 | 아이템, 선택    | 그룹에 넣을 변형입니다. 생략하면 항목은 빈 그룹만 만듭니다                              |
-| `order`  | 추가 | 정수, 선택      | 변형이 그룹에서 정렬되는 자리입니다. 기본값은 그룹의 가장 높은 순서에 1을 더한 값입니다 |
+| 항목 키  | 위치 | 값              | 설명                                                                                                                        |
+| -------- | ---- | --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `input`  | 제거 | `#<group name>` | 변형과 함께 그룹 전체를 제거합니다                                                                                          |
+| `output` | 제거 | 아이템          | 그 변형을 그것을 담고 있는 모든 그룹에서 제거합니다. 같은 항목의 `input`에 `#<그룹 이름>`을 적으면 그 그룹에서만 제거합니다 |
+| `group`  | 추가 | 텍스트, 필수    | 그룹의 이름입니다. 없는 그룹은 만듭니다                                                                                     |
+| `output` | 추가 | 아이템, 선택    | 그룹에 넣을 변형입니다. 생략하면 항목은 빈 그룹만 만듭니다                                                                  |
+| `order`  | 추가 | 정수, 선택      | 변형이 그룹에서 정렬되는 자리입니다. 기본값은 그룹의 가장 높은 순서에 1을 더한 값입니다                                     |
 
 그룹이 이미 있는데 `output`이 없거나, 그룹이 그 아이템을 이미 담고 있으면 추가는 거부되어 로그에 남습니다. Chisel은 광석 사전 이름으로 만든 그룹에서 변형을 빼지 않으므로, 그런 그룹에서 제거하면 Chisel 자체의 거부 메시지가 로그에 남습니다. 다시 불러오면 추가와 제거가 모두 되돌려집니다.
 
@@ -790,13 +818,13 @@ Applied Energistics 2 브리지는 Applied Energistics 2가 설치되어 있을 
 }
 ```
 
-| 브리지                          | 기계         | 항목 키                                                                                                                                                                                |
-| ------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appliedenergistics2:charger`   | 충전기       | `item`, 아이템 하나. `rate`, 수. Applied Energistics 2가 16000으로 제한합니다                                                                                                          |
-| `appliedenergistics2:grinder`   | 분쇄기       | `input`, 아이템 하나. `output`, 아이템 하나. `turns`, 정수이며 기본값 8. `optional`, 아이템 하나이며 선택. `optional_chance`. `second_optional`, 아이템 하나이며 선택. `second_chance` |
-| `appliedenergistics2:inscriber` | 인스크라이버 | `type`, `inscribe` 또는 `press`. `input`, 아이템 또는 광석 이름 목록. `output`, 아이템 하나. `top`, 아이템 하나. `bottom`, 아이템 하나                                                 |
+| 브리지                          | 기계         | 항목 키                                                                                                                                                                                                                            |
+| ------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appliedenergistics2:charger`   | 충전기       | `item`, 아이템 하나. `rate`, 수. Applied Energistics 2가 16000으로 제한합니다                                                                                                                                                      |
+| `appliedenergistics2:grinder`   | 분쇄기       | `input`, 아이템 하나. `output`, 아이템 하나. `turns`, 정수이며 기본값 8. `optional`, 아이템 하나이며 선택. `optional_chance`, 수, 선택, 기본값 1.0. `second_optional`, 아이템 하나이며 선택. `second_chance`, 수, 선택, 기본값 1.0 |
+| `appliedenergistics2:inscriber` | 인스크라이버 | `type`, `inscribe` 또는 `press`, 선택, 기본값 `press`. `input`, 아이템 또는 광석 이름 목록. `output`, 아이템 하나. `top`, 아이템 하나. `bottom`, 아이템 하나                                                                       |
 
-충전기의 `remove` 항목은 아이템인 `input`만 받으며 다른 것은 받지 않습니다. 충전기는 아이템마다 비율만 가지기 때문입니다. 비율이 이미 있는 아이템을 추가하면 비율이 바뀌며, 다시 불러와도 예전 비율은 돌아오지 않습니다. 분쇄기와 인스크라이버는 `remove` 항목을 `input`과 `output`으로 맞추며, 인스크라이버의 `input`은 `#`으로 시작하는 광석 이름도 받습니다. 인스크라이버의 `add`에는 `top`과 `bottom` 중 하나 이상이 필요합니다. 분쇄기는 입력이 이미 차 있으면 `already has a recipe`를 로그에 남깁니다.
+충전기의 `remove` 항목은 아이템인 `input`만 받으며 다른 것은 받지 않습니다. 충전기는 아이템마다 비율만 가지기 때문입니다. 비율이 이미 있는 아이템을 추가하면 비율이 바뀌며, 다시 불러와도 예전 비율은 돌아오지 않습니다. 분쇄기와 인스크라이버는 `remove` 항목을 `input`과 `output`으로 맞추며, 인스크라이버의 `input`은 `#`으로 시작하는 광석 이름도 받습니다. 인스크라이버의 `add`에는 `top`과 `bottom` 중 하나 이상이 필요합니다. 분쇄기는 입력이 이미 차 있으면 `already has a recipe`를 로그에 남깁니다. `optional_chance` 또는 `second_chance`를 그 아이템 없이 주면 거부됩니다.
 
 제거된 인스크라이버 레시피는 Applied Energistics 2의 허용 입력과 선택 아이템 목록에 그대로 남습니다. 그 API로는 지울 수 없기 때문입니다. 레시피 자체는 더 이상 실행되지 않습니다.
 
@@ -822,26 +850,29 @@ Forestry 브리지는 Forestry가 설치되어 있을 때만 로드됩니다. �
 }
 ```
 
-| 브리지                         | 기계               | 항목 키                                                                                                                       |
-| ------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `forestry:carpenter`           | 목공기             | `packagingTime`, 정수. `liquid`, 유체 하나이며 선택. `box`, 아이템 하나. `product`, 아이템 하나. `materials`, `pattern`       |
-| `forestry:centrifuge`          | 원심분리기         | `timePerItem`, 정수. `resource`, 아이템 하나. `products`, 아이템에서 확률로 가는 `map:stack:float`                            |
-| `forestry:fabricator`          | 열전자 제작기      | `plan`, 아이템 하나. `molten`, 유체 하나. `result`, 아이템 하나. `pattern`, `pattern`                                         |
-| `forestry:fabricator_smelting` | 열전자 제작기 용융 | `resource`, 아이템 하나. `molten`, 유체 하나. `meltingPoint`, 정수                                                            |
-| `forestry:fermenter`           | 발효기             | `resource`, 아이템 하나. `fermentationValue`, 정수. `modifier`, 실수. `output`, 유체 하나. `liquid`, 유체 하나이며 선택       |
-| `forestry:moistener`           | 습윤기             | `resource`, 아이템 하나. `product`, 아이템 하나. `timePerItem`, 정수                                                          |
-| `forestry:squeezer`            | 압착기             | `timePerItem`, 정수. `resources`, 아이템 하나. `liquid`, 유체 하나. `remnants`, 아이템 하나이며 선택. `chance`, 정수이며 선택 |
-| `forestry:still`               | 증류기             | `timePerUnit`, 정수. `input`, 유체 하나. `output`, 유체 하나                                                                  |
-| `forestry:hygroregulator`      | 습도 조절기        | `resource`, 유체 하나. `transferTime`, 정수. `tempChange`, 실수. `humidChange`, 실수                                          |
-| `forestry:squeezer_container`  | 압착기 (용기)      | `container`, 아이템 하나. `time`, 정수. `remnants`, 아이템 하나. `chance`, 실수                                               |
-| `forestry:fermenter_fuel`      | 발효기 연료        | `item`, 아이템 하나. `fermentPerCycle`, 정수. `burnDuration`, 정수                                                            |
-| `forestry:moistener_resource`  | 습윤기 재료        | `item`, 아이템 하나. `product`, 아이템 하나. `stage`, 정수. `moistenerValue`, 정수                                            |
-| `forestry:rain_substrate`      | 강우기 기질        | `item`, 아이템 하나. `duration`, 정수이며 선택. `speed`, 실수                                                                 |
-| `forestry:bronze_engine_fuel`  | 청동 엔진 연료     | `fluid`, 유체 이름. `powerPerCycle`, 정수. `burnDuration`, 정수. `dissipationMultiplier`, 정수                                |
-| `forestry:copper_engine_fuel`  | 구리 엔진 연료     | `fuel`, 아이템 하나. `powerPerCycle`, 정수. `burnDuration`, 정수                                                              |
-| `forestry:generator_fuel`      | 전기 엔진 연료     | `fuel`, 유체 하나. `eu`, 정수. `rate`, 정수                                                                                   |
+| 브리지                         | 기계               | 항목 키                                                                                                                                                                       |
+| ------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `forestry:carpenter`           | 목공기             | `packagingTime`, 정수, 선택, 기본값 20. `liquid`, 유체 하나이며 선택. `box`, 아이템 하나이며 선택, 기본값 `empty`. `product`, 아이템 하나. `materials`, `pattern`             |
+| `forestry:centrifuge`          | 원심분리기         | `timePerItem`, 정수, 선택, 기본값 20. `resource`, 아이템 하나. `products`, 아이템에서 확률로 가는 `map:stack:float`이며, 빠진 확률은 1.0입니다                                |
+| `forestry:fabricator`          | 열전자 제작기      | `plan`, 아이템 하나이며 선택, 기본값 `empty`. `molten`, 유체 하나. `result`, 아이템 하나. `pattern`, `pattern`                                                                |
+| `forestry:fabricator_smelting` | 열전자 제작기 용융 | `resource`, 아이템 하나. `molten`, 유체 하나. `meltingPoint`, 정수                                                                                                            |
+| `forestry:fermenter`           | 발효기             | `resource`, 아이템 하나. `fermentationValue`, 정수, 선택, 기본값 100. `modifier`, 실수, 선택, 기본값 1.0. `output`, 유체 하나. `liquid`, 유체 하나이며 선택                   |
+| `forestry:fermenter_ore`       | 발효기 (광석)      | `resource`, 광석 사전 이름. `fermentationValue`, 정수, 선택, 기본값 100. `modifier`, 실수, 선택, 기본값 1.0. `output`, 유체 하나. `liquid`, 유체 하나이며 선택                |
+| `forestry:moistener`           | 습윤기             | `resource`, 아이템 하나. `product`, 아이템 하나. `timePerItem`, 정수, 선택, 기본값 20                                                                                         |
+| `forestry:squeezer`            | 압착기             | `timePerItem`, 정수, 선택, 기본값 20. `resources`, 아이템 1~9개 목록. `liquid`, 유체 하나. `remnants`, 아이템 하나이며 선택, 기본값 `empty`. `chance`, 정수, 선택, 기본값 100 |
+| `forestry:still`               | 증류기             | `timePerUnit`, 정수, 선택, 기본값 100. `input`, 유체 하나. `output`, 유체 하나                                                                                                |
+| `forestry:hygroregulator`      | 습도 조절기        | `resource`, 유체 하나. `transferTime`, 정수. `tempChange`, 실수. `humidChange`, 실수                                                                                          |
+| `forestry:squeezer_container`  | 압착기 (용기)      | `container`, 아이템 하나. `time`, 정수. `remnants`, 아이템 하나. `chance`, 실수                                                                                               |
+| `forestry:fermenter_fuel`      | 발효기 연료        | `item`, 아이템 하나. `fermentPerCycle`, 정수. `burnDuration`, 정수                                                                                                            |
+| `forestry:moistener_resource`  | 습윤기 재료        | `item`, 아이템 하나. `product`, 아이템 하나. `stage`, 정수. `moistenerValue`, 정수                                                                                            |
+| `forestry:rain_substrate`      | 강우기 기질        | `item`, 아이템 하나. `duration`, 정수이며 선택. `speed`, 실수                                                                                                                 |
+| `forestry:bronze_engine_fuel`  | 청동 엔진 연료     | `fluid`, 유체 이름. `powerPerCycle`, 정수. `burnDuration`, 정수. `dissipationMultiplier`, 정수                                                                                |
+| `forestry:copper_engine_fuel`  | 구리 엔진 연료     | `fuel`, 아이템 하나. `powerPerCycle`, 정수. `burnDuration`, 정수                                                                                                              |
+| `forestry:generator_fuel`      | 전기 엔진 연료     | `fuel`, 유체 하나. `eu`, 정수. `rate`, 정수                                                                                                                                   |
 
-목공기와 제작기는 격자를 `pattern`으로 받습니다. `pattern`에는 좌우 반전 플래그가 없고, Forestry는 `|` 대체 재료를 거부하므로 대체 재료마다 광석 사전 이름으로 적습니다. 목공기에서 `liquid`는 빼도 됩니다. 압착기의 `remnants`와 `chance`는 함께 적거나 둘 다 빼야 합니다. `duration`이 없는 `rain_substrate` 항목은 강우기가 기본 소산 충전량으로 쓰는 역방향 기질입니다. `bronze_engine_fuel`에서는 유체를 `water`처럼 이름만 적으며, `remove` 항목도 같은 방식으로 적습니다. 기본 `generator_fuel` 항목은 1 mB 스택을 쓰므로, 팩은 연료를 `"bio.ethanol 1"`로 적습니다.
+목공기와 제작기는 격자를 `pattern`으로 받습니다. `pattern`에는 좌우 반전 플래그가 없고, Forestry는 `|` 대체 재료를 거부하므로 대체 재료마다 광석 사전 이름으로 적습니다. 목공기에서 `liquid`는 빼도 됩니다. 압착기의 `resources`는 목록이며 `["minecraft:sugar"]`처럼 적습니다. 문자열 하나로는 더 이상 동작하지 않습니다. 압착기의 `remnants`와 `chance`는 함께 적거나 둘 다 빼야 합니다. `duration`이 없는 `rain_substrate` 항목은 강우기가 기본 소산 충전량으로 쓰는 역방향 기질입니다. `bronze_engine_fuel`에서는 유체를 `water`처럼 이름만 적으며, `remove` 항목도 같은 방식으로 적습니다. 기본 `generator_fuel` 항목은 1 mB 스택을 쓰므로, 팩은 연료를 `"bio.ethanol 1"`로 적습니다.
+
+`forestry:fermenter_ore`는 `resource`를 `treeSapling`처럼 `#` 없이 광석 사전 이름만으로 받으며, 나머지 키, 기본값, 레시피 목록은 `forestry:fermenter`와 같습니다.
 
 산출물이 없는 습도 조절기와 연료 브리지는 맞출 `output`이 없으므로, 그 `remove` 항목은 `input`만 줍니다.
 
@@ -899,11 +930,11 @@ IndustrialCraft 2는 두 가지 빌드가 있으며, 둘 다 모드 id `ic2`를 
 
 IndustrialCraft 2에는 다음 네 가지를 위한 브리지가 없습니다. 재활용기 레시피 자체(위의 두 목록을 쓰세요), 유체 용기를 비우거나 채우는 기계, 화로(바닐라 화로 레시피를 읽으며, [화로 레시피와 연료](#화로-레시피와-연료)를 참고하세요), 그리고 고급 제작 레시피로, 이것들은 작업대 레시피입니다.
 
-스크랩 상자 드롭에는 갱신(refresh)이 없습니다. 제거 후에도 남은 드롭은 원래의 확률 범위를 그대로 유지하므로, 다음 드롭이 제거된 드롭의 확률 몫을 가져갑니다.
+스크랩 상자 드롭은 `ic2_native` 어댑터를 거치며, 기계는 `scrapbox`입니다. 제거, 추가, 복원 등 변경이 있을 때마다 브리지가 드롭의 누적 확률 범위를 다시 만들므로, 남은 드롭이 가중치에 따라 확률을 나눠 가집니다.
 
 ### IndustrialCraft 2 Classic 기계
 
-Classic 브리지는 IndustrialCraft 2 Classic에서만 로드되며, `requires`의 `class:` 항목으로 이를 알아봅니다. 모든 `add` 항목에는 `id`가 필요합니다. 레시피의 이름으로, 직접 정하며, 중복되면 접미사가 붙습니다. 통조림 기계와 그 연료는 `ic2classic_native` 어댑터를 거치므로, 이들의 브리지 파일은 `class`, `add`, `list` 대신 `machine`을 적습니다.
+Classic 브리지는 IndustrialCraft 2 Classic에서만 로드되며, `requires`의 `class:` 항목으로 이를 알아봅니다. 모든 `add` 항목에는 `id`가 필요합니다. 레시피의 이름으로, 직접 정하며, 중복되면 접미사가 붙습니다. 통조림 기계, 그 연료, 그 수리 레시피는 `ic2classic_native` 어댑터를 거치므로, 이들의 브리지 파일은 `class`, `add`, `list` 대신 `machine`을 적습니다.
 
 ```json
 {
@@ -921,23 +952,26 @@ Classic 브리지는 IndustrialCraft 2 Classic에서만 로드되며, `requires`
 }
 ```
 
-| 브리지                              | 기계               | 항목 키                                                                                                                    |
-| ----------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `ic2classic:macerator`              | 분쇄기             | `id`. `input`, `stack`과 `amount`를 가진 객체. `output`, 아이템 하나                                                       |
-| `ic2classic:compressor`             | 압축기             | `id`, `input`, `output`                                                                                                    |
-| `ic2classic:extractor`              | 추출기             | `id`, `input`, `output`                                                                                                    |
-| `ic2classic:sawmill`                | 제재소             | `id`, `input`, `output`                                                                                                    |
-| `ic2classic:massfab_amplifier`      | 질량 제작기 증폭기 | `input`, 아이템 하나. `amplification`, 정수. `id`, 선택 사항. UU 물질 출력은 IC2 Classic이 추가합니다                      |
-| `ic2classic:recycler`               | 재활용기           | `id`, `input`, `output`                                                                                                    |
-| `ic2classic:electrolyzer_charge`    | 전기분해기(충전)   | `id`. `input`, 아이템 하나. `output`, 아이템 하나. `energy`, 정수                                                          |
-| `ic2classic:electrolyzer_discharge` | 전기분해기(방전)   | `id`, `input`, `output`, `energy`                                                                                          |
-| `ic2classic:fluid_generator`        | 유체 발전기        | `fluid`, 유체 이름. `burnTicks`, 정수. `euPerTick`, 숫자                                                                   |
-| `ic2classic:rare_earth`             | 희토류 추출기      | `value`, 숫자. `items`, 아이템 목록                                                                                        |
-| `ic2classic:scrapbox`               | 스크랩 상자 드롭   | `drop`, 아이템 하나. `chance`, 숫자                                                                                        |
-| `ic2classic:canner`                 | 통조림 기계        | `container`, 아이템 하나. `input`, 아이템 또는 `#`으로 시작하는 광물 사전 이름. `output`, 아이템 하나. `amount`, 선택 사항 |
-| `ic2classic:canner_fuel`            | 통조림 기계 연료   | `item`, 아이템 하나. `amount`, 선택 보너스(기본값 0). `multiplier`, 선택 사항(기본값 0)                                    |
+| 브리지                              | 기계               | 항목 키                                                                                                                                                                                                         |
+| ----------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ic2classic:macerator`              | 분쇄기             | `id`. `input`, `stack`과 `amount`를 가진 객체. `output`, 아이템 하나. `xp`, 숫자, 선택, 기본값 0                                                                                                                |
+| `ic2classic:compressor`             | 압축기             | `id`, `input`, `output`, `xp`, 숫자, 선택, 기본값 0                                                                                                                                                             |
+| `ic2classic:extractor`              | 추출기             | `id`, `input`, `output`, `xp`, 숫자, 선택, 기본값 0                                                                                                                                                             |
+| `ic2classic:sawmill`                | 제재소             | `id`, `input`, `output`                                                                                                                                                                                         |
+| `ic2classic:massfab_amplifier`      | 질량 제작기 증폭기 | `input`, 아이템 하나. `amplification`, 정수. `id`, 선택 사항. UU 물질 출력은 IC2 Classic이 추가합니다                                                                                                           |
+| `ic2classic:recycler`               | 재활용기           | `id`, `input`, `output`                                                                                                                                                                                         |
+| `ic2classic:electrolyzer_charge`    | 전기분해기(충전)   | `id`. `input`, 아이템 하나. `output`, 아이템 하나. `energy`, 정수                                                                                                                                               |
+| `ic2classic:electrolyzer_discharge` | 전기분해기(방전)   | `id`, `input`, `output`, `energy`                                                                                                                                                                               |
+| `ic2classic:fluid_generator`        | 유체 발전기        | `fluid`, 유체 이름. `burnTicks`, 정수. `euPerTick`, 숫자                                                                                                                                                        |
+| `ic2classic:rare_earth`             | 희토류 추출기      | `value`, 숫자. `items`, 아이템 목록                                                                                                                                                                             |
+| `ic2classic:scrapbox`               | 스크랩 상자 드롭   | `drop`, 아이템 하나. `chance`, 숫자                                                                                                                                                                             |
+| `ic2classic:canner`                 | 통조림 기계        | `container`, 아이템 하나. `input`, 아이템 또는 `#`으로 시작하는 광물 사전 이름. `output`, 아이템 하나. `amount`, 선택 사항                                                                                      |
+| `ic2classic:canner_fuel`            | 통조림 기계 연료   | `item`, 아이템 하나. `amount`, 필수, 1에서 1000000 사이. `multiplier`, 선택 사항(기본값 0)                                                                                                                      |
+| `ic2classic:canner_repair`          | 통조림 기계 (수리) | `item`, IC2 Classic의 내구도가 있는 아이템 하나. `meta`, 0에서 32767 사이의 정수, 선택, 기본값 32767. `input`, 아이템 또는 `#`으로 시작하는 광석 이름. `amount`, 선택 사항. `effect`, 1에서 1000000 사이의 정수 |
 
 기계 브리지에서 `remove` 항목은 `input`과 `output`으로 맞춥니다. 유체 발전기와 희토류 추출기는 `input`만, 스크랩 상자는 `output`만 씁니다. 재활용기의 `remove`로는 아이템이 재활용되는 것을 막을 수 없습니다. 레시피가 없는 아이템은 기계 자체에서 스크랩으로 대체되기 때문입니다. 양방향으로 동작하는 전기분해기 레시피는 항목 하나로 두 브리지에 모두 들어가므로, 한쪽 브리지에서만 제거하면 다른 방향은 남습니다. 스크랩 상자를 바꾸면 브리지가 확률을 스스로 다시 계산합니다.
+
+`ic2classic:canner_repair`는 통조림 기계의 수리 레시피를 나열하므로, `remove` 항목은 `input`으로 맞추며, 파일 수준의 `all`은 이들을 모두 비웁니다.
 
 IndustrialCraft 2 Classic에는 화로(바닐라 화로 레시피를 읽음), 고급 제작 레시피(작업대 레시피임), 광석 스캔 레지스트리, 텔레포터 레지스트리를 위한 브리지가 없습니다. 이들 중 어느 것도 기계 레시피 목록이 아닙니다.
 
@@ -963,18 +997,18 @@ Extra Utilities 2 브리지는 Extra Utilities 2가 설치되어 있을 때만 �
 | `extrautils2:crusher`              | 분쇄기           | `input`, `output`. `secondary`, 아이템 하나(선택 사항). `chance`, 선택 사항이며 `secondary`를 뺄 때는 쓰지 않음 |
 | `extrautils2:enchanter`            | 마법 부여기      | `input`, `output`. `lapis`, 정수. `energy`, 정수. `gem`, 광물 사전 이름                                         |
 | `extrautils2:resonator`            | 공명기           | `input`, `output`. `energy`, 정수. `ownerTag`, `true` 또는 `false`                                              |
-| `extrautils2:generator_tnt`        | TNT 발전기       | `input`, 아이템 하나. `energy`, 총 RF. `rate`, 틱당 RF(선택 사항)                                               |
-| `extrautils2:generator_pink`       | 분홍 발전기      | `input`, `energy`, `rate?`                                                                                      |
-| `extrautils2:generator_netherstar` | 네더의 별 발전기 | `input`, `energy`, `rate?`                                                                                      |
-| `extrautils2:generator_ender`      | 엔더 발전기      | `input`, `energy`, `rate?`                                                                                      |
-| `extrautils2:generator_dragon`     | 드래곤 발전기    | `input`, `energy`, `rate?`                                                                                      |
-| `extrautils2:generator_ice`        | 얼음 발전기      | `input`, `energy`, `rate?`                                                                                      |
-| `extrautils2:generator_death`      | 죽음 발전기      | `input`, `energy`, `rate?`                                                                                      |
+| `extrautils2:generator_tnt`        | TNT 발전기       | `input`, 아이템 하나. `energy`, 총 RF. `rate`, 틱당 RF, 필수                                                    |
+| `extrautils2:generator_pink`       | 분홍 발전기      | `input`, `energy`, `rate`, 필수                                                                                 |
+| `extrautils2:generator_netherstar` | 네더의 별 발전기 | `input`, `energy`, `rate`, 필수                                                                                 |
+| `extrautils2:generator_ender`      | 엔더 발전기      | `input`, `energy`, `rate`, 필수                                                                                 |
+| `extrautils2:generator_dragon`     | 드래곤 발전기    | `input`, `energy`, `rate`, 필수                                                                                 |
+| `extrautils2:generator_ice`        | 얼음 발전기      | `input`, `energy`, `rate`, 필수                                                                                 |
+| `extrautils2:generator_death`      | 죽음 발전기      | `input`, `energy`, `rate`, 필수                                                                                 |
 | `extrautils2:generator_lava`       | 용암 발전기      | `energy`, `rate`. `fluid`, 유체 이름. `amount`, 밀리버킷 단위                                                   |
 | `extrautils2:generator_redstone`   | 레드스톤 발전기  | `energy`, `rate`. `item`, 아이템 또는 광물 사전 이름. `count`. `fluid`. `amount`                                |
 | `extrautils2:generator_slime`      | 슬라임 발전기    | `energy`, `rate`. `item`. `count`. `item2`, 개수가 있는 아이템                                                  |
 
-첫 번째 발전기 묶음은 연소 가능한 아이템 하나를 받습니다. 연소 시간은 `energy`를 `rate`로 나눈 값이며, `rate`를 생략하면 energy를 400으로 나눈 값으로 최소 1입니다. 얼음 발전기는 눈도 받는데, 눈이 연료 중 하나이기 때문입니다. 마지막 세 발전기는 위에 나온 입력으로 레시피를 받으며, 기계에 없는 키는 거부됩니다. `remove` 항목은 아이템으로 맞추며, 분쇄기만 `input`과 `output`으로 맞춥니다. 화로의 기본 제공 레시피는 바닐라 제련을 그대로 따르므로, `extrautils2:furnace`에서의 `remove`는 이들과 절대 맞지 않습니다. 이들은 바닐라 제련([화로 레시피와 연료](#화로-레시피와-연료)를 참고)으로 제거하고, 브리지는 화로 전용 레시피를 추가할 때만 쓰세요. 기본 분홍 발전기 레시피는 나열된 입력이 없으므로 `remove`로 제거되지 않습니다. 마법 부여기 브리지는 Extra Utilities 2가 기계를 설정한 뒤에야 열리며, 발전기와 다른 기계들은 다시 로드할 때 제거한 레시피를 원래 자리에 되돌립니다.
+첫 번째 발전기 묶음은 연소 가능한 아이템 하나를 받습니다. 연소 시간은 `energy`를 `rate`로 나눈 값이며, `rate`는 필수입니다. 얼음 발전기는 눈도 받는데, 눈이 연료 중 하나이기 때문입니다. 마지막 세 발전기는 위에 나온 입력으로 레시피를 받으며, 기계에 없는 키는 거부됩니다. `remove` 항목은 아이템으로 맞추며, 분쇄기만 `input`과 `output`으로 맞춥니다. 화로의 기본 제공 레시피는 바닐라 제련을 그대로 따르므로, `extrautils2:furnace`에서의 `remove`는 이들과 절대 맞지 않습니다. 이들은 바닐라 제련([화로 레시피와 연료](#화로-레시피와-연료)를 참고)으로 제거하고, 브리지는 화로 전용 레시피를 추가할 때만 쓰세요. 기본 분홍 발전기 레시피는 나열된 입력이 없으므로 `remove`로 제거되지 않습니다. 마법 부여기 브리지는 Extra Utilities 2가 기계를 설정한 뒤에야 열리며, 발전기와 다른 기계들은 다시 로드할 때 제거한 레시피를 원래 자리에 되돌립니다.
 
 바닐라 연소 시간을 쓰는 화로, 생존 발전기, 오버클럭 발전기와, 스택으로부터 출력을 계산하는 포션, 마법, 요리 발전기, 이렇게 여섯 발전기에는 브리지가 없습니다. 앞의 셋은 Forge 연료 핸들러로 바뀌는 바닐라 연소 시간을 쓰고, 뒤의 셋은 목록으로 된 레시피가 없습니다.
 
@@ -1006,7 +1040,7 @@ Botania 브리지는 Botania가 설치되어 있을 때만 로드됩니다. 대�
 - 마나 주입, 마나 연금술, 마나 소환은 레시피 목록을 하나씩 공유하므로, 한 브리지에서 결과물로 제거하면 나머지 두 목록의 맞는 레시피도 함께 제거됩니다.
 - 유체 용기가 입력인 레시피는 유체 이름 선택자와 맞지 않습니다.
 - 키를 제거한 뒤에도 이미 놓인 특수 꽃은 월드에 남아 아무 일도 하지 않습니다.
-- 렉시콘 레시피 페이지(제작, 주입, 룬, 꽃잎, 엘븐)는 NBT 없이 아이템과 메타가 맞는 첫 번째 레시피를 씁니다. 제작 페이지는 `recipe` id를, 양조 페이지는 `brew`와 `bottom` 텍스트를 받습니다.
+- 렉시콘 레시피 페이지(제작, 주입, 룬, 꽃잎, 엘븐)는 NBT 없이 아이템과 메타가 맞는 첫 번째 레시피를 씁니다. 제작 페이지는 `recipe` id 또는 id 목록을, 양조 페이지는 `brew`와 `bottom` 텍스트를 받습니다. `botania:lexicon_entry`에서 `input`을 `#<분류 이름>`으로 적은 `remove`는 그 분류의 항목을 모두 제거하고, `botania:lexicon_page`에서 `input`을 `#<항목 이름>`으로 적으면 그 항목의 페이지를 제거합니다.
 
 ```json
 {
@@ -1020,27 +1054,29 @@ Botania 브리지는 Botania가 설치되어 있을 때만 로드됩니다. 대�
 }
 ```
 
-| 브리지                     | 기계                       | 항목 키                                                                                                                                                                           |
-| -------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `botania:apothecary`       | 꽃잎 약제대                | `output`, 아이템 하나. `inputs`, 재료 목록                                                                                                                                        |
-| `botania:brew`             | 양조 종류                  | `brew`, `key`, `name`, `color`, `cost`, `effects`를 가진 객체. 각 효과는 `potion`, `duration`, `amplifier`를 가집니다                                                             |
-| `botania:brew_recipe`      | 양조 레시피                | `brew`, 양조 종류의 키. `inputs`, 재료 목록                                                                                                                                       |
-| `botania:elven_trade`      | 엘븐 교역                  | `outputs`, 아이템 목록. `inputs`, 재료 목록                                                                                                                                       |
-| `botania:flower_menu`      | 창작 꽃 메뉴               | `key`, 특수 꽃의 키                                                                                                                                                               |
-| `botania:flowers`          | 특수 꽃(어댑터)            | `key`; `class`, 꽃의 클래스; `mod`, 선택 사항, 기본값 `botania`                                                                                                                   |
-| `botania:knowledge`        | 렉시콘 지식 종류           | `id`; `color`, 색 이름; `autoUnlock`, `true` 또는 `false`                                                                                                                         |
-| `botania:lexicon_category` | 렉시콘 분류                | `name`; `icon`, `path`를 가진 객체; `priority`, 정수                                                                                                                              |
-| `botania:lexicon_entry`    | 렉시콘 항목(어댑터)        | `name`; `category`; `icon`, 선택 사항; `priority`, 선택 사항, `true` 또는 `false`; `knowledge`, 선택 사항, 지식 종류 id                                                           |
-| `botania:lexicon_page`     | 렉시콘 페이지(어댑터)      | `entry`, 렉시콘 항목 이름; `type`; `name`; `index`, 선택 사항; 그림은 `resource`; 제작 페이지는 `recipe`; 꽃잎, 룬, 주입, 엘븐 페이지는 `output`; 양조 페이지는 `brew`와 `bottom` |
-| `botania:magnet_block`     | 마나 자석 블록 차단 목록   | `block`, 블록 이름; `meta`, 정수                                                                                                                                                  |
-| `botania:magnet_item`      | 마나 자석 아이템 차단 목록 | `item`, 아이템 하나                                                                                                                                                               |
-| `botania:mana_alchemy`     | 마나 연금술                | `output`, 아이템 하나; `input`, 재료 하나; `mana`, 정수                                                                                                                           |
-| `botania:mana_conjuration` | 마나 소환                  | `output`, 아이템 하나; `input`, 재료 하나; `mana`, 정수                                                                                                                           |
-| `botania:mana_infusion`    | 마나 주입                  | `output`, 아이템 하나; `input`, 재료 하나; `mana`, 정수                                                                                                                           |
-| `botania:orechid`          | Orechid                    | `ore`, 광석 이름; `weight`, 정수                                                                                                                                                  |
-| `botania:orechid_ignem`    | Orechid Ignem              | `ore`, 광석 이름; `weight`, 정수                                                                                                                                                  |
-| `botania:pure_daisy`       | 순수 데이지                | `input`, 블록 상태; `output`, 블록 상태; `time`, 선택 사항, 정수                                                                                                                  |
-| `botania:rune_altar`       | 룬 제단                    | `output`, 아이템 하나; `mana`, 정수; `inputs`, 재료 목록                                                                                                                          |
+| 브리지                     | 기계                       | 항목 키                                                                                                                                                                                                                                                                                |
+| -------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `botania:apothecary`       | 꽃잎 약제대                | `output`, 아이템 하나. `inputs`, 재료 목록                                                                                                                                                                                                                                             |
+| `botania:brew`             | 양조 종류                  | `brew`, `key`, `name`, `color`, `cost`, `effects`를 가진 객체. `color`는 선택 사항이며 기본값은 16777215(0xFFFFFF)입니다. 각 효과는 `potion`, `duration`, `amplifier`를 가집니다                                                                                                       |
+| `botania:brew_recipe`      | 양조 레시피                | `brew`, 양조 종류의 키. `inputs`, 재료 목록                                                                                                                                                                                                                                            |
+| `botania:elven_trade`      | 엘븐 교역                  | `outputs`, 아이템 목록. `inputs`, 재료 목록                                                                                                                                                                                                                                            |
+| `botania:flower_menu`      | 창작 꽃 메뉴               | `key`, 특수 꽃의 키                                                                                                                                                                                                                                                                    |
+| `botania:flowers`          | 특수 꽃(어댑터)            | `key`; `class`, 꽃의 클래스; `mod`, 선택 사항, 기본값 `botania`                                                                                                                                                                                                                        |
+| `botania:knowledge`        | 렉시콘 지식 종류           | `id`; `color`, 색 이름, 선택 사항, 기본값 `RESET`; `autoUnlock`, `true` 또는 `false`, 선택 사항, 기본값 `false`                                                                                                                                                                        |
+| `botania:lexicon_category` | 렉시콘 분류                | `name`; `icon`, `path`를 가진 객체; `priority`, 정수, 선택 사항, 기본값 5                                                                                                                                                                                                              |
+| `botania:lexicon_entry`    | 렉시콘 항목(어댑터)        | `name`; `category`; `icon`, 선택 사항; `priority`, 선택 사항, `true` 또는 `false`; `knowledge`, 선택 사항, 지식 종류 id; `extra`, 아이템 또는 목록, 선택 사항                                                                                                                          |
+| `botania:lexicon_page`     | 렉시콘 페이지(어댑터)      | `entry`, 렉시콘 항목 이름; `type`; `name`; `index`, 선택 사항; 그림은 `resource`; 엔티티 페이지는 `entity`와 `size`, `size`는 1 이상의 정수; 제작 페이지는 `recipe`, id 하나 또는 목록; 꽃잎, 룬, 주입, 엘븐 페이지는 `output`, 아이템 하나 또는 목록; 양조 페이지는 `brew`와 `bottom` |
+| `botania:magnet_block`     | 마나 자석 블록 차단 목록   | `block`, 블록 이름; `meta`, 정수                                                                                                                                                                                                                                                       |
+| `botania:magnet_item`      | 마나 자석 아이템 차단 목록 | `item`, 아이템 하나                                                                                                                                                                                                                                                                    |
+| `botania:mana_alchemy`     | 마나 연금술                | `output`, 아이템 하나; `input`, 재료 하나; `mana`, 정수, 선택 사항, 기본값 100                                                                                                                                                                                                         |
+| `botania:mana_conjuration` | 마나 소환                  | `output`, 아이템 하나; `input`, 재료 하나; `mana`, 정수, 선택 사항, 기본값 100                                                                                                                                                                                                         |
+| `botania:mana_infusion`    | 마나 주입                  | `output`, 아이템 하나; `input`, 재료 하나; `mana`, 정수, 선택 사항, 기본값 100                                                                                                                                                                                                         |
+| `botania:orechid`          | Orechid                    | `ore`, 광석 이름; `weight`, 정수                                                                                                                                                                                                                                                       |
+| `botania:orechid_ignem`    | Orechid Ignem              | `ore`, 광석 이름; `weight`, 정수                                                                                                                                                                                                                                                       |
+| `botania:pure_daisy`       | 순수 데이지                | `input`, 블록 상태; `output`, 블록 상태; `time`, 선택 사항, 정수                                                                                                                                                                                                                       |
+| `botania:rune_altar`       | 룬 제단                    | `output`, 아이템 하나; `mana`, 정수; `inputs`, 재료 목록                                                                                                                                                                                                                               |
+
+`input`으로 제거하면 주어진 재료를 모두 가진 레시피가 제거됩니다. `exact: true`이면 레시피의 재료가 주어진 집합과 정확히 같아야 합니다.
 
 ### 제작대
 
@@ -1070,17 +1106,17 @@ Pyrotech의 워크테이블은 같은 레시피 형식을 `recipe`에 받으며,
 }
 ```
 
-| 키            | 위치   | 값                                                          | 하는 일                                                                                                                                                                                                             |
-| ------------- | ------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `input`       | remove | 아이템 또는 `#<광석 이름>`                                  | 어떤 재료와도 맞습니다                                                                                                                                                                                              |
-| `output`      | remove | 아이템                                                      | 결과와 맞습니다                                                                                                                                                                                                     |
-| `output`      | add    | `mod:item meta*count` 형식의 아이템, 필수                   | 결과와 그 개수                                                                                                                                                                                                      |
-| `pattern`     | add    | 행의 목록                                                   | 모양 있는 격자이며, 행마다 문자열 하나입니다. 빈 칸은 공백입니다. 모든 행의 길이가 같고 표 크기 안에 있어야 합니다                                                                                                  |
-| `key`         | add    | 한 글자 이름을 아이템 또는 `#<광석 이름>`에 대응시키는 객체 | 패턴의 각 글자가 무엇인지 정합니다. 모든 키를 써야 합니다. 아이템이 없는 광석 이름은 거부됩니다                                                                                                                     |
-| `ingredients` | add    | 아이템 또는 `#<광석 이름>`의 목록                           | 모양 없는 재료이며, 표의 칸 수 이하여야 합니다                                                                                                                                                                      |
-| `mirrored`    | add    | `true` 또는 `false`, 선택 사항                              | 좌우 반전된 패턴도 맞을지 정합니다. 기본값은 `true`입니다. ArmorPlus는 이 값과 관계없이 양방향으로 맞춥니다                                                                                                         |
-| `tier`        | add    | 0부터 4까지의 정수, 선택 사항                               | Extended Crafting 전용입니다. `1` Basic, `2` Advanced, `3` Elite, `4` Ultimate이며, 기본값인 `0`은 충분히 큰 어떤 표에든 맞습니다                                                                                   |
-| `shape`       | remove | `shaped` 또는 `shapeless`, 선택 사항                        | 제거를 모양 있는 레시피 또는 모양 없는 레시피로 제한합니다. 이것만 쓰면 그 모양의 레시피를 모두 제거합니다. Extended Crafting 표는 둘을 구별하지 못하므로, 거기서는 오류를 로그에 남기고 아무것도 제거하지 않습니다 |
+| 키            | 위치   | 값                                                          | 하는 일                                                                                                                                                                                                                                                             |
+| ------------- | ------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`       | remove | 아이템 또는 `#<광석 이름>`                                  | 어떤 재료와도 맞습니다                                                                                                                                                                                                                                              |
+| `output`      | remove | 아이템                                                      | 결과와 맞습니다                                                                                                                                                                                                                                                     |
+| `output`      | add    | `mod:item meta*count` 형식의 아이템, 필수                   | 결과와 그 개수                                                                                                                                                                                                                                                      |
+| `pattern`     | add    | 행의 목록                                                   | 모양 있는 격자이며, 행마다 문자열 하나입니다. 빈 칸은 공백입니다. 모든 행의 길이가 같고 표 크기 안에 있어야 합니다                                                                                                                                                  |
+| `key`         | add    | 한 글자 이름을 아이템 또는 `#<광석 이름>`에 대응시키는 객체 | 패턴의 각 글자가 무엇인지 정합니다. 모든 키를 써야 합니다. 아이템이 없는 광석 이름은 거부됩니다                                                                                                                                                                     |
+| `ingredients` | add    | 아이템 또는 `#<광석 이름>`의 목록                           | 모양 없는 재료이며, 표의 칸 수 이하여야 합니다                                                                                                                                                                                                                      |
+| `mirrored`    | add    | `true` 또는 `false`, 선택 사항                              | 좌우 반전된 패턴도 맞을지 정합니다. 기본값은 Avaritia Extreme Crafting Table, Extended Crafting 표, Better With Mods 모루, Pyrotech 작업대, Better With Addons 주입기에서는 `false`이고, 그 밖에서는 `true`입니다. ArmorPlus는 이 값과 관계없이 양방향으로 맞춥니다 |
+| `tier`        | add    | 0부터 4까지의 정수, 선택 사항                               | Extended Crafting 전용입니다. `1` Basic, `2` Advanced, `3` Elite, `4` Ultimate이며, 기본값인 `0`은 충분히 큰 어떤 표에든 맞습니다                                                                                                                                   |
+| `shape`       | remove | `shaped` 또는 `shapeless`, 선택 사항                        | 제거를 모양 있는 레시피 또는 모양 없는 레시피로 제한합니다. 이것만 쓰면 그 모양의 레시피를 모두 제거합니다. Extended Crafting 표는 둘을 구별하지 못하므로, 거기서는 오류를 로그에 남기고 아무것도 제거하지 않습니다                                                 |
 
 | 브리지                      | 표                                      | 격자                |
 | --------------------------- | --------------------------------------- | ------------------- |
@@ -1120,7 +1156,7 @@ Pyrotech의 워크테이블은 같은 레시피 형식을 `recipe`에 받으며,
 }
 ```
 
-`extendedcrafting:compression`(Compressor)은 제작 한 번에 `inputCount`개의 아이템을 쓰며, `catalyst`는 촉매 칸에 놓입니다. `consumeCatalyst`의 기본값은 false입니다. `powerCost`는 총 RF이고 `powerRate`는 틱당 RF이며, 없으면 설정 기본값을 씁니다. `input`으로 제거하면 그 아이템을 촉매로 쓰는 레시피도 함께 빠집니다.
+`extendedcrafting:compression`(Compressor)은 제작 한 번에 `inputCount`개의 아이템을 쓰며, `catalyst`는 촉매 칸에 놓이고 선택 사항입니다. 생략하면 `extendedcrafting:material 11`이 기본값이며, 모드의 `default_catalyst` 설정은 읽지 않습니다. `consumeCatalyst`의 기본값은 false입니다. `powerCost`는 총 RF이고 `powerRate`는 틱당 RF이며, 없으면 설정 기본값을 씁니다. `input`으로 제거하면 그 아이템을 촉매로 쓰는 레시피도 함께 빠집니다.
 
 ```json
 {
@@ -1131,7 +1167,7 @@ Pyrotech의 워크테이블은 같은 레시피 형식을 `recipe`에 받으며,
 }
 ```
 
-`extendedcrafting:combination`(Crafting Core)은 코어에 `input`을, 받침대 목록인 `pedestals`에 아이템 또는 `#광석`을 받습니다. `cost`는 총 RF이고 `perTick`은 틱당 RF이며, 없으면 설정 기본값을 씁니다.
+`extendedcrafting:combination`(Crafting Core)은 코어에 `input`을, 받침대 목록인 `pedestals`에 아이템 또는 `#광석`을 받습니다. `cost`는 총 RF이고 `perTick`은 틱당 RF이며, 없으면 설정 기본값을 씁니다. `cost`는 0부터 9223372036854775807까지의 정수입니다.
 
 ```json
 {
@@ -1145,7 +1181,7 @@ Pyrotech의 워크테이블은 같은 레시피 형식을 `recipe`에 받으며,
 }
 ```
 
-`avaritia:compressor`(Neutronium Compressor)는 필요한 아이템 개수인 `cost`와, 그중 하나가 필요한 아이템 또는 `#광석`의 목록인 `ingredients`를 받습니다. `absolute: true`는 Avaritia의 균형 계수를 건너뛰며, `name`은 레시피 이름입니다.
+`avaritia:compressor`(Neutronium Compressor)는 필요한 아이템 개수인 `cost`(선택 사항, 기본값 300)와, 그중 하나가 필요한 아이템 또는 `#광석`의 목록인 `ingredients`를 받습니다. `absolute: true`는 Avaritia의 균형 계수를 건너뛰며, `name`은 레시피 이름입니다.
 
 ```json
 {
@@ -1239,6 +1275,29 @@ Pyrotech 브리지는 Pyrotech가 설치되어 있을 때만 로드되며, `pyro
 
 "모두 막기"에 해당하는 브리지는 없습니다.
 
+Pyrotech 기계 브리지는 각각 기계 하나를 가리키고 그 기계의 레시피를 받습니다. Pyrotech가 설치되어 있을 때만 로드되며, 항목마다 레시피의 레지스트리 이름인 `name`을 적습니다.
+
+```json
+{
+  "bridge": "pyrotech:stone_sawmill",
+  "add": [
+    { "name": "mypack:planks_sawing", "output": "minecraft:stick 0*4", "input": "minecraft:planks", "time": 100, "woodChips": 2, "tiers": true }
+  ]
+}
+```
+
+`tiers`가 true이고 `blade`가 없으면 그 항목은 tier 0 돌 칼날 레시피가 되며, tier 1부터 tier 3까지(부싯돌과 뼈, 철, 다이아몬드 칼날)는 `<name>_tier_1`부터 `<name>_tier_3`까지 각각 자체 시간과 출력을 가진 채 추가됩니다. 벽돌 제재소도 같은 키와 같은 칼날 기본값을 받습니다. `inherit`가 있는 돌 제재소 레시피는 벽돌 제재소에도 들어가며, `tiers`가 true이면 그중 tier 0 레시피만 들어갑니다.
+
+| 브리지                                                   | 필수 키                                                                          | 선택 키와 기본값                                                                                                                 |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `pyrotech:stone_sawmill`, `pyrotech:brick_sawmill`       | `name`, `output`, `input`, `time`, `woodChips`                                   | `blade`(아이템 재료, 기본값 `pyrotech:sawmill_blade_stone:*`), `tiers`(true 또는 false), `inherit`(돌 제재소만, true 또는 false) |
+| `pyrotech:bloomery`, `pyrotech:wither_forge`             | `name`, `output`, `input`, `slagCount`, `slagItem`, `failureItems`, `anvilTiers` | `burnTimeTicks` 21600, `experience` 0, `failureChance` 0.25, `bloomYieldMin` 12, `bloomYieldMax` 15, `langKey`(텍스트)           |
+| `pyrotech:bloomery_anvil`, `pyrotech:wither_forge_anvil` | `name`, `output`, `input`, `tiers`                                               | `hits` 8, `type` `hammer`                                                                                                        |
+| `pyrotech:soaking_pot`                                   | `name`, `output`, `input`, `fluid`, `time`                                       | `campfire` false                                                                                                                 |
+| `pyrotech:mechanical_compacting_bin`                     | `name`, `output`, `input`, `amount`                                              | `toolUses` `[4,3,2,1]`                                                                                                           |
+
+`failureItems`는 `itemStack`과 `weight`를 가진 객체의 목록입니다. 모루의 `hits` 기본값 8과 압축통의 `toolUses` 기본값 `[4,3,2,1]`은 Pyrotech 설정의 기본값이며 브리지에 적혀 있습니다. 바뀐 설정은 따라가지 않으므로, 팩에 다른 값이 필요하면 항목에 그 값을 적습니다.
+
 ### Advanced Mortars
 
 `advancedmortars:mortar` 브리지는 Advanced Mortars가 설치되어 있을 때만 로드되며 `advancedmortars_native` 어댑터를 씁니다.
@@ -1252,7 +1311,7 @@ Pyrotech 브리지는 Pyrotech가 설치되어 있을 때만 로드되며, `pyro
 }
 ```
 
-`types`는 레시피를 받을 절구를 나열하며, `wood`, `stone`, `iron`, `diamond`, `gold`, `obsidian`, `emerald` 중에서 고릅니다. `output`은 아이템 하나이고 `duration`은 1 이상의 정수입니다. `secondaryOutput`은 선택 사항인 두 번째 아이템이고 `secondaryChance`는 그 확률로, 0에서 1 사이이며 기본값은 0입니다. `inputs`는 아이템 또는 `#ore` 이름 한 개에서 여덟 개입니다. `input`이나 `output`으로 하는 `remove`는 그 레시피를 가진 모든 절구 종류에서 레시피를 지웁니다. `output`은 보조 출력과도 맞춰 봅니다.
+`types`는 레시피를 받을 절구를 나열하며, `wood`, `stone`, `iron`, `diamond`, `gold`, `obsidian`, `emerald` 중에서 고릅니다. `output`은 아이템 하나이고 `duration`은 1 이상의 정수입니다. `secondaryOutput`은 선택 사항인 두 번째 아이템이고 `secondaryChance`는 그 확률로, 0에서 1 사이이며 기본값은 1.0입니다. `inputs`는 아이템 또는 `#ore` 이름 한 개에서 여덟 개입니다. `input`이나 `output`으로 하는 `remove`는 그 레시피를 가진 모든 절구 종류에서 레시피를 지웁니다. `output`은 보조 출력과도 맞춰 봅니다.
 
 ### Advanced Rocketry
 
@@ -1267,7 +1326,7 @@ Advanced Rocketry 브리지는 Advanced Rocketry와 LibVulpes가 설치되어 �
 }
 ```
 
-`time`은 1 이상, `power`는 0 이상이며 모드 자체의 단위를 씁니다. `inputs`는 아이템 또는 `#ore` 이름의 목록이고, `fluidInputs`는 유체의 목록이며 양은 밀리버킷으로 선택 사항입니다(생략하면 1000). `outputs`는 목록이고 각 항목은 아이템이거나 `item`과 `chance`(0에서 1, 기본값 1)를 가진 객체이며, `fluidOutputs`는 유체의 목록입니다. 항목에는 입력이 종류와 관계없이 하나 이상, 출력도 종류와 관계없이 하나 이상 있어야 합니다. `outputSize`는 선택 사항으로 0 이상이며 출력 개수의 상한을 정합니다. 0이거나 없으면 상한이 없습니다. `input`이나 `output`으로 하는 `remove`는 되지만, 이 브리지들은 어댑터를 쓰기 때문에 `{ "all": true }`는 되지 않습니다.
+`time`은 1 이상, `power`는 1 이상이며 모드 자체의 단위를 씁니다. `inputs`는 아이템 또는 `#ore` 이름의 목록이고, `fluidInputs`는 유체의 목록이며 양은 밀리버킷으로 선택 사항입니다(생략하면 1000). `outputs`는 목록이고 각 항목은 아이템이거나 `item`과 `chance`(0에서 1, 기본값 1)를 가진 객체이며, `fluidOutputs`는 유체의 목록입니다. 항목에는 입력이 종류와 관계없이 하나 이상, 출력도 종류와 관계없이 하나 이상 있어야 합니다. `outputSize`는 선택 사항으로 0 이상이며 출력 개수의 상한을 정합니다. 0이거나 없으면 상한이 없습니다. `input`이나 `output`으로 하는 `remove`는 되지만, 이 브리지들은 어댑터를 쓰기 때문에 `{ "all": true }`는 되지 않습니다. 각 기계는 자체 입력과 출력 개수를 GroovyScript와 같이 검사합니다. 아크 용광로는 해치 11개, 정밀 조립기는 6개까지 허용하며, 판 프레스는 입력으로 블록만 받습니다.
 
 ### Aether
 
@@ -1314,7 +1373,7 @@ Alchemistry 브리지는 Alchemistry가 설치되어 있을 때만 로드됩니�
 | `alchemistry:liquifier`    | `input`, `output`(유체)                                        |
 | `alchemistry:electrolyzer` | `input`, `electrolyte?`, `consumption?`, `outputs`, `chances?` |
 
-`reversible`의 기본값은 false입니다. 용해기의 `outputs`는 위 종류 표에서처럼 적는 객체이며, `groups`는 `items`(아이템의 목록)와 `probability`(기본값 1.0)를 가진 객체의 목록이고, 여기에 `relativeProbability`(기본값 true)와 `rolls`(기본값 1)가 더해집니다. 용해기는 `input`으로만 제거합니다.
+`reversible`의 기본값은 false입니다. 용해기의 `outputs`는 위 종류 표에서처럼 적는 객체이며, `groups`는 `items`(아이템의 목록)와 `probability`(기본값 1.0)를 가진 객체의 목록이고, 여기에 `relativeProbability`(기본값 false)와 `rolls`(기본값 1)가 더해집니다. 용해기는 `input`으로만 제거합니다.
 
 ```json
 {
@@ -1329,7 +1388,7 @@ Alchemistry 브리지는 Alchemistry가 설치되어 있을 때만 로드됩니�
 
 ### Arcane Archives
 
-`arcanearchives:gem_cutting_table`은 Arcane Archives가 설치되어 있을 때만 로드됩니다.
+`arcanearchives:gem_cutting_table`은 Arcane Archives가 설치되어 있을 때만 로드되며 `arcanearchives_native` 어댑터를 씁니다.
 
 ```json
 {
@@ -1346,7 +1405,7 @@ Alchemistry 브리지는 Alchemistry가 설치되어 있을 때만 로드됩니�
 }
 ```
 
-항목의 키는 `recipe` 하나이며, `name`(텍스트), `result`(아이템), `ingredients`를 가진 객체입니다. `ingredients`는 각각 `stack`(아이템) 하나를 가진 객체의 목록입니다. 브리지의 `refresh`는 RDPL이 다시 불러올 때 목록을 되돌려 놓기 전에 `name`으로 레시피를 제거합니다. `remove`는 `output`으로 지정합니다.
+항목의 키는 `recipe` 하나이며, `name`(텍스트), `result`(아이템), `ingredients`를 가진 객체입니다. `ingredients`는 각각 `stack`(아이템) 하나를 가진 객체의 목록입니다. 브리지의 `refresh`는 RDPL이 다시 불러올 때 목록을 되돌려 놓기 전에 `name`으로 레시피를 제거합니다. `name`에 콜론이 없으면 `arcanearchives` 네임스페이스를 쓰고, 네임스페이스가 있는 이름은 그대로 둡니다. 같은 이름이 중복되면 거부합니다. `remove`는 `input`(재료 스택과 맞춰 보는 값)이나 `output`으로 지정합니다.
 
 ### Arcane World
 
@@ -1372,7 +1431,7 @@ Arcane World 의식 브리지는 Arcane World가 설치되어 있을 때만 로�
 | `arcaneworld:ritual_time`          | `time`, 정수                           |
 | `arcaneworld:ritual_weather`       | `weather`, 날씨 이름이며 대소문자 무관 |
 
-`remove`는 의식의 재료와 맞춰 보는 `input`으로 지정합니다. `arcaneworld:ritual_command`는 추가만 할 수 있습니다. 추가한 의식은 다시 불러올 때 도로 빠집니다.
+`remove`는 의식의 재료와 맞춰 보는 `input`으로 지정하며, `arcaneworld:ritual_create_item`은 `output`으로도 지정할 수 있습니다. `arcaneworld:ritual_command`는 추가만 할 수 있습니다. 추가한 의식은 다시 불러올 때 도로 빠집니다.
 
 ### Atum
 
@@ -1387,16 +1446,38 @@ Atum 브리지는 Atum이 설치되어 있을 때만 로드됩니다. 각 브리
 }
 ```
 
-| 브리지                    | 키                                                 |
-| ------------------------- | -------------------------------------------------- |
-| `atum:kiln`               | `name`, `input`, `output`, `experience`(숫자)      |
-| `atum:kiln_ore`           | `name`, `input`(광석 이름), `output`, `experience` |
-| `atum:quern`              | `name`, `input`, `output`, `rotations`(정수)       |
-| `atum:quern_ore`          | `name`, `input`(광석 이름), `output`, `rotations`  |
-| `atum:spinning_wheel`     | `name`, `input`, `output`, `rotations`             |
-| `atum:spinning_wheel_ore` | `name`, `input`(광석 이름), `output`, `rotations`  |
+| 브리지                    | 키                                                       |
+| ------------------------- | -------------------------------------------------------- |
+| `atum:kiln`               | `name`, `input`, `output`, `experience?`(숫자, 기본값 0) |
+| `atum:kiln_ore`           | `name`, `input`(광석 이름), `output`, `experience?`      |
+| `atum:quern`              | `name`, `input`, `output`, `rotations`(정수)             |
+| `atum:quern_ore`          | `name`, `input`(광석 이름), `output`, `rotations`        |
+| `atum:spinning_wheel`     | `name`, `input`, `output`, `rotations`                   |
+| `atum:spinning_wheel_ore` | `name`, `input`(광석 이름), `output`, `rotations`        |
 
 `_ore` 브리지는 `input` 텍스트로 `ingotIron` 같은 광물 사전 이름을 받으며, 짝이 되는 일반 브리지와 목록을 공유합니다. 두 종류 모두 `input`과 `output`으로 읽고 제거합니다.
+
+### The Aurorian
+
+The Aurorian 브리지는 The Aurorian이 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "theaurorian:moonlight_forge",
+  "add": [
+    { "input1": "minecraft:iron_ingot", "input2": "minecraft:coal", "output": "minecraft:diamond" }
+  ]
+}
+```
+
+| 브리지                        | 키                           |
+| ----------------------------- | ---------------------------- |
+| `theaurorian:moonlight_forge` | `input1`, `input2`, `output` |
+| `theaurorian:scrapper`        | `input`, `output`            |
+
+`input1`, `input2`와 `input`은 각각 아이템 하나 또는 `#` 광석 이름이며 아이템 하나 이상과 맞아야 합니다. `output`은 아이템 하나입니다. 키는 모두 필수이며, 두 브리지 모두 선택 키가 없습니다.
+
+`theaurorian:moonlight_forge`는 `input1`과 `input2`가 맞춘 스택의 짝마다 레시피를 하나씩 추가합니다. `theaurorian:scrapper`는 `input`이 맞춘 스택마다 레시피를 하나씩 추가합니다.
 
 ### Better With Addons
 
@@ -1411,22 +1492,58 @@ Better With Addons 브리지는 Better With Addons가 설치되어 있을 때만
 }
 ```
 
-| 브리지                           | 키                                    |
-| -------------------------------- | ------------------------------------- |
-| `betterwithaddons:drying_box`    | `input`, `output`                     |
-| `betterwithaddons:soaking_box`   | `input`, `output`                     |
-| `betterwithaddons:tatara`        | `input`, `output`                     |
-| `betterwithaddons:fire_net`      | `outputs`, `input`, `sand?`           |
-| `betterwithaddons:sand_net`      | `outputs`, `input`, `sand?`           |
-| `betterwithaddons:water_net`     | `outputs`, `input`, `sand?`           |
-| `betterwithaddons:infuser`       | `recipe`, `spirits`                   |
-| `betterwithaddons:transmutation` | `input`, `spirits`, `output`          |
-| `betterwithaddons:packing`       | `output`, `jeiOutput?`, `input`       |
-| `betterwithaddons:spindle`       | `outputs`, `input`, `consumesSpindle` |
-| `betterwithaddons:lure_tree`     | `stack`, `amount`                     |
-| `betterwithaddons:rotting`       | `match`, `time`, `baseName`, `rotted` |
+| 브리지                                 | 키                                       |
+| -------------------------------------- | ---------------------------------------- |
+| `betterwithaddons:drying_box`          | `input`, `output`                        |
+| `betterwithaddons:soaking_box`         | `input`, `output`                        |
+| `betterwithaddons:tatara`              | `input`, `output`                        |
+| `betterwithaddons:fire_net`            | `outputs`, `input`, `sand?`              |
+| `betterwithaddons:sand_net`            | `outputs`, `input`, `sand?`              |
+| `betterwithaddons:water_net`           | `outputs`, `input`, `sand?`              |
+| `betterwithaddons:infuser`             | `recipe`, `spirits`                      |
+| `betterwithaddons:transmutation`       | `input`, `spirits`, `output`             |
+| `betterwithaddons:packing`             | `output`, `jeiOutput?`, `input`          |
+| `betterwithaddons:spindle`             | `outputs`, `input`, `consumesSpindle`    |
+| `betterwithaddons:lure_tree`           | `stack`, `amount`                        |
+| `betterwithaddons:lure_tree_blacklist` | `entity`(엔티티 레지스트리 이름)         |
+| `betterwithaddons:rotting`             | `match`, `time?`, `baseName?`, `rotted?` |
 
-`input`은 아이템, `#ore` 이름, 또는 `|`로 이은 아이템들입니다. `outputs`는 아이템의 목록입니다. `spirits`, `sand`, `amount`, `time`은 정수이고 `consumesSpindle`은 true 또는 false입니다. 주입기의 `recipe`는 `crafting` 종류의 공통 형식으로 쓴 조합 레시피입니다. `betterwithaddons:packing`의 `output`은 `minecraft:stone[variant=granite]`처럼 속성을 붙일 수 있는 블록 이름, 곧 블록 상태이고, `jeiOutput`은 JEI에 보여 줄 아이템입니다. `betterwithaddons:lure_tree`에는 출력이 없으므로 `remove`는 먹이를 `input`으로 지정합니다. `betterwithaddons:rotting`은 `match`를 썩는 아이템으로, `baseName`을 썩는 단계의 이름으로, `rotted`를 그 결과로 바뀌는 아이템으로 받습니다.
+`input`은 아이템, `#ore` 이름, 또는 `|`로 이은 아이템들입니다. `outputs`는 아이템의 목록입니다. `spirits`, `sand`, `amount`, `time`은 정수이고 `consumesSpindle`은 true 또는 false입니다. 주입기의 `recipe`는 `crafting` 종류의 공통 형식으로 쓴 조합 레시피입니다. `betterwithaddons:packing`의 `output`은 `minecraft:stone[variant=granite]`처럼 속성을 붙일 수 있는 블록 이름, 곧 블록 상태이고, `jeiOutput`은 JEI에 보여 줄 아이템입니다. `betterwithaddons:lure_tree`에는 출력이 없으므로 `remove`는 먹이를 `input`으로 지정합니다. `betterwithaddons:rotting`은 `match`를 썩는 아이템으로, `baseName`을 썩는 단계의 이름으로, `rotted`를 그 결과로 바뀌는 아이템으로 받습니다. 생략하면 `time`은 설정 기본값인 72000이며, 바뀐 설정은 따라가지 않습니다. `baseName`은 `food`이고, `rotted`는 `betterwithaddons:rotten_food`입니다. `betterwithaddons:lure_tree_blacklist`는 엔티티를 먹이 나무의 블랙리스트에 추가하며, `remove`는 엔티티의 클래스 이름을 `input`으로 지정합니다.
+
+### Better With Mods
+
+Better With Mods 브리지는 Better With Mods가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "betterwithmods:cauldron",
+  "add": [
+    { "input": ["#ingotIron*2", "minecraft:gunpowder"], "output": ["mypack:red_mash"], "heat": 2, "priority": 2 }
+  ]
+}
+```
+
+| 브리지                          | 키                                                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `betterwithmods:cauldron`       | `input`(계량된 재료의 목록), `output`(스택의 목록), `heat?`(정수), `ignoreHeat?`(true 또는 false), `priority?`(정수) |
+| `betterwithmods:crucible`       | `input`(계량된 재료의 목록), `output`(스택의 목록), `heat?`(정수), `ignoreHeat?`(true 또는 false), `priority?`(정수) |
+| `betterwithmods:heat`           | `input`(블록 재료), `heat`(정수)                                                                                     |
+| `betterwithmods:hopper`         | `name`(텍스트), `input`(계량된 재료), `output?`(스택의 목록), `inWorldItemOutput?`(스택의 목록)                      |
+| `betterwithmods:hopper_filters` | `name`(텍스트), `filter`(재료), `filtered?`(재료의 목록)                                                             |
+| `betterwithmods:kiln`           | `input`(블록 재료), `output`(스택의 목록), `heat?`(정수), `ignoreHeat?`(true 또는 false)                             |
+| `betterwithmods:mill`           | `input`(계량된 재료의 목록), `output`(스택의 목록), `sound?`(텍스트), `ticks?`(정수), `priority?`(정수)              |
+| `betterwithmods:saw`            | `input`(블록 재료), `output`(스택의 목록)                                                                            |
+| `betterwithmods:turntable`      | `input`(블록 재료), `output?`(스택의 목록), `outputBlock?`(블록 상태), `rotations?`(정수)                            |
+
+블록 재료는 `ingredient` 키를 가진 객체이며, `{ "ingredient": "#ore" }` 또는 `{ "ingredient": "mod:item meta" }`처럼 씁니다. kiln, saw, turntable과 heat가 이를 받습니다. 블록 재료의 광석 이름은 브리지를 만들 때 스택으로 읽힙니다.
+
+계량된 재료는 `#ore*N` 또는 `mod:item meta*N`입니다. `*` 뒤의 개수는 생략하면 1입니다. cauldron, crucible, mill과 hopper가 이를 받습니다.
+
+cauldron과 crucible에서 `heat`의 기본값은 1, `ignoreHeat`는 false, `priority`는 1입니다. kiln의 `heat`와 `ignoreHeat`도 같은 방식으로 기본값을 받습니다. mill에서 `ticks`와 `priority`의 기본값은 1이며, `sound`는 주어졌을 때만 적용됩니다. turntable의 `outputBlock`의 기본값은 `minecraft:air`, `rotations`는 1입니다. turntable의 `output`과 hopper의 `output`, `inWorldItemOutput`의 기본값은 빈 목록이며, hopper filter의 `filtered` 목록도 빈 목록입니다. hopper filter의 `name`은 기본값이 없으며 필수로 남습니다.
+
+`remove` 항목은 다른 브리지처럼 `input`, `output`, `all` 중 하나를 받습니다. heat와 hopper filter는 `input`과 `all`만 받습니다. hopper에서 `input`은 inputs와, `output`은 insert와 in world 출력과 맞춰 봅니다. hopper filter에서 `input`은 name, filter 또는 filtered 항목과 맞춰 봅니다. kiln, saw, turntable에서 제거하면 그 기계의 레시피 캐시도 지워집니다.
+
+Better With Mods 모루(`betterwithmods:anvil`)는 제작대 항목에 적혀 있습니다.
 
 ### The Betweenlands
 
@@ -1441,19 +1558,23 @@ The Betweenlands 브리지는 The Betweenlands가 설치되어 있을 때만 로
 }
 ```
 
-| 브리지                             | 키                                               |
-| ---------------------------------- | ------------------------------------------------ |
-| `thebetweenlands:animator`         | `input`, `fuel`, `life`, `result`                |
-| `thebetweenlands:compost`          | `amount`, `time`, `input`                        |
-| `thebetweenlands:crab_pot_bubbler` | `output`, `input`                                |
-| `thebetweenlands:crab_pot_silt`    | `output`, `input`                                |
-| `thebetweenlands:druid_altar`      | `input1`, `input2`, `input3`, `input4`, `output` |
-| `thebetweenlands:pestle_mortar`    | `output`, `input`                                |
-| `thebetweenlands:purifier`         | `output`, `input`                                |
-| `thebetweenlands:smoking_rack`     | `output`, `time`, `input`                        |
-| `thebetweenlands:steeping_pot`     | `output`, `fluid`, `input`, 아이템의 목록        |
+| 브리지                                  | 키                                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| `thebetweenlands:animator`              | `input`, `fuel`, `life`, `result?`, `lootTable?`, `entity?`, `render?`  |
+| `thebetweenlands:compost`               | `amount`, `time`, `input`                                               |
+| `thebetweenlands:crab_pot_bubbler`      | `output`, `input`                                                       |
+| `thebetweenlands:crab_pot_silt`         | `output`, `input`                                                       |
+| `thebetweenlands:druid_altar`           | `input1`, `input2`, `input3`, `input4`, `output`                        |
+| `thebetweenlands:pestle_mortar`         | `output`, `input`                                                       |
+| `thebetweenlands:purifier`              | `output`, `input`                                                       |
+| `thebetweenlands:smoking_rack`          | `output`, `time?`, `input`                                              |
+| `thebetweenlands:steeping_pot_fluid`    | `fluidOutput`, `fluid`, `input`(아이템의 목록), `meta?`(정수, 기본값 0) |
+| `thebetweenlands:steeping_pot_accepted` | `stack`(팟이 받는 아이템)                                               |
+| `thebetweenlands:steeping_pot`          | `output`, `fluid`, `input`, 아이템의 목록                               |
 
-모든 아이템은 `stack`으로 적고, `fluid`는 양을 선택적으로 붙일 수 있는 유체입니다. `amount`, `fuel`, `life`, `time`은 정수입니다. 애니메이터는 `input` 또는 `result`로, 퇴비 브리지는 `input`으로만, 나머지는 `input` 또는 `output`으로 제거합니다.
+모든 아이템은 `stack`으로 적고, `fluid`는 양을 선택적으로 붙일 수 있는 유체입니다. `amount`, `fuel`, `life`, `time`은 정수입니다. 훈연 선반의 `time`은 선택 사항이며 기본값은 1이고, 애니메이터는 `result`, `lootTable`, `entity` 중 하나를 받습니다. 애니메이터는 `input` 또는 `result`로, 또는 `output`으로 제거합니다. `output`에 `#<lootTable id>`를 쓰면 전리품 테이블을, `#<entity registry id>`(예: `#minecraft:zombie`)를 쓰면 엔티티를 가리킵니다. 퇴비 브리지는 `input`으로만, 나머지는 `input` 또는 `output`으로 제거합니다.
+
+`thebetweenlands:steeping_pot` 브리지는 다시 불러올 때 받는 아이템을 흘립니다. `thebetweenlands:steeping_pot_accepted`와 `thebetweenlands:steeping_pot_fluid`가 그 부분을 대신합니다. 앞쪽은 받는 아이템을 항목마다 `stack` 하나씩 추가하고, 뒤쪽은 유체 레시피를 추가합니다. `steeping_pot_accepted`의 `remove` 항목은 `stack`으로 맞춰 보며, 파일 수준의 `all`은 받는 아이템을 모두 지웁니다.
 
 ### Quarry Plus
 
@@ -1477,7 +1598,7 @@ Astral Sorcery 브리지는 Astral Sorcery가 설치되어 있을 때만 로드�
 - Astral의 모든 변경은 클라이언트의 팩에도 있어야 합니다. 일지, JEI, 레시피 id는 클라이언트 자체 레지스트리에서 오며, 이를 동기화하는 패킷은 없습니다.
 - 주입 변경은 배치된 주입 제단에 저장된 레시피 id를 다시 할당합니다.
 - 주입은 "여러 개 소비"를 설정할 수 없습니다.
-- 빛 변환의 `constellation`은 주요 별자리만 받습니다.
+- 블록 브리지의 빛 변환을 포함해, 빛 변환의 `constellation`은 주요 별자리만 받습니다.
 - 제단 추가는 제작 시간을 설정할 수 없으며, 제단 변경은 JEI에 전달되지 않습니다.
 - 연구 변경은 클라이언트에서만 동작합니다. 전용 서버는 한 줄을 기록하고 건너뜁니다.
 - 전용 서버에서 `/rdpl reload`는 클라이언트에 전달되지 않습니다. 별자리나 능력 트리를 바꾼 뒤에는 서버와 클라이언트를 모두 재시작합니다.
@@ -1494,24 +1615,28 @@ Astral Sorcery 브리지는 Astral Sorcery가 설치되어 있을 때만 로드�
 }
 ```
 
-| 브리지                                      | 기계                             | 항목 키                                                                                                                                                                                                                              |
-| ------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `astralsorcery:altar`                       | 별빛 제단(어댑터)                | `tier`, `discovery`, `attunement`, `constellation`, `trait` 중 하나; `id`; `output`; `rows`; `key`; `outer`, 선택 사항; `starlight`, 선택 사항; `constellation`, 선택 사항; `attunement_slots`, `constellation_slots`, `trait_slots` |
-| `astralsorcery:chalice_interaction`         | 성배 액체 상호작용               | `probability`, 정수; `fluid1`과 `fluid2`, 유체 이름; `action`, `chance1`, `chance2`, `result`를 가진 객체                                                                                                                            |
-| `astralsorcery:fountain`                    | 분수                             | `fluid`, 유체 이름; `rarity`, 정수; `guaranteedAmount`, 정수; `additionalRandomAmount`, 정수                                                                                                                                         |
-| `astralsorcery:grindstone`                  | 숫돌                             | `recipe`, `input`(아이템 하나)과 `output`(아이템 하나)을 가진 객체; `chance`, 정수; `doubleChance`, 숫자                                                                                                                             |
-| `astralsorcery:infusion`                    | 별빛 주입                        | `output`, 아이템 하나; `input`, 아이템 하나; `consumptionChance`, 선택 사항, 숫자; `chalices`, 선택 사항, `true` 또는 `false`                                                                                                        |
-| `astralsorcery:infusion_low`                | 저소비 주입                      | `output`, 아이템 하나; `input`, 아이템 하나; `consumptionChance`, 선택 사항, 숫자; `chalices`, 선택 사항, `true` 또는 `false`                                                                                                        |
-| `astralsorcery:light_transmutation`         | 빛 변환                          | `transmutation`, `input`(블록 상태)과 `output`(블록 상태), `cost`(숫자)를 가진 객체; `constellation`, 선택 사항, 주요 별자리 이름                                                                                                    |
-| `astralsorcery:lightwell`                   | 빛의 우물                        | `catalyst`, 아이템 하나; `fluid`, 유체 이름; `productionMultiplier`와 `shatterMultiplier`, 숫자; `color`, `rgb`를 가진 객체                                                                                                          |
-| `astralsorcery:constellation_map_effect`    | 별자리 지도 효과(어댑터)         | `constellation`; `enchantments`, `enchantment`, `min`, `max`와 선택 사항 `ignoreCompatibility`를 가진 목록; `potions`, `potion`, `min`, `max`를 가진 목록                                                                            |
-| `astralsorcery:aevitas_ore_perk`            | Aevitas 광석 능력(어댑터)        | `ore`; `weight`, 정수                                                                                                                                                                                                                |
-| `astralsorcery:mineralis_ritual`            | Mineralis 의식(어댑터)           | `ore`; `weight`, 정수                                                                                                                                                                                                                |
-| `astralsorcery:treasure_shrine`             | 보물 신전(어댑터)                | `ore`; `weight`, 정수                                                                                                                                                                                                                |
-| `astralsorcery:perk_void_trash_replacement` | 공허 쓰레기 대체 능력(어댑터)    | `ore`; `weight`, 정수                                                                                                                                                                                                                |
-| `astralsorcery:research`                    | 연구 노드(어댑터)                | Astral Sorcery 연구 참고                                                                                                                                                                                                             |
-| `astralsorcery:constellation`               | 별자리와 시그니처 아이템(어댑터) | Astral Sorcery 별자리 참고                                                                                                                                                                                                           |
-| `astralsorcery:perk_tree`                   | 능력 트리(어댑터)                | Astral Sorcery 능력 트리 참고                                                                                                                                                                                                        |
+| 브리지                                      | 기계                             | 항목 키                                                                                                                                                                                                                                                                     |
+| ------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `astralsorcery:altar`                       | 별빛 제단(어댑터)                | `tier`, `discovery`, `attunement`, `constellation`, `trait` 중 하나; `id`; `output`; `rows`; `key`; `outer`, 선택 사항; `starlight`, 선택 사항이며 기본값 1, 등급의 최댓값으로 제한됨; `constellation`, 선택 사항; `attunement_slots`, `constellation_slots`, `trait_slots` |
+| `astralsorcery:chalice_interaction`         | 성배 액체 상호작용               | `probability`, 선택 사항, 정수, 기본값 1; `fluid1`과 `fluid2`, 유체 이름; `action`, `chance1`과 `chance2`는 둘 다 선택 사항이며 기본값 1.0, 그리고 `result`를 가진 객체                                                                                                     |
+| `astralsorcery:fountain`                    | 분수                             | `fluid`, 유체 이름; `rarity`, 정수; `guaranteedAmount`, 정수; `additionalRandomAmount`, 정수                                                                                                                                                                                |
+| `astralsorcery:grindstone`                  | 숫돌                             | `recipe`, `input`(아이템 하나)과 `output`(아이템 하나)을 가진 객체; `chance`, 정수; `doubleChance`, 숫자                                                                                                                                                                    |
+| `astralsorcery:infusion`                    | 별빛 주입                        | `output`, 아이템 하나; `input`, 아이템 하나; `consumptionChance`, 선택 사항, 숫자, 기본값 0.05; `chalices`, 선택 사항, `true` 또는 `false`, 기본값 `true`                                                                                                                   |
+| `astralsorcery:infusion_low`                | 저소비 주입                      | `output`, 아이템 하나; `input`, 아이템 하나; `consumptionChance`, 선택 사항, 숫자, 기본값 0.05; `chalices`, 선택 사항, `true` 또는 `false`, 기본값 `true`                                                                                                                   |
+| `astralsorcery:light_transmutation`         | 빛 변환                          | `transmutation`, `input`(블록 상태)과 `output`(블록 상태), `cost`(숫자)를 가진 객체; `constellation`, 선택 사항, 주요 별자리 이름                                                                                                                                           |
+| `astralsorcery:light_transmutation_block`   | 블록 입력 빛 변환                | `input`, 블록; `output`, 블록 상태; `inputDisplay`, 스택; `outputDisplay?`, 스택, 기본값 `empty`; `cost`, 숫자; `constellation?`, 주요 별자리 이름                                                                                                                          |
+| `astralsorcery:lightwell`                   | 빛의 우물                        | `catalyst`, 아이템 하나; `fluid`, 유체 이름; `productionMultiplier`와 `shatterMultiplier`, 숫자; `color`, `rgb`를 가진 객체                                                                                                                                                 |
+| `astralsorcery:lightwell_nocolor`           | 색 없는 빛의 우물                | `astralsorcery:lightwell`의 키, `color` 제외                                                                                                                                                                                                                                |
+| `astralsorcery:constellation_map_effect`    | 별자리 지도 효과(어댑터)         | `constellation`; `enchantments`, `enchantment`, `min`, `max`와 선택 사항 `ignoreCompatibility`를 가진 목록; `potions`, `potion`, `min`, `max`를 가진 목록                                                                                                                   |
+| `astralsorcery:aevitas_ore_perk`            | Aevitas 광석 능력(어댑터)        | `ore`; `weight`, 정수                                                                                                                                                                                                                                                       |
+| `astralsorcery:mineralis_ritual`            | Mineralis 의식(어댑터)           | `ore`; `weight`, 정수                                                                                                                                                                                                                                                       |
+| `astralsorcery:treasure_shrine`             | 보물 신전(어댑터)                | `ore`; `weight`, 정수                                                                                                                                                                                                                                                       |
+| `astralsorcery:perk_void_trash_replacement` | 공허 쓰레기 대체 능력(어댑터)    | `ore`; `weight`, 정수                                                                                                                                                                                                                                                       |
+| `astralsorcery:research`                    | 연구 노드(어댑터)                | Astral Sorcery 연구 참고                                                                                                                                                                                                                                                    |
+| `astralsorcery:constellation`               | 별자리와 시그니처 아이템(어댑터) | Astral Sorcery 별자리 참고                                                                                                                                                                                                                                                  |
+| `astralsorcery:perk_tree`                   | 능력 트리(어댑터)                | Astral Sorcery 능력 트리 참고                                                                                                                                                                                                                                               |
+
+`astralsorcery:light_transmutation_block`은 블록 입력의 빛 변환입니다. 블록 입력이 빈 표시를 가지면 모드가 실패하므로 `inputDisplay`는 필수입니다. `astralsorcery:lightwell_nocolor`는 빛의 우물의 키에서 `color`를 뺀 키를 받으며, GroovyScript처럼 색을 등록하지 않습니다. `astralsorcery:light_transmutation`과 같이 `constellation`은 주요 별자리만 받습니다.
 
 ### Astral Sorcery 별자리
 
@@ -1666,6 +1791,1067 @@ Astral Sorcery 브리지는 Astral Sorcery가 설치되어 있을 때만 로드�
 | `discovery`, `attunement`, `constellation` 또는 `trait` | `output` 아이템을 만드는 해당 단계의 제단 레시피                 |
 
 새 노드의 제목은 lang 키 `research.<NAME>.name`입니다. 노드를 교체하려면 제거하고, 같은 파일에서 같은 이름의 노드를 추가합니다. 리로드 후에는 탭을 다시 열어야 변경이 보입니다.
+
+### Bewitchment
+
+Bewitchment 브리지는 Bewitchment가 설치되어 있을 때만 로드됩니다. 이 모드의 오븐은 광석 이름이 아니라 스택 하나를 입력으로 받습니다.
+
+```json
+{
+  "bridge": "bewitchment:oven",
+  "add": [
+    { "name": "mypack:bone_oven", "input": "minecraft:bone", "output": "minecraft:stick", "byproduct": "minecraft:flint", "chance": 0.5, "requiresJar": false }
+  ]
+}
+```
+
+| 브리지                       | 키                                                                                                                                                                                                   |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bewitchment:altar_upgrade`  | `type`, `state` 또는 `item`, `gain?`, `multiplier?`                                                                                                                                                  |
+| `bewitchment:athame_loot`    | `entity` (엔티티 조건), `loot` (스택 목록)                                                                                                                                                           |
+| `bewitchment:brew`           | `name`, `input` (재료), `output?` (스택), `effect` (객체: `potion`, `duration`, `amplifier`), `outputCheck?` (재료, `output`이 필요함)                                                               |
+| `bewitchment:cauldron`       | `name`, `input` (재료 목록), `output` (스택 목록)                                                                                                                                                    |
+| `bewitchment:curse`          | (제거만)                                                                                                                                                                                             |
+| `bewitchment:distillery`     | `name`, `input` (재료 목록), `output` (스택 목록)                                                                                                                                                    |
+| `bewitchment:fortune`        | (제거만)                                                                                                                                                                                             |
+| `bewitchment:frostfire`      | `name`, `input` (재료), `output` (스택)                                                                                                                                                              |
+| `bewitchment:incense`        | `name`, `input` (재료 목록), `effects` (포션 목록), `time` (0보다 큰 정수)                                                                                                                           |
+| `bewitchment:oven`           | `name`, `input` (스택), `output` (스택), `byproduct?` (스택, 기본값은 `empty`), `chance?` (숫자), `requiresJar?` (true 또는 false, 기본값 false)                                                     |
+| `bewitchment:pet`            | `entity` (엔티티 레지스트리 이름)                                                                                                                                                                    |
+| `bewitchment:ritual`         | `name`, `input` (재료 목록), `sacrifice?` (엔티티 조건), `output` (스택 목록), `remote?` (true 또는 false), `time`, `startingPower`, `runningPower`, `small` (0보다 큰 정수), `medium`, `big` (정수) |
+| `bewitchment:sigil`          | `name`, `input` (재료 목록), `output` (스택)                                                                                                                                                         |
+| `bewitchment:spinning_wheel` | `name`, `input` (재료 목록), `output` (스택 목록)                                                                                                                                                    |
+
+`altar_upgrade` 브리지는 어댑터 브리지입니다. `type`은 `cup`, `pentacle`, `sword` 또는 `wand`이며, 항목마다 `state`(블록 상태) 또는 `item`(아이템이나 광석 이름) 중 정확히 하나만 받습니다. `gain`은 정수, `multiplier`는 소수와 음수를 포함한 임의의 숫자이며, 적지 않으면 둘 다 0입니다. `remove`에서 `output`은 `cup`처럼 업그레이드 종류를 가리키며, 그 종류의 업그레이드를 모두 제거합니다. `curse`와 `fortune`은 목록에 이미 있는 것만 제거합니다.
+
+브루는 `input`으로 제거하며, 이 값은 포션의 레지스트리 이름(예: `minecraft:strength`)과도 맞춰 봅니다. 향은 `input`에 `#potion:<포션 이름>`(예: `#potion:minecraft:haste`)으로 적어 제거합니다. 출력이 없는 의식은 빈 목록인 `"output": []`로 적습니다.
+
+### Blood Arsenal
+
+Blood Arsenal 브리지는 Blood Arsenal이 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "bloodarsenal:sanguine_infusion",
+  "add": [
+    { "output": "mypack:ruby_dust", "cost": 500, "infuse": "minecraft:redstone", "inputs": [{ "left": "minecraft:gold_ingot", "right": 2 }] }
+  ]
+}
+```
+
+| 브리지                            | 키                                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `bloodarsenal:sanguine_blacklist` | `class` (클래스 이름)                                                                                  |
+| `bloodarsenal:sanguine_infusion`  | `output` (스택), `cost?` (정수, 기본값 0), `infuse` (스택), `inputs` (쌍 목록)                         |
+| `bloodarsenal:sanguine_modifier`  | `cost?` (정수, 기본값 0), `modifier` (텍스트), `levelMultiplier?` (정수, 기본값 0), `inputs` (쌍 목록) |
+
+`inputs`의 각 쌍은 `left`(재료)와 `right`(정수)를 가진 객체입니다. `left`는 `#`이 붙은 광석 이름, `|`로 이은 아이템들(첫 번째 것이 적용됨), 또는 `filter:<아이템, a|b 또는 #ore>`일 수도 있으며, 이 경우 `right`는 0입니다. 블랙리스트의 `class`는 전체 클래스 이름이며, 이름으로 찾습니다.
+
+### Blood Magic
+
+Blood Magic 브리지는 Blood Magic이 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "bloodmagic:blood_altar",
+  "add": [
+    { "input": "minecraft:gold_ingot", "output": "mypack:blood_gold", "minimumTier": 1, "syphon": 500, "consumeRate": 10, "drainRate": 5 }
+  ]
+}
+```
+
+| 브리지                              | 키                                                                                                                                                         |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bloodmagic:alchemy_array`          | `input` (재료), `catalyst` (재료), `output` (스택), `texture?` (텍스트)                                                                                    |
+| `bloodmagic:alchemy_array_catalyst` | (제거만)                                                                                                                                                   |
+| `bloodmagic:alchemy_table`          | `inputs` (재료 목록), `output` (스택), `syphon?`, `ticks`, `minimumTier?` (정수; syphon과 minimumTier는 기본값 0)                                          |
+| `bloodmagic:blood_altar`            | `input` (재료), `output` (스택), `minimumTier?`, `syphon?`, `consumeRate?`, `drainRate?` (정수, 기본값 0)                                                  |
+| `bloodmagic:meteor`                 | `catalyst` (스택), `components` (객체 목록), `explosionStrength?` (숫자, 기본값 0), `radius` (정수), `cost?` (정수, 운석을 만든 뒤에 설정, 기본값 1000000) |
+| `bloodmagic:sacrificial`            | `entity` (텍스트), `value` (정수)                                                                                                                          |
+| `bloodmagic:tartaric_forge`         | `inputs` (재료 목록), `output` (스택), `minimumSouls?`, `soulDrain?` (숫자, 기본값 0)                                                                      |
+| `bloodmagic:tranquility_block`      | `block` (블록), `tranquility` (객체: `type`, 평온 종류 이름, `value`, 숫자)                                                                                |
+| `bloodmagic:tranquility`            | `state` (블록 상태), `type` (텍스트), `value` (숫자)                                                                                                       |
+
+운석의 `components`의 각 항목은 `weight`(정수)와 `oreName`(광석 사전 이름)을 가진 객체입니다. 운석의 `cost`는 생성자의 일부가 아니므로, RDPL은 운석을 만든 뒤에 설정합니다. `sacrificial` 키 `entity`는 네임스페이스를 뺀 엔티티 이름입니다. `sacrificial`을 입력으로 제거할 때는 엔티티를 `#minecraft:villager`처럼 적으며, 이름만 적으면 더 이상 맞지 않습니다. `alchemy_array`는 입력으로만 제거하고, `alchemy_array_catalyst`는 촉매로 제거하며, `tranquility_block`은 블록의 모든 상태에 값을 더합니다.
+
+`bloodmagic:alchemy_array_catalyst`에는 추가 항목이 없습니다. `remove` 항목은 촉매를 `input`으로 맞춰 봅니다. `bloodmagic:tranquility_block`은 `block`의 모든 상태에 평온 값을 설정합니다.
+
+### Botania Tweaks
+
+Botania Tweaks 브리지는 Botania Tweaks가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "botaniatweaks:agglomeration",
+  "add": [
+    { "inputs": ["minecraft:diamond", "#gemEmerald"], "output": "mypack:agglomerated_gem", "mana": 5000, "colorStart": 0, "colorEnd": 16777215, "center": "minecraft:diamond_block", "edge": "minecraft:emerald_block", "corner": "minecraft:lapis_block" }
+  ]
+}
+```
+
+| 브리지                        | 키                                                                                                                                                                                                                                                    |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `botaniatweaks:agglomeration` | `inputs` (재료 목록), `output` (스택), `mana?`, `colorStart?`, `colorEnd?` (정수; mana는 기본값 500000이며 최소 1, 색은 기본값 0), `center`, `edge`, `corner` (블록 상태), `centerReplacement?`, `edgeReplacement?`, `cornerReplacement?` (블록 상태) |
+
+세 `Replacement` 키는 기본값으로 빠진 블록 상태입니다. 입력으로 제거할 때는 `#center:<블록>`, `#edge:<블록>` 또는 `#corner:<블록>`을 쓰며, 각각 선택 사항으로 `:<meta>`를 붙일 수 있습니다. `inputs`는 `ingredient` 종류와 같이 아이템이나 광석 이름을 받습니다.
+
+### Botanic Additions
+
+Botanic Additions 브리지는 Botanic Additions가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "botanicadds:gaia_plate",
+  "add": [
+    { "output": "minecraft:diamond", "mana": 10000, "inputs": ["minecraft:emerald", "#gemLapis"] }
+  ]
+}
+```
+
+| 브리지                   | 키                                                                       |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `botanicadds:gaia_plate` | `output` (스택), `mana?` (0보다 큰 정수, 기본값 1), `inputs` (재료 목록) |
+
+`inputs` 목록은 `ingredient` 종류와 같이 아이템이나 광석 이름을 받습니다.
+
+### Calculator
+
+Calculator 브리지는 Calculator가 설치되어 있을 때만 로드됩니다. 기계마다 자기 종류의 키를 받으며, 각 브리지는 어댑터를 통해 기계를 지정합니다.
+
+```json
+{
+  "bridge": "calculator:calculator",
+  "add": [
+    { "inputs": ["minecraft:iron_ingot", "minecraft:redstone"], "outputs": ["mypack:iron_alloy"] }
+  ]
+}
+```
+
+| 브리지                             | 키                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| `calculator:algorithm_separator`   | `inputs` (아이템 또는 광석 이름 1개), `outputs` (아이템 2개)                   |
+| `calculator:analysing_chamber`     | `slot`, `location` (정수), `output` (스택)                                     |
+| `calculator:atomic_calculator`     | `inputs` (아이템 또는 광석 이름 3개), `outputs` (아이템 1개)                   |
+| `calculator:calculator`            | `inputs` (아이템 또는 광석 이름 2개), `outputs` (아이템 1개)                   |
+| `calculator:conductor_mast`        | `input` (아이템 또는 광석 이름), `value` (정수), `output` (스택)               |
+| `calculator:extraction_chamber`    | `input` (아이템 또는 광석 이름), `output` (스택), `damaged?` (true 또는 false) |
+| `calculator:fabrication_chamber`   | `inputs` (회로 기판 목록), `output` (스택)                                     |
+| `calculator:flawless_calculator`   | `inputs` (아이템 또는 광석 이름 4개), `outputs` (아이템 1개)                   |
+| `calculator:glowstone_extractor`   | `input` (아이템 또는 광석 이름), `value` (정수)                                |
+| `calculator:health_processor`      | `input` (아이템 또는 광석 이름), `value` (정수)                                |
+| `calculator:precision_chamber`     | `inputs` (아이템 또는 광석 이름 1개), `outputs` (아이템 2개)                   |
+| `calculator:processing_chamber`    | `inputs` (아이템 또는 광석 이름 1개), `outputs` (아이템 1개)                   |
+| `calculator:reassembly_chamber`    | `inputs` (아이템 또는 광석 이름 1개), `outputs` (아이템 1개)                   |
+| `calculator:redstone_extractor`    | `input` (아이템 또는 광석 이름), `value` (정수)                                |
+| `calculator:restoration_chamber`   | `inputs` (아이템 또는 광석 이름 1개), `outputs` (아이템 1개)                   |
+| `calculator:scientific_calculator` | `inputs` (아이템 또는 광석 이름 2개), `outputs` (아이템 1개)                   |
+| `calculator:starch_extractor`      | `input` (아이템 또는 광석 이름), `value` (정수)                                |
+| `calculator:stone_separator`       | `inputs` (아이템 또는 광석 이름 1개), `outputs` (아이템 2개)                   |
+
+`inputs`와 `outputs` 목록은 텍스트로 적습니다. 아이템 이름이거나, 입력이면 앞에 `#`을 붙인 광석 이름입니다. 아이템 입력은 `calculator:circuitboard:8 {Stable:0,Analysed:1}`처럼 SNBT로 끝낼 수 있습니다. 추출기의 `damaged`는 플래그이며, 나머지 정수는 적은 그대로 읽습니다.
+
+### Compact Machines
+
+Compact Machines 브리지는 Compact Machines가 설치되어 있을 때만 로드됩니다. 축소 레시피에 추가합니다.
+
+```json
+{
+  "bridge": "compactmachines3:miniaturization",
+  "add": [
+    { "name": "mypack:stone_cell", "input": "minecraft:stone", "output": "mypack:miniature_stone", "shape": [["XX", "X "]], "keys": { "X": { "state": "minecraft:stone" } } }
+  ]
+}
+```
+
+| 브리지                             | 키                                                                                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compactmachines3:miniaturization` | `name?`, `input` (아이템), `output` (아이템), `symmetrical?` (플래그), `ticks?` (정수, 기본값 100), `shape` (층 목록), `keys` (키 객체의 객체) |
+
+`shape`의 각 층은 텍스트 행의 목록이고, 행의 글자 하나가 칸 하나입니다. 공백이나 `_`는 공기입니다. `keys`의 각 글자는 `state`(`modid:name` 또는 `modid:name:meta` 형식의 블록)를 가진 객체이며, 선택 키로 `ignoreMeta`, `nbt`(텍스트로 적은 NBT), `reference`(아이템)를 가질 수 있습니다. 이름을 적지 않은 레시피는 처음 비어 있는 번호의 `rdpl:autogenerated_<n>`을 받습니다. 이름은 축소 레시피 사이에서 유일해야 합니다.
+
+### Cyclic
+
+Cyclic 브리지는 Cyclic이 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "cyclic:packager",
+  "add": [
+    { "output": "mypack:packed_coal", "inputs": ["minecraft:coal", "minecraft:coal"] }
+  ]
+}
+```
+
+| 브리지              | 키                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `cyclic:dehydrator` | `input` (스택), `output` (스택), `time?` (정수, 기본값 10), `water?` (정수, 기본값 100) |
+| `cyclic:hydrator`   | `inputs` (스택 목록), `output` (스택), `water?` (정수, 기본값 25)                       |
+| `cyclic:melter`     | `inputs` (스택 목록), `fluidName` (텍스트), `amount` (정수)                             |
+| `cyclic:packager`   | `output` (스택), `inputs` (스택 목록)                                                   |
+| `cyclic:solidifier` | `inputs` (스택 목록), `output` (스택), `fluidName` (텍스트), `amount` (정수)            |
+
+`fluidName` 키는 유체 이름이고, `amount`는 밀리버킷 단위의 유체 양입니다. 알 수 없는 유체 이름이면 그 항목을 건너뛰고 오류를 로그에 남깁니다. `water`와 `time` 키는 기본값으로 빠져 있으므로, 표의 기본값이 적용됩니다.
+
+### Erebus
+
+Erebus 브리지는 Erebus가 설치되어 있을 때만 로드됩니다. 퇴비통 재료 브리지는 어댑터 브리지입니다.
+
+```json
+{
+  "bridge": "erebus:offering_altar",
+  "add": [
+    { "output": "mypack:cursed_gem", "inputs": ["minecraft:bone", "#gemEmerald"] }
+  ]
+}
+```
+
+| 브리지                       | 키                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `erebus:composter_blacklist` | `item` (스택)                                                                                                                                                                                                                                                                                                                                                                         |
+| `erebus:composter_material`  | `material` (`air`, `grass`, `ground`, `wood`, `rock`, `iron`, `anvil`, `water`, `lava`, `leaves`, `plants`, `vine`, `sponge`, `cloth`, `fire`, `sand`, `circuits`, `carpet`, `glass`, `redstone_light`, `tnt`, `coral`, `ice`, `packed_ice`, `snow`, `crafted_snow`, `cactus`, `clay`, `gourd`, `dragon_egg`, `portal`, `cake`, `web`, `piston`, `barrier`, `structure_void` 중 하나) |
+| `erebus:composter_registry`  | `item` (스택)                                                                                                                                                                                                                                                                                                                                                                         |
+| `erebus:offering_altar`      | `output` (스택), `inputs` (재료 목록)                                                                                                                                                                                                                                                                                                                                                 |
+| `erebus:smoothie`            | `output` (스택), `container` (스택), `fluids` (유체 목록), `inputs` (재료 목록)                                                                                                                                                                                                                                                                                                       |
+
+`composter_material`의 `material` 키는 위에 있는 이름 중 하나의 바닐라 재료를 지정하며, 퇴비통은 이를 목록에 더합니다. 목록에 이미 있는 재료는 두 번 더하지 않습니다. 스무디 제거는 `input`에 `#container:<아이템>`을 써서 용기와 맞춥니다.
+
+### EssentialCraft
+
+EssentialCraft 브리지는 EssentialCraft가 설치되어 있을 때만 로드됩니다. 악마 거래, 바람 룬, 마법사 탁자와 복사 챔버 브리지는 어댑터 브리지입니다.
+
+```json
+{
+  "bridge": "essentialcraft:magician_table",
+  "add": [
+    { "inputs": ["minecraft:diamond", "minecraft:gold_ingot"], "output": "mypack:arcane_ingot", "mru": 2000 }
+  ]
+}
+```
+
+| 브리지                              | 키                                                                                                                                                         |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `essentialcraft:demon_trade`        | `item` (스택) 또는 `entity` (레지스트리 이름), 둘 중 정확히 하나                                                                                           |
+| `essentialcraft:magician_table`     | `inputs` (재료 목록), `output` (스택), `mru` (정수)                                                                                                        |
+| `essentialcraft:magmatic_smeltery`  | `ore` (텍스트), `output` (텍스트), `color`, `amount?` (정수, 기본값 1)                                                                                     |
+| `essentialcraft:mithriline_furnace` | `input` (재료), `output` (스택), `espe` (숫자), `count?` (정수, 기본값 1)                                                                                  |
+| `essentialcraft:radiating_chamber`  | `inputs` (재료 목록), `output` (스택), `mru` (정수), `upper?`, `lower?` (0에서 2 사이의 숫자, 기본값 2.0과 0.0), `modifier?` (1.0 이상의 숫자, 기본값 1.0) |
+| `essentialcraft:wind_rune`          | `input` (아이템 또는 광석 이름), `output` (스택), `espe` (정수, 1 이상)                                                                                    |
+
+악마 거래는 `minecraft:zombie`처럼 엔티티 ID로 맞춰 제거합니다. 바람 룬의 `input`은 아이템이나 앞에 `#`을 붙인 광석 이름이며, `espe`는 1 이상의 정수입니다. 마법사 탁자는 재료를 1개에서 5개까지, 복사 챔버는 1개 또는 2개를 받으며, 그 밖의 개수는 거부합니다.
+
+### EvilCraft
+
+EvilCraft 브리지는 EvilCraft가 설치되어 있을 때만 로드됩니다. 두 브리지 모두 어댑터 브리지입니다.
+
+```json
+{
+  "bridge": "evilcraft:environmental_accumulator",
+  "add": [
+    { "input": "minecraft:sand", "output": "minecraft:glass", "input_weather": "rain", "output_weather": "clear", "duration": 100, "cooldown": 20, "speed": 1.5 }
+  ]
+}
+```
+
+| 브리지                                | 키                                                                                                                                                                               |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `evilcraft:blood_infuser`             | `input` (아이템 또는 광석 이름), `output` (스택), `fluid` (유체 이름), `amount` (정수), `tier?` (0에서 3까지의 정수), `duration?` (정수), `xp?` (숫자)                           |
+| `evilcraft:environmental_accumulator` | `input` (아이템 또는 광석 이름), `output` (스택), `input_weather`, `output_weather` (any, clear, rain 또는 lightning), `duration?`, `cooldown?` (정수), `speed?` (0 이상의 숫자) |
+
+accumulator의 `duration`과 `speed`는 0일 수 있습니다. 날씨 키는 필수이며 `any`, `clear`, `rain`, `lightning` 중 하나를 받습니다. 적지 않은 `duration`, `cooldown`, `speed`는 EvilCraft 설정의 기본값을 받습니다. 혈액 주입기에서는 적지 않은 `tier`, `duration`, `xp`가 0입니다.
+
+### ExtraBotany
+
+ExtraBotany 브리지는 ExtraBotany가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "extrabotany:pedestal",
+  "add": [
+    { "output": "minecraft:diamond", "input": "minecraft:coal" }
+  ]
+}
+```
+
+| 브리지                 | 키                              |
+| ---------------------- | ------------------------------- |
+| `extrabotany:pedestal` | `output` (스택), `input` (스택) |
+
+두 키 모두 목록이나 광석 이름 없이 스택 하나를 받으며, 받침대 브리지가 이 모드의 유일한 브리지입니다.
+
+### Factory Tech
+
+Factory Tech 브리지는 Factory Tech가 설치되어 있을 때만 로드됩니다. 원심분리기, 자석 원심분리기, 깊은 드릴, 강 격자, 분해기 브리지는 어댑터 브리지입니다.
+
+```json
+{
+  "bridge": "factorytech:compressor",
+  "add": [
+    { "input": "minecraft:cobblestone", "fluidIn": "water", "output": "minecraft:gravel" }
+  ]
+}
+```
+
+| 브리지                          | 키                                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------------------- |
+| `factorytech:agitator`          | `input?` (스택), `output?` (스택), `fluidOut?` (유체), `fluidA` (유체), `fluidB?` (유체) |
+| `factorytech:centrifuge`        | `input` (스택), `outputs` (스택 목록), `bad?` (true 또는 false)                          |
+| `factorytech:compressor`        | `input` (스택), `fluidIn?` (유체), `output` (스택)                                       |
+| `factorytech:crucible`          | `input` (스택), `output` (유체)                                                          |
+| `factorytech:deep_drill`        | `output` (스택), `weight?` (숫자, 기본값 0)                                              |
+| `factorytech:disassembler`      | `entity` (살아 있는 엔티티의 레지스트리 이름), `outputs` (스택 목록)                     |
+| `factorytech:electroplater`     | `input` (스택), `output` (스택), `bad?` (true 또는 false)                                |
+| `factorytech:grindstone`        | `input` (스택), `output` (스택), `bad?` (true 또는 false)                                |
+| `factorytech:hightechfurnace`   | `input` (스택), `output` (스택), `bad?` (true 또는 false)                                |
+| `factorytech:magnet_centrifuge` | `input` (스택), `outputs` (스택 목록), `bad?` (true 또는 false)                          |
+| `factorytech:magnetizer`        | `input` (스택), `output` (스택), `bad?` (true 또는 false)                                |
+| `factorytech:metalcutter`       | `input` (스택), `output` (스택), `bad?` (true 또는 false)                                |
+| `factorytech:oredrill`          | `input` (스택), `output` (스택), `bad?` (true 또는 false)                                |
+| `factorytech:reclaimer`         | `input` (스택), `output` (스택), `bad?` (true 또는 false)                                |
+| `factorytech:refrigerator`      | `input` (유체), `output` (스택)                                                          |
+| `factorytech:river_grate`       | `weight?` (숫자, 기본값 0), `output` (스택), `bad?` (true 또는 false)                    |
+| `factorytech:saw`               | `input` (스택), `output` (스택), `bad?` (true 또는 false)                                |
+| `factorytech:temperer`          | `input` (스택), `output` (스택), `time?` (정수, 기본값 5)                                |
+
+`bad?` 플래그는 적지 않으면 false이며, 원심분리기를 포함해 이를 받는 모든 기계에 해당합니다. 드릴과 강 격자의 `weight` 값은 0 이상의 숫자이며, 기본값은 0입니다. 분해기 항목은 `minecraft:zombie`처럼 엔티티 ID로 맞춰 제거하며, `entity`는 살아 있는 엔티티여야 합니다.
+
+### FutureMC
+
+FutureMC 브리지는 FutureMC가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "futuremc:smoker",
+  "add": [
+    { "input": "minecraft:kelp", "output": "minecraft:dried_kelp" }
+  ]
+}
+```
+
+| 브리지                   | 키                                                 |
+| ------------------------ | -------------------------------------------------- |
+| `futuremc:blast_furnace` | `input` (재료), `output` (스택)                    |
+| `futuremc:campfire`      | `input` (재료), `output` (스택), `duration` (정수) |
+| `futuremc:composter`     | `input` (재료), `chance` (0에서 100 사이의 정수)   |
+| `futuremc:smithing`      | `input` (재료), `material` (재료), `output` (스택) |
+| `futuremc:smoker`        | `input` (재료), `output` (스택)                    |
+| `futuremc:stonecutter`   | `input` (재료), `output` (스택)                    |
+
+`input`과 `material`은 각각 `ingredient` 종류와 같이 아이템이나 광석 이름을 받습니다. `composter` 브리지는 출력이 없습니다. 대신 `input`을 정수 `chance`와 함께 퇴비통의 유효한 아이템에 더합니다. `smithing` 브리지는 재료 두 개, `input`과 `material`을 받습니다.
+
+### HorsePower
+
+HorsePower 브리지는 HorsePower가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "horsepower:grindstone",
+  "add": [
+    { "input": "minecraft:cobblestone", "output": "minecraft:gravel", "secondary": "minecraft:flint", "chance": 25, "time": 200, "hand": false }
+  ]
+}
+```
+
+| 브리지                             | 키                                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `horsepower:chopping_block`        | `input`, `output`, `secondary?` (스택, 기본값 없음), `chance?`, `time` (정수, chance 기본값 0), `hand?` (true 또는 false) |
+| `horsepower:grindstone`            | `input`, `output`, `secondary?` (스택, 기본값 없음), `chance?`, `time` (정수, chance 기본값 0), `hand?` (true 또는 false) |
+| `horsepower:manual_chopping_block` | `input`, `output`, `secondary?` (스택, 기본값 없음), `chance?`, `time` (정수, chance 기본값 0), `hand?` (true 또는 false) |
+| `horsepower:manual_grindstone`     | `input`, `output`, `secondary?` (스택, 기본값 없음), `chance?`, `time` (정수, chance 기본값 0), `hand?` (true 또는 false) |
+| `horsepower:press`                 | `input` (스택), `output` (스택)                                                                                           |
+| `horsepower:press_fluid`           | `input` (스택), `fluidOutput` (유체)                                                                                      |
+
+`hand` 플래그는 기계 브리지에서는 기본값이 false이고, 수동 브리지에서는 true입니다. 수동 도마는 `secondary`도 떨어뜨립니다. HorsePower 브리지는 HorsePower가 자체 레시피를 다시 불러올 때마다 다시 적용되므로, 그 다시 불러오기도 팩의 변경을 유지합니다. HorsePower의 기본 설정에서는 수동 분쇄기와 수동 도마가 기계 본체의 목록을 공유합니다.
+
+### Ice and Fire
+
+Ice and Fire 브리지는 Ice and Fire가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "iceandfire:ice_forge",
+  "add": [
+    { "input": "minecraft:packed_ice", "blood": "minecraft:redstone", "output": "mypack:frost_ingot" }
+  ]
+}
+```
+
+| 브리지                  | 키                                |
+| ----------------------- | --------------------------------- |
+| `iceandfire:fire_forge` | `input`, `blood`, `output` (스택) |
+| `iceandfire:ice_forge`  | `input`, `blood`, `output` (스택) |
+
+각 용광로는 키로 보이는 것과 같은 스택 세 개, `input`, `blood`, `output`을 받습니다. 용광로마다 자기 목록을 가지므로, 화염 용광로와 얼음 용광로는 레시피를 공유하지 않습니다.
+
+### Inspirations
+
+Inspirations 브리지는 Inspirations가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "inspirations:cauldron_standard",
+  "add": [
+    { "input": { "stacks": ["minecraft:gold_ingot"] }, "fluidInput": "water", "output": "minecraft:gold_nugget", "levels": 1, "sound": "minecraft:block.anvil.land" }
+  ]
+}
+```
+
+| 브리지                               | 키                                                             |
+| ------------------------------------ | -------------------------------------------------------------- |
+| `inspirations:anvil_breaking`        | (제거만 가능)                                                  |
+| `inspirations:anvil_smashing`        | `input`, `output`                                              |
+| `inspirations:anvil_smashing_blocks` | `input`, `output`                                              |
+| `inspirations:cauldron_brewing`      | `inputPotion`, `input`, `outputPotion`                         |
+| `inspirations:cauldron_dye`          | `input`, `dye`, `output`, `levels`                             |
+| `inspirations:cauldron_fill`         | `input`, `fluidInput`, `amount`, `output`, `boiling?`, `sound` |
+| `inspirations:cauldron_mix`          | `fluidInput`, `secondFluidInput`, `output`                     |
+| `inspirations:cauldron_potion`       | `input`, `inputPotion`, `output`, `levels`, `boiling?`         |
+| `inspirations:cauldron_standard`     | `input`, `fluidInput`, `output`, `boiling?`, `levels`, `sound` |
+| `inspirations:cauldron_transform`    | `input`, `fluidInput`, `fluidOutput`, `boiling?`, `levels`     |
+
+가마솥 브리지에는 어댑터 클래스가 없습니다. 키는 브리지 JSON에서 옵니다. 가마솥 브리지에서 `input`은 `stacks` 객체입니다. `stacks`는 아이템 목록이며 필수이고, `needed`(기본값 1)와 `matched`(기본값 1)를 함께 가집니다.
+
+`boiling`은 선택 사항이며 기본값은 null로, 끓는 상태와 끓지 않는 상태 모두를 뜻합니다. `levels`는 필수이며 0보다 큰 정수로, 가마솥의 최대치까지입니다. `dye`는 대소문자를 가리지 않는 열거형 이름입니다. `inputPotion`과 `outputPotion`은 물약 종류의 레지스트리 이름입니다. `sound`는 소리 이벤트 ID입니다. `cauldron_fill`의 `amount`는 정수입니다.
+
+모루 분쇄 브리지에서 `input`과 `output`은 블록 상태입니다. 모루 분쇄(블록) 브리지에서 `input`은 블록 ID이고 `output`은 블록 상태입니다. 두 키 모두 필수입니다. 이름이 없거나 알 수 없으면 거부됩니다.
+
+`inspirations:anvil_breaking`에는 추가가 없습니다. `input`으로 제거하며, 이 입력은 그 재질의 어떤 블록과도 맞습니다. 그 재질의 블록 하나로 제거하면 재질 전체가 제거됩니다.
+
+제거 선택자는 `input`과 `output`입니다. 모루 분쇄 브리지에서는 입력과 출력의 짝에 맞춥니다. `cauldron_mix`와 `cauldron_brewing`에는 이들에 닿는 선택자가 없습니다.
+
+### Integrated Dynamics
+
+Integrated Dynamics 브리지는 Integrated Dynamics가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "integrateddynamics:mechanical_squeezer",
+  "add": [
+    { "input": "minecraft:cobblestone", "outputs": [ { "item": "minecraft:gravel", "chance": 0.5 }, { "item": "minecraft:flint" } ], "fluid": "water", "amount": 250, "duration": 20 }
+  ]
+}
+```
+
+| 브리지                                       | 키                                                                                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `integrateddynamics:drying_basin`            | `input?`, `input_fluid?`, `input_amount?`, `output?`, `output_fluid?`, `output_amount?`, `duration?` |
+| `integrateddynamics:mechanical_drying_basin` | `input?`, `input_fluid?`, `input_amount?`, `output?`, `output_fluid?`, `output_amount?`, `duration?` |
+| `integrateddynamics:mechanical_squeezer`     | `input`, `outputs?`, `fluid?`, `amount?`, `duration?`                                                |
+| `integrateddynamics:squeezer`                | `input`, `outputs?`, `fluid?`, `amount?`                                                             |
+
+압착기에서 `input`은 아이템 또는 앞에 `#`을 붙인 광석 사전 이름입니다. 건조 대야에서 `input`은 아이템만 가능합니다.
+
+건조 대야마다 `input` 또는 `input_fluid` 중 하나, 그리고 `output` 또는 `output_fluid` 중 하나가 필요합니다. `input_fluid`와 함께는 `input_amount`가 필수이고, `output_fluid`와 함께는 `output_amount`가 필수입니다. 각 수량은 1 이상의 정수입니다.
+
+압착기의 `outputs`는 객체를 최대 3개까지 받습니다. 각 객체는 필수인 `item`과 선택 사항인 `chance`를 가지며, `chance`의 기본값은 1이고 0에서 1 사이입니다. 압착기에는 `outputs`, `fluid`, 또는 둘 다가 필요합니다. `fluid`는 출력 유체이며, 이와 함께 `amount`가 필수이고 1 이상의 정수입니다.
+
+`duration`은 기계식 압착기와 두 건조 대야에서 0 이상의 정수이며 기본값은 10입니다. 기본 압착기에는 `duration` 키가 없고, 그 레시피는 지속 시간 0을 저장합니다.
+
+거부된 항목은 이유와 함께 로그에 남고 건너뜁니다.
+
+제거 선택자는 `input`과 `output`이며, 아이템에만 맞습니다. 압착기의 출력은 출력 아이템에 맞습니다. 건조 대야의 출력은 첫 번째 출력 아이템에 맞습니다. 유체 쪽은 읽지 않으므로 유체에 맞는 제거 선택자는 없습니다.
+
+### LazyAE2
+
+LazyAE2 브리지는 `threng` 모드가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "lazyae2:energizer",
+  "add": [
+    { "input": "minecraft:iron_ingot", "energy": 1000, "output": "minecraft:gold_ingot" }
+  ]
+}
+```
+
+| 브리지               | 키                                   |
+| -------------------- | ------------------------------------ |
+| `lazyae2:aggregator` | `inputs`, `output`                   |
+| `lazyae2:centrifuge` | `input`, `output`                    |
+| `lazyae2:energizer`  | `input`, `output`, `energy`          |
+| `lazyae2:etcher`     | `input`, `top?`, `bottom?`, `output` |
+
+애그리게이터에서 `inputs`는 항목 1개에서 3개까지 받으며, 각 항목은 아이템 또는 `#oredict` 이름입니다. 다른 개수는 거부됩니다. 에칭기에서 `input`은 가운데 슬롯입니다. `top`과 `bottom`은 선택 사항이며, 없는 슬롯은 빈 슬롯에만 맞습니다. 에너자이저에서 `energy`는 필수이며 1에서 2147483647 사이의 정수입니다.
+
+광석 사전에 아이템이 없는 `#` 이름은 거부됩니다. `input` 또는 `output`으로 제거하면 레시피 항목에 맞습니다. 복원하면 항목은 예전 자리가 아니라 레시피 목록의 맨 끝에 다시 추가됩니다.
+
+### LightningCraft
+
+LightningCraft 브리지는 LightningCraft가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "lightningcraft:infusion",
+  "add": [
+    { "center": "minecraft:diamond", "inputs": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "output": "minecraft:emerald", "le": 500, "nbt_sensitive": false }
+  ]
+}
+```
+
+| 브리지                          | 키                                                     |
+| ------------------------------- | ------------------------------------------------------ |
+| `lightningcraft:crusher`        | `input`, `output`                                      |
+| `lightningcraft:infusion`       | `center`, `inputs?`, `output`, `le?`, `nbt_sensitive?` |
+| `lightningcraft:transformation` | `inputs`, `output`                                     |
+
+분쇄기에서 `input`은 아이템 또는 `#ore` 이름을 받으며, 맞는 스택은 모두 레시피 하나에 들어갑니다.
+
+변환에서 `inputs`는 항목을 하나 이상 받으며, 각 항목은 아이템 또는 `#ore` 이름입니다. 선택지의 조합마다 레시피 하나가 만들어집니다. 빈 목록은 거부됩니다.
+
+주입에서 `center`는 아이템 또는 `#ore` 이름을 받으며, 맞는 스택마다 레시피가 하나씩 만들어집니다. 중앙 스택은 모두 스택 크기가 1이어야 하며, 그렇지 않으면 항목 전체가 거부됩니다. `inputs`는 선택 사항이며 항목을 최대 4개까지 받고, 각 항목은 아이템 또는 `#ore` 이름입니다. 조합마다 레시피 하나가 만들어지며, 다섯 번째 항목은 거부됩니다. 생략하면 레시피에 입력이 없습니다. `le`의 기본값은 0이며 0에서 2147483647 사이의 정수입니다. `nbt_sensitive`는 true 또는 false를 받습니다. 생략하면 중앙 또는 입력 스택 중 하나라도 NBT 데이터를 가질 때 레시피가 NBT에 민감해집니다.
+
+분쇄기와 주입에서 `input`으로 제거하면 입력 스택에 맞고, 주입에서는 중앙 스택도 포함됩니다. 변환에서 `input`으로 제거하면 레시피 입력 목록의 스택마다 맞습니다.
+
+### Magneticraft
+
+Magneticraft 브리지는 Magneticraft가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "magneticraft:grinder",
+  "add": [
+    { "input": "minecraft:cobblestone", "output": "minecraft:gravel", "secondary": "minecraft:flint", "chance": 0.25, "ticks": 200 }
+  ]
+}
+```
+
+| 브리지                           | 키                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| `magneticraft:crushing_table`    | `input`, `output`                                                         |
+| `magneticraft:gasification_unit` | `input`, `output?`, `fluidOutput?`, `duration`, `minTemperature?`         |
+| `magneticraft:grinder`           | `input`, `output`, `secondary?`, `chance?`, `ticks`                       |
+| `magneticraft:hydraulic_press`   | `input`, `output`, `ticks`, `mode?`                                       |
+| `magneticraft:oil_heater`        | `fluidInput`, `fluidOutput`, `duration`, `minTemperature?`                |
+| `magneticraft:refinery`          | `fluidInput`, `fluidOutput`, `fluidOutput2?`, `fluidOutput3?`, `duration` |
+| `magneticraft:sieve`             | `input`, `outputs`, `duration`                                            |
+| `magneticraft:sluice_box`        | `input`, `outputs`                                                        |
+| `magneticraft:thermopile`        | `state`, `temperature?`, `conductivity?`                                  |
+
+아이템 기계에서 `input`은 아이템이거나 앞에 `#`을 붙인 광석 이름입니다. 광석 이름은 광석 사전이 그 이름에 나열한 첫 번째 아이템만 쓰며, 아이템이 없는 광석 이름은 거부됩니다. 열전 발전기에는 `input`이 없고 `state`를 읽습니다.
+
+`duration`과 `ticks`는 필수이며 0보다 크고 1.0E9까지입니다. `minTemperature`, `temperature`, `conductivity`는 선택 사항이며 기본값은 0이고, -1.0E9에서 1.0E9 사이의 어떤 값이든 받습니다.
+
+분쇄기의 `chance`는 선택 사항이며 기본값은 0이고 0에서 1 사이입니다. 체 또는 수로 상자 출력의 `chance`는 선택 사항이며 기본값은 1.0이고, 0보다 크고 1 이하입니다.
+
+`mode`는 유압 프레스에서 선택 사항이며 기본값은 `light`입니다. `light`, `medium`, `heavy`를 받으며 대소문자를 가리지 않습니다. 다른 텍스트는 거부됩니다.
+
+열전 발전기의 `state`는 `modid:name` 또는 `modid:name:meta` 형식의 블록입니다.
+
+유체 키는 등록된 유체 이름을 받으며, 뒤에 공백과 수량을 선택적으로 붙일 수 있습니다. 수량의 기본값은 1000입니다. `modid:` 접두사가 붙은 이름이 전체 이름으로는 유체가 아니면 콜론 뒤의 이름으로 돌아갑니다.
+
+체의 `outputs`는 항목을 1개에서 3개까지 받으며, 각 항목은 `item`과 선택 사항인 `chance`를 가집니다. 수로 상자에서는 항목을 하나 이상 받습니다. 가스화 장치에는 `output`, `fluidOutput`, 또는 둘 다가 필요합니다.
+
+거부된 항목은 이유와 함께 로그에 남고 건너뜁니다. 와일드카드 메타데이터는 펼치지 않습니다.
+
+제거 선택자는 `input`과 `output`이며, 기계 자체의 getter에서 읽습니다. 유압 프레스는 `input`에서 `#mode:light`, `#mode:medium`, `#mode:heavy`도 받습니다. 블록 상태 텍스트로 열전 발전기 항목을 제거하는 것은 테스트되지 않았습니다.
+
+### Mystical Agriculture
+
+Mystical Agriculture 브리지는 Mystical Agriculture가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "mysticalagriculture:reprocessor",
+  "add": [
+    { "input": "minecraft:cobblestone", "output": "minecraft:gravel" }
+  ]
+}
+```
+
+| 브리지                            | 키                |
+| --------------------------------- | ----------------- |
+| `mysticalagriculture:reprocessor` | `output`, `input` |
+
+`output`은 아이템 하나이고 `input`은 아이템 하나 또는 `#` 광석 이름입니다. `input`은 아이템 하나 이상과 맞아야 합니다. 맞는 스택마다 입력 수량 1의 레시피가 하나씩 추가됩니다. `input`이 없거나, 읽을 수 없거나, 비어 있으면 로그에 남고 항목은 추가되지 않습니다.
+
+### Nature's Aura
+
+Nature's Aura 브리지는 Nature's Aura가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "naturesaura:altar",
+  "add": [
+    { "name": "mypack:cobble_altar", "input": "minecraft:cobblestone", "output": "minecraft:stone", "catalyst": "minecraft:gold_ingot", "aura": 500, "time": 100 }
+  ]
+}
+```
+
+| 브리지                 | 키                                                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `naturesaura:altar`    | `name?`(텍스트), `input`(아이템 또는 #ore), `output`(아이템), `catalyst?`(아이템 또는 #ore), `aura`(정수, 1 이상), `time`(정수, 1 이상) |
+| `naturesaura:offering` | `name?`(텍스트), `input`(아이템 또는 #ore), `catalyst`(아이템 또는 #ore), `output`(아이템)                                              |
+| `naturesaura:ritual`   | `name?`(텍스트), `sapling`(아이템 또는 #ore), `output`(아이템), `time`(정수, 1 이상), `input`(아이템 또는 #ore 목록, 1~8개)             |
+| `naturesaura:spawning` | `name?`(텍스트), `entity`(엔티티 ID), `aura`(정수, 1 이상), `time`(정수, 1 이상), `input`(아이템 또는 #ore 목록, 1개 이상)              |
+
+`name` 키는 선택 사항인 텍스트입니다. 없거나 비어 있으면 어댑터가 `rdpl:<machine>_<hex>` 형식의 이름을 `ffff`부터 거꾸로 세며 정하고, 살아 있는 레시피 맵에 없는 첫 번째 ID를 씁니다. 적은 이름은 쓴 그대로 레시피에 들어가며, 어댑터는 네임스페이스를 붙이지 않으므로 네임스페이스는 직접 적어야 합니다.
+
+`altar`와 `offering`은 `input`에 재료 하나를 받습니다. `catalyst`가 없으면 `altar`에는 촉매가 없습니다. `offering`에는 `catalyst`가 필요합니다. `ritual`은 묘목을 `sapling`에 받고, 재료는 `input` 목록에 최대 8개까지 받습니다. `spawning`의 `input` 목록에는 상한이 없으며, `entity`는 등록된 엔티티 ID여야 합니다.
+
+`aura`와 `time`은 1에서 2147483647 사이의 정수입니다. 정수가 아니거나 그 범위를 벗어난 값은 거부됩니다. 그 밖의 거부 사유는 다음과 같습니다. 필수 키가 없거나 텍스트가 아닌 경우, `input` 목록이 비어 있는 경우, 알 수 없는 아이템이나 엔티티, 아이템이 없는 광석 이름입니다. 알 수 없는 키는 경고로 기록되고 무시됩니다.
+
+제거 항목은 출력 또는 `#naturesaura:<name>`으로 레시피를 고릅니다. 출력은 레시피의 출력이며, `spawning`은 그 대신 엔티티 ID를 노출합니다. `altar`와 `offering`은 촉매도 `#catalyst:<id>` 또는 `#catalyst:<id>:<meta>`로 노출하며, 와일드카드로 맞출 때는 meta를 생략합니다. `ritual`은 묘목을 `#sapling:<id>` 또는 `#sapling:<id>:<meta>`로 같은 방식으로 노출하고, 재료는 입력 목록으로 노출합니다. 촉매와 묘목은 아이템 입력이 아니므로 그 토큰만 고릅니다. 토큰은 재료가 맞는 스택에서 나옵니다.
+
+다시 불러올 때마다 브리지의 변경은 모두 되돌려지고 팩이 다시 적용됩니다.
+
+### PneumaticCraft
+
+PneumaticCraft 브리지는 PneumaticCraft가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "pneumaticcraft:thermopneumatic",
+  "add": [
+    { "input": "minecraft:iron_ingot", "fluid_input": "water 1000", "fluid_output": "lava 1000", "pressure": 2.5, "required_temperature": -20 }
+  ]
+}
+```
+
+| 브리지                                                             | 키                                                                                                            |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `pneumaticcraft:amadron_periodic`, `pneumaticcraft:amadron_static` | `input?`, `fluid_input?`, `output?`, `fluid_output?`                                                          |
+| `pneumaticcraft:assembly_drill`, `pneumaticcraft:assembly_laser`   | `input`, `output`                                                                                             |
+| `pneumaticcraft:explosion`                                         | `input`, `output`, `loss_rate?`                                                                               |
+| `pneumaticcraft:heat_frame_cooling`                                | `input`, `output`                                                                                             |
+| `pneumaticcraft:liquid_fuel`                                       | `fluid_input`, `pressure`                                                                                     |
+| `pneumaticcraft:plastic_mixer`                                     | `fluid_input`, `output`, `meta?`, `required_temperature?`, `allow_melting?`, `allow_solidifying?`, `use_dye?` |
+| `pneumaticcraft:pressure_chamber`                                  | `inputs`, `pressure`, `outputs`                                                                               |
+| `pneumaticcraft:refinery`                                          | `temperature?`, `input`, `outputs`                                                                            |
+| `pneumaticcraft:thermopneumatic`                                   | `input?`, `fluid_input`, `fluid_output`, `pressure?`, `required_temperature?`                                 |
+| `pneumaticcraft:xp_fluid`                                          | `fluid_input`, `ratio`                                                                                        |
+
+유체 키는 레지스트리 이름을 받으며, 뒤에 공백과 수량을 선택적으로 붙일 수 있습니다. 수량을 생략하면 유체는 1000입니다. 알 수 없는 이름, 정수가 아닌 수량, 또는 세 부분 이상이면 거부됩니다. `liquid_fuel`과 `xp_fluid`의 `fluid_input`은 이름만 받으므로, 여기에 수량을 적으면 거부됩니다.
+
+Amadron 브리지에서 `input`은 아이템 하나 또는 `#ore` 이름을 받고, `fluid_input`은 유체를 받습니다. `output`은 아이템 하나를 받고, `fluid_output`은 유체를 받습니다. `input`과 `fluid_input`을 둘 다 적으면 `input`이 쓰입니다. `output`과 `fluid_output`을 둘 다 적으면 `fluid_output`이 쓰입니다. `#ore` 입력의 맞는 스택마다 제안이 하나씩 추가됩니다. 목록에 이미 있는 주기 제안은 다시 추가되지 않습니다. 브리지가 추가한 제안은 서버가 멈출 때 PneumaticCraft의 Amadron 설정 파일에 기록되며, GroovyScript와 마찬가지로 다시 불러온 뒤에도 남을 수 있습니다.
+
+thermopneumatic 브리지에서 `input`은 선택 사항입니다. 없으면 레시피의 아이템 입력은 비어 있습니다. `input`은 아이템 하나 또는 `#ore` 이름을 받으며, 맞는 스택마다 레시피가 하나씩 추가됩니다. `pressure`와 `required_temperature`의 기본값은 0이며 음수를 받습니다.
+
+압력 챔버의 `pressure`는 필수이며 음수를 받습니다. 플라스틱 믹서의 `required_temperature`는 기본값이 0이고, 어떤 정수든 받으며 음수도 받습니다. 숫자가 아니거나 NaN 또는 무한대인 값은 거부됩니다.
+
+플라스틱 믹서에서 `meta`의 기본값은 0이며 -1에서 32767 사이의 정수입니다. `allow_melting`과 `allow_solidifying`의 기본값은 false이며, 둘 중 하나는 true여야 합니다. 그렇지 않으면 항목이 거부됩니다. `use_dye`의 기본값은 false입니다.
+
+explosion 브리지에서 `loss_rate`의 기본값은 0이며 0에서 2147483647 사이의 정수입니다. `input`은 아이템 하나 또는 `#ore` 이름을 받으며, 맞는 스택마다 레시피가 하나씩 추가됩니다.
+
+조립 브리지에서 `#ore` 입력의 맞는 스택마다 레시피가 하나씩 추가됩니다. 프로그램은 기계가 정하므로, 드릴과 레이저는 각자 목록을 가집니다. 조립 체인은 변경할 때마다 다시 계산됩니다.
+
+열 프레임 냉각과 압력 챔버 브리지에서 재료는 아이템, `#ore` 이름, 또는 `ore`와 `amount`를 가진 객체입니다. `amount`의 기본값은 1이며 1 이상의 정수를 받습니다. 광석 사전에 없는 광석 이름은 거부됩니다. 압력 챔버에서 `inputs`에는 재료가 하나 이상 필요하고, `outputs`에는 아이템이 하나 이상 필요합니다.
+
+액체 연료 브리지에서 `pressure`는 필수이며 1에서 2147483647 사이의 정수입니다. xp 유체 브리지에서 `ratio`는 같은 범위를 받으며 필수입니다. 표에 이미 있는 유체는 값이 바뀝니다.
+
+정제 브리지에서 `temperature`의 기본값은 373입니다. `outputs`에는 유체가 2개에서 4개까지 있어야 하며, 1개이거나 5개 이상이면 추가가 실패합니다. `input`과 `outputs`의 각 항목은 유체 이름이며, 뒤에 공백과 밀리버킷 단위의 수량을 선택적으로 붙일 수 있습니다. 예를 들면 `oil 10`입니다.
+
+제거 선택자는 단순한 `input`과 `output` 일치입니다. 복원하면 제거된 Amadron 제안은 예전 색인 자리로 돌아갑니다.
+
+### Primal Tech
+
+Primal Tech 브리지는 Primal Tech가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "primaltech:wooden_basin",
+  "add": [
+    { "inputs": ["minecraft:dirt", "minecraft:sand"], "fluid": "water", "amount": 500, "output": "minecraft:clay_ball" }
+  ]
+}
+```
+
+| 브리지                    | 키                                                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `primaltech:clay_kiln`    | `input`(아이템 또는 #ore), `output`(아이템), `cookTime?`(정수, 0에서 1000000)                                |
+| `primaltech:stone_anvil`  | `input`(아이템 또는 #ore), `output`(아이템)                                                                  |
+| `primaltech:water_saw`    | `input`(아이템 또는 #ore), `output`(아이템), `choppingTime?`(정수, 0에서 1000000)                            |
+| `primaltech:wooden_basin` | `inputs`(아이템 또는 #ore 목록, 1~4개), `fluid`(등록된 유체 이름), `amount?`(정수, 1 이상), `output`(아이템) |
+
+이 브리지들은 `name`을 받지 않으며, 레시피에도 이름이 없습니다.
+
+`clay_kiln`의 `cookTime`과 `water_saw`의 `choppingTime`은 없으면 0입니다. `stone_anvil`에는 시간 키가 없으므로, 거기서 `cookTime`은 알 수 없는 키로 로그에 남고 무시됩니다. 이 세 브리지는 각각 입력이 맞는 스택마다 레시피를 하나씩 등록하므로, 광석 이름은 그 광석의 스택마다 레시피를 하나씩 등록합니다.
+
+`wooden_basin`에서 `amount`의 기본값은 1이며 1에서 2147483647까지입니다. `inputs`의 각 칸은 아이템 또는 광석 이름을 담습니다. 아이템 칸은 맞는 모든 스택으로 펼쳐지고, 광석 이름은 칸마다 이름 하나로 남습니다. 칸들은 곱으로 조합되므로, 브리지는 조합마다 레시피를 하나씩 등록합니다.
+
+거부 사유는 다음과 같습니다. 필수 키가 없거나 텍스트가 아닌 경우, 알 수 없는 아이템, 아이템이 없는 광석 이름, 범위를 벗어났거나 정수가 아닌 시간이나 수량, 없거나 등록되지 않은 `fluid`, 1~4개 범위를 벗어난 `inputs` 목록, 알 수 없는 출력입니다. 알 수 없는 키는 경고로 기록되고 무시됩니다.
+
+제거 항목은 레시피의 입력과 출력으로 고릅니다. `wooden_basin`에서는 입력 스택과 유체도 노출됩니다. 제거된 레시피는 브리지가 복원할 때 목록의 예전 자리로 돌아갑니다.
+
+다시 불러올 때마다 브리지의 변경은 모두 되돌려지고 팩이 다시 적용됩니다.
+
+### ProdigyTech
+
+ProdigyTech 브리지는 ProdigyTech가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "prodigytech:solderer",
+  "add": [
+    { "pattern": "minecraft:iron_ingot", "input": "minecraft:gold_ingot", "output": "minecraft:gold_nugget", "gold": 2, "time": 100 }
+  ]
+}
+```
+
+| 브리지                                                           | 키                                                           |
+| ---------------------------------------------------------------- | ------------------------------------------------------------ |
+| `prodigytech:atomic_reshaper`                                    | `input`, `outputs`, `weights?`, `time?`, `primordium`        |
+| `prodigytech:dampener`, `prodigytech:explosive`                  | `input`, `power`                                             |
+| `prodigytech:explosion_furnace`                                  | `input`, `reagent?`, `output`, `power`, `craft_per_reagent?` |
+| `prodigytech:heat_sawmill`, `prodigytech:ore_refinery`           | `input`, `output`, `time?`, `secondary?`, `chance?`          |
+| `prodigytech:magnetic_reassembler`, `prodigytech:rotary_grinder` | `input`, `output`, `time?`                                   |
+| `prodigytech:primordialis_reactor`                               | `input`                                                      |
+| `prodigytech:solderer`                                           | `pattern`, `input?`, `output`, `gold`, `time?`               |
+| `prodigytech:zorra_bow`, `prodigytech:zorra_sword`               | `enchantment`, `level`                                       |
+
+`input`, `pattern`, `reagent` 키는 아이템을 `mod:item`, `#ore` 이름, `ore:name`, 또는 이름만 적은 광석 이름으로 받습니다. 이름만 적은 것은 콜론이 없고 광석 사전에 그 이름이 있을 때만 광석 이름으로 칩니다. 광석 이름의 맞는 스택마다 레시피가 하나씩 추가됩니다.
+
+`explosive`, `dampener`, `primordialis_reactor`에서 아이템 `input`은 스택 크기가 1이어야 합니다. 개수가 1을 넘는 아이템 텍스트는 거부됩니다. 광석 이름에는 개수가 없습니다.
+
+단순 기계에서 `time`은 그 기계의 ProdigyTech 설정 값이 기본값이며, 1 이상의 정수를 받습니다. 열 제재소와 광석 정제기에서 `secondary`는 아이템 하나이며 기본값은 없음이고, `chance`의 기본값은 1이며 0에서 1 사이의 수여야 합니다. 이 두 키는 다른 단순 기계에서는 거부됩니다.
+
+원자 재성형기에서 `outputs`에는 아이템이 하나 이상 필요합니다. `weights`는 선택 사항이며, 적으면 출력마다 1 이상의 정수 하나씩을 담아야 합니다. `weights`가 없으면 출력마다 가중치는 1입니다. `primordium`은 필수이며, 1부터 ProdigyTech 설정의 원자 재성형기 최대값의 100배까지의 정수입니다. `time`의 기본값은 설정 값입니다.
+
+폭발로에서 `power`는 필수이며 1 이상의 정수를 받습니다. `craft_per_reagent`의 기본값은 1이며 1 이상의 정수를 받습니다. 예전 `craftPerReagent` 키는 거부됩니다. `reagent`가 없으면 입력마다 시약 없는 레시피가 하나씩 추가됩니다. `reagent`가 있으면 시약마다 자기 레시피가 추가됩니다.
+
+`explosive`와 `dampener`에서 `power`는 필수이며 어떤 정수든 받습니다. `input`의 각 출처는 첨가제로 추가됩니다.
+
+납땜기에서 `pattern`은 아이템 또는 광석 이름을 받으며, 맞는 스택마다 패턴 하나가 됩니다. `input`은 선택 사항이며 아이템 하나 또는 광석 이름을 받습니다. 맞는 스택마다 첨가제 하나가 됩니다. `input`이 없으면 레시피에 첨가제가 없습니다. `gold`는 필수이며 1에서 ProdigyTech 설정의 납땜기 최대 금 값까지의 정수입니다. `time`의 기본값은 설정 값입니다. 납땜기와 폭발로는 스택 크기를 확인하지 않습니다.
+
+납땜기에서 `input`의 제거 선택자는 `#additive:<modid:item>`과 `#additive:<modid:item>:<meta>`이며, 이들은 첨가제 스택으로 레시피를 고릅니다. `#no_additive`는 첨가제가 없는 레시피에 맞습니다. 패턴과 첨가제 스택은 전과 같이 맞습니다.
+
+Zorra 브리지에서 `enchantment`는 `minecraft:sharpness`처럼 레지스트리 이름이며, 등록되지 않은 이름은 거부됩니다. `level`은 필수이며 1에서 32767 사이의 정수입니다. `input`으로 제거하면 마법 부여의 레지스트리 이름에 맞습니다.
+
+단순한 입력과 출력을 넘어서, 제거 선택자는 위의 납땜기 토큰뿐입니다.
+
+### ProjectE
+
+ProjectE 브리지는 ProjectE가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "projecte:entity_randomizer_mobs",
+  "add": [
+    { "entity": "minecraft:zombie" }
+  ]
+}
+```
+
+| 브리지                                                                    | 키                        |
+| ------------------------------------------------------------------------- | ------------------------- |
+| `projecte:entity_randomizer_mobs`, `projecte:entity_randomizer_peacefuls` | `entity`                  |
+| `projecte:world_transmutation`                                            | `input`, `output`, `alt?` |
+
+몹 브리지는 무작위 변환기의 몹 목록에 추가하고, 평화로운 몹 브리지는 평화로운 몹 목록에 추가합니다. 각각 `entity` 하나를 받으며, `minecraft:zombie` 같은 엔티티 ID입니다. 알 수 없는 ID는 로그에 남고 항목은 건너뜁니다.
+
+월드 변환 브리지는 `input`, `output`, `alt`에 블록 상태를 받으며, `minecraft:stone[variant=granite]`처럼 블록 이름과 대괄호 안의 선택 속성으로 적습니다. `output`은 일반 사용 시 만들어지는 결과이고, 생략할 수 있는 `alt`는 웅크리고 사용할 때 만들어지는 결과입니다.
+
+무작위 변환기 항목은 앞에 해시(#)를 붙인 엔티티 레지스트리 ID로 제거합니다. 예를 들어 몹 브리지에서는 `"input": "#minecraft:zombie"`, 평화로운 몹 브리지에서는 `"input": "#minecraft:pig"`입니다.
+
+### Random Things
+
+Random Things 브리지는 Random Things가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "randomthings:anvil",
+  "add": [
+    { "first": "minecraft:iron_ingot", "second": "minecraft:redstone", "output": "minecraft:dirt", "cost": 5 }
+  ]
+}
+```
+
+| 브리지                 | 키                                  |
+| ---------------------- | ----------------------------------- |
+| `randomthings:anvil`   | `first`, `second`, `output`, `cost` |
+| `randomthings:imbuing` | `main`, `inputs`, `output`          |
+
+`randomthings:anvil`은 `first`와 `second`를 아이템 또는 광석 이름으로, `output`을 아이템 하나로 받습니다. `cost`는 필수이며 1 이상의 정수입니다. `first`와 `second`가 맞는 스택 쌍마다 레시피가 하나씩 추가됩니다.
+
+`randomthings:imbuing`은 `main`을 아이템 또는 광석 이름 하나로, `inputs`를 정확히 서로 다른 아이템 또는 광석 이름 3개의 목록으로, `output`을 아이템 하나로 받습니다. 서로 다른 항목이 정확히 3개가 아닌 목록은 거부됩니다. `main`과 세 입력의 맞는 스택 조합마다 레시피가 하나씩 추가됩니다.
+
+### Roots
+
+Roots 브리지는 Roots가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "roots:mortar",
+  "add": [
+    { "name": "grit", "output": "minecraft:sand", "inputs": ["minecraft:gravel"], "red1": 0.5, "generate": true }
+  ]
+}
+```
+
+| 브리지                      | 키                                                                                                                                                                                                                                       |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `roots:animal_harvest`      | `name?`(텍스트), `entity`(살아 있는 엔티티 ID)                                                                                                                                                                                           |
+| `roots:animal_harvest_fish` | `name?`(텍스트), `output`(아이템), `weight`(정수, 1 이상)                                                                                                                                                                                |
+| `roots:bark_carving`        | `name?`(텍스트), `input`(블록 아이템), `output`(아이템)                                                                                                                                                                                  |
+| `roots:chrysopoeia`         | `name?`(텍스트), `input`(아이템), `output`(아이템)                                                                                                                                                                                       |
+| `roots:fey_crafter`         | `name?`(텍스트), `output`(아이템), `xp?`(정수, 0 이상), `inputs`(정확히 5개의 아이템 또는 #ore)                                                                                                                                          |
+| `roots:flower_generation`   | `name?`(텍스트), `flower`(블록 상태), `allowedSoils?`(아이템 또는 #ore 0~64개)                                                                                                                                                           |
+| `roots:life_essence`        | `entity`(살아 있는 엔티티 ID)                                                                                                                                                                                                            |
+| `roots:modifiers`           | `modifier?`(수정자 ID), `spell?`(주문 이름), `disable_all?`(true 또는 false); 셋 중 정확히 하나                                                                                                                                          |
+| `roots:mortar`              | `name?`(텍스트), `output`(아이템), `inputs`(아이템 또는 #ore 1~5개), `red1?`, `green1?`, `blue1?`, `red2?`, `green2?`, `blue2?`(소수, 0에서 1), `generate?`(true 또는 false)                                                             |
+| `roots:moss`                | `input`(블록 아이템), `output`(블록 아이템)                                                                                                                                                                                              |
+| `roots:pacifist`            | `name?`(텍스트), `entity`(엔티티 ID)                                                                                                                                                                                                     |
+| `roots:pyre`                | `name?`(텍스트), `output`(아이템), `xp?`(정수, 0 이상), `inputs`(정확히 5개의 아이템 또는 #ore), `burnTime?`(정수, 0 이상)                                                                                                               |
+| `roots:rituals`             | `ritual?`(의식 이름), `recipe?`(정확히 5개의 아이템 또는 #ore), `disabled?`(true 또는 false), `properties?`(객체), `disable_all?`(true 또는 false); `disable_all`은 단독으로 씀                                                          |
+| `roots:runic_shear_block`   | `name?`(텍스트), `state`(블록 상태), `replacement`(블록 상태), `output`(아이템), `display?`(아이템)                                                                                                                                      |
+| `roots:runic_shear_entity`  | `name?`(텍스트), `entity`(살아 있는 엔티티 ID), `output`(아이템), `cooldown?`(정수, 0 이상)                                                                                                                                              |
+| `roots:spells`              | `spell?`(주문 이름), `recipe?`(아이템 또는 #ore 1~5개), `disabled?`(true 또는 false), `properties?`(객체), `sound?`(객체), `costs?`(객체), `clear_costs?`(true 또는 false), `disable_all?`(true 또는 false); `disable_all`은 단독으로 씀 |
+| `roots:summon_creature`     | `name?`(텍스트), `entity`(살아 있는 엔티티 ID), `inputs`(아이템 또는 #ore 1~10개)                                                                                                                                                        |
+| `roots:transmutation`       | `name?`(텍스트), `start`(블록 상태), `state?`(블록 상태), `output?`(아이템); `state`와 `output` 중 정확히 하나                                                                                                                           |
+
+각 브리지는 `name`을 텍스트로 받습니다. 콜론이 없는 이름은 `roots` 네임스페이스에 들어가므로 `grit`은 `roots:grit`이 됩니다. 콜론이 있는 이름은 쓴 그대로 쓰입니다. `name`이 없으면 어댑터가 `roots:rdpl_<machine>_<N>` 형식의 이름을 쓰며, N은 살아 있는 레시피 맵에 없는 ID가 나오는 1부터의 첫 번째 수입니다. 비어 있거나 텍스트가 아닌 이름은 거부됩니다. `modifiers`, `life_essence`, `moss`, `rituals`, `spells` 브리지에는 `name` 키가 없습니다.
+
+선택 키의 기본값은 다음과 같습니다. `xp`는 0입니다. `allowedSoils`는 빈 목록입니다. 막자 색 `red1`부터 `blue2`까지는 1.0입니다. `generate`는 true입니다. `burnTime`은 200입니다. `cooldown`은 0입니다. `sound`에서 `enabled`는 true이고 `volume`은 1.0입니다. 그 밖의 선택 키에는 기본값이 없어서, 없으면 아무것도 바뀌지 않습니다.
+
+범위는 다음과 같습니다. `weight`는 1에서 2147483647까지입니다. `xp`, `burnTime`, `cooldown`은 0에서 2147483647까지입니다. 막자 색은 0에서 1까지입니다. `allowedSoils`는 아이템 0개에서 64개까지 담습니다. `inputs`는 `summon_creature`에서 1~10, `mortar`에서 1~5이며, `fey_crafter`와 `pyre`에서는 정확히 5입니다. `recipe`는 `spells`에서 1~5, `rituals`에서는 정확히 5입니다. 정수여야 하는 값이 정수가 아니면 거부됩니다.
+
+`generate`가 true이고 입력이 하나인 `mortar`는 레시피를 다섯 개 등록합니다. 이름은 `<name>_1`부터 `<name>_5`까지이며, 각각 입력을 그 수만큼 담고 출력 개수는 출력 개수에 그 수를 곱한 값입니다. 다른 입력 개수이거나 `generate`가 false이면 `name` 아래 레시피 하나만 등록합니다. 기본 이름을 제거하면 다섯 개가 모두 제거됩니다. 생성 이름은 `<name>_1`이 있으면 그 기본 이름이 이미 쓰였다고 봅니다.
+
+항목은 다음 경우 거부되며, 로그에 남고 건너뜁니다. 필수 키가 없거나 형식이 틀린 경우, 숫자가 범위를 벗어나거나 정수가 아닌 경우, 아이템, 블록 상태, 엔티티, 수정자, 주문 또는 약초를 알 수 없는 경우, 표에서 살아 있어야 하는 엔티티가 살아 있지 않은 경우, 목록의 개수가 틀린 경우, `disable_all` 또는 `clear_costs`가 true 또는 false가 아닌 경우, `generate`가 true 또는 false가 아닌 경우, `sound`가 객체가 아닌 경우, `costs`가 객체가 아니거나 알 수 없는 약초를 적은 경우, `modifiers`에 키 세 개 중 정확히 하나가 없는 경우, `transmutation`에 `state`와 `output`이 둘 다 있거나 둘 다 없는 경우, `runic_shear_block`에 `display`가 없고 상태와 맞는 아이템도 없는 경우입니다. Roots는 중복된 summon creature 이름, 클래스 또는 재료 집합을 추가 실패로 거부합니다. 알 수 없는 키는 경고로 기록되고 무시됩니다.
+
+수정자 ID에 콜론이 없으면 `roots:<id>`로 읽습니다. 주문 이름에 콜론이 없으면 `roots:spell_<name>`으로 읽으며, 이미 `spell_`로 시작하면 그대로 둡니다. `modifiers`의 `spell`은 그 주문이 나열한 모든 수정자를 비활성화합니다. `modifiers`에서 `disable_all`을 true로 두면 등록된 모든 수정자를 비활성화합니다. `spells`에서 `disable_all`을 true로 두면 모든 주문을, `rituals`에서는 모든 의식을 비활성화하며, 의식에는 빈 레시피도 줍니다. false로 두면 아무 일도 하지 않습니다. `spells`에서 `clear_costs`를 true로 두면 `costs`를 적용하기 전에 비용 표를 비웁니다. `costs`는 약초 이름을 수량에 대응시키며, 이름 앞의 `roots:`는 빠집니다. `properties`는 속성 이름과 값의 객체입니다. 알 수 없는 속성이나 맞지 않는 값은 로그에 남고 건너뜁니다. 수정자 비용에는 JSON 형식이 없습니다.
+
+제거 항목은 각 브리지가 노출하는 값에 맞춥니다. 레시피 이름은 `life_essence`, `moss`, `modifiers`, `spells`, `rituals`를 빼고 모든 브리지에서 노출됩니다. `mortar`는 `_1`부터 `_5`를 뺀 기본 이름도 노출합니다. `runic_shear_block`, `runic_shear_entity`, `transmutation`은 이름으로 `#<name>` 형식으로 제거합니다. 그 밖에 노출되는 값은 `animal_harvest`와 `pacifist`의 엔티티 클래스 이름과 엔티티 ID, `life_essence`와 `runic_shear_entity`의 엔티티 ID, `fey_crafter`, `pyre`, `mortar`, `summon_creature`의 재료 목록, `modifiers`의 수정자 ID, `moss`의 입력과 출력 스택, `flower_generation`의 토양과 꽃 블록 이름, `runic_shear_block`의 표시 아이템과 맞는 아이템입니다. `spells`와 `rituals`는 입력도 출력도 노출하지 않으므로, 제거 항목으로 고를 수 없습니다.
+
+다시 불러올 때마다 브리지의 변경은 모두 되돌려지고 팩이 다시 적용됩니다. `pacifist`와 `summon_creature`는 변경 후 Roots 클래스 맵을 다시 만들고, `moss`는 블록 맵을 다시 만들며, `runic_shear_entity`는 Roots가 생성한 엔티티 레시피를 비우고, `animal_harvest`는 Roots의 캐시를 새로 고칩니다.
+
+### Rustic
+
+Rustic 브리지는 Rustic이 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "rustic:alchemy",
+  "add": [
+    { "inputs": ["minecraft:gold_ingot"], "output": "minecraft:gold_nugget", "fluid": "water", "amount": 125, "time": 400, "advanced": false }
+  ]
+}
+```
+
+| 브리지                     | 키                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| `rustic:alchemy`           | `inputs`, `output?`, `effect?`, `fluid?`, `amount?`, `time?`, `advanced?`, `modifier?`, `bottle?` |
+| `rustic:brewing_barrel`    | `output`, `input`                                                                                 |
+| `rustic:crushing_tub`      | `input`, `fluid`, `amount`, `byproduct?`                                                          |
+| `rustic:evaporating_basin` | `fluid`, `amount`, `output`, `time?`                                                              |
+
+`rustic:alchemy`의 `inputs`는 아이템 또는 광석 이름 하나 이상의 목록입니다. `advanced`가 false이면 최대 2개, true이면 최대 3개까지 받습니다. `output`과 `effect` 중 정확히 하나가 필요합니다. `effect` 객체는 `id`(등록된 물약 ID), `duration`, `amplifier`를 가지며, 결과는 그 효과를 가진 Rustic 영약입니다. `modifier`에는 `advanced`가 true여야 하며, 아이템 또는 광석 이름이 아닌 `modifier`나 `bottle`은 거부됩니다. `fluid`의 기본값은 `water`입니다. `amount`의 기본값은 125이며 1 이상의 정수여야 합니다. `time`의 기본값은 400이며 1 이상의 정수여야 합니다. 레시피가 각 입력을 몇 개 쓰는지는 그 입력의 개수에서 나오므로, `minecraft:gold_ingot 0*2`는 두 개를 씁니다. 광석 이름은 하나를 씁니다. `advanced`의 기본값은 false입니다.
+
+`rustic:crushing_tub`은 `input`을 아이템 또는 광석 이름 하나로 받으며, `fluid`는 필수이고 기본값이 없습니다. `amount`는 필수이며 1 이상의 정수입니다. `byproduct`는 선택 사항인 아이템입니다. 입력이 맞는 스택마다 레시피가 하나씩 추가됩니다.
+
+`rustic:evaporating_basin`은 `fluid`(입력 유체, 필수)와 `amount`(필수, 1 이상의 정수)를 받습니다. `output`은 아이템 하나입니다. `time`은 1 이상의 정수이며 기본값은 유체 `amount`입니다.
+
+`rustic:brewing_barrel`은 어댑터가 아니라 일반 클래스 브리지를 거치므로, 그 기본값과 거부 조건은 여기에 적지 않습니다.
+
+### Silent's Gems
+
+Silent's Gems 브리지는 Silent's Gems가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "silentgems:chaos_altar",
+  "add": [
+    { "input": "minecraft:diamond", "output": "minecraft:emerald", "cost": 10, "catalyst": "minecraft:nether_star" }
+  ]
+}
+```
+
+| 브리지                   | 키                                     |
+| ------------------------ | -------------------------------------- |
+| `silentgems:chaos_altar` | `output`, `cost`, `catalyst?`, `input` |
+
+`output`은 아이템 하나입니다. `cost`는 필수이며 1 이상의 정수입니다. `catalyst`는 선택 사항인 아이템입니다. `input`은 아이템 또는 광석 이름 하나이며, 맞는 스택마다 레시피가 하나씩 추가됩니다. `input`이 없거나, 읽을 수 없거나, 비어 있으면 로그에 남고 항목은 추가되지 않습니다.
+
+촉매가 있는 레시피는 `#catalyst:<id>`와 `#catalyst:<id>:<meta>` 제거 선택자에도 맞습니다. 여기서 `<id>`는 촉매 아이템의 레지스트리 이름이고, `<meta>`는 그 메타데이터 값입니다.
+
+### Tech Reborn
+
+Tech Reborn 브리지는 Tech Reborn이 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "techreborn:alloy_smelter",
+  "add": [
+    { "input": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "output": ["minecraft:dirt"], "time": 200, "perTick": 20 }
+  ]
+}
+```
+
+| 브리지                                                                                                                                                                                                                                                                                     | 키                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `techreborn:alloy_smelter`, `techreborn:assembling_machine`, `techreborn:centrifuge`, `techreborn:chemical_reactor`, `techreborn:compressor`, `techreborn:extractor`, `techreborn:grinder`, `techreborn:plate_bending_machine`, `techreborn:solid_canning_machine`, `techreborn:wire_mill` | `input`, `output`, `time`, `perTick` (정수)                                                    |
+| `techreborn:implosion_compressor`, `techreborn:vacuum_freezer`                                                                                                                                                                                                                             | `input`, `output`, `time?`, `perTick?`                                                         |
+| `techreborn:blast_furnace`                                                                                                                                                                                                                                                                 | `input`, `output`, `time?`, `perTick?`, `neededHeat?`                                          |
+| `techreborn:distillation_tower`, `techreborn:industrial_electrolyzer`                                                                                                                                                                                                                      | `input`, `output`, `time?`, `perTick?`, `oreDict?`                                             |
+| `techreborn:industrial_grinder`, `techreborn:industrial_sawmill`                                                                                                                                                                                                                           | `input`, `output`, `fluidInput`, `time?`, `perTick?`, `oreDict?`                               |
+| `techreborn:scrapbox`                                                                                                                                                                                                                                                                      | `output`, `time?`, `perTick?`                                                                  |
+| `techreborn:fluid_replicator`                                                                                                                                                                                                                                                              | `fluidOutput`, `matter?`, `time?`, `perTick?`                                                  |
+| `techreborn:fusion_reactor`                                                                                                                                                                                                                                                                | `input`, `output`, `start?`, `time?`, `perTick?`, `size?`                                      |
+| `techreborn:fuel_diesel_generator`, `techreborn:fuel_gas_turbine`, `techreborn:fuel_plasma_generator`, `techreborn:fuel_semi_fluid_generator`, `techreborn:fuel_thermal_generator`                                                                                                         | `fluidInput`, `energy`, `perTick` (0보다 큰 수)                                                |
+| `techreborn:rolling_machine`                                                                                                                                                                                                                                                               | `pattern`과 `key`, 또는 `ingredients`(제작 격자), `output`(스택), `mirrored?`(true 또는 false) |
+
+`input`과 `output` 목록은 다음 개수를 받습니다. alloy_smelter, assembling_machine, chemical_reactor, solid_canning_machine에서 `input`은 정확히 2개이고 `output`은 1개입니다. centrifuge에서 `input`은 1~2개, `output`은 1~4개입니다. compressor, extractor, grinder, plate_bending_machine, wire_mill에서는 둘 다 1개입니다(`output` 1개). 구형 기계에서 `input`은 blast_furnace, distillation_tower, implosion_compressor, industrial_electrolyzer에서 1~2개이고, industrial_grinder, industrial_sawmill, vacuum_freezer에서는 1개입니다. scrapbox에는 `input`이 없습니다. `output`은 blast_furnace와 implosion_compressor에서 1~2개, distillation_tower, industrial_electrolyzer, industrial_grinder에서 1~4개, industrial_sawmill에서 1~3개, vacuum_freezer와 scrapbox에서 1개입니다. 개수 범위를 벗어난 목록은 거부됩니다.
+
+첫 번째 묶음의 기계에서 `input`과 `output`의 항목은 아이템 텍스트로 읽습니다. `input` 텍스트는 `fluid:`로 시작할 수 있으며, 그러면 유체 입력이 됩니다. `#`으로 시작하는 텍스트는 선택적으로 `*count`를 붙일 수 있는 광석 이름이며, 개수는 0보다 커야 합니다. 아이템이 없는 광석 이름은 거부됩니다. 유체 텍스트는 등록된 유체 이름에 선택적으로 `*amount`를 붙인 것이며, 알 수 없는 유체는 거부됩니다. 이름만 적은 유체가 풀리지 않으면, 유체 텍스트를 받는 모든 키에서 `techreborn:` 네임스페이스로 한 번 더 찾습니다.
+
+첫 번째 묶음에서 `time`과 `perTick`은 필수이며 1 이상의 정수입니다. 구형 기계에서 `time`과 `perTick`의 기본값은 0입니다. 다만 blast_furnace는 `perTick`의 기본값이 128입니다. `neededHeat`의 기본값은 0입니다. `oreDict`는 불리언이며 기본값은 false입니다. `fluidInput`은 industrial_grinder와 industrial_sawmill에서 필수입니다. `*amount`가 없는 유체 텍스트는 1000을 씁니다.
+
+fluid_replicator의 `fluidOutput`은 필수이며 같은 유체 텍스트를 받습니다. `*amount`가 없으면 수량은 1000입니다. `matter`, `time`, `perTick`의 기본값은 0이며 0 이상의 정수입니다.
+
+fusion_reactor에서 `input`에는 정확히 2개의 항목(위와 아래)이 있어야 하며, `output`은 아이템 하나입니다. `start`, `time`, `perTick`의 기본값은 0이고, `size`의 기본값은 0이며 범위는 0에서 50입니다. 위와 아래 스택이 맞는 쌍마다 레시피가 하나씩 추가됩니다.
+
+연료 발전기는 `fluidInput`(필수, `*amount`가 없으면 수량은 1000), `energy`, `perTick`을 받습니다. 두 숫자는 모두 필수이며, 소수일 수 있고, 0보다 커야 합니다. 이들에는 `output`과 아이템 입력이 없습니다.
+
+어댑터가 읽지 않는 키는 거부됩니다.
+
+압연기는 공용 제작대 키를 받습니다. 모양 있는 레시피에는 `pattern`과 `key`를, 모양 없는 레시피에는 `ingredients`를 쓰며, 여기에 `output`과 `mirrored`를 더합니다. 레시피는 등급 구분이 없고, `mirrored`의 기본값은 false입니다. 각 레시피는 `rdpl:rolling_<n>`으로 들어가며, `n`은 기계에 이미 있는 레시피 수에서 시작해 쓰이는 이름을 건너뛰며 셉니다. 압연 레시피는 `#<name>` 형식의 제거 입력으로 이름을 골라 제거합니다. 예를 들면 `#rdpl:rolling_0`입니다. 기억된 이름이 없는 제거된 레시피는 브리지를 복원할 때 새 레시피로 다시 들어갑니다.
+
+### Thaumcraft
+
+Thaumcraft 브리지는 Thaumcraft가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "thaumcraft:arcane_shaped",
+  "add": [
+    { "output": "minecraft:diamond", "pattern": ["AB", "BA"], "key": { "A": "minecraft:iron_ingot", "B": "minecraft:stick" }, "vis": 10, "crystals": { "ignis": 5 }, "research": "EXAMPLE", "name": "example_recipe" }
+  ]
+}
+```
+
+| 브리지                          | 키                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `thaumcraft:arcane_shaped`      | `output`, `pattern`, `mirrored?`, `key?`, `vis?`, `crystals?`, `research?`, `name?`, `replace?`         |
+| `thaumcraft:arcane_shapeless`   | `output`, `inputs`, `vis?`, `crystals?`, `research?`, `name?`, `replace?`                               |
+| `thaumcraft:aspect`             | `tag`, `chatColor?`, `blend?`, `components?`, `image?`                                                  |
+| `thaumcraft:crucible`           | `output`, `catalyst`, `aspects`, `research?`, `name?`                                                   |
+| `thaumcraft:dust_trigger_block` | `research`, `block`, `output`                                                                           |
+| `thaumcraft:dust_trigger_ore`   | `research`, `ore`, `output`                                                                             |
+| `thaumcraft:entity_aspects`     | `entity`, `strip?`, `aspects?`                                                                          |
+| `thaumcraft:infusion`           | `output`, `instability?`, `aspects?`, `main`, `inputs`, `research?`, `name?`                            |
+| `thaumcraft:loot_bag_common`    | `item`, `weight`                                                                                        |
+| `thaumcraft:loot_bag_rare`      | `item`, `weight`                                                                                        |
+| `thaumcraft:loot_bag_uncommon`  | `item`, `weight`                                                                                        |
+| `thaumcraft:object_aspects`     | `object`, `strip?`, `aspects?`                                                                          |
+| `thaumcraft:research_category`  | `key`, `researchKey?`, `formula?`, `icon`, `background`, `background2?`, `location?`                    |
+| `thaumcraft:scannable`          | `item?`, `block?`, `entity?`, `material?`, `enchantment?`, `potion?`, `inherited?`, `nbt?`, `research?` |
+| `thaumcraft:smelting_bonus`     | `input`, `output`, `chance?`                                                                            |
+| `thaumcraft:warp`               | `item`, `amount`                                                                                        |
+
+`aspects`, `crystals`, `formula`의 측면 양은 측면 이름에서 정수로 가는 객체입니다. 수정 양과 주입 양은 1 이상입니다. `entity_aspects`와 `object_aspects`에서 양이 0이면 그 측면이 제거됩니다.
+
+아케인 브리지에서 `vis`는 0 이상의 정수이며 기본값은 0입니다. `crystals`는 선택 사항입니다. `research`의 기본값은 빈 연구 키입니다. `mirrored`의 기본값은 `arcane_shaped`에서 false이며, `arcane_shapeless`에는 `mirrored` 키가 없습니다.
+
+`replace`는 아케인 브리지에서 선택 사항입니다. 값이 `output`이면 같은 브리지 종류에서 같은 출력 아이템을 가진 레시피를 모두 제거하므로, shaped는 shaped만 교체합니다. 값이 `name`이면 주어진 `name`을 가진 레시피를 제거합니다. 다른 값은 거부되며, `name`을 값으로 쓰면 항목에 `name`이 있어야 합니다. 이미 등록된 `name`은 거부됩니다. 콜론이 없는 이름은 `rdpl` 네임스페이스에 들어갑니다. 이름이 없으면 레시피는 출력 아이템의 `rdpl:arcane_shaped_<namespace>_<path>` 또는 `rdpl:arcane_shapeless_<namespace>_<path>`가 되며, 이름이 쓰이고 있는 동안 `_2`, `_3` 등이 붙습니다. 제거는 레시피의 레지스트리 이름과도 맞으며, 이는 `#<registry name>` 형식으로 씁니다.
+
+아이템 텍스트는 메타 뒤에 SNBT를 붙일 수 있으며, `mod:item meta {snbt}` 형식입니다. 이는 `key` 항목과 `inputs`에서 동작합니다. 광석 이름(`#`으로 시작하는 것)에는 SNBT를 붙일 수 없으며 거부됩니다.
+
+`aspect`에서 `tag`는 측면 이름을 소문자로 바꾼 것이며, 이미 등록되어 있으면 안 됩니다. `chatColor`는 0에서 16777215(0xFFFFFF) 사이의 정수이며 기본값은 0입니다. `blend`는 0 이상의 정수이며 기본값은 1입니다. `components`는 측면 정확히 두 개를 적거나 생략합니다. `image`는 리소스 경로입니다. 새 측면 종류는 다시 불러와도 남습니다.
+
+`crucible`에서 `catalyst`는 아이템 또는 광석 이름입니다. `aspects`는 필수이며 측면 양을 담은 비어 있지 않은 객체여야 합니다. `research`의 기본값은 비어 있음입니다. `name`은 선택 사항입니다. 이름이 없으면 레시피는 출력의 표시 이름을 키로 쓰며 `rdpl` 네임스페이스는 붙지 않으므로, 출력 이름이 같은 도가니 레시피 두 개는 서로 덮어씁니다. 다른 종류의 레시피가 쓰고 있는 이름은 거부됩니다.
+
+dust trigger 브리지에서 `research`, `block` 또는 `ore`, 그리고 `output`은 필수입니다. `ore`는 광석 이름을 받습니다. 제거는 출력만 읽습니다.
+
+전리품 가방 브리지에서 `item`과 `weight`는 필수입니다. `weight`는 정수입니다. 가방마다 자기 목록이 있으며, 제거는 아이템만 읽습니다.
+
+`entity_aspects`에서 `entity`는 필수이며 등록된 엔티티 ID여야 합니다. `strip`의 기본값은 false입니다. true이면 `aspects`를 적용하기 전에 그 엔티티의 기존 측면을 모두 비웁니다. `aspects`는 `strip`과 함께일 때만 생략할 수 있습니다. 둘 다 없는 항목은 파일이 거부하기 때문입니다. 스캔되지 않은 엔티티에 양이 0인 측면을 주면 양이 0인 태그가 추가됩니다. 제거는 엔티티 이름 또는 레지스트리 ID를 받습니다.
+
+`object_aspects`에서 `object`는 아이템 하나 이상과 맞는 아이템 또는 광석 이름이며, 측면은 맞는 아이템마다 적용됩니다. 아이템과 맞지 않는 객체는 거부됩니다. `strip`과 `aspects`는 `entity_aspects`와 같게 동작합니다.
+
+`infusion`에서 `output`, `main`, `inputs`는 필수입니다. `main`은 아이템 또는 광석 이름이며, `inputs`는 아이템 또는 광석 이름의 비어 있지 않은 목록입니다. `instability`는 기본값 0의 정수이며, 음수 값은 0으로 고정됩니다. `aspects`는 선택 사항입니다. `research`의 기본값은 비어 있음입니다. 주어진 `name`은 콜론이 없으면 `rdpl` 네임스페이스를 받으며, 콜론이 없는 경우 레시피는 출력의 `rdpl:<namespace>_<path>`가 되고 이름이 쓰이는 동안 `_2`처럼 붙습니다. 다른 종류의 레시피가 쓰고 있는 이름은 거부됩니다. 제거는 주 아이템이나 나열된 입력 중 어느 것으로든 고를 수 있습니다.
+
+`research_category`는 분야 또는 `location` 중 하나를 받습니다. 분야에는 `key`, `icon`, `background`가 필요하며, `researchKey`(기본값 비어 있음), `formula`(측면 양), 오버레이로 쓰는 `background2`를 받을 수 있습니다. `location`은 항목에 다른 키 없이 혼자 쓰는 리소스 경로이며, 연구 위치를 등록하고 연구를 다시 파싱합니다. 연구 위치는 다시 불러와도 남습니다.
+
+`scannable`은 `item`, `block`, `entity`, `material`, `enchantment`, `potion` 중 정확히 하나를 받습니다. `item`은 아이템 스택입니다. `block`, `entity`, `enchantment`, `potion`은 등록된 ID이며, `material`은 재질 이름입니다. 알 수 없는 재질 이름은 거부됩니다. `entity`와 `material`에는 `research` 키가 필요합니다. `enchantment`와 `potion`은 `research` 키를 거부하는데, 연구는 그 이름에서 오기 때문입니다. `item`은 선택 사항인 `research`를 받으며, `block`도 같습니다. `block`은 빈 `research`를 주면 블록의 레지스트리 이름을 씁니다. `inherited`와 `nbt`는 `entity`에서만 씁니다. `inherited`의 기본값은 false입니다. `nbt`는 태그 이름에서 텍스트, `true` 또는 `false`, 정수로 가는 객체입니다. `true` 또는 `false`는 byte 태그와 맞고, 정수는 int 태그와 맞으므로 다른 종류의 태그는 맞지 않습니다. 제거는 아이템은 스택으로, 엔티티는 레지스트리 ID로 맞춥니다.
+
+`smelting_bonus`에서 `input`은 아이템이 있는 아이템 또는 광석 이름 하나(`#`으로 시작)입니다. `|`로 나눈 목록은 거부됩니다. `output`은 아이템입니다. `chance`는 기본값 0.33의 수이며, 음수는 0.33이 됩니다. 제거는 `input`을 입력과, `output`을 출력과 맞춥니다.
+
+`warp`에서 `item`은 아이템 스택이고 `amount`는 0 이상의 정수입니다. 워프는 그 아이템과 메타에 추가됩니다. 제거는 아이템과 그 메타에 맞춥니다.
+
+### Tinkers' Complement
+
+Tinkers' Complement 브리지는 Tinkers' Complement가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "tcomplement:high_oven_mixing",
+  "add": [
+    { "input": "water", "input_amount": 500, "output": "iron", "output_amount": 500, "time": 100, "oxidizer": "minecraft:coal", "oxidizer_chance": 10 }
+  ]
+}
+```
+
+| 브리지                          | 키                                                                                                                                                                           |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tcomplement:high_oven`         | `input`, `output`, `amount`, `temperature?`, `time?`                                                                                                                         |
+| `tcomplement:high_oven_fuel`    | `input`, `time?`, `rate?`                                                                                                                                                    |
+| `tcomplement:high_oven_heating` | `input`, `output`, `temperature?`, `time?`                                                                                                                                   |
+| `tcomplement:high_oven_mixing`  | `input`, `input_amount`, `output`, `output_amount`, `temperature?`, `time?`, `oxidizer?`, `oxidizer_chance?`, `reducer?`, `reducer_chance?`, `purifier?`, `purifier_chance?` |
+| `tcomplement:melter`            | `input`, `output`, `amount`, `temperature?`, `time?`                                                                                                                         |
+| `tcomplement:melter_blacklist`  | `input`                                                                                                                                                                      |
+
+용융기, 고온로, 차단 목록에서 `input`은 아이템 또는 앞에 `#`을 붙인 광석 이름입니다. 광석 이름은 광석 사전이 그 이름에 나열한 모든 아이템과 맞습니다. 연료 브리지의 `input`도 같은 종류의 아이템 또는 광석 이름입니다.
+
+용융기와 고온로의 `amount`는 1 이상의 정수이며 필수입니다. 거기서 `output`은 유체 이름입니다.
+
+가열 브리지에서 `input`과 `output`은 유체 텍스트이며, 선택적으로 수량을 붙인 이름입니다. 수량의 기본값은 1000입니다.
+
+`temperature`는 선택 사항이며 기본값은 0이고, 이는 300으로 저장됩니다. 주어진 값은 값에 300을 더해 저장되므로, -299부터 받습니다. 용융기와 고온로에서 저장된 결과가 1보다 작으면 거부됩니다.
+
+`time`은 선택 사항이며 1 이상의 정수입니다. 주어지면 `time`이 온도를 정하며, 이 온도는 출력 유체의 온도에서 계산되고 `temperature`는 읽지 않습니다. 혼합 브리지에서 계산된 온도는 입력과 출력 유체 중 더 뜨거운 쪽을 씁니다. 어댑터는 가열 브리지와 혼합 브리지에서 1 미만 검사를 하지 않습니다.
+
+연료 브리지의 `time`과 `rate`는 1 이상의 정수이며, 각각 기본값은 1입니다.
+
+혼합 브리지의 `input_amount`와 `output_amount`는 1 이상의 정수이며 필수입니다. 거기서 `input`과 `output`은 유체 이름입니다.
+
+혼합 브리지는 `oxidizer`, `reducer`, `purifier` 중 하나 이상이 필요합니다. 각각 아이템 또는 광석 이름을 받습니다. 그 `_chance` 키는 0에서 100 사이의 정수이며 기본값은 0입니다.
+
+거부된 항목은 이유와 함께 로그에 남고 건너뜁니다.
+
+제거 선택자는 `input`과 `output`입니다. 용융기와 고온로는 입력 아이템과 출력 유체 이름에 맞습니다. 가열 브리지는 유체 이름에 맞습니다. 연료와 차단 목록 브리지는 `input`에만 맞습니다. 혼합 브리지는 입력 유체, 첨가 아이템, 출력 유체에 맞습니다.
+
+혼합 브리지는 `input`에서 `#oxidizer:<modid:item>[:meta]`, `#reducer:<modid:item>[:meta]`, `#purifier:<modid:item>[:meta]`도 받습니다. 와일드카드 메타데이터인 경우 `:meta` 부분은 생략합니다.
+
+이 브리지가 추가한 혼합 레시피를 제거하거나 복원하면, 그 첨가 아이템 맞춤도 전역 첨가 풀에서 빼거나 다시 넣습니다. 팩에서 기본 혼합 레시피를 제거하면 풀은 그대로 둡니다.
+
+### Woot
+
+Woot 브리지는 Woot가 설치되어 있을 때만 로드됩니다.
+
+```json
+{
+  "bridge": "woot:anvil",
+  "add": [
+    { "inputs": ["minecraft:iron_ingot"], "base": "minecraft:anvil", "output": "minecraft:diamond", "preserveBase": false }
+  ]
+}
+```
+
+`woot:mob_config`의 전역 설정에는 `name`도 `tag`도 없으며, `woot:spawning`의 기본 생성 레시피는 `default`로 표시합니다:
+
+```json
+{ "bridge": "woot:mob_config", "add": [ { "key": "spawn_ticks", "value": 100 } ] }
+```
+
+```json
+{ "bridge": "woot:spawning", "add": [ { "default": true, "items": ["minecraft:gold_ingot"], "fluids": ["water 1000"] } ] }
+```
+
+| 브리지            | 키                                               |
+| ----------------- | ------------------------------------------------ |
+| `woot:anvil`      | `output`, `base`, `inputs`, `preserveBase?`      |
+| `woot:drops`      | `name`, `tag?`, `output`, `chance`, `size`       |
+| `woot:mob_config` | `name?`, `tag?`, `value`, `key`                  |
+| `woot:policy`     | `list`, `value`, `tag?`                          |
+| `woot:spawning`   | `default?`, `name?`, `tag?`, `items?`, `fluids?` |
+
+`preserveBase`의 기본값은 false입니다. `inputs`는 아이템 또는 광석 이름 하나 이상의 목록이며, 각 항목의 첫 번째 맞는 스택이 쓰입니다. `base`는 스택 크기가 1이어야 합니다. 제거는 기반 아이템에 맞춥니다. 재료는 입력으로 제거할 수 없습니다.
+
+`name`은 엔티티 레지스트리 이름이며 `drops`에서 필수입니다. `tag`는 선택 사항입니다. `drops`에서 `chance`와 `size`는 각각 0 이상의 정수 4개로 된 목록이어야 하며, 다른 모양은 거부됩니다. 제거는 몹 이름에 맞춥니다.
+
+`mob_config`에서 `key`는 대소문자를 가리지 않는 Woot 설정 키 이름입니다. 대문자로 맞춰 보며, 알려진 Woot 설정 키여야 하고, 아니면 항목이 거부됩니다. `value`는 정수입니다. `name`을 주면 항목은 그 몹의 값을 정하며, 이때 `name`이 필수입니다. `name`도 `tag`도 없으면 그 키의 전역 값을 정합니다. 항목의 입력은 저장된 전체 키와, 키에 콜론이 있으면 마지막 콜론 앞의 키와 뒤의 키입니다. 팩에서 전역 설정을 빼고 다시 불러오면 Woot 자체의 값이 돌아오며, 모드에 값이 없었다면 키가 삭제됩니다. 두 항목이 같은 키를 정하면, 둘 다 없어진 뒤에야 원래 값이 돌아옵니다.
+
+`policy`의 `list`는 `entity_mod_blacklist`, `entity_blacklist`, `item_mod_blacklist`, `item_blacklist`, `entity_whitelist`, `generate_only_list` 중 하나여야 합니다. 다른 이름은 거부되며, 거부 메시지에 여섯 이름이 나열됩니다. `value`는 필수입니다. 두 개의 모드 블랙리스트에서는 모드 ID이고, `item_blacklist`에서는 아이템이며, 엔티티 목록과 `generate_only_list`에서는 엔티티 이름이고, `tag`는 선택 사항입니다. 제거는 값에 맞추며, 제거 항목의 `output`은 목록을 가리키므로 출력을 주면 제거가 그 목록 하나로 한정됩니다.
+
+`items`는 아이템 또는 광석 이름을 최대 6개까지, `fluids`는 유체를 최대 6개까지 받으며, 각 목록은 6개를 넘으면 거부됩니다. 유체는 이름에 선택적으로 수량을 붙여 씁니다. 수량의 기본값은 1000이며 숫자여야 합니다. 알 수 없는 유체는 거부되며, 맞는 아이템이 없는 아이템 텍스트도 거부됩니다. 몹별 레시피에는 `name`이 필요하고, `tag`는 선택 사항입니다. `default`를 true로 두면 `name`과 `tag`는 거부되고, 아이템과 유체는 Woot의 기본 생성 레시피에 추가됩니다. 그 항목을 빼고 다시 불러오면 기본 레시피는 원래 담고 있던 것으로 돌아갑니다. Woot는 이것을 비어 있는 상태로 배포합니다. 몹별 레시피의 제거는 몹 이름, 레시피의 아이템 스택, 또는 유체 중 어느 것에든 맞습니다.
 
 ## 레시피 잠금
 

@@ -1,0 +1,1 @@
+{ "id": "tcomplement:high_oven_fuel", "requires": ["tcomplement"], "adapter": "tcomplement_native", "machine": "high_oven_fuel" }

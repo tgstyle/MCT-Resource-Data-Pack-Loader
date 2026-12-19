@@ -1,0 +1,1 @@
+{ "id": "tcomplement:melter_blacklist", "requires": ["tcomplement"], "adapter": "tcomplement_native", "machine": "melter_blacklist" }

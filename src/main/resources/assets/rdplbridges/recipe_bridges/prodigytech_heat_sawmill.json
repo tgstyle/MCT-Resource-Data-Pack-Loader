@@ -1,0 +1,1 @@
+{ "id": "prodigytech:heat_sawmill", "requires": ["prodigytech"], "adapter": "prodigytech_native", "machine": "heat_sawmill" }

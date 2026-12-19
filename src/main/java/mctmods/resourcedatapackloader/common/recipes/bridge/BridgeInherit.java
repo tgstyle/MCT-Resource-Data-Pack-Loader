@@ -28,7 +28,12 @@ public final class BridgeInherit {
     private BridgeInherit() {}
 
     public interface NativeStep {
-        List<Object> apply(Object added, List<Object> previous);
+        List<Object> register(Object added, List<Object> previous) throws ReflectiveOperationException;
+
+        default List<Object> apply(Object added, List<Object> previous) {
+            try { return register(added, previous); }
+            catch (ReflectiveOperationException ex) { throw new IllegalStateException(ex); }
+        }
     }
 
     public static void registerNative(String name, NativeStep step) { NATIVES.put(name, step); }

@@ -1,0 +1,1 @@
+{ "id": "lightningcraft:crusher", "requires": ["lightningcraft"], "adapter": "lightningcraft_native", "machine": "crusher" }

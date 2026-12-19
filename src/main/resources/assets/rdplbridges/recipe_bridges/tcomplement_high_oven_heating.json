@@ -1,0 +1,6 @@
+{
+  "id": "tcomplement:high_oven_heating",
+  "requires": ["tcomplement"],
+  "adapter": "tcomplement_native",
+  "machine": "high_oven_heating"
+}

@@ -1,0 +1,1 @@
+{ "id": "evilcraft:blood_infuser", "requires": ["evilcraft"], "adapter": "evilcraft_native", "machine": "blood_infuser" }

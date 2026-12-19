@@ -1,0 +1,1 @@
+{ "id": "lightningcraft:infusion", "requires": ["lightningcraft"], "adapter": "lightningcraft_native", "machine": "infusion" }

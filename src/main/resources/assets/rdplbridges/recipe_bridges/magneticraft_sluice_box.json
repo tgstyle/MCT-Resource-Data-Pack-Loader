@@ -1,0 +1,6 @@
+{
+  "id": "magneticraft:sluice_box",
+  "requires": ["magneticraft"],
+  "adapter": "magneticraft_native",
+  "machine": "sluice_box"
+}

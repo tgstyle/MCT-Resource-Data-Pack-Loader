@@ -1,0 +1,10 @@
+{
+  "id": "factorytech:refrigerator",
+  "requires": ["factorytech"],
+  "class": "dalapo.factech.auxiliary.MachineRecipes",
+  "add": {
+    "new": "dalapo.factech.auxiliary.MachineRecipes$MachineRecipe",
+    "args": ["input:fluid", "output:stack"]
+  },
+  "list": { "field": "REFRIGERATOR", "input": ["input"], "output": ["output"] }
+}

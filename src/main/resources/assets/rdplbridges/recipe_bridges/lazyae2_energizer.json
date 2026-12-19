@@ -1,0 +1,1 @@
+{ "id": "lazyae2:energizer", "requires": ["threng"], "adapter": "lazyae2_native", "machine": "energizer" }

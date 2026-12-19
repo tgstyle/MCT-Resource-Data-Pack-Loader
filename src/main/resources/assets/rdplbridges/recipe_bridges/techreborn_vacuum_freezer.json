@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:vacuum_freezer",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "vacuum_freezer"
+}

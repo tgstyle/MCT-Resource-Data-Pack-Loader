@@ -71,7 +71,7 @@ final class ArmorPlusBench implements TableKind {
         return AdapterReflect.create(AdapterReflect.type(SHAPED), size(), recipe.output.copy(), parts.toArray());
     }
 
-    @Override public ItemStack output(Object recipe) throws ReflectiveOperationException { return (ItemStack) AdapterReflect.invoke(recipe, AdapterReflect.type(RECIPE), "getRecipeOutput"); }
+    @Override public ItemStack output(Object recipe) throws ReflectiveOperationException { return AdapterReflect.recipeOutput(recipe, RECIPE); }
 
     @Override public List<Object> inputs(Object recipe) throws ReflectiveOperationException {
         try { return Collections.singletonList(AdapterReflect.invoke(recipe, own(recipe), "getInput")); }

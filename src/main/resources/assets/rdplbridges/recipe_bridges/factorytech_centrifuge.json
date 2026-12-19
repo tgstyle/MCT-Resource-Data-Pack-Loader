@@ -1,0 +1,1 @@
+{ "id": "factorytech:centrifuge", "requires": ["factorytech"], "adapter": "factorytech_native", "machine": "centrifuge" }

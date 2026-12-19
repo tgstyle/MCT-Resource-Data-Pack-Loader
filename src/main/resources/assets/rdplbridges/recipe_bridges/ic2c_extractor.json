@@ -4,7 +4,7 @@
   "class": "ic2.api.classic.recipe.ClassicRecipes",
   "add": {
     "method": "extractor#addRecipe",
-    "args": [{ "name": "input", "kind": "object", "class": "ic2.core.item.recipe.entry.RecipeInputItemStack", "args": ["stack:stack", "amount:int"] }, "output:stack", "id:string"]
+    "args": [{ "name": "input", "kind": "object", "class": "ic2.core.item.recipe.entry.RecipeInputItemStack", "args": ["stack:stack", "amount:int"] }, "output:stack", "xp:float?=0", "id:string"]
   },
   "list": { "field": "extractor.recipeMap", "input": ["getInput().getInputs()"], "output": ["getOutput().getAllOutputs()"] }
 }

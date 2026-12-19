@@ -12,6 +12,7 @@ public final class Ic2ClassicNativeAdapter {
     private static final String CANNING = "canning";
     private static final String FUEL = "fuel";
     private static final String AMPLIFIER = "amplifier";
+    private static final String REPAIR = "repair";
     private static final String MARKER = "ic2.api.classic.recipe.machine.ICannerRegistry";
     private static final String RECIPES = "ic2.api.classic.recipe.ClassicRecipes";
 
@@ -37,7 +38,8 @@ public final class Ic2ClassicNativeAdapter {
         if (CANNING.equals(machine)) { return new GuardedAdapter(ID, machine, new Ic2ClassicCanner()); }
         if (FUEL.equals(machine)) { return new GuardedAdapter(ID, machine, new Ic2ClassicFuel()); }
         if (AMPLIFIER.equals(machine)) { return new GuardedAdapter(ID, machine, new Ic2ClassicAmplifier()); }
-        ContentLog.LOGGER.error("The {} adapter has no machine {}, it knows [{}, {}, {}]", ID, machine, CANNING, FUEL, AMPLIFIER);
+        if (REPAIR.equals(machine)) { return new GuardedAdapter(ID, machine, new Ic2ClassicRepair()); }
+        ContentLog.LOGGER.error("The {} adapter has no machine {}, it knows [{}, {}, {}, {}]", ID, machine, CANNING, FUEL, AMPLIFIER, REPAIR);
         return null;
     }
 }

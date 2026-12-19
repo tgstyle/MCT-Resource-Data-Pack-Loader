@@ -1,0 +1,10 @@
+{
+  "id": "cyclic:solidifier",
+  "requires": ["cyclicmagic"],
+  "class": "com.lothrazar.cyclicmagic.block.solidifier.RecipeSolidifier",
+  "add": {
+    "new": "com.lothrazar.cyclicmagic.block.solidifier.RecipeSolidifier",
+    "args": ["inputs:list:stack", "output:stack", "fluidName:lookup:mctmods.resourcedatapackloader.core.integration.cyclic.CyclicFluids.known", "amount:int"]
+  },
+  "list": { "field": "recipes", "input": ["getRecipeInput()", "getFluidIngredient()"], "output": ["func_77571_b()|getRecipeOutput()"] }
+}

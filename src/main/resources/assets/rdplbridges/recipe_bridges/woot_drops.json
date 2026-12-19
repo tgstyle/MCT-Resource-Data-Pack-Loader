@@ -1,0 +1,1 @@
+{ "id": "woot:drops", "requires": ["woot"], "adapter": "woot_native", "machine": "drops" }

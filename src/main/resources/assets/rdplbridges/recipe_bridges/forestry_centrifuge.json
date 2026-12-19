@@ -4,7 +4,7 @@
   "class": "forestry.api.recipes.RecipeManagers",
   "add": {
     "method": "centrifugeManager#addRecipe",
-    "args": ["timePerItem:int", "resource:stack", "products:map:stack:float"]
+    "args": ["timePerItem:int?=20", "resource:stack", "products:map:stack:float=1.0"]
   },
   "list": { "field": "centrifugeManager.recipes", "input": ["input"], "output": ["outputs.keySet()"] }
 }

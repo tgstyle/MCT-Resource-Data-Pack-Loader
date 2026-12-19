@@ -1,0 +1,1 @@
+{ "id": "factorytech:disassembler", "requires": ["factorytech"], "adapter": "factorytech_native", "machine": "disassembler" }

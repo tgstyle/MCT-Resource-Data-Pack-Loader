@@ -6,8 +6,8 @@
     "method": "registerBasicInfusion",
     "args": ["output:stack", "input:stack"],
     "then": [
-      { "method": "setLiquidStarlightConsumptionChance", "args": ["consumptionChance:float?"] },
-      { "method": "setCanBeSupportedByChalices", "args": ["chalices:boolean?"] }
+      { "method": "setLiquidStarlightConsumptionChance", "args": ["consumptionChance:float?=0.05"] },
+      { "method": "setCanBeSupportedByChalices", "args": ["chalices:boolean?=true"] }
     ]
   },
   "list": { "field": "recipes", "input": ["getInput().getApplicableItems()"], "output": ["getOutputForMatching()"] },

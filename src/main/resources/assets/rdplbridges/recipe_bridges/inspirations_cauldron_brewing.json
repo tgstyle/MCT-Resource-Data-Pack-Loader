@@ -1,0 +1,14 @@
+{
+  "id": "inspirations:cauldron_brewing",
+  "requires": ["inspirations"],
+  "class": "knightminer.inspirations.library.InspirationsRegistry",
+  "add": {
+    "new": "knightminer.inspirations.library.recipe.cauldron.CauldronBrewingRecipe",
+    "args": [
+      "inputPotion:registry:net.minecraft.potion.PotionType",
+      "input:ingredient",
+      "outputPotion:registry:net.minecraft.potion.PotionType"
+    ]
+  },
+  "list": { "field": "cauldronRecipes", "entries": "knightminer.inspirations.library.recipe.cauldron.CauldronBrewingRecipe", "input": [], "output": [] }
+}

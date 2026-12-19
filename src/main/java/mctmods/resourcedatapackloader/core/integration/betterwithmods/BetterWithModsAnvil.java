@@ -24,6 +24,8 @@ final class BetterWithModsAnvil implements TableKind {
 
     @Override public boolean tiered() { return false; }
 
+    @Override public boolean defaultMirrored() { return false; }
+
     @Override public List<Object> recipes() throws ReflectiveOperationException { return ReflectionUtil.cast(AdapterReflect.field(AdapterReflect.type(MANAGER), "ANVIL_CRAFTING")); }
 
     @Override public int remove(Object recipe) throws ReflectiveOperationException {

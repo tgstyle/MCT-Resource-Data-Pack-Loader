@@ -1,0 +1,1 @@
+{ "id": "thaumcraft:arcane_shapeless", "requires": ["thaumcraft"], "adapter": "thaumcraft_native", "machine": "arcane_shapeless" }

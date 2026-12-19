@@ -3,5 +3,5 @@
   "requires": ["mekanism"],
   "class": "mekanism.common.recipe.RecipeHandler",
   "add": { "method": "addPurificationChamberRecipe", "args": ["input:stack", "output:stack"] },
-  "list": { "field": "Recipe.PURIFICATION_CHAMBER", "get": "get", "input": "recipeInput.itemStack", "output": "recipeOutput.output" }
+  "list": { "field": "Recipe.PURIFICATION_CHAMBER", "get": "get", "input": ["recipeInput.itemStack", "recipeInput.gasType"], "output": "recipeOutput.output" }
 }

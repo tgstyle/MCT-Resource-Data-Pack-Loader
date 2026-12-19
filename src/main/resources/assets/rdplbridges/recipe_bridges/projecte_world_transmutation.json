@@ -1,0 +1,10 @@
+{
+  "id": "projecte:world_transmutation",
+  "requires": ["projecte"],
+  "class": "moze_intel.projecte.utils.WorldTransmutations",
+  "add": {
+    "method": "register",
+    "args": ["input:blockstate", "output:blockstate", "alt:blockstate?=null"]
+  },
+  "list": { "field": "ENTRIES", "input": ["input"], "output": ["outputs.left", "outputs.right"] }
+}

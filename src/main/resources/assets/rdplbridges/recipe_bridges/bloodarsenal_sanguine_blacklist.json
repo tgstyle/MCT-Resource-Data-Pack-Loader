@@ -1,0 +1,10 @@
+{
+  "id": "bloodarsenal:sanguine_blacklist",
+  "requires": ["bloodarsenal"],
+  "class": "arcaratus.bloodarsenal.recipe.SanguineInfusionRecipeRegistry",
+  "add": {
+    "method": "blacklistedClasses#add",
+    "args": ["class:lookup:java.lang.Class.forName"]
+  },
+  "list": { "field": "blacklistedClasses", "input": ["getName()"], "output": [] }
+}

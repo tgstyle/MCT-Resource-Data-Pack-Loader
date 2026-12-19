@@ -1,0 +1,6 @@
+{
+  "id": "roots:chrysopoeia",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "chrysopoeia"
+}

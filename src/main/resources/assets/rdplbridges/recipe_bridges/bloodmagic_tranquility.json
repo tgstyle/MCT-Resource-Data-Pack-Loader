@@ -1,0 +1,10 @@
+{
+  "id": "bloodmagic:tranquility",
+  "requires": ["bloodmagic"],
+  "class": "WayofTime.bloodmagic.api.impl.BloodMagicAPI",
+  "add": {
+    "method": "INSTANCE.valueManager#setTranquility",
+    "args": ["state:blockstate", "type:string", "value:float"]
+  },
+  "list": { "field": "INSTANCE.valueManager.tranquility", "by": "key", "input": ["getBlock()"], "output": [] }
+}

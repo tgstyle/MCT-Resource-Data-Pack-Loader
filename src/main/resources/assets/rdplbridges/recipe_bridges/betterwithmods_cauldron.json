@@ -1,0 +1,14 @@
+{
+  "id": "betterwithmods:cauldron",
+  "requires": ["betterwithmods"],
+  "class": "betterwithmods.common.BWRegistry",
+  "add": {
+    "new": "betterwithmods.common.registry.bulk.recipes.CookingPotRecipe",
+    "args": ["input:list:lookup:mctmods.resourcedatapackloader.core.integration.betterwithmods.BetterWithModsIngredients.counted", "output:list:stack", "heat:int?=1"],
+    "then": [
+      { "method": "setIgnoreHeat", "args": ["ignoreHeat:boolean?=false"] },
+      { "method": "setPriority", "args": ["priority:int?=1"] }
+    ]
+  },
+  "list": { "field": "CAULDRON.getRecipes()", "input": ["getInputs()"], "output": ["getOutputs()"] }
+}

@@ -43,7 +43,7 @@ final class AstralMapEffect implements AdapterTarget {
         return issued.stable(fresh);
     }
 
-    @Override public List<Object> inputs(Object entry) throws ReflectiveOperationException { return Collections.singletonList(AdapterReflect.call(((AdapterEntry) entry).key, "getUnlocalizedName")); }
+    @Override public List<Object> inputs(Object entry) throws ReflectiveOperationException { return AdapterReflect.single(((AdapterEntry) entry).key, "getUnlocalizedName"); }
 
     @Override public List<Object> outputs(Object entry) throws ReflectiveOperationException {
         Object effect = ((AdapterEntry) entry).values[0];

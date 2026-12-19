@@ -1,0 +1,7 @@
+{
+  "id": "erebus:offering_altar",
+  "requires": ["erebus"],
+  "class": "erebus.recipes.OfferingAltarRecipe",
+  "add": { "method": "addRecipe", "args": ["output:stack", "inputs:list:ingredient"] },
+  "list": { "field": "list", "input": ["getInputs()"], "output": ["getOutput()"] }
+}

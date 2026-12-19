@@ -4,7 +4,7 @@
   "class": "com.codetaylor.mc.pyrotech.modules.tech.machine.ModuleTechMachine$Registries",
   "add": {
     "new": "com.codetaylor.mc.pyrotech.modules.tech.machine.recipe.MechanicalCompactingBinRecipe",
-    "args": ["output:stack", "input:ingredient", "amount:int", "toolUses:list:int"],
+    "args": ["output:stack", "input:ingredient", "amount:int", "toolUses:list:int?=[4,3,2,1]"],
     "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
   },
   "list": { "field": "MECHANICAL_COMPACTING_BIN_RECIPES", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] }

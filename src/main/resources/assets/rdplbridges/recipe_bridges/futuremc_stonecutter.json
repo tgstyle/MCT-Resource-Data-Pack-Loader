@@ -1,0 +1,7 @@
+{
+  "id": "futuremc:stonecutter",
+  "requires": ["futuremc"],
+  "class": "thedarkcolour.futuremc.recipe.stonecutter.StonecutterRecipes",
+  "add": { "new": "thedarkcolour.futuremc.recipe.SimpleRecipe", "args": ["input:ingredient", "output:stack"] },
+  "list": { "field": "INSTANCE.getRecipes()", "input": ["input"], "output": ["output"] }
+}

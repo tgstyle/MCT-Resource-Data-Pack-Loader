@@ -1,0 +1,6 @@
+{
+  "id": "roots:life_essence",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "life_essence"
+}

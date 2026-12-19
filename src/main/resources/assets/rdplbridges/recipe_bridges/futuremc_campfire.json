@@ -1,0 +1,7 @@
+{
+  "id": "futuremc:campfire",
+  "requires": ["futuremc"],
+  "class": "thedarkcolour.futuremc.recipe.campfire.CampfireRecipes",
+  "add": { "new": "thedarkcolour.futuremc.recipe.campfire.CampfireRecipe", "args": ["input:ingredient", "output:stack", "duration:int"] },
+  "list": { "field": "INSTANCE.getRecipes()", "input": ["input"], "output": ["output"] }
+}

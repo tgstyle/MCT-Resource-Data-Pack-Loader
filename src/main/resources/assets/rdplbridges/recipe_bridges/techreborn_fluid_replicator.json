@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:fluid_replicator",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "fluid_replicator"
+}

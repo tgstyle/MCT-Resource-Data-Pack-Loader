@@ -1,0 +1,6 @@
+{
+  "id": "roots:rituals",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "rituals"
+}

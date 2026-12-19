@@ -33,6 +33,8 @@ final class AvaritiaExtremeTable implements TableKind {
 
     @Override public boolean tiered() { return false; }
 
+    @Override public boolean defaultMirrored() { return false; }
+
     @Override public List<Object> recipes() throws ReflectiveOperationException { return new ArrayList<>(map().values()); }
 
     @Override public int remove(Object recipe) throws ReflectiveOperationException { return map().values().removeIf(each -> each == recipe) ? 0 : -1; }
@@ -62,7 +64,7 @@ final class AvaritiaExtremeTable implements TableKind {
         return AdapterReflect.create(AdapterReflect.type(SHAPED), recipe.output.copy(), primer);
     }
 
-    @Override public ItemStack output(Object recipe) throws ReflectiveOperationException { return (ItemStack) AdapterReflect.invoke(recipe, AdapterReflect.type(RECIPE), "getRecipeOutput"); }
+    @Override public ItemStack output(Object recipe) throws ReflectiveOperationException { return AdapterReflect.recipeOutput(recipe, RECIPE); }
 
     @Override public List<Object> inputs(Object recipe) throws ReflectiveOperationException { return new ArrayList<>((Collection<?>) AdapterReflect.invoke(recipe, AdapterReflect.type(RECIPE), "getIngredients")); }
 }

@@ -1,0 +1,16 @@
+{
+  "id": "inspirations:cauldron_potion",
+  "requires": ["inspirations"],
+  "class": "knightminer.inspirations.library.InspirationsRegistry",
+  "add": {
+    "new": "knightminer.inspirations.library.recipe.cauldron.CauldronPotionRecipe",
+    "args": [
+      { "name": "input", "kind": "object", "class": "slimeknights.mantle.util.RecipeMatch$Oredict", "args": ["stacks:list:stack", "needed:int?=1", "matched:int?=1"] },
+      "inputPotion:registry:net.minecraft.potion.PotionType",
+      "output:stack",
+      "levels:int",
+      "boiling:boolean?=null"
+    ]
+  },
+  "list": { "field": "cauldronRecipes", "entries": "knightminer.inspirations.library.recipe.cauldron.CauldronPotionRecipe", "input": ["getInput()"], "output": ["getResult()"] }
+}

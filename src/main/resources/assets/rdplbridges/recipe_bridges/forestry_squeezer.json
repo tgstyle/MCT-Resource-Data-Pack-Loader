@@ -4,7 +4,7 @@
   "class": "forestry.api.recipes.RecipeManagers",
   "add": {
     "method": "squeezerManager#addRecipe",
-    "args": ["timePerItem:int", "resources:stack", "liquid:fluid", "remnants:stack?", "chance:int?"]
+    "args": ["timePerItem:int?=20", "resources:list:stack", "liquid:fluid", "remnants:stack?=\"empty\"", "chance:int?=100"]
   },
   "list": { "field": "squeezerManager.recipes", "input": ["resources"], "output": ["fluidOutput", "remnants"] }
 }

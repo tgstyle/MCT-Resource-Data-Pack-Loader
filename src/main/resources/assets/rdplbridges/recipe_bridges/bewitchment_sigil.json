@@ -1,0 +1,10 @@
+{
+  "id": "bewitchment:sigil",
+  "requires": ["bewitchment"],
+  "class": "net.minecraftforge.registries.RegistryManager",
+  "add": {
+    "new": "com.bewitchment.api.registry.SigilRecipe",
+    "args": ["name:string", "input:list:ingredient", "output:stack"]
+  },
+  "list": { "field": "ACTIVE.registries.bewitchment:sigil", "kind": "forge_registry", "input": ["input"], "output": ["output"] }
+}

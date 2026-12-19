@@ -1,0 +1,10 @@
+{
+  "id": "horsepower:grindstone",
+  "requires": ["horsepower"],
+  "class": "mctmods.resourcedatapackloader.core.integration.horsepower.HorsePowerRecipes",
+  "add": {
+    "method": "addGrindstone",
+    "args": ["input:stack", "output:stack", "secondary:stack?=\"empty\"", "chance:int?=0", "time:int", "hand:boolean?=false"]
+  },
+  "list": { "field": "GRINDSTONE", "input": ["input"], "output": ["output", "secondary"] }
+}

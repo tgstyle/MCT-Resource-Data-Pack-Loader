@@ -1,0 +1,10 @@
+{
+  "id": "cyclic:hydrator",
+  "requires": ["cyclicmagic"],
+  "class": "com.lothrazar.cyclicmagic.block.hydrator.RecipeHydrate",
+  "add": {
+    "new": "com.lothrazar.cyclicmagic.block.hydrator.RecipeHydrate",
+    "args": ["inputs:list:stack", "output:stack", "water:int?=25"]
+  },
+  "list": { "field": "recipes", "input": ["getRecipeInput()"], "output": ["func_77571_b()|getRecipeOutput()"] }
+}

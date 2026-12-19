@@ -1,0 +1,1 @@
+{ "id": "calculator:starch_extractor", "requires": ["calculator"], "adapter": "calculator_native", "machine": "starch_extractor" }

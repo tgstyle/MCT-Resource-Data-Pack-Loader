@@ -1,0 +1,7 @@
+{
+  "id": "thaumcraft:dust_trigger_ore",
+  "requires": ["thaumcraft"],
+  "class": "thaumcraft.api.crafting.IDustTrigger",
+  "add": { "new": "thaumcraft.common.lib.crafting.DustTriggerOre", "args": ["research:string", "ore:string", "output:stack"] },
+  "list": { "field": "triggers", "entries": "thaumcraft.common.lib.crafting.DustTriggerOre", "input": [], "output": ["result"] }
+}

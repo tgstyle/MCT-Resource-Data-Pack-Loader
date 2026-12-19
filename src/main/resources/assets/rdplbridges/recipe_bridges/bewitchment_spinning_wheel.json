@@ -1,0 +1,10 @@
+{
+  "id": "bewitchment:spinning_wheel",
+  "requires": ["bewitchment"],
+  "class": "net.minecraftforge.registries.RegistryManager",
+  "add": {
+    "new": "com.bewitchment.api.registry.SpinningWheelRecipe",
+    "args": ["name:string", "input:list:ingredient", "output:list:stack"]
+  },
+  "list": { "field": "ACTIVE.registries.bewitchment:spinning_wheel_recipe", "kind": "forge_registry", "input": ["input"], "output": ["output"] }
+}

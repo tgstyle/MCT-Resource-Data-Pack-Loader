@@ -10,12 +10,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.util.ResourceLocation;
 
 public final class RecipeBridge {
     private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("id", "requires", "class", "add", "list", "refresh", "refresh_with", "adapter", "machine", "inherit"));
-    private static final List<String> LIST_KEYS = Collections.unmodifiableList(Arrays.asList("field", "get", "input", "output", "key", "by", "kind", "sort", "entries"));
+    private static final List<String> LIST_KEYS = Collections.unmodifiableList(Arrays.asList("field", "get", "input", "output", "key", "by", "kind", "sort", "entries", "roles"));
     private static final String FIELD_KEY = "field:";
     private static final String BY_KEY = "key";
     private static final String FORGE_REGISTRY = "forge_registry";
@@ -69,16 +70,17 @@ public final class RecipeBridge {
             return null;
         }
         String className = Json.text(json.get("class"));
-        if (className == null || !json.has("add") || !json.has("list")) {
-            ContentLog.LOGGER.error("{} needs class, add and list, ignoring it", owner);
+        if (className == null || !json.has("list")) {
+            ContentLog.LOGGER.error("{} needs class and list, ignoring it", owner);
             return null;
         }
-        JsonObject addJson = Json.object(owner, "add", json.get("add"), "an object");
+        boolean adds = json.has("add");
+        JsonObject addJson = adds ? Json.object(owner, "add", json.get("add"), "an object") : null;
         JsonObject listJson = Json.object(owner, "list", json.get("list"), "an object");
-        if (addJson == null || listJson == null) { return null; }
-        CallSpec add = CallSpec.read(owner, "add", addJson);
+        if (adds && addJson == null || listJson == null) { return null; }
+        CallSpec add = adds ? CallSpec.read(owner, "add", addJson) : null;
         ListSpec list = ListSpec.read(owner, listJson);
-        if (add == null || list == null) { return null; }
+        if (adds && add == null || list == null) { return null; }
         List<CallSpec> refresh = readRefresh(owner, json);
         if (refresh == null) { return null; }
         JsonObject refreshWith = new JsonObject();
@@ -195,10 +197,12 @@ public final class RecipeBridge {
         private final boolean registry;
         @Nullable private final String sort;
         @Nullable private final String entries;
+        private final Map<String, List<String>> roles;
         @Nullable private Class<?> entryType;
         private boolean entryTypeResolved;
 
-        private ListSpec(String field, @Nullable String get, List<String> input, List<String> output, @Nullable String key, boolean keyed, boolean registry, @Nullable String sort, @Nullable String entries) {
+        private ListSpec(String field, @Nullable String get, List<String> input, List<String> output, @Nullable String key, boolean keyed, boolean registry, @Nullable String sort, @Nullable String entries, Map<String, List<String>> roles) {
+            this.roles = roles;
             this.entries = entries;
             this.field = field;
             this.get = get;
@@ -247,17 +251,19 @@ public final class RecipeBridge {
                 Json.bad(owner, "list.entries", json.get("entries"), "a class name");
                 return null;
             }
-            return new ListSpec(field.trim(), get == null ? null : get.trim(), names(json, "input"), names(json, "output"), key == null ? null : key.trim(), keyed, registry, sort == null ? null : sort.trim(), entries == null ? null : entries.trim());
+            Map<String, List<String>> roles = BridgeRoles.read(owner, json);
+            if (roles == null) { return null; }
+            return new ListSpec(field.trim(), get == null ? null : get.trim(), names(json, "input"), names(json, "output"), key == null ? null : key.trim(), keyed, registry, sort == null ? null : sort.trim(), entries == null ? null : entries.trim(), roles);
         }
 
-        synchronized boolean holds(Object entry) {
-            if (entries == null) { return true; }
+        synchronized boolean lacks(Object entry) {
+            if (entries == null) { return false; }
             if (!entryTypeResolved) {
                 entryTypeResolved = true;
                 entryType = BridgeArgs.load(entries);
                 if (entryType == null) { ContentLog.LOGGER.error("Recipe bridge list.entries class {} was not found, reading every entry", entries); }
             }
-            return entryType == null || entryType.isInstance(entry);
+            return entryType != null && !entryType.isInstance(entry);
         }
 
         private static boolean validKey(@Nullable String key) {
@@ -280,6 +286,8 @@ public final class RecipeBridge {
         public List<String> output() { return output; }
 
         @Nullable public String key() { return key; }
+
+        public Map<String, List<String>> roles() { return roles; }
 
         public boolean keyed() { return keyed; }
 

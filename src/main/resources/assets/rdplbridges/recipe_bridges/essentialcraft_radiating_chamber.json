@@ -1,0 +1,6 @@
+{
+  "id": "essentialcraft:radiating_chamber",
+  "requires": ["essentialcraft"],
+  "adapter": "essentialcraft_native",
+  "machine": "radiating_chamber"
+}

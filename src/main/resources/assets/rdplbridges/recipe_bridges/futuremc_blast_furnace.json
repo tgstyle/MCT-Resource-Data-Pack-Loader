@@ -1,0 +1,7 @@
+{
+  "id": "futuremc:blast_furnace",
+  "requires": ["futuremc"],
+  "class": "thedarkcolour.futuremc.recipe.furnace.BlastFurnaceRecipes",
+  "add": { "new": "thedarkcolour.futuremc.recipe.SimpleRecipe", "args": ["input:ingredient", "output:stack"] },
+  "list": { "field": "INSTANCE.getRecipes()", "input": ["input"], "output": ["output"] }
+}

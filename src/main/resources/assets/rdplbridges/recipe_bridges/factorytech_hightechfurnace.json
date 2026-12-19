@@ -1,0 +1,10 @@
+{
+  "id": "factorytech:hightechfurnace",
+  "requires": ["factorytech"],
+  "class": "dalapo.factech.auxiliary.MachineRecipes",
+  "add": {
+    "new": "dalapo.factech.auxiliary.MachineRecipes$MachineRecipe",
+    "args": ["input:stack", "output:stack", "bad:boolean?=false"]
+  },
+  "list": { "field": "HTFURNACE", "input": ["input"], "output": ["output"] }
+}

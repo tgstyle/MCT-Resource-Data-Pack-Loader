@@ -1,0 +1,1 @@
+{ "id": "erebus:composter_material", "requires": ["erebus"], "adapter": "erebus_native", "machine": "composter_material" }

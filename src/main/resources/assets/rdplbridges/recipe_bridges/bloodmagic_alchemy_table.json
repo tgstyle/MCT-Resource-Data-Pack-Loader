@@ -1,0 +1,10 @@
+{
+  "id": "bloodmagic:alchemy_table",
+  "requires": ["bloodmagic"],
+  "class": "WayofTime.bloodmagic.api.impl.BloodMagicAPI",
+  "add": {
+    "method": "INSTANCE.recipeRegistrar#addAlchemyTable",
+    "args": ["output:stack", "syphon:int?=0", "ticks:int", "minimumTier:int?=0", "inputs:list:ingredient"]
+  },
+  "list": { "field": "INSTANCE.recipeRegistrar.alchemyRecipes", "input": ["getInput()"], "output": ["getOutput()"] }
+}

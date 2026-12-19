@@ -1,0 +1,10 @@
+{
+  "id": "bewitchment:athame_loot",
+  "requires": ["bewitchment"],
+  "class": "com.bewitchment.api.BewitchmentAPI",
+  "add": {
+    "method": "ATHAME_LOOT#put",
+    "args": ["entity:entity_predicate", "loot:list:stack"]
+  },
+  "list": { "field": "ATHAME_LOOT", "input": [], "output": ["toArray()"] }
+}

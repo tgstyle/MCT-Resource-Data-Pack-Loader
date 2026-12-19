@@ -1,0 +1,1 @@
+{ "id": "prodigytech:solderer", "requires": ["prodigytech"], "adapter": "prodigytech_native", "machine": "solderer" }

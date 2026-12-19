@@ -66,7 +66,7 @@ final class BotaniaFlowers implements AdapterTarget {
         return issued.stable(fresh);
     }
 
-    @Override public List<Object> inputs(Object entry) { return Collections.singletonList(((AdapterEntry) entry).key); }
+    @Override public List<Object> inputs(Object entry) { return AdapterEntry.keyList(entry); }
 
     @Override public List<Object> outputs(Object entry) throws ReflectiveOperationException {
         Class<?> type = subTiles().get((String) ((AdapterEntry) entry).key);

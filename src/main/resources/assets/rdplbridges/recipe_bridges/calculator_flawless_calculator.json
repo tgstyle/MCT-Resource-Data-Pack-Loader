@@ -1,0 +1,1 @@
+{ "id": "calculator:flawless_calculator", "requires": ["calculator"], "adapter": "calculator_native", "machine": "flawless_calculator" }

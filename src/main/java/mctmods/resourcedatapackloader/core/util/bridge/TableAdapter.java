@@ -23,6 +23,6 @@ public final class TableAdapter implements AdapterTarget {
     @Override public void add(JsonObject entry, String where) throws ReflectiveOperationException {
         TableRecipe recipe = TableJson.read(entry, where, kind.size(), kind.tiered(), kind.timed());
         if (recipe == null) { return; }
-        kind.put(kind.build(recipe));
+        kind.put(kind.build(entry.has("mirrored") ? recipe : recipe.withMirrored(kind.defaultMirrored())));
     }
 }

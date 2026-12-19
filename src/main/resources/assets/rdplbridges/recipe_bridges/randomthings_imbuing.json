@@ -1,0 +1,6 @@
+{
+  "id": "randomthings:imbuing",
+  "requires": ["randomthings"],
+  "adapter": "randomthings_native",
+  "machine": "imbuing"
+}

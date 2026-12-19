@@ -6,7 +6,6 @@ import mctmods.resourcedatapackloader.core.util.bridge.AdapterTarget;
 
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,7 +23,7 @@ final class AstralAltar implements AdapterTarget {
 
     static Object[] levels() throws ReflectiveOperationException { return AdapterReflect.type(LEVEL).getEnumConstants(); }
 
-    private static List<Object> listOf(Object recipe) throws ReflectiveOperationException { return Objects.requireNonNull(recipes().get(AdapterReflect.call(recipe, "getNeededLevel"))); }
+    private static List<Object> listOf(Object recipe) throws ReflectiveOperationException { return recipes().computeIfAbsent(AdapterReflect.call(recipe, "getNeededLevel"), level -> new ArrayList<>()); }
 
     static void compile() throws ReflectiveOperationException { AdapterReflect.invoke(null, AdapterReflect.type(REGISTRY), "compileRecipes"); }
 
@@ -66,7 +65,7 @@ final class AstralAltar implements AdapterTarget {
         for (Object slot : AstralAltarBuilder.slots(owner).getEnumConstants()) { handles.add(AdapterReflect.call(recipe, getter, slot)); }
     }
 
-    @Override public List<Object> outputs(Object entry) throws ReflectiveOperationException { return Collections.singletonList(AdapterReflect.call(entry, "getOutputForMatching")); }
+    @Override public List<Object> outputs(Object entry) throws ReflectiveOperationException { return AdapterReflect.single(entry, "getOutputForMatching"); }
 
     @Override public int remove(Object entry) throws ReflectiveOperationException {
         List<Object> held = listOf(entry);

@@ -1,0 +1,1 @@
+{ "id": "silentgems:chaos_altar", "requires": ["silentgems"], "adapter": "silentgems_native", "machine": "chaos_altar" }

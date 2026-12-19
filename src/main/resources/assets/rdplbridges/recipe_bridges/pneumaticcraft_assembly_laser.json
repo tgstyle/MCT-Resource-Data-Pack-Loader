@@ -1,0 +1,1 @@
+{ "id": "pneumaticcraft:assembly_laser", "requires": ["pneumaticcraft"], "adapter": "pneumaticcraft_native", "machine": "assembly_laser" }

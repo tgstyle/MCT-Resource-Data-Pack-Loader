@@ -1,0 +1,1 @@
+{ "id": "woot:spawning", "requires": ["woot"], "adapter": "woot_native", "machine": "spawning" }

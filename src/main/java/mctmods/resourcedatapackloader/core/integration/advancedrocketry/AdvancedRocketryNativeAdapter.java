@@ -18,7 +18,7 @@ public final class AdvancedRocketryNativeAdapter {
 
     @Nullable public static BridgeAdapter open(String machine) {
         String type = MACHINES.get(machine);
-        if (type != null) { return new GuardedAdapter(ID, machine, new AdvancedRocketryRecipes(type)); }
+        if (type != null) { return new GuardedAdapter(ID, machine, new AdvancedRocketryRecipes(machine, type)); }
         ContentLog.LOGGER.error("The {} adapter has no machine {}, it knows {}", ID, machine, MACHINES.keySet());
         return null;
     }

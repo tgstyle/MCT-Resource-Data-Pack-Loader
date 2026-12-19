@@ -1,0 +1,6 @@
+{
+  "id": "roots:summon_creature",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "summon_creature"
+}

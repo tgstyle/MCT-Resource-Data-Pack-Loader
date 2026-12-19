@@ -1,0 +1,10 @@
+{
+  "id": "bewitchment:frostfire",
+  "requires": ["bewitchment"],
+  "class": "net.minecraftforge.registries.RegistryManager",
+  "add": {
+    "new": "com.bewitchment.api.registry.FrostfireRecipe",
+    "args": ["name:string", "input:ingredient", "output:stack"]
+  },
+  "list": { "field": "ACTIVE.registries.bewitchment:frostfire_recipe", "kind": "forge_registry", "input": ["input"], "output": ["output"] }
+}

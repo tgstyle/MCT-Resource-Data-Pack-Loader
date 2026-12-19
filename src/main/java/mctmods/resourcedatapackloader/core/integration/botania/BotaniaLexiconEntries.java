@@ -21,7 +21,7 @@ import net.minecraft.item.ItemStack;
 final class BotaniaLexiconEntries implements AdapterTarget {
     private static final String ENTRY = "vazkii.botania.api.lexicon.LexiconEntry";
     private static final String CATEGORY = "vazkii.botania.api.lexicon.LexiconCategory";
-    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("name", "category", "icon", "priority", "knowledge"));
+    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("name", "category", "icon", "priority", "knowledge", "extra"));
     private final AdapterIssued issued = new AdapterIssued();
     private final Map<Object, Integer> categoryIndexes = new HashMap<>();
 
@@ -56,6 +56,7 @@ final class BotaniaLexiconEntries implements AdapterTarget {
         Object lexicon = ((AdapterEntry) entry).key;
         List<Object> inputs = new ArrayList<>();
         inputs.add(AdapterReflect.call(lexicon, "getUnlocalizedName"));
+        inputs.add(AdapterReflect.call(AdapterReflect.access(AdapterReflect.type(ENTRY), "category").get(lexicon), "getUnlocalizedName"));
         List<ItemStack> displayed = ReflectionUtil.cast(AdapterReflect.call(lexicon, "getDisplayedRecipes"));
         if (displayed != null) { inputs.addAll(displayed); }
         return inputs;
@@ -99,11 +100,27 @@ final class BotaniaLexiconEntries implements AdapterTarget {
         if (icon == null) { return; }
         Object knowledge = knowledge(entry, where);
         if (entry.has("knowledge") && knowledge == null) { return; }
+        List<ItemStack> extras = extras(entry, where);
+        if (extras == null) { return; }
         Object lexicon = AdapterReflect.create(AdapterReflect.type(ENTRY), name, category);
+        for (ItemStack extra : extras) { AdapterReflect.call(lexicon, "addExtraDisplayedRecipe", extra); }
         if (!icon.isEmpty()) { AdapterReflect.call(lexicon, "setIcon", icon); }
         if (Json.flag(entry, "priority")) { AdapterReflect.call(lexicon, "setPriority"); }
         if (knowledge != null) { AdapterReflect.call(lexicon, "setKnowledgeType", knowledge); }
         AdapterReflect.invoke(null, BotaniaNativeAdapter.api(), "addEntry", lexicon, category);
+    }
+
+    @Nullable private static List<ItemStack> extras(JsonObject entry, String where) {
+        List<ItemStack> extras = new ArrayList<>();
+        if (!entry.has("extra")) { return extras; }
+        List<String> texts = BotaniaLexiconPages.texts(entry, "extra");
+        if (texts == null) { return AdapterJson.fail(where, "extra must be an item or a list of items"); }
+        for (String text : texts) {
+            ItemStack stack = AdapterJson.itemText(text, where);
+            if (stack == null) { return null; }
+            extras.add(stack);
+        }
+        return extras;
     }
 
     @Nullable private static Object knowledge(JsonObject entry, String where) throws ReflectiveOperationException {

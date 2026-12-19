@@ -1,0 +1,6 @@
+{
+  "id": "naturesaura:ritual",
+  "requires": ["naturesaura"],
+  "adapter": "naturesaura_native",
+  "machine": "ritual"
+}

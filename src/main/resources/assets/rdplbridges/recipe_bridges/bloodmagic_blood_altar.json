@@ -1,0 +1,10 @@
+{
+  "id": "bloodmagic:blood_altar",
+  "requires": ["bloodmagic"],
+  "class": "WayofTime.bloodmagic.api.impl.BloodMagicAPI",
+  "add": {
+    "method": "INSTANCE.recipeRegistrar#addBloodAltar",
+    "args": ["input:ingredient", "output:stack", "minimumTier:int?=0", "syphon:int?=0", "consumeRate:int?=0", "drainRate:int?=0"]
+  },
+  "list": { "field": "INSTANCE.recipeRegistrar.altarRecipes", "input": ["getInput()"], "output": ["getOutput()"] }
+}

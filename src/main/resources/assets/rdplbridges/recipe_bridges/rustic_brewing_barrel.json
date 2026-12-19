@@ -1,0 +1,7 @@
+{
+  "id": "rustic:brewing_barrel",
+  "requires": ["rustic"],
+  "class": "rustic.common.crafting.Recipes",
+  "add": { "new": "rustic.common.crafting.BrewingBarrelRecipe", "args": ["output:fluid", "input:fluid"] },
+  "list": { "field": "brewingRecipes", "input": ["getInput()"], "output": ["getOuput()"] }
+}

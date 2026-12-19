@@ -1,0 +1,6 @@
+{
+  "id": "roots:flower_generation",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "flower_generation"
+}

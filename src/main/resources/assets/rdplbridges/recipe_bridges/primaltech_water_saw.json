@@ -1,0 +1,1 @@
+{ "id": "primaltech:water_saw", "requires": ["primal_tech"], "adapter": "primaltech_native", "machine": "water_saw" }

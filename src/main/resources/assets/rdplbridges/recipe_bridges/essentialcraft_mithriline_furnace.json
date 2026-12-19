@@ -1,0 +1,10 @@
+{
+  "id": "essentialcraft:mithriline_furnace",
+  "requires": ["essentialcraft"],
+  "class": "essentialcraft.api.MithrilineFurnaceRecipes",
+  "add": {
+    "new": "essentialcraft.api.MithrilineFurnaceRecipe",
+    "args": ["input:ingredient", "output:stack", "espe:float", "count:int?=1"]
+  },
+  "list": { "field": "RECIPES", "input": ["input"], "output": ["result"] }
+}

@@ -1,0 +1,1 @@
+{ "id": "primaltech:clay_kiln", "requires": ["primal_tech"], "adapter": "primaltech_native", "machine": "clay_kiln" }

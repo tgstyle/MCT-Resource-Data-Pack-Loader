@@ -1,0 +1,1 @@
+{ "id": "thaumcraft:research_category", "requires": ["thaumcraft"], "adapter": "thaumcraft_native", "machine": "research_category" }

@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:fuel_diesel_generator",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "fuel_diesel_generator"
+}

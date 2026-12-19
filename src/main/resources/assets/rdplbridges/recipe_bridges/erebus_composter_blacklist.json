@@ -1,0 +1,7 @@
+{
+  "id": "erebus:composter_blacklist",
+  "requires": ["erebus"],
+  "class": "erebus.recipes.ComposterRegistry",
+  "add": { "method": "blacklist#add", "args": ["item:stack"] },
+  "list": { "field": "blacklist", "input": ["copy|func_77946_l()"], "output": [] }
+}

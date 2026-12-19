@@ -1,0 +1,1 @@
+{ "id": "thaumcraft:warp", "requires": ["thaumcraft"], "adapter": "thaumcraft_native", "machine": "warp" }

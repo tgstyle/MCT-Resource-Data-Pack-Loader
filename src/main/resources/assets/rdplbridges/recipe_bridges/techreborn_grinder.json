@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:grinder",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "grinder"
+}

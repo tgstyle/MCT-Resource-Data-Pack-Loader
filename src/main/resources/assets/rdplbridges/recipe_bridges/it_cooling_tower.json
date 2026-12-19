@@ -4,7 +4,7 @@
   "class": "mctmods.immersivetechnology.common.recipes.CoolingTowerRecipe",
   "add": {
     "method": "addRecipe",
-    "args": ["fluidOutput0:fluid", "fluidOutput1:fluid", "fluidOutput2:fluid", "fluidInput0:fluid", "fluidInput1:fluid", "time:int"]
+    "args": ["fluidOutput0:fluid", "fluidOutput1:fluid?=null", "fluidOutput2:fluid?=null", "fluidInput0:fluid", "fluidInput1:fluid?=null", "time:int"]
   },
   "list": { "field": "recipeList", "input": ["fluidInput0", "fluidInput1"], "output": ["fluidOutput0", "fluidOutput1", "fluidOutput2"] }
 }

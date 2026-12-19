@@ -1,0 +1,1 @@
+{ "id": "woot:anvil", "requires": ["woot"], "adapter": "woot_native", "machine": "anvil" }

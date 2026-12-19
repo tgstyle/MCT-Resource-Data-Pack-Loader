@@ -19,7 +19,9 @@ import net.minecraftforge.oredict.OreDictionary;
 
 final class EnderIoXmlWriter {
     private static final List<String> BONUSES = Collections.unmodifiableList(Arrays.asList("none", "multiply_output", "chance_only"));
+    private static final List<String> LEVELS = Collections.unmodifiableList(Arrays.asList("any", "simple", "normal", "advanced"));
     private static final int SLICE_INPUTS = 6;
+    private static final int DEFAULT_ENERGY = 5000;
 
     private EnderIoXmlWriter() {}
 
@@ -30,6 +32,7 @@ final class EnderIoXmlWriter {
             case "sagmilling": body = sagmilling(entry, where); break;
             case "enchanting": body = enchanting(entry, where); break;
             case "slicing": body = slicing(entry, where); break;
+            case "grinding": return grinding(entry, where);
             default: body = null;
         }
         return body == null ? null : "<recipes><recipe name=\"" + escape("RDPL " + where) + "\" required=\"false\">" + body + "</recipe></recipes>";
@@ -40,8 +43,8 @@ final class EnderIoXmlWriter {
         List<String> outputs = texts(entry, "output");
         Integer energy = energy(entry);
         Double exp = entry.has("exp") ? decimal(entry, "exp") : Double.valueOf(0);
-        if (inputs.isEmpty() || inputs.size() > 3 || outputs.size() != 1 || energy == null || energy < 1 || exp == null || exp < 0 || exp > 1) { return fail(where, "alloying needs input (1 to 3), one output, energy above 0 and exp from 0 to 1"); }
-        StringBuilder xml = new StringBuilder("<alloying energy=\"" + energy + "\" exp=\"" + exp + "\">");
+        if (inputs.isEmpty() || inputs.size() > 3 || outputs.size() != 1 || energy == null || exp == null) { return fail(where, "alloying needs input (1 to 3), one output, an optional whole energy and an optional exp"); }
+        StringBuilder xml = new StringBuilder("<alloying energy=\"" + energy + "\" exp=\"" + Math.min(Math.max(exp, 0), 1) + "\">");
         for (String input : inputs) {
             String item = item(input, where, true);
             if (item == null) { return null; }
@@ -55,7 +58,7 @@ final class EnderIoXmlWriter {
         List<String> inputs = texts(entry, "input");
         List<String> outputs = texts(entry, "output");
         Integer energy = energy(entry);
-        String bonus = entry.has("bonus") ? Json.text(entry.get("bonus")) : "multiply_output";
+        String bonus = entry.has("bonus") ? Json.text(entry.get("bonus")) : "none";
         List<Double> chances = new ArrayList<>();
         if (entry.has("chance")) {
             JsonElement raw = entry.get("chance");
@@ -64,9 +67,10 @@ final class EnderIoXmlWriter {
                 for (JsonElement each : raw.getAsJsonArray()) { chances.add(each.isJsonPrimitive() && each.getAsJsonPrimitive().isNumber() ? each.getAsDouble() : Double.NaN); }
             }
         }
-        if (inputs.size() != 1 || outputs.isEmpty() || energy == null || energy < 1 || bonus == null || !BONUSES.contains(bonus.trim().toLowerCase()) || chances.size() > outputs.size()) {
-            return fail(where, "sagmilling needs one input, output, energy above 0, an optional chance per output and bonus none, multiply_output or chance_only");
+        if (inputs.size() != 1 || outputs.isEmpty() || outputs.size() > 4 || energy == null || bonus == null || !BONUSES.contains(bonus.trim().toLowerCase()) || chances.size() > outputs.size()) {
+            return fail(where, "sagmilling needs one input, one to four outputs, an optional whole energy, an optional chance per output and bonus none, multiply_output or chance_only");
         }
+        if (entry.has("level") && !LEVELS.contains(String.valueOf(Json.text(entry.get("level"))).trim().toLowerCase())) { return fail(where, "level must be any, simple, normal or advanced"); }
         String input = item(inputs.get(0), where, true);
         if (input == null) { return null; }
         StringBuilder xml = new StringBuilder("<sagmilling energy=\"" + energy + "\" bonus=\"" + bonus.trim().toLowerCase() + "\"><input" + input + "/>");
@@ -93,16 +97,46 @@ final class EnderIoXmlWriter {
         List<String> inputs = texts(entry, "input");
         List<String> outputs = texts(entry, "output");
         Integer energy = energy(entry);
-        if (inputs.size() != SLICE_INPUTS || outputs.size() != 1 || energy == null || energy < 1) { return fail(where, "slicing needs six inputs, one output and energy above 0"); }
+        if (inputs.isEmpty() || inputs.size() > SLICE_INPUTS || outputs.size() != 1 || energy == null) { return fail(where, "slicing needs one to six inputs, one output and an optional whole energy"); }
         StringBuilder xml = new StringBuilder("<slicing energy=\"" + energy + "\">");
-        for (String input : inputs) {
-            String item = item(input, where, false);
+        String first = item(inputs.get(0), where, false);
+        if (first == null) { return null; }
+        for (int i = 0; i < SLICE_INPUTS; i++) {
+            String item = i < inputs.size() ? item(inputs.get(i), where, false) : first;
             if (item == null) { return null; }
             xml.append("<input").append(item).append("/>");
         }
         String output = item(outputs.get(0), where, true);
         return output == null ? null : xml.append("<output").append(output).append("/></slicing>").toString();
     }
+
+    @Nullable private static String grinding(JsonObject entry, String where) {
+        List<String> inputs = texts(entry, "input");
+        Integer duration = integer(entry, "duration");
+        Float chance = multiplier(entry, "chance");
+        Float power = multiplier(entry, "power");
+        Float grinding = multiplier(entry, "grinding");
+        if (inputs.size() != 1 || duration == null || duration < 1 || chance == null || power == null || grinding == null) {
+            return fail(where, "grinding needs one input, a whole duration above 0 and optional chance, power and grinding above 0");
+        }
+        String item = item(inputs.get(0), where, false);
+        if (item == null) { return null; }
+        return "<recipes><grindingball name=\"" + escape("RDPL " + where) + "\" required=\"false\" grinding=\"" + Math.min(grinding, 5f) + "\" chance=\"" + Math.min(chance, 5f) + "\" power=\"" + Math.min(power, 5f) + "\" durability=\"" + duration + "\"><item" + item + "/></grindingball></recipes>";
+    }
+
+    @Nullable static Float multiplier(JsonObject entry, String member) {
+        if (!entry.has(member)) { return 1f; }
+        Double value = decimal(entry, member);
+        if (value == null || !(value > 0)) { return null; }
+        return (float) value.doubleValue();
+    }
+
+    @Nullable static String level(JsonObject entry) {
+        String level = entry.has("level") ? String.valueOf(Json.text(entry.get("level"))).trim().toLowerCase() : "any";
+        return "any".equals(level) ? null : level;
+    }
+
+    static int inputCount(JsonObject entry) { return texts(entry, "input").size(); }
 
     @Nullable private static String item(String text, String where, boolean counted) {
         String trimmed = text.trim();
@@ -138,13 +172,19 @@ final class EnderIoXmlWriter {
     }
 
     @Nullable private static Integer energy(JsonObject entry) {
-        JsonElement value = entry.get("energy");
-        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) { return null; }
-        double number = value.getAsDouble();
-        return number == Math.rint(number) ? (int) number : null;
+        if (!entry.has("energy")) { return DEFAULT_ENERGY; }
+        Integer value = integer(entry, "energy");
+        return value == null ? null : value < 1 ? DEFAULT_ENERGY : value;
     }
 
-    @Nullable private static Double decimal(JsonObject entry, String member) {
+    @Nullable private static Integer integer(JsonObject entry, String member) {
+        JsonElement value = entry.get(member);
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) { return null; }
+        double number = value.getAsDouble();
+        return number == Math.rint(number) && Math.abs(number) < Integer.MAX_VALUE ? (int) number : null;
+    }
+
+    @Nullable static Double decimal(JsonObject entry, String member) {
         JsonElement value = entry.get(member);
         return value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber() ? null : value.getAsDouble();
     }

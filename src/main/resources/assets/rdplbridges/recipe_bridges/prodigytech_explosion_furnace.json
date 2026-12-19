@@ -1,0 +1,1 @@
+{ "id": "prodigytech:explosion_furnace", "requires": ["prodigytech"], "adapter": "prodigytech_native", "machine": "explosion_furnace" }

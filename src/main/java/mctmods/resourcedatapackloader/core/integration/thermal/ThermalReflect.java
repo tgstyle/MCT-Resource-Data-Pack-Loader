@@ -1,7 +1,8 @@
 package mctmods.resourcedatapackloader.core.integration.thermal;
 
+import mctmods.resourcedatapackloader.core.util.bridge.AdapterReflect;
+
 import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import javax.annotation.Nullable;
 
@@ -14,13 +15,7 @@ final class ThermalReflect {
 
     static Class<?> type(String name) throws ClassNotFoundException { return Class.forName(name, true, ThermalReflect.class.getClassLoader()); }
 
-    static Field access(Class<?> type, String name) throws NoSuchFieldException {
-        Field field = type.getDeclaredField(name);
-        field.setAccessible(true);
-        return field;
-    }
-
-    static Object field(Class<?> type, String name) throws ReflectiveOperationException { return access(type, name).get(null); }
+    static Object field(Class<?> type, String name) throws ReflectiveOperationException { return AdapterReflect.access(type, name).get(null); }
 
     static Object member(Object target, String name) throws ReflectiveOperationException { return target.getClass().getField(name).get(target); }
 

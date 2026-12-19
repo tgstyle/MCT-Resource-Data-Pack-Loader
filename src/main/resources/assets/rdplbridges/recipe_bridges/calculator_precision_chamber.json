@@ -1,0 +1,1 @@
+{ "id": "calculator:precision_chamber", "requires": ["calculator"], "adapter": "calculator_native", "machine": "precision_chamber" }

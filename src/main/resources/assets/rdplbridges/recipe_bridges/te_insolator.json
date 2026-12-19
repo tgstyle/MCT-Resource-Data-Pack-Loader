@@ -1,11 +1,6 @@
 {
   "id": "thermalexpansion:insolator",
   "requires": ["thermalexpansion"],
-  "class": "cofh.thermalexpansion.util.managers.machine.InsolatorManager",
-  "add": {
-    "method": "addRecipe",
-    "args": ["energy:int", "water:int?", "primary:stack", "secondary:stack", "output:stack", "byproduct:stack?", "chance:int?", "type:enum?"]
-  },
-  "list": { "field": "recipeMap", "input": ["primaryInput", "secondaryInput"], "output": ["primaryOutput", "secondaryOutput"] },
-  "refresh": { "method": "refresh", "args": [] }
+  "adapter": "thermalexpansion_native",
+  "machine": "insolator"
 }

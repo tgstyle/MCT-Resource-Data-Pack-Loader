@@ -12,7 +12,7 @@
         "args": [
           "key:string",
           "name:string",
-          "color:int",
+          "color:int?=16777215",
           "cost:int",
           { "name": "effects", "kind": "objects", "class": "net.minecraft.potion.PotionEffect", "args": ["potion:lookup:net.minecraft.potion.Potion.getPotionFromResourceLocation|func_180142_b", "duration:int", "amplifier:int"] }
         ]

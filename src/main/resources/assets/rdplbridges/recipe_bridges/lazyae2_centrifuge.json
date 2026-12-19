@@ -1,0 +1,1 @@
+{ "id": "lazyae2:centrifuge", "requires": ["threng"], "adapter": "lazyae2_native", "machine": "centrifuge" }

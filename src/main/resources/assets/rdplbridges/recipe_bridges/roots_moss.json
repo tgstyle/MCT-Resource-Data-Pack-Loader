@@ -1,0 +1,6 @@
+{
+  "id": "roots:moss",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "moss"
+}

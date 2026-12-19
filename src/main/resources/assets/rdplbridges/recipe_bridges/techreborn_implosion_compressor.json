@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:implosion_compressor",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "implosion_compressor"
+}

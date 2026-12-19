@@ -19,12 +19,7 @@ public final class PyrotechChoppingSawmill implements BridgeInherit.NativeStep {
     private static final String ADD = "com.codetaylor.mc.pyrotech.modules.tech.machine.init.recipe.StoneSawmillRecipesAdd";
     private static final String PREFIX = "chopping_block/";
 
-    @Override public List<Object> apply(Object added, List<Object> previous) {
-        try { return register(added); }
-        catch (ReflectiveOperationException ex) { throw new IllegalStateException(ex); }
-    }
-
-    private List<Object> register(Object added) throws ReflectiveOperationException {
+    @Override public List<Object> register(Object added, List<Object> previous) throws ReflectiveOperationException {
         Object registry = AdapterReflect.field(AdapterReflect.type(MACHINE), "STONE_SAWMILL_RECIPES");
         if (registry == null) {
             ContentLog.LOGGER.debug("Pyrotech chopping block inherit skipped, the machine module has no stone sawmill registry");

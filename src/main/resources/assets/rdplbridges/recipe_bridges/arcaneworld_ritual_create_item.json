@@ -10,5 +10,5 @@
       { "method": "setTranslationKey", "args": ["key:string"] }
     ]
   },
-  "list": { "field": "REGISTRY", "kind": "forge_registry", "input": ["getRequiredItems()"], "output": [] }
+  "list": { "field": "REGISTRY", "kind": "forge_registry", "entries": "party.lemons.arcaneworld.crafting.ritual.impl.RitualCreateItem", "input": ["getRequiredItems()"], "output": ["getItemstack()"] }
 }

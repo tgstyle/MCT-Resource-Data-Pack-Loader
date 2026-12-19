@@ -1,0 +1,1 @@
+{ "id": "thaumcraft:object_aspects", "requires": ["thaumcraft"], "adapter": "thaumcraft_native", "machine": "object_aspects" }

@@ -21,6 +21,13 @@ public final class GuardedAdapter implements BridgeAdapter {
         this.target = target;
     }
 
+    @Nullable public static BridgeAdapter open(String adapter, String machine, @Nullable AdapterTarget target, @Nullable String knows) {
+        if (target != null) { return new GuardedAdapter(adapter, machine, target); }
+        if (knows == null) { ContentLog.LOGGER.error("The {} adapter has no machine {}", adapter, machine); }
+        else { ContentLog.LOGGER.error("The {} adapter has no machine {}, it knows {}", adapter, machine, knows); }
+        return null;
+    }
+
     @Override public List<Object> entries() {
         if (disabled) { return Collections.emptyList(); }
         try { return target.entries(); }

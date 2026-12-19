@@ -1,0 +1,1 @@
+{ "id": "prodigytech:atomic_reshaper", "requires": ["prodigytech"], "adapter": "prodigytech_native", "machine": "atomic_reshaper" }

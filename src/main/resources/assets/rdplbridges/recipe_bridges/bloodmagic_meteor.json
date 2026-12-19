@@ -1,0 +1,16 @@
+{
+  "id": "bloodmagic:meteor",
+  "requires": ["bloodmagic"],
+  "class": "WayofTime.bloodmagic.meteor.MeteorRegistry",
+  "add": {
+    "new": "WayofTime.bloodmagic.meteor.Meteor",
+    "args": [
+      "catalyst:stack",
+      { "name": "components", "kind": "objects", "class": "WayofTime.bloodmagic.meteor.MeteorComponent", "args": ["weight:int", "oreName:string"] },
+      "explosionStrength:float?=0",
+      "radius:int"
+    ],
+    "then": [{ "method": "setCost", "args": ["cost:int?=1000000"] }]
+  },
+  "list": { "field": "meteorMap", "key": "field:catalystStack", "input": ["getCatalystStack()"], "output": [] }
+}

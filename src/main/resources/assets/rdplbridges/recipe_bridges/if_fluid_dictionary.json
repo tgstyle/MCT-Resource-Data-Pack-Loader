@@ -2,6 +2,6 @@
   "id": "industrialforegoing:fluid_dictionary",
   "requires": ["industrialforegoing"],
   "class": "com.buuz135.industrial.api.recipe.FluidDictionaryEntry",
-  "add": { "new": "com.buuz135.industrial.api.recipe.FluidDictionaryEntry", "args": ["input:string", "output:string", "ratio:float"] },
+  "add": { "new": "com.buuz135.industrial.api.recipe.FluidDictionaryEntry", "args": ["input:string", "output:string", "ratio:float?=1.0"] },
   "list": { "field": "FLUID_DICTIONARY_RECIPES", "input": ["fluidOrigin"], "output": ["fluidResult"] }
 }

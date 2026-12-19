@@ -1,0 +1,10 @@
+{
+  "id": "factorytech:crucible",
+  "requires": ["factorytech"],
+  "class": "dalapo.factech.auxiliary.MachineRecipes",
+  "add": {
+    "new": "dalapo.factech.auxiliary.MachineRecipes$MachineRecipe",
+    "args": ["input:stack", "output:fluid"]
+  },
+  "list": { "field": "CRUCIBLE", "input": ["input"], "output": ["output"] }
+}

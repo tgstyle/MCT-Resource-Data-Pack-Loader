@@ -4,7 +4,7 @@
   "class": "cofh.thermalexpansion.util.managers.machine.RefineryManager",
   "add": {
     "method": "addRecipe",
-    "args": ["energy:int", "input:fluid", "output:fluid", "item:stack?", "chance:int?"]
+    "args": ["energy:int?=5000", "input:fluid", "output:fluid", "item:stack?=\"empty\"", "chance:int?=0"]
   },
   "list": { "field": "recipeMap", "input": "input", "output": ["outputFluid", "outputItem"] }
 }

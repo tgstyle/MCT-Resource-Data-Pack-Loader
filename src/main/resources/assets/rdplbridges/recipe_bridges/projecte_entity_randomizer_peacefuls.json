@@ -1,0 +1,7 @@
+{
+  "id": "projecte:entity_randomizer_peacefuls",
+  "requires": ["projecte"],
+  "class": "moze_intel.projecte.utils.WorldHelper",
+  "add": { "method": "addPeaceful", "args": ["entity:entity"] },
+  "list": { "field": "peacefuls", "input": ["this"], "output": [] }
+}

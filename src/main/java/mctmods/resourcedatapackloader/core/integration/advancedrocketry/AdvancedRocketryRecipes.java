@@ -30,8 +30,12 @@ final class AdvancedRocketryRecipes implements AdapterTarget {
     private static final String CHANCE_FLUID = MACHINES + "$ChanceFluidStack";
     private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("inputs", "fluidInputs", "outputs", "fluidOutputs", "time", "power", "outputSize"));
     private final String machineClass;
+    private final String machine;
 
-    AdvancedRocketryRecipes(String machineClass) { this.machineClass = machineClass; }
+    AdvancedRocketryRecipes(String machine, String machineClass) {
+        this.machine = machine;
+        this.machineClass = machineClass;
+    }
 
     private List<Object> store(boolean create) throws ReflectiveOperationException {
         Object machines = AdapterReflect.invoke(null, AdapterReflect.type(MACHINES), "getInstance");
@@ -89,7 +93,7 @@ final class AdvancedRocketryRecipes implements AdapterTarget {
     @Override public void add(JsonObject entry, String where) throws ReflectiveOperationException {
         Json.unknownKeys(entry, where, KEYS);
         Integer time = AdapterJson.whole(entry, "time", where, 1, Integer.MAX_VALUE);
-        Integer power = AdapterJson.whole(entry, "power", where, 0, Integer.MAX_VALUE);
+        Integer power = AdapterJson.whole(entry, "power", where, 1, Integer.MAX_VALUE);
         Integer size = AdapterJson.wholeOr(entry, "outputSize", where, 0, Integer.MAX_VALUE, 0);
         if (time == null || power == null || size == null) { return; }
         Map<Integer, String> ores = new HashMap<>();
@@ -100,6 +104,8 @@ final class AdvancedRocketryRecipes implements AdapterTarget {
         if (inputs == null || outputs == null || fluidInputs == null || fluidOutputs == null) { return; }
         if (inputs.isEmpty() && fluidInputs.isEmpty()) { AdapterJson.fail(where, "give inputs or fluidInputs"); return; }
         if (outputs.isEmpty() && fluidOutputs.isEmpty()) { AdapterJson.fail(where, "give outputs or fluidOutputs"); return; }
+        String problem = AdvancedRocketryLimits.problem(machine, inputs, outputs.size(), fluidInputs.size(), fluidOutputs.size());
+        if (problem != null) { AdapterJson.fail(where, problem); return; }
         List<Object> chanceFluids = new ArrayList<>();
         for (FluidStack fluid : fluidOutputs) { chanceFluids.add(AdapterReflect.create(AdapterReflect.type(CHANCE_FLUID), fluid, 1.0F)); }
         Object recipe = AdapterReflect.create(AdapterReflect.type(RECIPE), outputs, inputs, chanceFluids, fluidInputs, time, power, ores);

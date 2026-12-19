@@ -1,0 +1,1 @@
+{ "id": "primaltech:wooden_basin", "requires": ["primal_tech"], "adapter": "primaltech_native", "machine": "wooden_basin" }

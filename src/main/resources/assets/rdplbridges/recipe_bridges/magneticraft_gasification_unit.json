@@ -1,0 +1,6 @@
+{
+  "id": "magneticraft:gasification_unit",
+  "requires": ["magneticraft"],
+  "adapter": "magneticraft_native",
+  "machine": "gasification_unit"
+}

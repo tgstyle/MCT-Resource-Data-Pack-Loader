@@ -1,0 +1,10 @@
+{
+  "id": "factorytech:agitator",
+  "requires": ["factorytech"],
+  "class": "dalapo.factech.auxiliary.MachineRecipes",
+  "add": {
+    "new": "dalapo.factech.tileentity.specialized.TileEntityAgitator$AgitatorRecipe",
+    "args": ["input:stack?=null", "output:stack?=null", "fluidOut:fluid?=null", "fluidA:fluid", "fluidB:fluid?=null"]
+  },
+  "list": { "field": "AGITATOR", "input": ["input", "fluidA", "fluidB"], "output": ["output", "fluidOut"] }
+}

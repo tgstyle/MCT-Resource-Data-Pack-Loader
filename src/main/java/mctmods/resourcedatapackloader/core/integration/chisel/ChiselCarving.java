@@ -51,7 +51,7 @@ final class ChiselCarving implements AdapterTarget {
 
     @Override public List<Object> inputs(Object entry) throws ReflectiveOperationException {
         AdapterEntry held = (AdapterEntry) entry;
-        return isGroup(held) ? Collections.singletonList(nameOf(held.key)) : Collections.emptyList();
+        return Collections.singletonList(isGroup(held) ? nameOf(held.key) : held.values[0]);
     }
 
     @Override public List<Object> outputs(Object entry) throws ReflectiveOperationException {

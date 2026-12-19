@@ -1,0 +1,1 @@
+{ "id": "naturesaura:altar", "requires": ["naturesaura"], "adapter": "naturesaura_native", "machine": "altar" }

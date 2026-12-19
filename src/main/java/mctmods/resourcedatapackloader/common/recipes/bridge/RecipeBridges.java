@@ -60,28 +60,39 @@ public final class RecipeBridges {
 
     public static void apply() {
         boolean swapping = BridgeSwaps.any();
+        for (RecipeBridge bridge : BRIDGES.values()) { applyOne(bridge, swapping); }
+    }
+
+    public static void reapplyFor(String modId) {
+        boolean swapping = BridgeSwaps.any();
+        String prefix = modId + ":";
         for (RecipeBridge bridge : BRIDGES.values()) {
-            if (bridge.handler() != null) {
-                List<MachineRecipeFile> adapterFiles = filesOf(bridge);
-                for (MachineRecipeFile file : adapterFiles) {
-                    if (file.removeAll()) { ContentLog.LOGGER.error("Machine recipes {}: remove all does not work on the adapter bridge {}, ignoring it", file.key(), bridge.id()); }
-                }
-                if (!adapterFiles.isEmpty()) { AdapterRun.apply(bridge, ledger(bridge), adapterFiles); }
-                continue;
-            }
-            if (bridge.list() == null) { continue; }
-            List<MachineRecipeFile> files = filesOf(bridge);
-            if (files.isEmpty() && !swapping) { continue; }
-            BridgeStore store = store(bridge);
-            if (store == null) { continue; }
-            BridgeLedger ledger = ledger(bridge);
-            for (MachineRecipeFile file : files) { removeEntries(bridge, store, ledger, file); }
-            if (swapping) { BridgeSwaps.apply(bridge, store, ledger); }
-            for (MachineRecipeFile file : files) { addEntries(bridge, store, ledger, file); }
-            BridgeSort.apply(bridge, store, ledger);
-            BridgeCall.callRefresh(bridge);
-            store.rebind();
+            if (!bridge.id().startsWith(prefix)) { continue; }
+            BridgeLedger held = LEDGERS.get(bridge);
+            if (held != null) { held.clear(); }
+            applyOne(bridge, swapping);
+            for (RecipeSelector selector : RecipeRemovals.selectors()) { removedBy(bridge, selector); }
         }
+    }
+
+    private static void applyOne(RecipeBridge bridge, boolean swapping) {
+        if (bridge.handler() != null) {
+            List<MachineRecipeFile> adapterFiles = filesOf(bridge);
+            if (!adapterFiles.isEmpty()) { AdapterRun.apply(bridge, ledger(bridge), adapterFiles); }
+            return;
+        }
+        if (bridge.list() == null) { return; }
+        List<MachineRecipeFile> files = filesOf(bridge);
+        if (files.isEmpty() && !swapping) { return; }
+        BridgeStore store = store(bridge);
+        if (store == null) { return; }
+        BridgeLedger ledger = ledger(bridge);
+        for (MachineRecipeFile file : files) { removeEntries(bridge, store, ledger, file); }
+        if (swapping) { BridgeSwaps.apply(bridge, store, ledger); }
+        for (MachineRecipeFile file : files) { addEntries(bridge, store, ledger, file); }
+        BridgeSort.apply(bridge, store, ledger);
+        BridgeCall.callRefresh(bridge);
+        store.rebind();
     }
 
     public static void restore() {
@@ -115,27 +126,26 @@ public final class RecipeBridges {
 
     public static int removedBy(RecipeSelector selector) {
         int total = 0;
-        for (RecipeBridge bridge : BRIDGES.values()) {
-            if (!selector.selectsType(bridge.id())) { continue; }
-            if (bridge.handler() != null) {
-                total += AdapterRun.removedBy(bridge, selector, ledger(bridge));
-                continue;
-            }
-            if (bridge.list() == null) { continue; }
-            BridgeStore store = store(bridge);
-            if (store == null) { continue; }
-            List<Object> hits = new ArrayList<>();
-            for (Object entry : store.entries()) {
-                if (entry != null && BridgeMatch.matches(bridge, entry, selector)) { hits.add(entry); }
-            }
-            int dropped = drop(store, ledger(bridge), hits);
-            if (dropped > 0) {
-                BridgeCall.callRefresh(bridge);
-                store.rebind();
-            }
-            total += dropped;
-        }
+        for (RecipeBridge bridge : BRIDGES.values()) { total += removedBy(bridge, selector); }
         return total;
+    }
+
+    private static int removedBy(RecipeBridge bridge, RecipeSelector selector) {
+        if (!selector.selectsType(bridge.id())) { return 0; }
+        if (bridge.handler() != null) { return AdapterRun.removedBy(bridge, selector, ledger(bridge)); }
+        if (bridge.list() == null) { return 0; }
+        BridgeStore store = store(bridge);
+        if (store == null) { return 0; }
+        List<Object> hits = new ArrayList<>();
+        for (Object entry : store.entries()) {
+            if (entry != null && BridgeMatch.matches(bridge, entry, selector)) { hits.add(entry); }
+        }
+        int dropped = drop(store, ledger(bridge), hits);
+        if (dropped > 0) {
+            BridgeCall.callRefresh(bridge);
+            store.rebind();
+        }
+        return dropped;
     }
 
     @Nullable public static RecipeBridge find(String id) { return BRIDGES.get(id); }
@@ -271,8 +281,15 @@ public final class RecipeBridges {
     }
 
     private static void addEntries(RecipeBridge bridge, BridgeStore store, BridgeLedger ledger, MachineRecipeFile file) {
+        if (bridge.add() == null) {
+            if (!file.add().isEmpty()) { ContentLog.LOGGER.error("Recipe bridge {} has no add, ignoring the add entry of {}", bridge.id(), file.key()); }
+            return;
+        }
         int index = 0;
-        for (JsonObject entry : file.add()) { BridgeCall.add(bridge, store, ledger, entry, file.key(), ++index); }
+        for (JsonObject entry : file.add()) {
+            index++;
+            for (JsonObject one : BridgeOres.expand(bridge.add(), entry)) { BridgeCall.add(bridge, store, ledger, one, file.key(), index); }
+        }
     }
 
     private static void undo(BridgeStore store, BridgeLedger.Record record) {

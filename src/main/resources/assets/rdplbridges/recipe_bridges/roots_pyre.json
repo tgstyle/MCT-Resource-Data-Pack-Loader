@@ -1,0 +1,6 @@
+{
+  "id": "roots:pyre",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "pyre"
+}

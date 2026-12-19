@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:fusion_reactor",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "fusion_reactor"
+}

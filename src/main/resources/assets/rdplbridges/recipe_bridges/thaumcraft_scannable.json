@@ -1,0 +1,1 @@
+{ "id": "thaumcraft:scannable", "requires": ["thaumcraft"], "adapter": "thaumcraft_native", "machine": "scannable" }

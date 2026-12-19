@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:plate_bending_machine",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "plate_bending_machine"
+}

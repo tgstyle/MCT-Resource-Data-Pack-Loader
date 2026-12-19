@@ -1,0 +1,1 @@
+{ "id": "pneumaticcraft:amadron_static", "requires": ["pneumaticcraft"], "adapter": "pneumaticcraft_native", "machine": "amadron_static" }

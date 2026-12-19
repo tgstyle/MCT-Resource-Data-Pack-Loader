@@ -4,7 +4,7 @@
   "class": "cofh.thermalexpansion.util.managers.machine.FurnaceManager",
   "add": {
     "method": "addRecipePyrolysis",
-    "args": ["energy:int", "input:stack", "output:stack", "creosote:int"]
+    "args": ["energy:int?=2000", "input:stack", "output:stack", "creosote:int?=0"]
   },
   "list": { "field": "recipeMapPyrolysis", "input": "input", "output": "output" }
 }

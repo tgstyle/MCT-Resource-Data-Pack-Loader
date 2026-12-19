@@ -1,10 +1,6 @@
 {
   "id": "thermalexpansion:centrifuge_mobs",
   "requires": ["thermalexpansion"],
-  "class": "cofh.thermalexpansion.util.managers.machine.CentrifugeManager",
-  "add": {
-    "method": "addRecipeMob",
-    "args": ["energy:int", "input:stack", "output:list:stack", "chance:list:int", "fluid:fluid"]
-  },
-  "list": { "field": "recipeMapMobs", "input": "input", "output": ["output", "fluid"] }
+  "adapter": "thermalexpansion_native",
+  "machine": "centrifuge_mobs"
 }

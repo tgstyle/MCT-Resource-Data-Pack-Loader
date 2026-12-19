@@ -52,6 +52,7 @@ import zone.rong.mixinbooter.ILateMixinLoader;
         QUEUED.put("cbmultipart", () -> Loader.isModLoaded("forgemultipartcbe") && !RDPLMixinPlugin.cubicChunksPresent());
         QUEUED.put("customspawner", () -> Loader.isModLoaded("customspawner") && !RDPLMixinPlugin.cubicChunksPresent());
         QUEUED.put("ic2", () -> Loader.isModLoaded("ic2") && !RDPLMixinPlugin.cubicChunksPresent());
+        QUEUED.put("horsepower", () -> Loader.isModLoaded("horsepower"));
     }
 
     @Override public List<String> getMixinConfigs() {

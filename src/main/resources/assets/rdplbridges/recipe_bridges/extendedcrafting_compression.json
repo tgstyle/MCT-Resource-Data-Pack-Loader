@@ -4,7 +4,7 @@
   "class": "com.blakebr0.extendedcrafting.crafting.CompressorRecipeManager",
   "add": {
     "new": "com.blakebr0.extendedcrafting.crafting.CompressorRecipe",
-    "args": ["output:stack", "input:ingredient", "inputCount:int", "catalyst:stack", "consumeCatalyst:boolean?=false", "powerCost:int", "powerRate:int?"]
+    "args": ["output:stack", "input:ingredient", "inputCount:int", "catalyst:stack?=\"extendedcrafting:material 11\"", "consumeCatalyst:boolean?=false", "powerCost:int", "powerRate:int?"]
   },
-  "list": { "field": "INSTANCE.recipes", "input": ["getInput()", "getCatalyst()"], "output": ["getOutput()"] }
+  "list": { "field": "INSTANCE.recipes", "input": ["getInput()"], "output": ["getOutput()"], "roles": { "catalyst": ["getCatalyst()"] } }
 }

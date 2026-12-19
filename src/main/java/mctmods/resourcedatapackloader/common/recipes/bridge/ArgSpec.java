@@ -12,11 +12,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Matcher;
 import javax.annotation.Nullable;
 
 public final class ArgSpec {
-    private static final List<String> KINDS = Collections.unmodifiableList(Arrays.asList("stack", "ingredient", "fluid", "blockstate", "block", "crafting", "int", "float", "string", "boolean", "enum", "entity", "pattern", "each", "stages", "null"));
+    private static final List<String> KINDS = Collections.unmodifiableList(Arrays.asList("stack", "ingredient", "fluid", "blockstate", "block", "crafting", "int", "long", "float", "string", "boolean", "enum", "entity", "entity_predicate", "predicate", "pattern", "each", "stages", "null"));
+    private static final List<String> NUMBERS = Collections.unmodifiableList(Arrays.asList("int", "long", "float"));
     private static final String NULL = "null";
+    private static final String FIELD = "field";
     private static final String DEFAULT = "?=";
     private static final List<String> OBJECT_KEYS = Collections.unmodifiableList(Arrays.asList("name", "kind", "class", "args", "optional"));
     private static final String EACH = "each";
@@ -32,12 +35,16 @@ public final class ArgSpec {
     @Nullable private final String lookup;
     private final boolean optional;
     @Nullable private final JsonElement fallback;
+    @Nullable private final NumberRange range;
 
     private ArgSpec(String name, String kind, @Nullable ArgSpec element, @Nullable CallSpec object, @Nullable String lookup, boolean optional) { this(name, kind, element, null, object, lookup, optional); }
 
     private ArgSpec(String name, String kind, @Nullable ArgSpec element, @Nullable ArgSpec key, @Nullable CallSpec object, @Nullable String lookup, boolean optional) { this(name, kind, element, key, object, lookup, optional, null); }
 
-    private ArgSpec(String name, String kind, @Nullable ArgSpec element, @Nullable ArgSpec key, @Nullable CallSpec object, @Nullable String lookup, boolean optional, @Nullable JsonElement fallback) {
+    private ArgSpec(String name, String kind, @Nullable ArgSpec element, @Nullable ArgSpec key, @Nullable CallSpec object, @Nullable String lookup, boolean optional, @Nullable JsonElement fallback) { this(name, kind, element, key, object, lookup, optional, fallback, null); }
+
+    private ArgSpec(String name, String kind, @Nullable ArgSpec element, @Nullable ArgSpec key, @Nullable CallSpec object, @Nullable String lookup, boolean optional, @Nullable JsonElement fallback, @Nullable NumberRange range) {
+        this.range = range;
         this.fallback = fallback;
         this.optional = optional;
         this.key = key;
@@ -63,6 +70,20 @@ public final class ArgSpec {
     }
 
     @Nullable private static ArgSpec fromText(String text) {
+        Matcher found = NumberRange.SUFFIX.matcher(text);
+        if (!found.find()) { return unranged(text); }
+        NumberRange range = NumberRange.of(found);
+        ArgSpec spec = range == null ? null : unranged(text.substring(0, found.start()).trim());
+        return spec == null ? null : spec.ranged(range);
+    }
+
+    @Nullable private ArgSpec ranged(NumberRange limit) {
+        if (!NUMBERS.contains(kind) || element != null) { return null; }
+        if (fallback != null && !fallback.isJsonNull() && !(fallback.getAsJsonPrimitive().isNumber() && limit.contains(fallback.getAsDouble()))) { return null; }
+        return new ArgSpec(name, kind, null, null, null, lookup, optional, fallback, limit);
+    }
+
+    @Nullable private static ArgSpec unranged(String text) {
         int fallbackAt = text.indexOf(DEFAULT);
         if (fallbackAt >= 0) { return withFallback(text.substring(0, fallbackAt), text.substring(fallbackAt + DEFAULT.length()).trim()); }
         boolean optional = text.endsWith("?");
@@ -78,12 +99,13 @@ public final class ArgSpec {
         int colon = head.indexOf(':');
         if (colon <= 0 || head.indexOf('?') >= 0) { return null; }
         ArgSpec plain = ofKind(head.substring(0, colon).trim(), head.substring(colon + 1).trim(), true);
-        if (plain == null || plain.element != null || plain.key != null || plain.object != null) { return null; }
+        if (plain == null || plain.key != null || plain.object != null) { return null; }
         JsonElement value;
         try { value = new JsonParser().parse(literal); }
         catch (JsonParseException ex) { return null; }
-        if (!value.isJsonNull() && !value.isJsonPrimitive() || NULL.equals(plain.kind) && !value.isJsonNull()) { return null; }
-        return new ArgSpec(plain.name, plain.kind, null, null, null, plain.lookup, true, value);
+        boolean fits = plain.element != null ? value.isJsonArray() : value.isJsonNull() || value.isJsonPrimitive();
+        if (!fits || NULL.equals(plain.kind) && !value.isJsonNull()) { return null; }
+        return new ArgSpec(plain.name, plain.kind, plain.element, null, null, plain.lookup, true, value);
     }
 
     @Nullable private static ArgSpec ofKind(String name, String kind, boolean optional) {
@@ -106,6 +128,10 @@ public final class ArgSpec {
             String target = kind.substring(REGISTRY.length() + 1);
             return target.indexOf('.') > 0 ? new ArgSpec(name, REGISTRY, null, null, target, optional) : null;
         }
+        if (kind.startsWith(FIELD + ":")) {
+            String target = kind.substring(FIELD.length() + 1);
+            return target.indexOf('.') > 0 ? new ArgSpec(name, FIELD, null, null, target, optional) : null;
+        }
         return null;
     }
 
@@ -113,7 +139,9 @@ public final class ArgSpec {
         int colon = rest.indexOf(':');
         if (colon <= 0) { return null; }
         ArgSpec keySpec = ofKind(name, rest.substring(0, colon), false);
-        ArgSpec valueSpec = ofKind(name, rest.substring(colon + 1), false);
+        String valueText = rest.substring(colon + 1);
+        int equals = valueText.indexOf('=');
+        ArgSpec valueSpec = equals < 0 ? ofKind(name, valueText, false) : withFallback(name + ":" + valueText.substring(0, equals), valueText.substring(equals + 1).trim());
         if (keySpec == null || valueSpec == null || keySpec.element != null || keySpec.lookup != null) { return null; }
         return new ArgSpec(name, "map", valueSpec, keySpec, null, null, optional);
     }
@@ -143,6 +171,8 @@ public final class ArgSpec {
     public boolean optional() { return optional; }
 
     @Nullable public JsonElement fallback() { return fallback; }
+
+    @Nullable NumberRange range() { return range; }
 
     public String name() { return name; }
 

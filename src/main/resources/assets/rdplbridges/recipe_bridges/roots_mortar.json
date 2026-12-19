@@ -1,0 +1,6 @@
+{
+  "id": "roots:mortar",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "mortar"
+}

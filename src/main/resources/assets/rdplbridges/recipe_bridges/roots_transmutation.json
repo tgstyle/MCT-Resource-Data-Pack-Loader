@@ -1,0 +1,6 @@
+{
+  "id": "roots:transmutation",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "transmutation"
+}

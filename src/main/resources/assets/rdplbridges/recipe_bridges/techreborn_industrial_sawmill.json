@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:industrial_sawmill",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "industrial_sawmill"
+}

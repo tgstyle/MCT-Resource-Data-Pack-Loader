@@ -56,11 +56,11 @@ final class Ic2ClassicFuel implements AdapterTarget {
     @Override public void add(JsonObject entry, String where) throws ReflectiveOperationException {
         Json.unknownKeys(entry, where, KEYS);
         ItemStack stack = AdapterJson.item(entry, "item", where);
-        Integer amount = AdapterJson.wholeOr(entry, "amount", where, 0, 1000000, 0);
+        Integer amount = AdapterJson.whole(entry, "amount", where, 1, 1000000);
         Float multiplier = entry.has("multiplier") ? Json.number(where, "multiplier", entry.get("multiplier"), false) : Float.valueOf(0.0F);
         if (stack == null || amount == null || multiplier == null) { return; }
         Object registry = Ic2ClassicNativeAdapter.registry();
         AdapterReflect.call(registry, "registerFuelValue", stack, amount);
-        AdapterReflect.call(registry, "registerFuelMultiplier", stack, multiplier);
+        if (multiplier > 0.0F) { AdapterReflect.call(registry, "registerFuelMultiplier", stack, multiplier); }
     }
 }

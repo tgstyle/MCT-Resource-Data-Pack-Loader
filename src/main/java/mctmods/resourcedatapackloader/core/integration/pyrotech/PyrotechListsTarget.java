@@ -30,5 +30,5 @@ final class PyrotechListsTarget extends PyrotechListTarget {
 
     @Nullable @Override Object element(JsonObject entry, String where) { return ingredient(entry, ITEM, where); }
 
-    @Override public List<Object> inputs(Object entry) { return Collections.singletonList(((AdapterEntry) entry).values[0]); }
+    @Override public List<Object> inputs(Object entry) { return AdapterEntry.valueList(entry); }
 }

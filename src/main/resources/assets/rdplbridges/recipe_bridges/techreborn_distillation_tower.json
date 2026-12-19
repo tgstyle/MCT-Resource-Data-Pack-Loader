@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:distillation_tower",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "distillation_tower"
+}

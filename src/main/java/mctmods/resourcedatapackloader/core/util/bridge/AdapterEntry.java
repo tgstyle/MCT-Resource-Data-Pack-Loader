@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.core.util.bridge;
 
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 public final class AdapterEntry {
     public final Object key;
@@ -10,6 +12,10 @@ public final class AdapterEntry {
         this.key = key;
         this.values = values;
     }
+
+    public static List<Object> keyList(Object entry) { return Collections.singletonList(((AdapterEntry) entry).key); }
+
+    public static List<Object> valueList(Object entry) { return Collections.singletonList(((AdapterEntry) entry).values[0]); }
 
     @Override public boolean equals(Object other) {
         if (!(other instanceof AdapterEntry)) { return false; }

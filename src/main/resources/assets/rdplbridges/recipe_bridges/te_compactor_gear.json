@@ -1,11 +1,6 @@
 {
   "id": "thermalexpansion:compactor_gear",
   "requires": ["thermalexpansion"],
-  "class": "cofh.thermalexpansion.util.managers.machine.CompactorManager",
-  "add": {
-    "method": "addRecipe",
-    "args": ["energy:int", "input:stack", "output:stack", "mode:enum"]
-  },
-  "list": { "field": "recipeMapGear", "input": "input", "output": "output" },
-  "refresh": { "method": "refresh", "args": [] }
+  "adapter": "thermalexpansion_native",
+  "machine": "compactor_gear"
 }

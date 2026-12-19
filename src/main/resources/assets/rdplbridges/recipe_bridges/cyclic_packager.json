@@ -1,0 +1,10 @@
+{
+  "id": "cyclic:packager",
+  "requires": ["cyclicmagic"],
+  "class": "com.lothrazar.cyclicmagic.block.packager.RecipePackager",
+  "add": {
+    "new": "com.lothrazar.cyclicmagic.block.packager.RecipePackager",
+    "args": ["output:stack", "inputs:list:stack"]
+  },
+  "list": { "field": "recipes", "input": ["getInput()"], "output": ["func_77571_b()|getRecipeOutput()"] }
+}

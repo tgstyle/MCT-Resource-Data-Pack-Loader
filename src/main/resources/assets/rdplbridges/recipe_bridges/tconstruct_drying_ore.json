@@ -4,7 +4,7 @@
   "class": "slimeknights.tconstruct.library.TinkerRegistry",
   "add": {
     "method": "registerDryingRecipe",
-    "args": ["input:string", "output:stack", "time:int"]
+    "args": ["input:string", "output:stack", "time:int?=20"]
   },
   "list": { "field": "dryingRegistry", "input": ["input.getInputs()"], "output": ["getResult()"] }
 }

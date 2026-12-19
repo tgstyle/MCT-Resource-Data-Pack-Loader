@@ -1,0 +1,6 @@
+{
+  "id": "essentialcraft:magician_table",
+  "requires": ["essentialcraft"],
+  "adapter": "essentialcraft_native",
+  "machine": "magician_table"
+}

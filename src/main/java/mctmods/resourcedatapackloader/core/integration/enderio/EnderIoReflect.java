@@ -30,6 +30,21 @@ final class EnderIoReflect {
         return field;
     }
 
+    static Field field(Class<?> type, String name) throws NoSuchFieldException {
+        for (Class<?> level = type; level != null; level = level.getSuperclass()) {
+            for (Field field : level.getDeclaredFields()) {
+                if (!field.getName().equals(name)) { continue; }
+                field.setAccessible(true);
+                return field;
+            }
+        }
+        throw new NoSuchFieldException(type + "." + name);
+    }
+
+    @Nullable static Object read(Object target, String name) throws ReflectiveOperationException { return field(target.getClass(), name).get(target); }
+
+    static void write(Object target, String name, @Nullable Object value) throws ReflectiveOperationException { field(target.getClass(), name).set(target, value); }
+
     static void leaves(@Nullable Object value, List<Object> into) {
         if (value instanceof ItemStack) { into.add(value); }
         else if (value instanceof Collection) {

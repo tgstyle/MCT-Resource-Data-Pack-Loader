@@ -1,0 +1,16 @@
+{
+  "id": "inspirations:cauldron_transform",
+  "requires": ["inspirations"],
+  "class": "knightminer.inspirations.library.InspirationsRegistry",
+  "add": {
+    "new": "knightminer.inspirations.library.recipe.cauldron.CauldronFluidTransformRecipe",
+    "args": [
+      { "name": "input", "kind": "object", "class": "slimeknights.mantle.util.RecipeMatch$Oredict", "args": ["stacks:list:stack", "needed:int?=1", "matched:int?=1"] },
+      "fluidInput:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid",
+      "fluidOutput:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid",
+      "boiling:boolean?=null",
+      "levels:int"
+    ]
+  },
+  "list": { "field": "cauldronRecipes", "entries": "knightminer.inspirations.library.recipe.cauldron.CauldronFluidTransformRecipe", "input": ["getInput()", "getInputState()"], "output": ["getResult()", "getState()"] }
+}

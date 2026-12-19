@@ -1,0 +1,6 @@
+{
+  "id": "magneticraft:refinery",
+  "requires": ["magneticraft"],
+  "adapter": "magneticraft_native",
+  "machine": "refinery"
+}

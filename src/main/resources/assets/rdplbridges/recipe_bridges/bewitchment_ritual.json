@@ -1,0 +1,22 @@
+{
+  "id": "bewitchment:ritual",
+  "requires": ["bewitchment"],
+  "class": "net.minecraftforge.registries.RegistryManager",
+  "add": {
+    "new": "com.bewitchment.api.registry.Ritual",
+    "args": [
+      "name:string",
+      "input:list:ingredient",
+      "sacrifice:entity_predicate?=null",
+      "output:list:stack?=[]",
+      "remote:boolean?=true",
+      "time:int@1..",
+      "startingPower:int@1..",
+      "runningPower:int@1..",
+      "small:int@1..",
+      "medium:int",
+      "big:int"
+    ]
+  },
+  "list": { "field": "ACTIVE.registries.bewitchment:ritual", "kind": "forge_registry", "input": ["input"], "output": ["output"] }
+}

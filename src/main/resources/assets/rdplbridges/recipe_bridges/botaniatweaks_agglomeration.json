@@ -1,0 +1,10 @@
+{
+  "id": "botaniatweaks:agglomeration",
+  "requires": ["botania_tweaks"],
+  "class": "quaternary.botaniatweaks.modules.botania.recipe.AgglomerationRecipes",
+  "add": {
+    "new": "quaternary.botaniatweaks.modules.botania.recipe.AgglomerationRecipe",
+    "args": ["inputs:list:ingredient", "output:stack", "mana:int?=500000@1..", "colorStart:int?=0", "colorEnd:int?=0", "center:blockstate", "edge:blockstate", "corner:blockstate", "centerReplacement:blockstate?=null", "edgeReplacement:blockstate?=null", "cornerReplacement:blockstate?=null"]
+  },
+  "list": { "field": "recipes", "input": ["getRecipeStacks()", "getRecipeOreKeys()"], "output": ["getRecipeOutputCopy()"], "roles": { "center": ["multiblockCenter"], "edge": ["multiblockEdge"], "corner": ["multiblockCorner"] } }
+}

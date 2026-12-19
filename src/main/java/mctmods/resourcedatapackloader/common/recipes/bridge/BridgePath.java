@@ -18,6 +18,7 @@ public final class BridgePath {
     public static final Object MISSING = new Object();
     private static final Object ABSENT = new Object();
     private static final String CALL = "()";
+    private static final String SELF = "this";
     private static final String ALTERNATES = "\\|";
     private static final Map<String, Object> FIELDS = new ConcurrentHashMap<>();
     private static final Map<String, Object> METHODS = new ConcurrentHashMap<>();
@@ -107,6 +108,7 @@ public final class BridgePath {
     }
 
     private static Object step(Object current, String segment) {
+        if (SELF.equals(segment)) { return current; }
         if (segment.endsWith(CALL)) {
             Method method = method(current.getClass(), segment.substring(0, segment.length() - CALL.length()));
             if (method == null) { return MISSING; }
@@ -155,11 +157,18 @@ public final class BridgePath {
     @Nullable private static Field scanField(Class<?> type, String names) {
         for (String name : names.split(ALTERNATES)) {
             for (Class<?> level = type; level != null; level = level.getSuperclass()) {
-                Field field = ReflectionUtil.fieldOrNull(level, name);
+                Field field = declaredFieldOrNull(level, name);
                 if (field != null) { return field; }
             }
         }
         return null;
+    }
+
+    @Nullable private static Field declaredFieldOrNull(Class<?> level, String name) {
+        try {
+            return ReflectionUtil.fieldOrNull(level, name);
+        }
+        catch (LinkageError broken) { return null; }
     }
 
     @Nullable private static Method method(Class<?> type, String name) {

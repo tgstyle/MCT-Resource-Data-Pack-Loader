@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:fuel_plasma_generator",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "fuel_plasma_generator"
+}

@@ -6,7 +6,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 final class ThermalMachines {
-    static final List<String> NAMES = Collections.unmodifiableList(Arrays.asList("extruder_igneous", "extruder_sedimentary", "precipitator", "fisher", "steam", "enervation", "numismatic", "lapidary", "gourmand", "magmatic", "compression", "coolant", "fisher_bait", "tapper_item", "tapper_block", "tapper_fertilizer", "tapper_tree", "xp_collector", "diffuser"));
+    static final List<String> NAMES = Collections.unmodifiableList(Arrays.asList("extruder_igneous", "extruder_sedimentary", "precipitator", "fisher", "steam", "enervation", "numismatic", "lapidary", "gourmand", "magmatic", "compression", "coolant", "fisher_bait", "tapper_item", "tapper_block", "tapper_fertilizer", "tapper_tree", "xp_collector", "diffuser", "compactor_plate", "compactor_coin", "compactor_gear", "factorizer", "factorizer_reverse", "transposer_fill", "transposer_extract", "reactant", "reactant_elemental", "refinery_potion", "insolator", "centrifuge", "centrifuge_mobs"));
     private static final String[] ENERGY = {"energy"};
     private static final String[] HOT_COLD = {"hot", "cold"};
     private static final String[] INPUT = {"input"};
@@ -20,6 +20,19 @@ final class ThermalMachines {
             case "precipitator": return new ThermalOutputs("machine.PrecipitatorManager", "recipeMap", "outputList", "addRecipe", INPUT, new String[] {"getInput"});
             case "fisher": return new ThermalFisher();
             case "tapper_tree": return new ThermalLeaves();
+            case "compactor_plate": return ThermalRecipeMachines.compactor("recipeMapPlate", "PLATE");
+            case "compactor_coin": return ThermalRecipeMachines.compactor("recipeMapCoin", "COIN");
+            case "compactor_gear": return ThermalRecipeMachines.compactor("recipeMapGear", "GEAR");
+            case "factorizer": return ThermalRecipeMachines.factorizer("recipeMap", "recipeMapReverse", false);
+            case "factorizer_reverse": return ThermalRecipeMachines.factorizer("recipeMapReverse", "recipeMap", true);
+            case "transposer_fill": return ThermalRecipeMachines.transposerFill();
+            case "transposer_extract": return ThermalRecipeMachines.transposerExtract();
+            case "reactant": return ThermalRecipeMachines.reactant(false);
+            case "reactant_elemental": return ThermalRecipeMachines.reactant(true);
+            case "refinery_potion": return ThermalRecipeMachines.refineryPotion();
+            case "insolator": return ThermalRecipeMachines.insolator();
+            case "centrifuge": return ThermalRecipeMachines.centrifuge("recipeMap", "recipeMapMobs", "addRecipe", false);
+            case "centrifuge_mobs": return ThermalRecipeMachines.centrifuge("recipeMapMobs", "recipeMap", "addRecipeMob", true);
             default: return keyed(name);
         }
     }

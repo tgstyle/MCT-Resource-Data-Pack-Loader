@@ -1,0 +1,1 @@
+{ "id": "extrabotany:pedestal", "requires": ["extrabotany"], "class": "com.meteor.extrabotany.api.ExtraBotanyAPI", "add": { "method": "registerPedestalRecipe", "args": ["output:stack", "input:stack"] }, "list": { "field": "pedestalRecipes", "input": ["getInput()"], "output": ["getOutput()"] } }

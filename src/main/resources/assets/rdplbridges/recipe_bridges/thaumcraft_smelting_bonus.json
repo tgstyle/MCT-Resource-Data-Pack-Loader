@@ -1,0 +1,6 @@
+{
+  "id": "thaumcraft:smelting_bonus",
+  "requires": ["thaumcraft"],
+  "adapter": "thaumcraft_native",
+  "machine": "smelting_bonus"
+}

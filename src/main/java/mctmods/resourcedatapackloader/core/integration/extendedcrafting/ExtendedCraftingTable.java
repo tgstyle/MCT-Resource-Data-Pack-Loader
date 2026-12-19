@@ -37,6 +37,8 @@ final class ExtendedCraftingTable implements TableKind {
 
     @Override public boolean timed() { return timed; }
 
+    @Override public boolean defaultMirrored() { return false; }
+
     @Override public List<Object> recipes() throws ReflectiveOperationException {
         Class<?> type = AdapterReflect.type(manager);
         Object instance = AdapterReflect.field(type, "INSTANCE");

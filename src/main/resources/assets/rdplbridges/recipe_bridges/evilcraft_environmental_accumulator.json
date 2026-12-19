@@ -1,0 +1,1 @@
+{ "id": "evilcraft:environmental_accumulator", "requires": ["evilcraft"], "adapter": "evilcraft_native", "machine": "environmental_accumulator" }

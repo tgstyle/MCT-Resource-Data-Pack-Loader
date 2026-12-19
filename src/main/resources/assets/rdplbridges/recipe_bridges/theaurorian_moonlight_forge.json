@@ -1,0 +1,1 @@
+{ "id": "theaurorian:moonlight_forge", "requires": ["theaurorian"], "adapter": "theaurorian_native", "machine": "moonlight_forge" }

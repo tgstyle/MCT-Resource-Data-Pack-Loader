@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:wire_mill",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "wire_mill"
+}

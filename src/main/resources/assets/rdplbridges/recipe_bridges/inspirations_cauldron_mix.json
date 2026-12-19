@@ -1,0 +1,14 @@
+{
+  "id": "inspirations:cauldron_mix",
+  "requires": ["inspirations"],
+  "class": "knightminer.inspirations.library.InspirationsRegistry",
+  "add": {
+    "new": "knightminer.inspirations.library.recipe.cauldron.CauldronMixRecipe",
+    "args": [
+      "fluidInput:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid",
+      "secondFluidInput:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid",
+      "output:stack"
+    ]
+  },
+  "list": { "field": "cauldronRecipes", "entries": "knightminer.inspirations.library.recipe.cauldron.CauldronMixRecipe", "input": [], "output": [] }
+}

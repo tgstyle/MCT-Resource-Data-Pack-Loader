@@ -3,5 +3,5 @@
   "requires": ["mekanism"],
   "class": "mekanism.common.recipe.RecipeHandler",
   "add": { "method": "addMetallurgicInfuserRecipe", "args": ["infuse:lookup:mekanism.api.infuse.InfuseRegistry.get", "amount:int", "input:stack", "output:stack"] },
-  "list": { "field": "Recipe.METALLURGIC_INFUSER", "get": "get", "input": "recipeInput.inputStack", "output": "recipeOutput.output" }
+  "list": { "field": "Recipe.METALLURGIC_INFUSER", "get": "get", "input": ["recipeInput.inputStack"], "output": "recipeOutput.output" }
 }

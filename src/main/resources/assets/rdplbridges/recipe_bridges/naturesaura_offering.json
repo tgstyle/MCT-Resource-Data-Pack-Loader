@@ -1,0 +1,6 @@
+{
+  "id": "naturesaura:offering",
+  "requires": ["naturesaura"],
+  "adapter": "naturesaura_native",
+  "machine": "offering"
+}

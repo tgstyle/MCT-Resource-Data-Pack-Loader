@@ -4,7 +4,7 @@
   "class": "com.codetaylor.mc.pyrotech.modules.tech.basic.ModuleTechBasic$Registries",
   "add": {
     "new": "com.codetaylor.mc.pyrotech.modules.tech.bloomery.recipe.BloomAnvilRecipe",
-    "args": ["output:stack", "input:ingredient", "hits:int", "type:enum", "tiers:list:enum", "name:registry:com.codetaylor.mc.pyrotech.modules.tech.bloomery.recipe.WitherForgeRecipe"],
+    "args": ["output:stack", "input:ingredient", "hits:int?=8", "type:enum?=\"hammer\"", "tiers:list:enum", "name:registry:com.codetaylor.mc.pyrotech.modules.tech.bloomery.recipe.WitherForgeRecipe"],
     "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
   },
   "list": { "field": "ANVIL_RECIPE", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] }

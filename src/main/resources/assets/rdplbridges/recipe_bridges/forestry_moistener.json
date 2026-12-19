@@ -4,7 +4,7 @@
   "class": "forestry.api.recipes.RecipeManagers",
   "add": {
     "method": "moistenerManager#addRecipe",
-    "args": ["resource:stack", "product:stack", "timePerItem:int"]
+    "args": ["resource:stack", "product:stack", "timePerItem:int?=20"]
   },
   "list": { "field": "moistenerManager.recipes", "input": ["resource"], "output": ["product"] }
 }

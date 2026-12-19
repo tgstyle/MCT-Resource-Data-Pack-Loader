@@ -3,5 +3,5 @@
   "requires": ["mekanism"],
   "class": "mekanism.common.recipe.RecipeHandler",
   "add": { "method": "addChemicalInjectionChamberRecipe", "args": ["input:stack", "gas:lookup:mekanism.api.gas.GasRegistry.getGas", "output:stack"] },
-  "list": { "field": "Recipe.CHEMICAL_INJECTION_CHAMBER", "get": "get", "input": "recipeInput.itemStack", "output": "recipeOutput.output" }
+  "list": { "field": "Recipe.CHEMICAL_INJECTION_CHAMBER", "get": "get", "input": ["recipeInput.itemStack", "recipeInput.gasType"], "output": "recipeOutput.output" }
 }

@@ -1,0 +1,15 @@
+{
+  "id": "inspirations:cauldron_dye",
+  "requires": ["inspirations"],
+  "class": "knightminer.inspirations.library.InspirationsRegistry",
+  "add": {
+    "new": "knightminer.inspirations.library.recipe.cauldron.CauldronDyeRecipe",
+    "args": [
+      { "name": "input", "kind": "object", "class": "slimeknights.mantle.util.RecipeMatch$Oredict", "args": ["stacks:list:stack", "needed:int?=1", "matched:int?=1"] },
+      "dye:enum",
+      "output:stack",
+      "levels:int"
+    ]
+  },
+  "list": { "field": "cauldronRecipes", "entries": "knightminer.inspirations.library.recipe.cauldron.CauldronDyeRecipe", "input": ["getInput()"], "output": ["getResult()"] }
+}

@@ -1,0 +1,1 @@
+{ "id": "rustic:alchemy", "requires": ["rustic"], "adapter": "rustic_native", "machine": "alchemy" }

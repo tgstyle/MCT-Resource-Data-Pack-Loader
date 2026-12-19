@@ -1,0 +1,10 @@
+{
+  "id": "botanicadds:gaia_plate",
+  "requires": ["botanicadds"],
+  "class": "tk.zeitheron.botanicadds.api.GaiaPlateRecipes",
+  "add": {
+    "method": "registerGaiaPlateRecipe",
+    "args": ["output:stack", "mana:int?=1@1..", "inputs:list:ingredient"]
+  },
+  "list": { "field": "gaiaRecipes", "input": ["getInputs()"], "output": ["getOutput()"] }
+}

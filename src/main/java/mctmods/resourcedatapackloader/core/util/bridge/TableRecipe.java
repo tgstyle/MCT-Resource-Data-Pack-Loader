@@ -23,4 +23,6 @@ public final class TableRecipe {
         this.output = output;
         this.cells = cells;
     }
+
+    public TableRecipe withMirrored(boolean value) { return new TableRecipe(shaped, width, height, value, tier, output, cells, time); }
 }

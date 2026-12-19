@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:fuel_thermal_generator",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "fuel_thermal_generator"
+}

@@ -6,5 +6,5 @@
     "method": "addRecipe",
     "args": ["category:string", "output:stack", "inputs:list:ingredient"]
   },
-  "list": { "field": "recipeList", "input": ["getItemInputs()"], "output": ["output", "getItemOutputs()"] }
+  "list": { "field": "recipeList", "input": ["getItemInputs()", "blueprintCategory"], "output": ["output", "getItemOutputs()", "blueprintCategory"] }
 }

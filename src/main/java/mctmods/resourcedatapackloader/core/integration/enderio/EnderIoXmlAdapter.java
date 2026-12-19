@@ -6,7 +6,9 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import com.google.gson.JsonObject;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 
 public final class EnderIoXmlAdapter implements BridgeAdapter {
@@ -56,7 +58,14 @@ public final class EnderIoXmlAdapter implements BridgeAdapter {
     @Override public void add(JsonObject entry, String where) {
         String xml = EnderIoXmlWriter.write(machine, entry, where);
         if (xml == null) { return; }
-        try { EnderIoReflect.invoke(null, EnderIoReflect.type("config.recipes.RecipeLoader"), "addIMCRecipe", SENDER, Boolean.FALSE, xml); }
+        try {
+            Set<Object> before = Collections.newSetFromMap(new IdentityHashMap<>());
+            before.addAll(target.entries());
+            EnderIoReflect.invoke(null, EnderIoReflect.type("config.recipes.RecipeLoader"), "addIMCRecipe", SENDER, Boolean.FALSE, xml);
+            for (Object each : target.entries()) {
+                if (!before.contains(each)) { EnderIoAdjust.apply(machine, entry, each); }
+            }
+        }
         catch (ReflectiveOperationException | RuntimeException ex) { failed("add " + where, ex, null); }
     }
 

@@ -1,0 +1,6 @@
+{
+  "id": "roots:animal_harvest",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "animal_harvest"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "roots:bark_carving",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "bark_carving"
+}

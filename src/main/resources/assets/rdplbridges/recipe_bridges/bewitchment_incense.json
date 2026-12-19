@@ -1,0 +1,10 @@
+{
+  "id": "bewitchment:incense",
+  "requires": ["bewitchment"],
+  "class": "net.minecraftforge.registries.RegistryManager",
+  "add": {
+    "new": "com.bewitchment.api.registry.Incense",
+    "args": ["name:string", "input:list:ingredient", "effects:list:registry:net.minecraft.potion.Potion", "time:int@1.."]
+  },
+  "list": { "field": "ACTIVE.registries.bewitchment:incense", "kind": "forge_registry", "input": ["input"], "output": [], "roles": { "potion": ["effects"] } }
+}

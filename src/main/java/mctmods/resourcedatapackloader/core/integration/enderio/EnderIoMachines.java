@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.core.integration.enderio;
 
 import mctmods.resourcedatapackloader.core.util.ReflectionUtil;
+import mctmods.resourcedatapackloader.core.util.bridge.TableLists;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,7 +14,8 @@ import net.minecraft.enchantment.EnchantmentData;
 import net.minecraft.item.ItemEnchantedBook;
 
 final class EnderIoMachines {
-    static final List<String> NAMES = Collections.unmodifiableList(Arrays.asList("alloying", "sagmilling", "enchanting", "slicing"));
+    static final List<String> NAMES = Collections.unmodifiableList(Arrays.asList("alloying", "sagmilling", "enchanting", "slicing", "grinding"));
+    private static final String SAG_MANAGER = "recipe.sagmill.SagMillRecipeManager";
     private static final String ALLOY_MANAGER = "recipe.alloysmelter.AlloyRecipeManager";
     private static final String REGISTRY = "recipe.MachineRecipeRegistry";
 
@@ -22,8 +24,9 @@ final class EnderIoMachines {
     @Nullable static EnderIoMachine of(String name) {
         switch (name) {
             case "alloying": return new Alloy();
-            case "sagmilling": return new Listed("recipe.sagmill.SagMillRecipeManager");
-            case "slicing": return new Listed("recipe.slicensplice.SliceAndSpliceRecipeManager");
+            case "sagmilling": return new Listed(SAG_MANAGER, "getRecipes");
+            case "grinding": return new Balls();
+            case "slicing": return new Listed("recipe.slicensplice.SliceAndSpliceRecipeManager", "getRecipes");
             case "enchanting": return new Enchanter();
             default: return null;
         }
@@ -45,29 +48,34 @@ final class EnderIoMachines {
         }
     }
 
-    private static final class Listed extends Recipes {
+    private static class Listed extends Recipes {
         private final String manager;
+        private final String getter;
 
-        private Listed(String manager) { this.manager = manager; }
+        private Listed(String manager, String getter) {
+            this.manager = manager;
+            this.getter = getter;
+        }
 
-        private List<Object> live() throws ReflectiveOperationException { return ReflectionUtil.cast(EnderIoReflect.call(EnderIoReflect.singleton(manager), "getRecipes")); }
+        private List<Object> live() throws ReflectiveOperationException { return ReflectionUtil.cast(EnderIoReflect.call(EnderIoReflect.singleton(manager), getter)); }
 
         @Override public List<Object> entries() throws ReflectiveOperationException { return new ArrayList<>(live()); }
 
-        @Override public int remove(Object entry) throws ReflectiveOperationException {
-            List<Object> live = live();
-            for (int i = 0; i < live.size(); i++) {
-                if (live.get(i) != entry) { continue; }
-                live.remove(i);
-                return i;
-            }
-            return -1;
+        @Override public int remove(Object entry) throws ReflectiveOperationException { return TableLists.remove(live(), entry); }
+
+        @Override public void restore(Object entry, int index) throws ReflectiveOperationException { TableLists.restore(live(), entry, index); }
+    }
+
+    private static final class Balls extends Listed {
+        private Balls() { super(SAG_MANAGER, "getBalls"); }
+
+        @Override public List<Object> inputs(Object entry) throws ReflectiveOperationException {
+            List<Object> out = new ArrayList<>();
+            EnderIoReflect.leaves(Arrays.asList((Object[]) EnderIoReflect.call(EnderIoReflect.read(entry, "ri"), "getEquivelentInputs")), out);
+            return out;
         }
 
-        @Override public void restore(Object entry, int index) throws ReflectiveOperationException {
-            List<Object> live = live();
-            live.add(Math.max(0, Math.min(index, live.size())), entry);
-        }
+        @Override public List<Object> outputs(Object entry) { return Collections.emptyList(); }
     }
 
     private static final class Alloy extends Recipes {

@@ -1,0 +1,7 @@
+{
+  "id": "thebetweenlands:steeping_pot_accepted",
+  "requires": ["thebetweenlands"],
+  "class": "thebetweenlands.common.inventory.container.ContainerSilkBundle",
+  "add": { "method": "acceptedItems#add", "args": ["stack:stack"] },
+  "list": { "field": "acceptedItems", "input": ["copy()"], "output": [] }
+}

@@ -1,0 +1,1 @@
+{ "id": "calculator:atomic_calculator", "requires": ["calculator"], "adapter": "calculator_native", "machine": "atomic_calculator" }

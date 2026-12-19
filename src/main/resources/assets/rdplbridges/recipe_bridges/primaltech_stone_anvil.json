@@ -1,0 +1,1 @@
+{ "id": "primaltech:stone_anvil", "requires": ["primal_tech"], "adapter": "primaltech_native", "machine": "stone_anvil" }

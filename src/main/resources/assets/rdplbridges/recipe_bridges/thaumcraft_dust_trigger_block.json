@@ -1,0 +1,7 @@
+{
+  "id": "thaumcraft:dust_trigger_block",
+  "requires": ["thaumcraft"],
+  "class": "thaumcraft.api.crafting.IDustTrigger",
+  "add": { "new": "thaumcraft.common.lib.crafting.DustTriggerSimple", "args": ["research:string", "block:block", "output:stack"] },
+  "list": { "field": "triggers", "entries": "thaumcraft.common.lib.crafting.DustTriggerSimple", "input": [], "output": ["result"] }
+}

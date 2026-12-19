@@ -1,0 +1,10 @@
+{
+  "id": "pneumaticcraft:refinery",
+  "requires": ["pneumaticcraft"],
+  "class": "me.desht.pneumaticcraft.common.recipes.RefineryRecipe",
+  "add": {
+    "new": "me.desht.pneumaticcraft.common.recipes.RefineryRecipe",
+    "args": ["temperature:int?=373", "input:fluid", "outputs:list:fluid"]
+  },
+  "list": { "field": "recipes", "input": ["input"], "output": ["outputs"] }
+}

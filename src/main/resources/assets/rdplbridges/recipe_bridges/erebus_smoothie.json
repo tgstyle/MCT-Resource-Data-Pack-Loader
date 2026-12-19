@@ -1,0 +1,7 @@
+{
+  "id": "erebus:smoothie",
+  "requires": ["erebus"],
+  "class": "erebus.recipes.SmoothieMakerRecipe",
+  "add": { "method": "addRecipe", "args": ["output:stack", "container:stack", "fluids:list:fluid", "inputs:list:ingredient"] },
+  "list": { "field": "recipes", "input": ["getInputs()", "getFluids()"], "output": ["getOutput()"], "roles": { "container": ["getContainer()"] } }
+}

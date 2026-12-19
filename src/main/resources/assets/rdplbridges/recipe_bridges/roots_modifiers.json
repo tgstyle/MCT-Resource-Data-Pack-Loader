@@ -1,0 +1,6 @@
+{
+  "id": "roots:modifiers",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "modifiers"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "betterwithmods:hopper",
+  "requires": ["betterwithmods"],
+  "class": "betterwithmods.common.registry.HopperInteractions",
+  "add": {
+    "new": "betterwithmods.common.registry.HopperInteractions$HopperRecipe",
+    "args": ["name:string", "input:lookup:mctmods.resourcedatapackloader.core.integration.betterwithmods.BetterWithModsIngredients.counted", "output:list:stack?=[]", "inWorldItemOutput:list:stack?=[]"]
+  },
+  "list": { "field": "RECIPES", "input": ["getInputs()"], "output": ["getOutputs()", "getSecondaryOutputs()"] }
+}

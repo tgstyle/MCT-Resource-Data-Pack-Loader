@@ -4,7 +4,7 @@
   "class": "com.codetaylor.mc.pyrotech.modules.tech.basic.ModuleTechBasic$Registries",
   "add": {
     "new": "com.codetaylor.mc.pyrotech.modules.tech.basic.recipe.SoakingPotRecipe",
-    "args": ["output:stack", "input:ingredient", "fluid:fluid", "campfire:boolean", "time:int"],
+    "args": ["output:stack", "input:ingredient", "fluid:fluid", "campfire:boolean?=false", "time:int"],
     "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
   },
   "list": { "field": "SOAKING_POT_RECIPE", "kind": "forge_registry", "input": ["getInputItem()", "getInputFluid()"], "output": ["getOutput()"] }

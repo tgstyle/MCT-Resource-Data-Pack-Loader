@@ -1,0 +1,7 @@
+{
+  "id": "futuremc:composter",
+  "requires": ["futuremc"],
+  "class": "thedarkcolour.futuremc.block.villagepillage.ComposterBlock$ItemsForComposter",
+  "add": { "method": "INSTANCE#add", "args": ["input:ingredient", "chance:int@0..100"] },
+  "list": { "field": "VALID_ITEMS", "by": "key", "input": ["getMatchingStacks()"], "output": [] }
+}

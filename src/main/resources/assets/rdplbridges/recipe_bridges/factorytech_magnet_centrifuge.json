@@ -1,0 +1,1 @@
+{ "id": "factorytech:magnet_centrifuge", "requires": ["factorytech"], "adapter": "factorytech_native", "machine": "magnet_centrifuge" }

@@ -1,0 +1,10 @@
+{
+  "id": "factorytech:grindstone",
+  "requires": ["factorytech"],
+  "class": "dalapo.factech.auxiliary.MachineRecipes",
+  "add": {
+    "new": "dalapo.factech.auxiliary.MachineRecipes$MachineRecipe",
+    "args": ["input:stack", "output:stack", "bad:boolean?=false"]
+  },
+  "list": { "field": "GRINDSTONE", "input": ["input"], "output": ["output"] }
+}

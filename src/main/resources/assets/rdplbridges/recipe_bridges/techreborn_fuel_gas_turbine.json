@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:fuel_gas_turbine",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "fuel_gas_turbine"
+}

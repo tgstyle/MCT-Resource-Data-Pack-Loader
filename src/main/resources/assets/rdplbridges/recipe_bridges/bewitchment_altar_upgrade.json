@@ -1,0 +1,1 @@
+{ "id": "bewitchment:altar_upgrade", "requires": ["bewitchment"], "adapter": "bewitchment_native", "machine": "altar_upgrade" }

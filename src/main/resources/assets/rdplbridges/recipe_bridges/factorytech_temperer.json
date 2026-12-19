@@ -1,0 +1,10 @@
+{
+  "id": "factorytech:temperer",
+  "requires": ["factorytech"],
+  "class": "dalapo.factech.auxiliary.MachineRecipes",
+  "add": {
+    "new": "dalapo.factech.tileentity.specialized.TileEntityTemperer$TempererRecipe",
+    "args": ["input:stack", "output:stack", "time:int?=5"]
+  },
+  "list": { "field": "TEMPERER", "input": ["input"], "output": ["output"] }
+}

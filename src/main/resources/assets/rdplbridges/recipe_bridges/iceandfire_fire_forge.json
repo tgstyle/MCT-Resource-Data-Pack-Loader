@@ -1,0 +1,7 @@
+{
+  "id": "iceandfire:fire_forge",
+  "requires": ["iceandfire"],
+  "class": "com.github.alexthe666.iceandfire.recipe.IafRecipeRegistry",
+  "add": { "new": "com.github.alexthe666.iceandfire.recipe.DragonForgeRecipe", "args": ["input:stack", "blood:stack", "output:stack"] },
+  "list": { "field": "FIRE_FORGE_RECIPES", "input": ["input", "blood"], "output": ["output"] }
+}

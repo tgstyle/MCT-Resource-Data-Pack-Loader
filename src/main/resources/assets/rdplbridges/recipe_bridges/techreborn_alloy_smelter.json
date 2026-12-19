@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:alloy_smelter",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "alloy_smelter"
+}

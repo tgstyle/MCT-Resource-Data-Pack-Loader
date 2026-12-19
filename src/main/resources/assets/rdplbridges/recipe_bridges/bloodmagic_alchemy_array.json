@@ -1,0 +1,10 @@
+{
+  "id": "bloodmagic:alchemy_array",
+  "requires": ["bloodmagic"],
+  "class": "WayofTime.bloodmagic.api.impl.BloodMagicAPI",
+  "add": {
+    "method": "INSTANCE.recipeRegistrar#addAlchemyArray",
+    "args": ["input:ingredient", "catalyst:ingredient", "output:stack", "texture:string?=null"]
+  },
+  "list": { "field": "INSTANCE.recipeRegistrar.alchemyArrayRecipes", "input": ["getInput()"], "output": ["getOutput()"] }
+}

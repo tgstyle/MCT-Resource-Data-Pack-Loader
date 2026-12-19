@@ -1,0 +1,1 @@
+{ "id": "integrateddynamics:mechanical_drying_basin", "requires": ["integrateddynamics"], "adapter": "integrateddynamics_native", "machine": "mechanical_drying_basin" }

@@ -1,0 +1,6 @@
+{
+  "id": "magneticraft:thermopile",
+  "requires": ["magneticraft"],
+  "adapter": "magneticraft_native",
+  "machine": "thermopile"
+}

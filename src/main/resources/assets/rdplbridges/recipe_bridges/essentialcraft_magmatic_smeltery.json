@@ -1,0 +1,15 @@
+{
+  "id": "essentialcraft:magmatic_smeltery",
+  "requires": ["essentialcraft"],
+  "class": "essentialcraft.api.OreSmeltingRecipe",
+  "add": {
+    "new": "essentialcraft.api.OreSmeltingRecipe",
+    "args": ["ore:string", "output:string", "color:int", "amount:int?=1"],
+    "then": [{ "method": "register" }]
+  },
+  "list": { "field": "RECIPES", "input": ["oreName"], "output": ["outputName"] },
+  "refresh": [
+    { "method": "RECIPE_MAP#clear" },
+    { "each": "RECIPES", "method": "RECIPE_MAP#put", "args": ["name:each.oreName", "recipe:each"] }
+  ]
+}

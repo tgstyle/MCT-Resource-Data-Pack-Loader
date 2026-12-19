@@ -1,0 +1,1 @@
+{ "id": "pneumaticcraft:heat_frame_cooling", "requires": ["pneumaticcraft"], "adapter": "pneumaticcraft_native", "machine": "heat_frame_cooling" }

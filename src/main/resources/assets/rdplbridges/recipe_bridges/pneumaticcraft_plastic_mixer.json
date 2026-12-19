@@ -1,0 +1,1 @@
+{ "id": "pneumaticcraft:plastic_mixer", "requires": ["pneumaticcraft"], "adapter": "pneumaticcraft_native", "machine": "plastic_mixer" }

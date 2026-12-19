@@ -1,0 +1,1 @@
+{ "id": "calculator:scientific_calculator", "requires": ["calculator"], "adapter": "calculator_native", "machine": "scientific_calculator" }

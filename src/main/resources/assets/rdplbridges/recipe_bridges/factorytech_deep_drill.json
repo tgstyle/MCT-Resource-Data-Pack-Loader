@@ -1,0 +1,1 @@
+{ "id": "factorytech:deep_drill", "requires": ["factorytech"], "adapter": "factorytech_native", "machine": "deep_drill" }

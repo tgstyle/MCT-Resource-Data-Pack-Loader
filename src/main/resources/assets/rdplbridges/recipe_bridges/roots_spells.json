@@ -1,0 +1,6 @@
+{
+  "id": "roots:spells",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "spells"
+}

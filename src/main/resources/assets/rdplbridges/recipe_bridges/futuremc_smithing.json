@@ -1,0 +1,7 @@
+{
+  "id": "futuremc:smithing",
+  "requires": ["futuremc"],
+  "class": "thedarkcolour.futuremc.recipe.smithing.SmithingRecipes",
+  "add": { "new": "thedarkcolour.futuremc.recipe.smithing.SmithingRecipe", "args": ["input:ingredient", "material:ingredient", "output:stack"] },
+  "list": { "field": "INSTANCE.getRecipes()", "input": ["input", "material"], "output": ["output"] }
+}

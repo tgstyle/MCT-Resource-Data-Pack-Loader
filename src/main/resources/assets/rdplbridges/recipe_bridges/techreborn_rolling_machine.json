@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:rolling_machine",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "rolling_machine"
+}

@@ -2,6 +2,16 @@
   "id": "industrialforegoing:ore_fermenter",
   "requires": ["industrialforegoing"],
   "class": "com.buuz135.industrial.api.recipe.ore.OreFluidEntryFermenter",
-  "add": { "new": "com.buuz135.industrial.api.recipe.ore.OreFluidEntryFermenter", "args": ["input:fluid", "output:fluid"] },
-  "list": { "field": "ORE_FLUID_FERMENTER", "input": ["getInput()"], "output": ["getOutput()"] }
+  "add": {
+    "new": "com.buuz135.industrial.api.recipe.ore.OreFluidEntryFermenter",
+    "args": [
+      { "name": "input", "kind": "object", "class": "net.minecraftforge.fluids.FluidStack", "args": ["fluid:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid", "amount:int?=1000", "tag:lookup:net.minecraft.nbt.JsonToNBT.getTagFromJson|func_180713_a?"] },
+      { "name": "output", "kind": "object", "class": "net.minecraftforge.fluids.FluidStack", "args": ["fluid:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid", "amount:int?=1000", "tag:lookup:net.minecraft.nbt.JsonToNBT.getTagFromJson|func_180713_a?"] }
+    ]
+  },
+  "list": {
+    "field": "ORE_FLUID_FERMENTER",
+    "input": ["getInput()", "getInput().tag.tagMap|field_74784_a.Ore.getString|func_150285_a_()"],
+    "output": ["getOutput()", "getOutput().tag.tagMap|field_74784_a.Ore.getString|func_150285_a_()"]
+  }
 }

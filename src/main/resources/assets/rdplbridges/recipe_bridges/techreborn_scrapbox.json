@@ -1,0 +1,6 @@
+{
+  "id": "techreborn:scrapbox",
+  "requires": ["techreborn"],
+  "adapter": "techreborn_native",
+  "machine": "scrapbox"
+}

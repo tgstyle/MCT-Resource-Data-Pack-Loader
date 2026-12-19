@@ -4,7 +4,7 @@
   "class": "vazkii.botania.api.BotaniaAPI",
   "add": {
     "method": "registerKnowledgeType",
-    "args": ["id:string", "color:enum", "autoUnlock:boolean"]
+    "args": ["id:string", "color:enum?=\"RESET\"", "autoUnlock:boolean?=false"]
   },
   "list": { "field": "knowledgeTypes", "by": "key", "input": ["toString()"], "output": [] }
 }

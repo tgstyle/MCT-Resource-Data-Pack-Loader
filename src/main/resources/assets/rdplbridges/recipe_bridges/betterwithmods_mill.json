@@ -1,0 +1,15 @@
+{
+  "id": "betterwithmods:mill",
+  "requires": ["betterwithmods"],
+  "class": "betterwithmods.common.BWRegistry",
+  "add": {
+    "new": "betterwithmods.common.registry.bulk.recipes.MillRecipe",
+    "args": ["input:list:lookup:mctmods.resourcedatapackloader.core.integration.betterwithmods.BetterWithModsIngredients.counted", "output:list:stack"],
+    "then": [
+      { "method": "setSound", "args": ["sound:string?"] },
+      { "method": "setTicks", "args": ["ticks:int?=1"] },
+      { "method": "setPriority", "args": ["priority:int?=1"] }
+    ]
+  },
+  "list": { "field": "MILLSTONE.getRecipes()", "input": ["getInputs()"], "output": ["getOutputs()"] }
+}

@@ -1,0 +1,1 @@
+{ "id": "calculator:glowstone_extractor", "requires": ["calculator"], "adapter": "calculator_native", "machine": "glowstone_extractor" }

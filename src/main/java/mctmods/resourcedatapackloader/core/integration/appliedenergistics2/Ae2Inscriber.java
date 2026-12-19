@@ -29,7 +29,7 @@ final class Ae2Inscriber extends Ae2Machine {
         return found;
     }
 
-    @Override public List<Object> outputs(Object entry) throws ReflectiveOperationException { return Collections.singletonList(AdapterReflect.call(entry, "getOutput")); }
+    @Override public List<Object> outputs(Object entry) throws ReflectiveOperationException { return AdapterReflect.single(entry, "getOutput"); }
 
     @Override public void add(JsonObject entry, String where) throws ReflectiveOperationException {
         Json.unknownKeys(entry, where, KEYS);
@@ -38,6 +38,7 @@ final class Ae2Inscriber extends Ae2Machine {
         ItemStack output = AdapterJson.item(entry, "output", where);
         ItemStack top = entry.has("top") ? AdapterJson.item(entry, "top", where) : null;
         ItemStack bottom = entry.has("bottom") ? AdapterJson.item(entry, "bottom", where) : null;
+        if (!entry.has("top") && !entry.has("bottom")) { AdapterJson.fail(where, "either top or bottom must be defined"); return; }
         if (type == null || inputs == null || output == null || entry.has("top") && top == null || entry.has("bottom") && bottom == null) { return; }
         Object registry = registry();
         Object builder = Objects.requireNonNull(AdapterReflect.call(registry, "builder"));
@@ -52,7 +53,7 @@ final class Ae2Inscriber extends Ae2Machine {
     }
 
     @Nullable private static Object type(JsonObject entry, String where) throws ReflectiveOperationException {
-        String name = Json.text(entry.get("type"));
+        String name = entry.has("type") ? Json.text(entry.get("type")) : "press";
         Object[] constants = AdapterReflect.type(PROCESS_TYPE).getEnumConstants();
         for (Object constant : constants) {
             if (constant.toString().equalsIgnoreCase(name)) { return constant; }

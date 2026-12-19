@@ -1,0 +1,1 @@
+{ "id": "integrateddynamics:squeezer", "requires": ["integrateddynamics"], "adapter": "integrateddynamics_native", "machine": "squeezer" }

@@ -1,0 +1,6 @@
+{
+  "id": "bewitchment:fortune",
+  "requires": ["bewitchment"],
+  "class": "net.minecraftforge.registries.RegistryManager",
+  "list": { "field": "ACTIVE.registries.bewitchment:fortune", "kind": "forge_registry", "input": ["getRegistryName().getPath|getResourcePath|func_110623_a()"], "output": [] }
+}

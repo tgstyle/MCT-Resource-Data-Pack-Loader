@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.core.integration.thermal;
 
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.ReflectionUtil;
+import mctmods.resourcedatapackloader.core.util.bridge.AdapterReflect;
 
 import com.google.gson.JsonObject;
 import java.lang.reflect.Field;
@@ -14,11 +15,13 @@ final class ThermalFisher implements ThermalMachine {
     private static final String MANAGER = "device.FisherManager";
     private final ThermalIssued issued = new ThermalIssued();
 
-    private static List<Object> fish() throws ReflectiveOperationException { return ReflectionUtil.cast(ThermalReflect.field(ThermalReflect.manager(MANAGER), "fishList")); }
+    private static List<Object> list(String name) throws ReflectiveOperationException { return ReflectionUtil.cast(ThermalReflect.field(ThermalReflect.manager(MANAGER), name)); }
 
-    private static List<Object> weights() throws ReflectiveOperationException { return ReflectionUtil.cast(ThermalReflect.field(ThermalReflect.manager(MANAGER), "weightList")); }
+    private static List<Object> fish() throws ReflectiveOperationException { return list("fishList"); }
 
-    private static Field total() throws ReflectiveOperationException { return ThermalReflect.access(ThermalReflect.manager(MANAGER), "totalWeight"); }
+    private static List<Object> weights() throws ReflectiveOperationException { return list("weightList"); }
+
+    private static Field total() throws ReflectiveOperationException { return AdapterReflect.access(ThermalReflect.manager(MANAGER), "totalWeight"); }
 
     @Override public List<Object> entries() throws ReflectiveOperationException {
         List<Object> fish = fish();

@@ -1,0 +1,1 @@
+{ "id": "pneumaticcraft:xp_fluid", "requires": ["pneumaticcraft"], "adapter": "pneumaticcraft_native", "machine": "xp_fluid" }

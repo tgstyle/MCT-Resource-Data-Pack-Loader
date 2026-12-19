@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.core.integration.pyrotech.PyrotechStagesTree;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import com.google.common.collect.ImmutableList;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.lang.reflect.Array;
@@ -20,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -54,7 +56,7 @@ final class BridgeArgs {
         return map;
     }
 
-    private static Class<?> wrap(Class<?> type) { return WRAPPERS.getOrDefault(type, type); }
+    static Class<?> wrap(Class<?> type) { return WRAPPERS.getOrDefault(type, type); }
 
     static List<ArgSpec> present(CallSpec call, JsonObject entry) {
         List<ArgSpec> present = new ArrayList<>();
@@ -87,10 +89,11 @@ final class BridgeArgs {
     private static int score(ArgSpec spec, Class<?> param) {
         switch (spec.kind()) {
             case "stack": return param == ItemStack.class ? 0 : param.isAssignableFrom(ItemStack.class) ? 2 : -1;
-            case "ingredient": return param == String.class || param == ItemStack.class || param == Ingredient.class || List.class.isAssignableFrom(param) ? 1 : param == Object.class ? 2 : -1;
+            case "ingredient": return param == Ingredient.class ? 0 : param == String.class || param == ItemStack.class || List.class.isAssignableFrom(param) ? 2 : param == Object.class ? 3 : -1;
             case "fluid": return param == FluidStack.class ? 0 : param.isAssignableFrom(FluidStack.class) ? 2 : -1;
             case "blockstate": return param == IBlockState.class ? 0 : param.isAssignableFrom(IBlockState.class) ? 2 : -1;
-            case "int": return numeric(param, int.class, Integer.class, long.class, Long.class);
+            case "int": return param == byte.class || param == Byte.class || param == short.class || param == Short.class ? 1 : numeric(param, int.class, Integer.class, long.class, Long.class);
+            case "long": return numeric(param, long.class, Long.class, int.class, Integer.class);
             case "float": return numeric(param, float.class, Float.class, double.class, Double.class);
             case "string": return param == String.class ? 0 : param == ResourceLocation.class ? 1 : param.isAssignableFrom(String.class) ? 2 : -1;
             case "block": return param == Block.class ? 0 : param.isAssignableFrom(Block.class) ? 2 : -1;
@@ -102,8 +105,11 @@ final class BridgeArgs {
             case "object": return objectScore(spec, param);
             case "lookup": return lookupScore(spec, param);
             case "entity": return param == Class.class ? 0 : param == Object.class ? 2 : -1;
+            case "entity_predicate":
+            case "predicate": return param == Predicate.class ? 0 : param == Object.class ? 2 : -1;
             case "pattern": return param == Object[].class ? 0 : -1;
             case "each":
+            case "field":
             case "null": return param.isPrimitive() ? -1 : 1;
             case "map": return param == Map.class ? 0 : param != Object.class && param.isAssignableFrom(LinkedHashMap.class) ? 1 : -1;
             case "stages": return PyrotechStagesTree.STAGES.equals(param.getName()) ? 0 : param == Object.class ? 2 : -1;
@@ -124,7 +130,7 @@ final class BridgeArgs {
             return each < 0 ? -1 : each + 1;
         }
         if (param == List.class) { return 0; }
-        return param.isAssignableFrom(ArrayList.class) ? 1 : -1;
+        return param.isAssignableFrom(ArrayList.class) || param.isAssignableFrom(ImmutableList.class) || param.isAssignableFrom(NonNullList.class) ? 1 : -1;
     }
 
     private static int objectScore(ArgSpec spec, Class<?> param) {
@@ -232,7 +238,8 @@ final class BridgeArgs {
             JsonElement given = entry.has(spec.name()) ? entry.get(spec.name()) : spec.fallback();
             if (given == null) { return null; }
             if (spec.optional() && given.isJsonNull() && !params[i].isPrimitive() && !params[i].isArray()) { continue; }
-            built[i] = ingredientList(generics, i, spec) ? elements(spec, given, Ingredient.class, where) : build(spec, given, params[i], where);
+            Type generic = i < generics.length ? generics[i] : params[i];
+            built[i] = collectionParam(spec, params[i], generic) ? collection(spec, given, params[i], generic, where) : build(spec, given, params[i], where);
             if (built[i] == null) { return null; }
         }
         return built;
@@ -286,8 +293,10 @@ final class BridgeArgs {
             case "ingredient": return ingredient(spec, value, wanted, where);
             case "fluid": return fluid(spec, value, where);
             case "blockstate": return blockState(spec, value, wanted, where);
-            case "int": return integer(spec, value, wanted, where);
-            case "float": return decimal(spec, value, wanted, where);
+            case "int": return BridgeNumbers.integer(spec, value, wanted, where);
+            case "long": return BridgeNumbers.whole(spec, value, wanted, where);
+            case "float": return BridgeNumbers.decimal(spec, value, wanted, where);
+            case "field": return BridgeRefs.field(spec, value, where);
             case "string": return isText(value) ? text(value, wanted) : bad(where, spec, value, "string", null);
             case "block": return BridgeRefs.block(spec, value, where);
             case "crafting": return BridgeRefs.crafting(spec, value, where);
@@ -298,6 +307,8 @@ final class BridgeArgs {
             case "object": return object(spec, value, where);
             case "lookup": return lookup(spec, value, where);
             case "entity": return entity(spec, value, where);
+            case "entity_predicate": return BridgeEntityPredicate.build(spec, value, where);
+            case "predicate": return predicate(spec, value, where);
             case "pattern": return BridgeCollections.pattern(spec, value, where);
             case "map": return BridgeCollections.map(spec, value, where);
             case "stages": return PyrotechStagesTree.build(value, where);
@@ -308,18 +319,6 @@ final class BridgeArgs {
     private static Object text(JsonElement value, Class<?> wanted) { return wanted == ResourceLocation.class ? new ResourceLocation(value.getAsString().trim()) : value.getAsString(); }
 
     static boolean isText(JsonElement value) { return value.isJsonPrimitive() && value.getAsJsonPrimitive().isString(); }
-
-    @Nullable private static Object integer(ArgSpec spec, JsonElement value, Class<?> wanted, String where) {
-        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) { return bad(where, spec, value, "int", null); }
-        double number = value.getAsDouble();
-        if (number != Math.rint(number) || Math.abs(number) > Integer.MAX_VALUE) { return bad(where, spec, value, "int", null); }
-        return wrap(wanted) == Long.class ? (Object) (long) number : (Object) (int) number;
-    }
-
-    @Nullable private static Object decimal(ArgSpec spec, JsonElement value, Class<?> wanted, String where) {
-        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) { return bad(where, spec, value, "float", null); }
-        return wrap(wanted) == Double.class ? (Object) value.getAsDouble() : (Object) value.getAsFloat();
-    }
 
     @Nullable private static Object constant(ArgSpec spec, JsonElement value, Class<?> wanted, String where) {
         Object[] constants = wanted.getEnumConstants();
@@ -347,6 +346,7 @@ final class BridgeArgs {
     @Nullable private static Object stack(ArgSpec spec, JsonElement value, String where) {
         if (!isText(value)) { return bad(where, spec, value, "stack", null); }
         String text = value.getAsString();
+        if ("empty".equalsIgnoreCase(text.trim())) { return ItemStack.EMPTY; }
         String ore = ItemSelection.oreName(text.trim());
         if (ore == null) { return stackText(text, spec, value, where); }
         ItemStack found = oreStack(ore);
@@ -370,6 +370,13 @@ final class BridgeArgs {
         }
         if (wanted == Ingredient.class) { return Ingredient.fromStacks(stacks.toArray(new ItemStack[0])); }
         return wanted.isAssignableFrom(ArrayList.class) ? stacks : bad(where, spec, value, "ingredient", null);
+    }
+
+    @Nullable private static Object predicate(ArgSpec spec, JsonElement value, String where) {
+        Object found = ingredient(spec, value, Ingredient.class, where);
+        if (!(found instanceof Ingredient)) { return null; }
+        Ingredient ingredient = (Ingredient) found;
+        return (Predicate<ItemStack>) ingredient::apply;
     }
 
     @Nullable private static Object fluid(ArgSpec spec, JsonElement value, String where) {
@@ -402,11 +409,26 @@ final class BridgeArgs {
         return built;
     }
 
-    private static boolean ingredientList(Type[] generics, int index, ArgSpec spec) {
+    private static Class<?> elementClass(Class<?> param, Type generic) {
+        Type argument = generic instanceof ParameterizedType ? ((ParameterizedType) generic).getActualTypeArguments()[0] : null;
+        if (argument == Ingredient.class) { return Ingredient.class; }
+        return argument instanceof Class && param != List.class ? (Class<?>) argument : Object.class;
+    }
+
+    private static boolean collectionParam(ArgSpec spec, Class<?> param, Type generic) {
+        if (!"list".equals(spec.kind()) || param.isArray()) { return false; }
+        if (!param.isAssignableFrom(ArrayList.class)) { return true; }
         ArgSpec element = spec.element();
-        if (element == null || !"list".equals(spec.kind()) || !"ingredient".equals(element.kind()) || index >= generics.length || !(generics[index] instanceof ParameterizedType)) { return false; }
-        ParameterizedType generic = (ParameterizedType) generics[index];
-        return generic.getRawType() == List.class && generic.getActualTypeArguments()[0] == Ingredient.class;
+        return param == List.class && element != null && "ingredient".equals(element.kind()) && elementClass(param, generic) == Ingredient.class;
+    }
+
+    @Nullable private static Object collection(ArgSpec spec, JsonElement value, Class<?> param, Type generic, String where) {
+        List<Object> built = elements(spec, value, elementClass(param, generic), where);
+        if (built == null || param.isAssignableFrom(ArrayList.class)) { return built; }
+        if (param.isAssignableFrom(ImmutableList.class)) { return ImmutableList.copyOf(built); }
+        NonNullList<Object> result = NonNullList.create();
+        result.addAll(built);
+        return result;
     }
 
     @Nullable private static Object list(ArgSpec spec, JsonElement value, Class<?> wanted, String where) {

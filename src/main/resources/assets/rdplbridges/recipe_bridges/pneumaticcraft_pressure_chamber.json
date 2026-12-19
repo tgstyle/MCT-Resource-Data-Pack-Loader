@@ -1,0 +1,1 @@
+{ "id": "pneumaticcraft:pressure_chamber", "requires": ["pneumaticcraft"], "adapter": "pneumaticcraft_native", "machine": "pressure_chamber" }

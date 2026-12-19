@@ -4,7 +4,7 @@
   "class": "mctmods.immersivetechnology.common.recipes.HeatExchangerRecipe",
   "add": {
     "method": "addRecipe",
-    "args": ["fluidOutput0:fluid", "fluidOutput1:fluid", "fluidInput0:fluid", "fluidInput1:fluid", "energy:int", "time:int"]
+    "args": ["fluidOutput0:fluid", "fluidOutput1:fluid?=null", "fluidInput0:fluid", "fluidInput1:fluid", "energy:int", "time:int"]
   },
   "list": { "field": "recipeList", "input": ["fluidInput0", "fluidInput1"], "output": ["fluidOutput0", "fluidOutput1"] }
 }

@@ -1,0 +1,6 @@
+{
+  "id": "roots:fey_crafter",
+  "requires": ["roots"],
+  "adapter": "roots_native",
+  "machine": "fey_crafter"
+}

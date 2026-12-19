@@ -1,0 +1,6 @@
+{
+  "id": "bewitchment:curse",
+  "requires": ["bewitchment"],
+  "class": "net.minecraftforge.registries.RegistryManager",
+  "list": { "field": "ACTIVE.registries.bewitchment:curse", "kind": "forge_registry", "input": ["input", "getRegistryName().getPath|getResourcePath|func_110623_a()"], "output": [] }
+}

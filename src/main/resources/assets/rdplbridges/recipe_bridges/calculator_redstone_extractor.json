@@ -1,0 +1,1 @@
+{ "id": "calculator:redstone_extractor", "requires": ["calculator"], "adapter": "calculator_native", "machine": "redstone_extractor" }

@@ -1,0 +1,7 @@
+{
+  "id": "betterwithaddons:lure_tree_blacklist",
+  "requires": ["betterwithaddons"],
+  "class": "betterwithaddons.tileentity.TileEntityLureTree",
+  "add": { "method": "addBlacklistEntry", "args": ["entity:entity"] },
+  "list": { "field": "BLACKLIST", "input": ["getName()"], "output": [] }
+}

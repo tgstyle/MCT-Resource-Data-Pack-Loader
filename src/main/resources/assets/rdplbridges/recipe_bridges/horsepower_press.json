@@ -1,0 +1,7 @@
+{
+  "id": "horsepower:press",
+  "requires": ["horsepower"],
+  "class": "se.gory_moon.horsepower.recipes.HPRecipes",
+  "add": { "method": "INSTANCE#addPressRecipe", "args": ["input:stack", "output:stack"] },
+  "list": { "field": "INSTANCE.pressRecipes", "input": ["input"], "output": ["output", "outputFluid"] }
+}
