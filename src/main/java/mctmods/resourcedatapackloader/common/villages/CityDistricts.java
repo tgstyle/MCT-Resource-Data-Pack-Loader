@@ -27,7 +27,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 
 public final class CityDistricts {
     private static final int SITE_MARGIN = 4;
@@ -58,7 +57,7 @@ public final class CityDistricts {
         int room = CityPlan.district() - CityPlan.fullWidth();
         int wantedX = pin[0] + 1 - CityPlan.windowOf(districtX, true) - half;
         int wantedZ = pin[1] + 1 - CityPlan.windowOf(districtZ, false) - half;
-        int[] cross = {Mth.clamp(wantedX, 0, room), Mth.clamp(wantedZ, 0, room)};
+        int[] cross = {Math.clamp(wantedX, 0, room), Math.clamp(wantedZ, 0, room)};
         if ((cross[0] != wantedX || cross[1] != wantedZ) && SHIFTED.add(CityPlan.packed(pin[0], pin[1]))) { ContentLog.LOGGER.info("The well of the village pinned at {}, {} stands {} block(s) off the pin in x and {} in z: the pin lies so near its district's edge that the plaza street would cross into the next district, which is planned apart from it", pin[0], pin[1], cross[0] - wantedX, cross[1] - wantedZ); }
         return cross;
     }

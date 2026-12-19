@@ -3,7 +3,6 @@ package mctmods.resourcedatapackloader.common.pregen;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.concurrent.atomic.AtomicInteger;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
 public final class SpawnProgress {
@@ -38,7 +37,7 @@ public final class SpawnProgress {
     }
 
     public static int shown(int game) {
-        int held = Mth.clamp(game, 0, 100);
+        int held = Math.clamp(game, 0, 100);
         int now;
         if (!spawning) {
             int queued = QUEUED.get();

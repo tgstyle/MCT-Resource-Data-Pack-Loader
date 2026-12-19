@@ -14,7 +14,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
-public final class TemplateFilters implements StructureProcessor {
+public final class TemplateFilters implements LineProcessor {
     private static final MapCodec<TemplateFilters> CODEC = MapCodec.unit(() -> new TemplateFilters(false, false));
     private static final StructureProcessor BROKEN = new TemplateFilters(true, false);
     private static final StructureProcessor NOTHING = new TemplateFilters(false, false);
@@ -39,7 +39,7 @@ public final class TemplateFilters implements StructureProcessor {
         return broken ? BROKEN_KEEPING_PORTALS : PORTALS;
     }
 
-    @Override @Nullable public StructureTemplate.StructureBlockInfo process(@Nonnull LevelReader level, @Nonnull BlockPos offset, @Nonnull BlockPos pos, @Nonnull StructureTemplate.StructureBlockInfo raw,
+    @Override @Nullable public StructureTemplate.StructureBlockInfo placeBlock(@Nonnull LevelReader level, @Nonnull BlockPos offset, @Nonnull BlockPos pos, @Nonnull StructureTemplate.StructureBlockInfo raw,
             @Nonnull StructureTemplate.StructureBlockInfo info, @Nonnull StructurePlaceSettings settings, @Nullable StructureTemplate template) {
         if (!brokenOnly && !keepPortals) { return null; }
         BlockState there = level.getBlockState(info.pos());

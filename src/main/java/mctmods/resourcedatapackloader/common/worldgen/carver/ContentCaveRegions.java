@@ -55,7 +55,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.util.Mth;
 import net.minecraft.util.random.Weighted;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.WorldGenLevel;
@@ -450,13 +449,13 @@ public final class ContentCaveRegions {
             else if (element.isJsonObject()) { structures.add(new PickDef(Settings.lower(Json.getString(element.getAsJsonObject(), "structure", "")),Math.max(1, Json.getInt(element.getAsJsonObject(), "weight", 1)))); }
         }
         return new CaveRegionDef(key, Math.max(0, Json.getInt(json, "weight", 1)), minHeight, maxHeight, Json.strings(json, "dimensions"),
-                cover(key, json, "floorCover"), Mth.clamp(Json.getFloat(json, "floorChance", 1.0F), 0.0F, 1.0F),
-                cover(key, json, "ceilingCover"), Mth.clamp(Json.getFloat(json, "ceilingChance", 1.0F), 0.0F, 1.0F),
+                cover(key, json, "floorCover"), Math.clamp(Json.getFloat(json, "floorChance", 1.0F), 0.0F, 1.0F),
+                cover(key, json, "ceilingCover"), Math.clamp(Json.getFloat(json, "ceilingChance", 1.0F), 0.0F, 1.0F),
                 List.copyOf(replace), ContentBiomeParser.spawns(key, json, 8, 4), Json.getBoolean(json, "keepDefaultSpawns", false),
-                List.copyOf(structures), Mth.clamp(Json.getFloat(json, "structureChance", 1.0F), 0.0F, 1.0F),
+                List.copyOf(structures), Math.clamp(Json.getFloat(json, "structureChance", 1.0F), 0.0F, 1.0F),
                 Json.getString(json, "structureLoot", "").trim(), json.has("biome") ? biome(key, Json.getString(json, "biome", "")) : null, Json.strings(json, "requires"),
-                Json.getString(json, "ambientSound", "").trim(), Mth.clamp(Json.getFloat(json, "soundChance", 0.0111F), 0.0F, 1.0F),
-                Json.getString(json, "particle", "").trim(), Mth.clamp(Json.getFloat(json, "particleChance", 0.00625F), 0.0F, 1.0F),
+                Json.getString(json, "ambientSound", "").trim(), Math.clamp(Json.getFloat(json, "soundChance", 0.0111F), 0.0F, 1.0F),
+                Json.getString(json, "particle", "").trim(), Math.clamp(Json.getFloat(json, "particleChance", 0.00625F), 0.0F, 1.0F),
                 json.has("waterLevel") ? Json.getInt(json, "waterLevel") : CaveRegionDef.NO_WATER, SkyStoneDef.read(json, key), ContentParserRespawn.parse(key, json));
     }
 

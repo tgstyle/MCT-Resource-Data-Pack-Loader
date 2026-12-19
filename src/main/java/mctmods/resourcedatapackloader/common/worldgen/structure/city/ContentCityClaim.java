@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.worldgen.structure.city;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.util.worldgen.LineStarts;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentPlacer;
 import mctmods.resourcedatapackloader.common.worldgen.structure.ContentStructureControl;
 import mctmods.resourcedatapackloader.common.worldgen.structure.ContentStructurePins;
@@ -30,7 +31,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
@@ -98,7 +98,7 @@ public final class ContentCityClaim {
     }
 
     public static boolean overrides(StructureStart start, long seed, ChunkGenerator generator, RandomState random, RegistryAccess registries) {
-        if (ContentCity.idle() || !start.isValid()) { return false; }
+        if (ContentCity.idle() || !LineStarts.valid(start)) { return false; }
         Structure structure = start.getStructure();
         Identifier id = registries.lookupOrThrow(Registries.STRUCTURE).getKey(structure);
         if (structure.type() == StructureType.OCEAN_RUIN || structure.type() == StructureType.OCEAN_MONUMENT) { return overBore(start, CityGround.of(seed, generator, random, registries), id); }
@@ -281,7 +281,7 @@ public final class ContentCityClaim {
                 ChunkPos start = ChunkPos.unpack(packed);
                 if (!level.hasChunk(start.x(), start.z())) { continue; }
                 StructureStart held = level.getChunk(start.x(), start.z(), ChunkStatus.STRUCTURE_STARTS).getStartForStructure(structure);
-                if (held == null || !held.isValid()) { continue; }
+                if (!LineStarts.valid(held)) { continue; }
                 found.addAll(held.getPieces());
             }
         }
@@ -355,8 +355,8 @@ public final class ContentCityClaim {
 
     @Nullable private static Road cityRoadIn(WorldGenLevel level, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, BoundingBox road, int under, int tall) {
         if (!road.intersects(minX, minZ, maxX, maxZ)) { return null; }
-        int x = Mth.clamp(minX, road.minX(), road.maxX());
-        int z = Mth.clamp(minZ, road.minZ(), road.maxZ());
+        int x = Math.clamp(minX, road.minX(), road.maxX());
+        int z = Math.clamp(minZ, road.minZ(), road.maxZ());
         int bed = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1 - under;
         return maxY < bed || minY > bed + tall ? null : new Road("city's road or railway", x, z);
     }

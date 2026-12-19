@@ -10,7 +10,6 @@ import mctmods.resourcedatapackloader.common.pack.io.bedrock.Molang;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 
 final class BedrockPlayback implements Molang.Context {
     private static final float WALKING = 0.05F;
@@ -73,13 +72,13 @@ final class BedrockPlayback implements Molang.Context {
 
     private static float time(String state, RenderPackLiving.State source, BedrockAnimation animation) {
         float raw = switch (state) {
-            case BedrockStates.DEATH -> Mth.clamp(source.deathTime / DEATH_TICKS, 0.0F, 1.0F) * animation.length();
+            case BedrockStates.DEATH -> Math.clamp(source.deathTime / DEATH_TICKS, 0.0F, 1.0F) * animation.length();
             case BedrockStates.HURT -> source.hurtDuration > 0 ? (1.0F - (source.hurtTime - source.partialTick) / source.hurtDuration) * animation.length() : 0.0F;
             case BedrockStates.ATTACK -> source.swing * animation.length();
             default -> source.ageInTicks / 20.0F;
         };
         if (animation.length() <= 0.0F) { return 0.0F; }
         if (animation.loop() == BedrockAnimation.Loop.LOOP) { return raw - animation.length() * (float) Math.floor(raw / animation.length()); }
-        return Mth.clamp(raw, 0.0F, animation.length());
+        return Math.clamp(raw, 0.0F, animation.length());
     }
 }

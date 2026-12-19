@@ -34,6 +34,7 @@ import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.weights.WeightStacks;
 import mctmods.resourcedatapackloader.core.config.Config;
+import mctmods.resourcedatapackloader.core.util.LineSalt;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -99,6 +100,7 @@ public final class RDPLNetwork {
         registrar.playToServer(KeyPressMessage.TYPE, KeyPressMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { KeyPressMessage.receive(player, message.id()); } });
         registrar.playToServer(ScriptSendMessage.TYPE, ScriptSendMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { ClientMessages.receive(player, message.name(), message.json()); } });
         registrar.playToClient(StageTagsMessage.TYPE, StageTagsMessage.CODEC, (message, _) -> { if (FMLEnvironment.getDist() == Dist.CLIENT) { ClientStages.receive(message.tags()); } });
+        LineSalt.register(registrar);
     }
 
     public static boolean sendSyncData(ServerPlayer player, SyncDataMessage message) { return !Config.content.vanillaClients() && send(player, message); }

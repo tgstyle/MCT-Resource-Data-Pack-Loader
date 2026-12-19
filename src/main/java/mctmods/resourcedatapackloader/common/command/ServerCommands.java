@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.ownership.OwnershipCommand;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimCommand;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pregen.ContentPregen;
+import mctmods.resourcedatapackloader.core.util.Args;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -25,7 +26,7 @@ public final class ServerCommands {
         CommandLocateLock.apply(dispatcher);
         CommandLocateDungeons.apply(dispatcher);
         dispatcher.register(CommandShared.tree(NAME, ServerCommands::reload, "rdpl.command.serverunusednote", "rdpl.command.config.servernote", true)
-                .then(Commands.literal("pregen").requires(source -> CommandShared.allowed(source, CommandLevels.named("pregen")))
+                .then(Commands.literal("pregen").requires(CommandShared.needs(() -> CommandLevels.named("pregen")))
                         .then(Commands.literal("status").executes(context -> {
                             CommandShared.ran(context.getSource(), NAME, "pregen status");
                             CommandShared.send(context.getSource(), ChatFormatting.GREEN, Component.literal(ContentPregen.state(context.getSource().getPlayer())));
@@ -36,7 +37,7 @@ public final class ServerCommands {
                             CommandShared.send(context.getSource(), ChatFormatting.YELLOW, CommandShared.tr(ContentPregen.stop() ? "rdpl.command.pregenstopping" : "rdpl.command.pregennothing"));
                             return 1;
                         }))
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(0, 8192)).executes(context -> {
+                        .then(Commands.argument("radius", Args.integer(0, 8192)).executes(context -> {
                             CommandSourceStack source = context.getSource();
                             int radius = IntegerArgumentType.getInteger(context, "radius");
                             CommandShared.ran(source, NAME, "pregen " + radius);

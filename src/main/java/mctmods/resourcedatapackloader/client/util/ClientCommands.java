@@ -4,8 +4,8 @@ import mctmods.resourcedatapackloader.common.command.CommandShared;
 import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -22,7 +22,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 
@@ -35,12 +34,12 @@ public final class ClientCommands {
 
     public static void register(RegisterClientCommandsEvent event) {
         LiteralArgumentBuilder<CommandSourceStack> tree = CommandShared.tree(NAME, ClientCommands::reload, "rdpl.command.unusednote", "rdpl.command.config.note", false);
-        for (String sent : FORWARDED) { tree.then(Commands.literal(sent).executes(_ -> forward(sent)) .then(Commands.argument("rest", StringArgumentType.greedyString()) .suggests((_, suggestions) -> suggest(sent, suggestions)) .executes(context -> forward(sent + " " + StringArgumentType.getString(context, "rest"))))); }
+        for (String sent : FORWARDED) { tree.then(Commands.literal(sent).executes(_ -> forward(sent)) .then(Commands.argument("rest", StringArgumentType.greedyString()) .suggests(Suggest.shared(false, (_, suggestions) -> suggest(sent, suggestions))) .executes(context -> forward(sent + " " + StringArgumentType.getString(context, "rest"))))); }
         tree.then(Commands.literal("biome").then(Commands.literal("find").then(Commands.argument("rest", StringArgumentType.greedyString())
-                .suggests((_, suggestions) -> suggest("biome find", suggestions))
+                .suggests(Suggest.shared(false, (_, suggestions) -> suggest("biome find", suggestions)))
                 .executes(context -> forward("biome find " + StringArgumentType.getString(context, "rest"))))));
         tree.then(Commands.literal("reload").then(Commands.argument("group", StringArgumentType.word())
-                .suggests((_, suggestions) -> SharedSuggestionProvider.suggest(ReloadGroups.names(), suggestions))
+                .suggests(Suggest.shared(false, (_, suggestions) -> Suggest.of(ReloadGroups.names(), suggestions)))
                 .executes(context -> reloadGroup(context, StringArgumentType.getString(context, "group")))));
         event.getDispatcher().register(tree);
     }
@@ -49,13 +48,11 @@ public final class ClientCommands {
         IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
         LocalPlayer player = Minecraft.getInstance().player;
         ServerPlayer held = server == null || player == null ? null : server.getPlayerList().getPlayer(player.getUUID());
-        if (held == null) { return "goto".equals(sent) ? SharedSuggestionProvider.suggest(ContentStructureSearch.aliases(), suggestions) : suggestions.buildFuture(); }
+        if (held == null) { return "goto".equals(sent) ? Suggest.of(ContentStructureSearch.aliases(), suggestions) : suggestions.buildFuture(); }
         String prefix = SERVER + " " + sent + " ";
         String typed = prefix + suggestions.getRemaining();
         int shift = suggestions.getStart() - prefix.length();
-        CommandDispatcher<CommandSourceStack> dispatcher = server.getCommands().getDispatcher();
-        return CompletableFuture.supplyAsync(() -> dispatcher.parse(typed, held.createCommandSourceStack()), server)
-                .thenCompose(dispatcher::getCompletionSuggestions)
+        return Suggest.complete(server, held, typed)
                 .thenApply(found -> shifted(found, shift, suggestions.getInput()));
     }
 

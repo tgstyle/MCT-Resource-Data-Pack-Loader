@@ -9,11 +9,19 @@
     "mixins": [
         "resources.ResourceManagerRegistryLoadTaskMixin",
         "world.level.levelgen.NoiseChunkMixin",
+        "world.level.chunk.ChunkGeneratorMixin",
+        "world.level.levelgen.structure.templatesystem.StructureTemplateManagerMixin",
         "world.level.levelgen.placement.FeaturePlacerMixin",
         "world.level.levelgen.material.MaterialRuleContextMixin",
         "world.attribute.EnvironmentAttributeSystemMixin",
         "world.level.levelgen.AquiferMixin",
-        "world.clock.ServerClockTicksMixin"
+        "world.clock.ServerClockTicksMixin",
+        "world.inventory.EnchantmentMenuMixin",
+        "world.entity.LivingEntityMixin",
+        "world.entity.ai.goal.MeleeAttackGoalCooldownMixin"
+    ],
+    "client": [
+        "client.gui.components.DebugScreenOverlayMixin"
     ],
     "injectors": {
         "defaultRequire": 1

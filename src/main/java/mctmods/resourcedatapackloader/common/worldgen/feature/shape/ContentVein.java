@@ -24,7 +24,7 @@ public final class ContentVein extends ContentPlacedShape {
         float turn = random.nextFloat() * HALF_TURN;
         double lowY = origin.getY() + random.nextInt(3) - 2;
         double highY = origin.getY() + random.nextInt(3) - 2;
-        int blocks = Mth.clamp(size.pick(random), 1, MOST_BLOCKS);
+        int blocks = Math.clamp(size.pick(random), 1, MOST_BLOCKS);
         if (sparse) { blocks = thinned(blocks, turn, lowY > highY); }
         else if (blocks < SCATTER_BELOW) { return scatter(placer, random, blocks, origin); }
         double reach = Mth.sin(turn) * blocks / 8.0D;

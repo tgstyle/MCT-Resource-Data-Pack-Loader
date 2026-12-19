@@ -22,5 +22,5 @@ final class CommandLevels {
 
     static int named(String entry) { return ContentStructureSearch.listedLevel(KEY, entry, DEFAULTS.getOrDefault(entry, CommandShared.OPERATOR)); }
 
-    static LiteralArgumentBuilder<CommandSourceStack> gate(String entry, LiteralArgumentBuilder<CommandSourceStack> root) { return root.requires(source -> CommandShared.allowed(source, named(entry))); }
+    static LiteralArgumentBuilder<CommandSourceStack> gate(String entry, LiteralArgumentBuilder<CommandSourceStack> root) { return root.requires(CommandShared.needs(() -> named(entry))); }
 }

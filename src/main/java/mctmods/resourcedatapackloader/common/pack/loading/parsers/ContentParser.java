@@ -46,7 +46,6 @@ import java.util.Set;
 import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 public final class ContentParser {
     public static final String DEFAULT_TYPE = "basic";
@@ -103,7 +102,7 @@ public final class ContentParser {
         String harvestTool = Settings.lower(Json.getString(json, "harvestTool", "pickaxe"));
         if (!harvestTool.isEmpty() && !ContentToolTypes.HARVEST.contains(harvestTool)) { ContentLog.LOGGER.warn("Block {} names harvestTool '{}', which no tool on this line answers to, so only the material decides what harvests it. Known tools are {}; a modded tool reads its own block tag, which a variant can name under '{}'", key, harvestTool, ContentToolTypes.HARVEST, TAGS); }
         retiredPlantTypes(key, json);
-        int maxAge = Mth.clamp(Json.getInt(json, "maxAge", 7), 1, 7);
+        int maxAge = Math.clamp(Json.getInt(json, "maxAge", 7), 1, 7);
         return new BlockDef(key, type,
                 Settings.lower(Json.getString(json, "material", ContentBlockTypes.BANNER.equals(type) ? "wood" : "rock")),
                 Settings.lower(Json.getString(json, "mapColor", "")),
@@ -136,7 +135,7 @@ public final class ContentParser {
                 behaviors(key, json),
                 Json.getString(json, "tint", "").trim(),
                 Json.getString(json, "leafSapling", "").trim(),
-                Mth.clamp(Json.getInt(json, "leafSaplingChance", 5), 0, 100),
+                Math.clamp(Json.getInt(json, "leafSaplingChance", 5), 0, 100),
                 location(Json.getString(json, "opensWith", "")),
                 Json.getString(json, "openSound", "").trim(),
                 portal(key, json, null, true, false, PORTAL_KEYS),
@@ -216,12 +215,12 @@ public final class ContentParser {
         }
         return new BlockVariant(id, id.getPath(),
                 Settings.lower(Json.getString(json, "rarity", "common")),
-                Mth.clamp(Json.getInt(json, "maxSize", 64), 1, 64),
+                Math.clamp(Json.getInt(json, "maxSize", 64), 1, 64),
                 tags(key, id.getPath(), json),
                 Json.getFloat(json, "hardness", 1.0F),
                 Json.getFloat(json, "resistance", 5.0F),
                 Json.getInt(json, "harvestLevel", 0),
-                Mth.clamp(Json.getInt(json, "light", 0), 0, 15),
+                Math.clamp(Json.getInt(json, "light", 0), 0, 15),
                 Collections.unmodifiableList(drops),
                 portal(key, json, null, true, false, PORTAL_KEYS),
                 ContentParserEffects.contact(json, key + " " + id.getPath()),
@@ -333,7 +332,7 @@ public final class ContentParser {
             ContentLog.LOGGER.error("A drop for '{}' in {} names '{}', which is not a valid id, skipping it", name, key, entity.isEmpty() ? block : entity);
             return null;
         }
-        return new DropDef(item, spawned, amount(json, "amount", 1, 0), Mth.clamp(Json.getInt(json, "chance", guaranteed ? 100 : 0), 0, 100), Json.atLeast(json, "weight", 0, 0), chances);
+        return new DropDef(item, spawned, amount(json, "amount", 1, 0), Math.clamp(Json.getInt(json, "chance", guaranteed ? 100 : 0), 0, 100), Json.atLeast(json, "weight", 0, 0), chances);
     }
 
     @Nullable public static ItemDef item(Identifier key, String contents) {
@@ -352,7 +351,7 @@ public final class ContentParser {
             Json.unknownKeys(variant, VARIANTS, ITEM_VARIANT_KEYS);
             variants.add(new ItemVariant(id, id.getPath(),
                     Settings.lower(Json.getString(variant, "rarity", "common")),
-                    Mth.clamp(Json.getInt(variant, "maxSize", 64), 1, 64),
+                    Math.clamp(Json.getInt(variant, "maxSize", 64), 1, 64),
                     tags(key, id.getPath(), variant),
                     Json.getInt(variant, "healAmount", 0),
                     Json.getFloat(variant, "saturation", 0.0F),
@@ -419,10 +418,10 @@ public final class ContentParser {
                 color(Json.getString(json, "color", ""), key),
                 still == null ? Identifier.parse(DEFAULT_STILL) : still,
                 flow == null ? Identifier.parse(DEFAULT_FLOW) : flow,
-                Json.getInt(json, "temperature", 300),
-                Json.getInt(json, "density", 1000),
+                Json.getInt(json, "temperature", FluidDef.DEFAULT_TEMPERATURE),
+                Json.getInt(json, "density", FluidDef.DEFAULT_DENSITY),
                 Json.getInt(json, "viscosity", 1000),
-                Mth.clamp(Json.getInt(json, "luminosity", 0), 0, 15),
+                Math.clamp(Json.getInt(json, "luminosity", 0), 0, 15),
                 Json.getBoolean(json, "gaseous", false),
                 Json.getBoolean(json, "bucket", true),
                 ContentParserFluids.blockWanted(json),
@@ -497,7 +496,7 @@ public final class ContentParser {
         return new ExposureDef(key, Json.atLeast(json, "scanInterval", 20, 1), Json.atLeast(json, "range", 10, 0), Json.getBoolean(json, "skipsCreative", true),
                 Json.atLeast(json, "sourcesForNextLevel", 0, 0), Immunity.parse(key, json), blocks, items, dimensions, Collections.unmodifiableList(levels),
                 carriers, Json.getBoolean(json, "contagious", false), catchers, Json.atLeast(json, "contagionRange", 4, 0),
-                Mth.clamp(Json.getFloat(json, "contagionChance", 0.1F), 0.0F, 1.0F), Json.atLeast(json, "contagionDuration", 1200, 1),
+                Math.clamp(Json.getFloat(json, "contagionChance", 0.1F), 0.0F, 1.0F), Json.atLeast(json, "contagionDuration", 1200, 1),
                 weather, names(key, CardPlace.dimensionIds(Json.names(json, "weatherDimensions")), "weatherDimensions"), names(key, CardPlace.dimensionIds(Json.names(json, "inDimensions")), "inDimensions"), biomes, environments, structures, caveRegions, Collections.unmodifiableList(heights),
                 seasons, location(CardPlace.dimensionId(Json.getString(json, "seasonDimension", "").trim())), ContentParserGames.runs(json, "onClear", key));
     }
@@ -580,7 +579,7 @@ public final class ContentParser {
         JsonObject entry = Json.getJsonObject(json, "growth");
         Json.unknownKeys(entry, "growth", GROWTH_KEYS);
         return new GrowthDef(Json.atLeast(entry, "maxHeight", 3, 1),
-                Mth.clamp(Json.getInt(entry, "stages", 16), 1, 16),
+                Math.clamp(Json.getInt(entry, "stages", 16), 1, 16),
                 Json.strings(entry, "soil"),
                 Json.getBoolean(entry, "needsWater", false),
                 Json.atLeast(entry, "waterRange", 1, 1),

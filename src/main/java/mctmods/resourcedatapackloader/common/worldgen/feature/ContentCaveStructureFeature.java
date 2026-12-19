@@ -16,7 +16,6 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -61,7 +60,7 @@ public final class ContentCaveStructureFeature {
                     int lowest = Math.max(least, floor + 1);
                     int highest = Math.min(region.maxHeight(), ceiling - 1);
                     if (lowest > highest) { continue; }
-                    int start = Mth.clamp(centerY, lowest, highest);
+                    int start = Math.clamp(centerY, lowest, highest);
                     if (!ContentCaveRegions.holds(level, region, new BlockPos(wx, start, wz))) { continue; }
                     if (region.structureChance() < 1.0F && ((cellHash >>> 24) & 0xFFFFF) / (float) (1 << 20) >= region.structureChance()) { continue; }
                     int seat = caveFloor(level, wx, wz, start, lowest, highest);

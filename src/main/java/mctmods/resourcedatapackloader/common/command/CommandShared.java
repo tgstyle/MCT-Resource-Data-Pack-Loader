@@ -63,8 +63,11 @@ import mctmods.resourcedatapackloader.common.worldgen.placement.ContentGenerator
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentReplacements;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeons;
+import mctmods.resourcedatapackloader.core.util.Args;
+import mctmods.resourcedatapackloader.core.util.Gates;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.PackMarks;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -80,12 +83,12 @@ import java.util.Map;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.BlockPos;
@@ -106,6 +109,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.Level;
@@ -126,10 +130,16 @@ public final class CommandShared {
 
     static int refuse(CommandSourceStack source, String text) { return refuse(source, Component.literal(text)); }
 
-    public static boolean allowed(CommandSourceStack source, int level) { return level <= 0 || level <= PermissionLevel.OWNERS.id() && source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(level))); }
+    public static boolean allowed(PermissionSet permissions, int level) { return level <= 0 || level <= PermissionLevel.OWNERS.id() && permissions.hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(level))); }
+
+    public static boolean allowed(CommandSourceStack source, int level) { return allowed(source.permissions(), level); }
+
+    public static Predicate<CommandSourceStack> needs(IntSupplier level) { return Gates.when(permissions -> allowed(permissions, level.getAsInt())); }
+
+    public static Predicate<CommandSourceStack> needs(int level) { return needs(() -> level); }
 
     public static LiteralArgumentBuilder<CommandSourceStack> tree(String name, Command<CommandSourceStack> reload, String unusedNote, String configNote, boolean server) {
-        Function<String, Predicate<CommandSourceStack>> staff = entry -> source -> !server || allowed(source, CommandLevels.named(entry));
+        Function<String, Predicate<CommandSourceStack>> staff = entry -> Gates.when(permissions -> !server || allowed(permissions, CommandLevels.named(entry)));
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(name)
                 .then(Commands.literal("reload").requires(staff.apply("reload")).executes(reload))
                 .then(Commands.literal("list").requires(staff.apply("list")).executes(context -> {
@@ -137,13 +147,13 @@ public final class CommandShared {
                     list(context.getSource(), name, server);
                     return 1;
                 }))
-                .then(Commands.literal("which").requires(staff.apply("which")).then(Commands.argument("file", StringArgumentType.greedyString()).suggests((_, suggestions) -> SharedSuggestionProvider.suggest(PackManager.get().rawIds(), suggestions)).executes(context -> {
+                .then(Commands.literal("which").requires(staff.apply("which")).then(Commands.argument("file", Args.greedyString()).suggests(Suggest.shared(server, (_, suggestions) -> Suggest.of(PackManager.get().rawIds(), suggestions))).executes(context -> {
                     String target = StringArgumentType.getString(context, "file");
                     ran(context.getSource(), name, "which " + target);
                     which(context.getSource(), target, server);
                     return 1;
                 })))
-                .then(Commands.literal("pixelmap").requires(staff.apply("pixelmap")).then(Commands.argument("map", StringArgumentType.greedyString()).executes(context -> {
+                .then(Commands.literal("pixelmap").requires(staff.apply("pixelmap")).then(Commands.argument("map", Args.greedyString()).executes(context -> {
                     String target = StringArgumentType.getString(context, "map");
                     ran(context.getSource(), name, "pixelmap " + target);
                     pixelmap(context.getSource(), target);
@@ -191,12 +201,12 @@ public final class CommandShared {
                             CommandGates.gatesFor(context.getSource(), player);
                             return 1;
                         })))
-                        .then(Commands.literal("grant").requires(source -> allowed(source, MODERATOR))
+                        .then(Commands.literal("grant").requires(needs(MODERATOR))
                                 .then(Commands.argument("player", EntityArgument.player())
-                                .then(Commands.argument("gate", StringArgumentType.greedyString()).suggests((_, suggestions) -> CommandGates.suggestGates(suggestions)).executes(context -> CommandGates.gateFor(context, name, true)))))
-                        .then(Commands.literal("revoke").requires(source -> allowed(source, MODERATOR))
+                                .then(Commands.argument("gate", Args.greedyString()).suggests(Suggest.provider((_, suggestions) -> CommandGates.suggestGates(suggestions))).executes(context -> CommandGates.gateFor(context, name, true)))))
+                        .then(Commands.literal("revoke").requires(needs(MODERATOR))
                                 .then(Commands.argument("player", EntityArgument.player())
-                                .then(Commands.argument("gate", StringArgumentType.greedyString()).suggests((_, suggestions) -> CommandGates.suggestGates(suggestions)).executes(context -> CommandGates.gateFor(context, name, false))))))
+                                .then(Commands.argument("gate", Args.greedyString()).suggests(Suggest.provider((_, suggestions) -> CommandGates.suggestGates(suggestions))).executes(context -> CommandGates.gateFor(context, name, false))))))
                 .then(CommandPortways.tree(name))
                 .then(Commands.literal("reset").requires(staff.apply("reset")).executes(context -> {
                     ran(context.getSource(), name, "reset");
@@ -204,18 +214,18 @@ public final class CommandShared {
                     send(context.getSource(), ChatFormatting.GREEN, tr("rdpl.command.reset", swept));
                     return 1;
                 }))
-                .then(Commands.literal("team").requires(source -> ContentTeams.any() && allowed(source, CommandLevels.named("team"))).executes(context -> CommandTeams.teamList(context, name))
+                .then(Commands.literal("team").requires(Gates.when(permissions -> ContentTeams.any() && allowed(permissions, CommandLevels.named("team")))).executes(context -> CommandTeams.teamList(context, name))
                         .then(Commands.literal("list").executes(context -> CommandTeams.teamList(context, name)))
                         .then(Commands.literal("leave").executes(context -> CommandTeams.teamLeave(context, name)))
                         .then(Commands.literal("claim").executes(context -> CommandTeams.teamClaim(context, name)))
                         .then(Commands.literal("join").executes(context -> CommandTeams.teamJoin(context, name, null))
-                                .then(Commands.argument("team", StringArgumentType.word()).suggests((_, suggestions) -> SharedSuggestionProvider.suggest(ContentTeams.joinableNames(), suggestions)).executes(context -> CommandTeams.teamJoin(context, name, StringArgumentType.getString(context, "team")))
+                                .then(Commands.argument("team", Args.word()).suggests(Suggest.provider((_, suggestions) -> Suggest.of(ContentTeams.joinableNames(), suggestions))).executes(context -> CommandTeams.teamJoin(context, name, StringArgumentType.getString(context, "team")))
                                         .then(CommandTeams.joinOther(name))))
                         .then(CommandTeams.members(name))
                         .then(CommandTeams.set(name))
                         .then(CommandTeams.remove(name))
-                        .then(Commands.literal("vote").then(Commands.argument("player", StringArgumentType.word()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(context.getSource().getOnlinePlayerNames(), suggestions)).executes(context -> CommandTeams.teamVote(context, name, StringArgumentType.getString(context, "player"))))))
-                .then(Commands.literal("round").requires(source -> allowed(source, OPERATOR) || ContentScoring.any() && allowed(source, CommandLevels.named("round")))
+                        .then(Commands.literal("vote").then(Commands.argument("player", Args.word()).suggests(Suggest.provider((context, suggestions) -> Suggest.of(context.getSource().getServer().getPlayerNames(), suggestions))).executes(context -> CommandTeams.teamVote(context, name, StringArgumentType.getString(context, "player"))))))
+                .then(Commands.literal("round").requires(Gates.when(permissions -> allowed(permissions, OPERATOR) || ContentScoring.any() && allowed(permissions, CommandLevels.named("round"))))
                         .then(Commands.literal("start").executes(context -> CommandTeams.roundStart(context, name)))
                         .then(Commands.literal("reset").executes(context -> CommandTeams.roundReset(context, name)))
                         .then(CommandRounds.end(name))
@@ -223,24 +233,24 @@ public final class CommandShared {
                         .then(Commands.literal("vote")
                                 .then(Commands.literal("yes").executes(context -> CommandTeams.roundVote(context, name, true)))
                                 .then(Commands.literal("no").executes(context -> CommandTeams.roundVote(context, name, false)))))
-                .then(Commands.literal("locate").requires(staff.apply("locate")).then(Commands.argument("name", StringArgumentType.greedyString()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(locatable(context.getSource().getLevel()), suggestions)).executes(context -> {
+                .then(Commands.literal("locate").requires(staff.apply("locate")).then(Commands.argument("name", Args.greedyString()).suggests(Suggest.provider((context, suggestions) -> Suggest.of(locatable(context.getSource().getLevel()), suggestions))).executes(context -> {
                     String target = StringArgumentType.getString(context, "name");
                     ran(context.getSource(), name, "locate " + target);
                     locate(context.getSource(), target);
                     return 1;
                 })))
-                .then(Commands.literal("goto").requires(source -> CommandPlaces.mayGo(source, ContentStructureSearch.lowestLevel()))
-                        .then(Commands.argument("place", StringArgumentType.greedyString()).suggests((context, suggestions) -> CommandPlaces.suggestPlaces(context.getSource(), suggestions))
+                .then(Commands.literal("goto").requires(Gates.byOrigin((permissions, player) -> CommandPlaces.mayGo(permissions, player, ContentStructureSearch.lowestLevel())))
+                        .then(Commands.argument("place", Args.greedyString()).suggests(Suggest.provider((context, suggestions) -> CommandPlaces.suggestPlaces(context.getSource(), suggestions)))
                                 .executes(context -> {
                                     String typed = StringArgumentType.getString(context, "place");
                                     ran(context.getSource(), name, "goto " + typed);
                                     return CommandPlaces.goWhere(context.getSource(), typed);
                                 })))
-                .then(Commands.literal("vein").requires(staff.apply("vein")).then(Commands.argument("entry", IdentifierArgument.id()).suggests((_, suggestions) -> SharedSuggestionProvider.suggest(ContentWorldgen.veinNames(), suggestions)).executes(context -> {
+                .then(Commands.literal("vein").requires(staff.apply("vein")).then(Commands.argument("entry", IdentifierArgument.id()).suggests(Suggest.provider((_, suggestions) -> Suggest.of(ContentWorldgen.veinNames(), suggestions))).executes(context -> {
                     Identifier asked = IdentifierArgument.getId(context, "entry");
                     ran(context.getSource(), name, "vein " + asked);
                     return vein(context.getSource(), asked, 8);
-                }).then(Commands.argument("radius", IntegerArgumentType.integer(1, 64)).executes(context -> {
+                }).then(Commands.argument("radius", Args.integer(1, 64)).executes(context -> {
                     Identifier asked = IdentifierArgument.getId(context, "entry");
                     int radius = IntegerArgumentType.getInteger(context, "radius");
                     ran(context.getSource(), name, "vein " + asked + " " + radius);
@@ -261,8 +271,8 @@ public final class CommandShared {
                 return 1;
             }));
         }
-        LiteralArgumentBuilder<CommandSourceStack> find = Commands.literal("find").then(Commands.argument("name", StringArgumentType.greedyString())
-                .suggests((context, suggestions) -> SharedSuggestionProvider.suggestResource(context.getSource().registryAccess().lookupOrThrow(Registries.BIOME).keySet(), suggestions))
+        LiteralArgumentBuilder<CommandSourceStack> find = Commands.literal("find").then(Commands.argument("name", Args.greedyString())
+                .suggests(Suggest.shared(server, (context, suggestions) -> Suggest.resource(context.getSource().getServer().registryAccess().lookupOrThrow(Registries.BIOME).keySet(), suggestions)))
                 .executes(context -> {
                     String asked = StringArgumentType.getString(context, "name");
                     ran(context.getSource(), name, "biome find " + asked);
@@ -562,7 +572,7 @@ public final class CommandShared {
     private static void biomeAt(CommandSourceStack source, Level level, BlockPos at) {
         Holder<Biome> held = level.getBiome(at);
         Identifier key = held.unwrapKey().map(ResourceKey::identifier).orElse(null);
-        int id = source.registryAccess().lookupOrThrow(Registries.BIOME).getId(held.value());
+        int id = source.getServer().registryAccess().lookupOrThrow(Registries.BIOME).getId(held.value());
         send(source, ChatFormatting.WHITE, tr("rdpl.command.here", shownName(key), key == null ? "?" : key.toString(), id));
         if (!(level instanceof ServerLevel server)) { return; }
         CaveRegionDef region = ContentCaveRegions.regionAt(server, at);
@@ -594,7 +604,7 @@ public final class CommandShared {
     }
 
     @Nullable static ResourceKey<Biome> findBiome(CommandSourceStack source, String asked) {
-        Registry<Biome> registry = source.registryAccess().lookupOrThrow(Registries.BIOME);
+        Registry<Biome> registry = source.getServer().registryAccess().lookupOrThrow(Registries.BIOME);
         Identifier named = Identifier.tryParse(asked);
         if (named != null && registry.containsKey(named)) { return ResourceKey.create(Registries.BIOME, named); }
         for (Identifier key : registry.keySet()) { if (Language.getInstance().getOrDefault(Util.makeDescriptionId("biome", key)).equalsIgnoreCase(asked)) { return ResourceKey.create(Registries.BIOME, key); } }
@@ -602,7 +612,7 @@ public final class CommandShared {
     }
 
     static void biomeList(CommandSourceStack source, boolean all) {
-        Registry<Biome> registry = source.registryAccess().lookupOrThrow(Registries.BIOME);
+        Registry<Biome> registry = source.getServer().registryAccess().lookupOrThrow(Registries.BIOME);
         int vanilla = 0;
         int shown = 0;
         for (Biome biome : registry) {
@@ -623,7 +633,7 @@ public final class CommandShared {
         BlockPos at = BlockPos.containing(source.getPosition());
         Holder<Biome> held = level.getBiome(at);
         Identifier key = held.unwrapKey().map(ResourceKey::identifier).orElse(null);
-        int id = source.registryAccess().lookupOrThrow(Registries.BIOME).getId(held.value());
+        int id = source.getServer().registryAccess().lookupOrThrow(Registries.BIOME).getId(held.value());
         WorldTemplateDef template = ContentWorldTemplates.active();
         BlockPos ground = level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, at);
         send(source, ChatFormatting.WHITE, tr("rdpl.command.biomehere", String.valueOf(key), id, shownName(key)));

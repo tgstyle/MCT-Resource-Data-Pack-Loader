@@ -27,7 +27,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -270,7 +269,7 @@ public final class ContentImprint implements IContentShape {
         int start = origin - span / 2;
         if (span >= CHUNK) { return start; }
         int corner = (origin >> 4) * CHUNK;
-        return Mth.clamp(start, corner, corner + CHUNK - span);
+        return Math.clamp(start, corner, corner + CHUNK - span);
     }
 
     private record Held(Identifier template, BlockState state) {}

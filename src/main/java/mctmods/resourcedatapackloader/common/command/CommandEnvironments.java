@@ -7,6 +7,8 @@ import mctmods.resourcedatapackloader.common.environment.SeasonState;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SeasonDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.core.config.Settings;
+import mctmods.resourcedatapackloader.core.util.Args;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -17,7 +19,6 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -27,9 +28,9 @@ final class CommandEnvironments {
     private CommandEnvironments() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> environment(String name) {
-        return Commands.literal("environment").requires(source -> CommandShared.allowed(source, CommandShared.MODERATOR)).executes(context -> list(context, name))
-                .then(Commands.argument("dimension", IdentifierArgument.id()).suggests((_, suggestions) -> SharedSuggestionProvider.suggestResource(ContentEnvironments.dimensions(), suggestions))
-                        .then(Commands.argument("name", StringArgumentType.word()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(choices(IdentifierArgument.getId(context, "dimension")), suggestions))
+        return Commands.literal("environment").requires(CommandShared.needs(CommandShared.MODERATOR)).executes(context -> list(context, name))
+                .then(Commands.argument("dimension", IdentifierArgument.id()).suggests(Suggest.provider((_, suggestions) -> Suggest.resource(ContentEnvironments.dimensions(), suggestions)))
+                        .then(Commands.argument("name", Args.word()).suggests(Suggest.provider((context, suggestions) -> Suggest.of(choices(IdentifierArgument.getId(context, "dimension")), suggestions)))
                                 .executes(context -> set(context, name, true))
                                 .then(Commands.literal("off").executes(context -> set(context, name, false)))));
     }
@@ -65,10 +66,10 @@ final class CommandEnvironments {
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> season(String name) {
-        return Commands.literal("season").requires(source -> CommandShared.allowed(source, CommandShared.MODERATOR))
-                .then(Commands.argument("dimension", IdentifierArgument.id()).suggests((_, suggestions) -> SharedSuggestionProvider.suggestResource(seasonal(), suggestions))
+        return Commands.literal("season").requires(CommandShared.needs(CommandShared.MODERATOR))
+                .then(Commands.argument("dimension", IdentifierArgument.id()).suggests(Suggest.provider((_, suggestions) -> Suggest.resource(seasonal(), suggestions)))
                         .executes(context -> season(context, name, null))
-                        .then(Commands.argument("season", StringArgumentType.word()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(seasonNames(IdentifierArgument.getId(context, "dimension")), suggestions))
+                        .then(Commands.argument("season", Args.word()).suggests(Suggest.provider((context, suggestions) -> Suggest.of(seasonNames(IdentifierArgument.getId(context, "dimension")), suggestions)))
                                 .executes(context -> season(context, name, StringArgumentType.getString(context, "season")))));
     }
 

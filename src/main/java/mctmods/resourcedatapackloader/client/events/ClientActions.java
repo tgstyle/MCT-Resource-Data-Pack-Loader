@@ -1,13 +1,13 @@
 package mctmods.resourcedatapackloader.client.events;
 
 import mctmods.resourcedatapackloader.client.gui.hud.PackHud;
+import mctmods.resourcedatapackloader.client.util.LineGui;
 import mctmods.resourcedatapackloader.common.clientevents.ClientEventDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
@@ -30,6 +30,6 @@ public final class ClientActions {
             ContentLog.LOGGER.errorOnce(TOLD, owner, "{} plays the sound '{}', which is not registered, so it plays nothing", owner, name);
             return;
         }
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+        Minecraft.getInstance().getSoundManager().play(LineGui.ui(sound, pitch, volume));
     }
 }

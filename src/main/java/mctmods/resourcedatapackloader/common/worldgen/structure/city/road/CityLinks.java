@@ -26,7 +26,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BaseRailBlock;
@@ -303,7 +302,7 @@ public final class CityLinks {
         int crossings = 0;
         for (CityPlan.Line line : streets) {
             if (line.alongX() == trunk.alongX() || trunk.across() < line.from() || trunk.across() > line.to() || line.last() < start || line.at() > rail.to()) { continue; }
-            int level = graded.profile()[Mth.clamp(line.middle() - trunk.least(), 0, length - 1)];
+            int level = graded.profile()[Math.clamp(line.middle() - trunk.least(), 0, length - 1)];
             boolean met = false;
             for (int row = Math.max(start, line.at()); row <= Math.min(rail.to(), line.last()); row++) {
                 if (!crossed[row - start]) { continue; }

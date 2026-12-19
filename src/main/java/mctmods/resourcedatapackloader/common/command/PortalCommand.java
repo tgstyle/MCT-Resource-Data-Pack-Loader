@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.command;
 
 import mctmods.resourcedatapackloader.common.gates.PortalStorage;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -13,7 +14,6 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -29,7 +29,7 @@ final class PortalCommand {
         List<String> choices = new ArrayList<>();
         choices.add(ALL);
         for (ServerLevel level : context.getSource().getServer().getAllLevels()) { choices.add(level.dimension().identifier().toString()); }
-        return SharedSuggestionProvider.suggest(choices, suggestions);
+        return Suggest.of(choices, suggestions);
     }
 
     static int list(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {

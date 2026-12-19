@@ -173,7 +173,7 @@ public final class VanillaFluidRules {
     public static boolean sourcesWanted() { return !SOURCES.isEmpty(); }
 
     public static void onCreateSource(CreateFluidSourceEvent event) {
-        if (SOURCES.isEmpty() || !event.getFluidState().getType().isSame(Fluids.WATER)) { return; }
+        if (SOURCES.isEmpty() || !event.getFluidState().is(Fluids.WATER)) { return; }
         ServerLevel level = event.getLevel();
         for (FluidPlace source : SOURCES) {
             if (source.matches(level, event.getPos())) { return; }

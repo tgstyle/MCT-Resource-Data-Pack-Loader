@@ -3,6 +3,8 @@ package mctmods.resourcedatapackloader.common.command;
 import mctmods.resourcedatapackloader.common.cards.CardFire;
 import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.cards.CardRules;
+import mctmods.resourcedatapackloader.core.util.Args;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -20,7 +22,6 @@ import java.util.regex.Pattern;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.resources.Identifier;
@@ -33,9 +34,9 @@ final class CommandCards {
 
     static LiteralArgumentBuilder<CommandSourceStack> card(String name) {
         return CommandLevels.gate("card", Commands.literal("card"))
-                .then(Commands.argument("rule", IdentifierArgument.id()).suggests((_, suggestions) -> SharedSuggestionProvider.suggest(CardRules.keys(), suggestions))
+                .then(Commands.argument("rule", IdentifierArgument.id()).suggests(Suggest.provider((_, suggestions) -> Suggest.of(CardRules.keys(), suggestions)))
                         .executes(context -> show(context, name, ""))
-                        .then(Commands.argument("targets", StringArgumentType.greedyString()).executes(context -> show(context, name, StringArgumentType.getString(context, "targets")))));
+                        .then(Commands.argument("targets", Args.greedyString()).executes(context -> show(context, name, StringArgumentType.getString(context, "targets")))));
     }
 
     private static Collection<ServerPlayer> targets(CommandSourceStack source, String token) throws CommandSyntaxException {

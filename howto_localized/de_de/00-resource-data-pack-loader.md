@@ -21,7 +21,7 @@ Vierzehn fertige Beispiele. Leg eines davon direkt in `rdploader` und schau dir 
 - [RDPLExampleColony.zip](../../example/RDPLExampleColony.zip) baut von selbst einen Arbeitshof, sobald man das Intro schließt, und setzt Dorfbewohner als Arbeiter für jede Art von Arbeitsauftrag ein: einen Bergmann, dessen Reichweite mit seiner Spitzhacke wächst, einen Holzfäller, der behält, was er fällt, einen Bauern, der einen festen Weizenvorrat hält, und einen Träger, der Bruchstein schleppt, jeweils eröffnet per Schild, Werkzeug, Anheuern oder Vorratstruhe.
 - [RDPLExampleScripts.zip](../../example/RDPLExampleScripts.zip) zeigt jede Skriptform auf einem kleinen Schrein: Ereigniseinträge mit Inline- und Dateiskripten für alle sechs Ereignisse, jeden Filter, `every`, Ereignisse, die ein Skript abbricht, zwei Gegenstände, die beim Benutzen ein Skript ausführen, und einen Großteil dessen, was `rdpl` erreicht, von gespeicherten Daten und Stages bis zu Punkten, Karten und einer Struktur.
 
-Dieses Handbuch gilt für den 26.x-Build, der 26.1.2, 26.2 und 26.3 umfasst; alle drei lesen dieselben Packs.
+Dieses Handbuch gilt für den 26.x-Build, der 26.1.2, 26.2, 26.3 und 26.4.1 umfasst; alle vier lesen dieselben Packs.
 
 ---
 

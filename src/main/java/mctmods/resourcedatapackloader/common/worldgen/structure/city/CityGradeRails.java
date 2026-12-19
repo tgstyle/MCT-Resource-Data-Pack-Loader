@@ -1,6 +1,5 @@
 package mctmods.resourcedatapackloader.common.worldgen.structure.city;
 
-import net.minecraft.util.Mth;
 
 public final class CityGradeRails {
     private CityGradeRails() {}
@@ -77,11 +76,11 @@ public final class CityGradeRails {
     public static void rein(int[] profile, boolean[] fixed) {
         for (int at = 1; at < profile.length; at++) {
             if (fixed[at]) { continue; }
-            profile[at] = Mth.clamp(profile[at], profile[at - 1] - 1, profile[at - 1] + 1);
+            profile[at] = Math.clamp(profile[at], profile[at - 1] - 1, profile[at - 1] + 1);
         }
         for (int at = profile.length - 2; at >= 0; at--) {
             if (fixed[at]) { continue; }
-            profile[at] = Mth.clamp(profile[at], profile[at + 1] - 1, profile[at + 1] + 1);
+            profile[at] = Math.clamp(profile[at], profile[at + 1] - 1, profile[at + 1] + 1);
         }
     }
 }

@@ -68,7 +68,7 @@ public final class ContentWindowLook {
     static Vec3 fogColor(@Nullable Level level, Vec3 base, Vec3 sampled, float sunAngle) {
         DimensionDef def = current(level);
         if (def == null) { return base; }
-        float daylight = Mth.clamp(Mth.cos(sunAngle * Mth.DEG_TO_RAD) * 2.0F + 0.5F, 0.0F, 1.0F);
+        float daylight = Math.clamp(Mth.cos(sunAngle * Mth.DEG_TO_RAD) * 2.0F + 0.5F, 0.0F, 1.0F);
         Vec3[] color = {base};
         each(def, TimeWindowDef.FOG_COLOR, (window, weight) -> {
             if (weight <= 0.0F) { return; }
@@ -132,8 +132,8 @@ public final class ContentWindowLook {
 
     private static float nearHorizon(float horizon, float sunHeight) {
         if (horizon <= 0.0F) { return 1.0F; }
-        float elevation = (float) Math.toDegrees(Math.asin(Mth.clamp(sunHeight, -1.0F, 1.0F)));
-        return 1.0F - Mth.clamp(Math.abs(elevation) / horizon, 0.0F, 1.0F);
+        float elevation = (float) Math.toDegrees(Math.asin(Math.clamp(sunHeight, -1.0F, 1.0F)));
+        return 1.0F - Math.clamp(Math.abs(elevation) / horizon, 0.0F, 1.0F);
     }
 
     @Nullable private static TimeWindowDef first(@Nullable Level level, String key) {

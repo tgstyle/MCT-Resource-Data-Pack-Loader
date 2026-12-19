@@ -23,7 +23,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
@@ -407,7 +406,7 @@ public final class ContentBoardPlay {
         if (rules == null) { return noGame(viewer, game.game); }
         int side = rules.sides[0].equalsIgnoreCase(sideName) ? 0 : rules.sides[1].equalsIgnoreCase(sideName) ? 1 : -1;
         if (side < 0) { return say(viewer, "noside", "side", sideName, "board", game.name); }
-        game.levels[side] = Mth.clamp(level, 0, BoardRules.MOST_LEVEL);
+        game.levels[side] = Math.clamp(level, 0, BoardRules.MOST_LEVEL);
         if (game.levels[side] > 0) { game.owners[side] = ""; }
         game.version++;
         game.thinking = false;

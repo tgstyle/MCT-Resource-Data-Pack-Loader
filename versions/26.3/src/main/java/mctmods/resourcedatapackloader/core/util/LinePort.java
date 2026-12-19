@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.core.util;
 
+import mctmods.resourcedatapackloader.common.pack.io.port.Port;
 import mctmods.resourcedatapackloader.common.pack.loading.WorldgenFiles;
 import mctmods.resourcedatapackloader.common.util.loot.LootUp;
 import mctmods.resourcedatapackloader.common.util.worldgen.FeatureForms;
@@ -20,25 +21,29 @@ public final class LinePort {
 
     private LinePort() {}
 
-    public static String path(String path) {
+    public static String path(Port.Line from, String path) {
+        if (from == Port.Line.V26_4) { return LineDown2641.path(path); }
         for (String[] pair : FOLDERS) {
             if (path.startsWith(pair[0])) { return pair[1] + path.substring(pair[0].length()); }
         }
         return path;
     }
 
-    public static JsonElement data(JsonElement json, String path, ILineNote note) {
+    public static List<String> paths(Port.Line from, String path) { return from == Port.Line.V26_4 && LineDown2641.lacksReader(path) ? List.of() : List.of(path(from, path)); }
+
+    public static JsonElement data(Port.Line from, JsonElement json, String path, ILineNote note) {
+        if (from == Port.Line.V26_4) { return LineDown2641.data(json, path, note); }
         JsonElement held = ported(FormatUp.walk(json), path, note);
         if (NUMBERS.stream().anyMatch(path::startsWith)) { held = NumberUp.fitted(held); }
         if (path.startsWith("trim_material/") && held.isJsonObject()) { return FormatUp.trim(held.getAsJsonObject(), note); }
         return path.startsWith("worldgen/") ? FeatureForms.up(held, note) : held;
     }
 
-    public static JsonElement asset(JsonElement json, String path, ILineNote note) { return FormatUp.asset(json, path, note); }
+    public static JsonElement asset(Port.Line from, JsonElement json, String path, ILineNote note) { return from == Port.Line.V26_4 ? json : FormatUp.asset(json, path, note); }
 
-    public static String assetPath(String path) { return FormatUp.assetPath(path); }
+    public static String assetPath(Port.Line from, String path) { return from == Port.Line.V26_4 ? path : FormatUp.assetPath(path); }
 
-    public static String function(String text, ILineNote note) { return FormatUp.function(text, note); }
+    public static String function(Port.Line from, String text, ILineNote note) { return from == Port.Line.V26_4 ? text : FormatUp.function(text, note); }
 
     private static JsonElement ported(JsonElement json, String path, Consumer<String> note) {
         if (path.startsWith("advancement/") && json.isJsonObject()) { return LootUp.advancement(json.getAsJsonObject()); }

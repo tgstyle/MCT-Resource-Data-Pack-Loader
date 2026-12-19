@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.util.entity;
 
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineCommands;
 
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -40,7 +41,7 @@ public final class Functions {
         CompoundTag arguments = new CompoundTag();
         values.forEach(arguments::putString);
         InstantiatedFunction<CommandSourceStack> ready;
-        try { ready = held.instantiate(arguments, server.getFunctions().getDispatcher()); }
+        try { ready = LineCommands.instantiate(server, held, arguments); }
         catch (FunctionInstantiationException ex) {
             ContentLog.LOGGER.error("{} runs the function {}, which does not parse after its arguments are filled in ({}), so nothing is run", asking, named, ex.messageComponent().getString());
             return;
@@ -76,6 +77,6 @@ public final class Functions {
             ContentLog.LOGGER.error("{} asks to run the function {}, which no pack provides, so nothing is run", asking, named);
             return;
         }
-        server.getFunctions().execute(held, source);
+        LineCommands.execute(server, held, source);
     }
 }

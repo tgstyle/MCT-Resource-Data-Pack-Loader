@@ -42,7 +42,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
 public final class ContentEntityParser {
@@ -225,7 +224,7 @@ public final class ContentEntityParser {
                         Json.getBoolean(json, "steerable", false), Json.getBoolean(json, "ignoresSpawnRules", false),
                         Json.getBoolean(json, "bright", false), Json.getBoolean(json, "keepsBaseBaby", false),
                         Json.getBoolean(json, "collectsExperience", false), dropsLead(key, json)),
-                Mth.clamp(Json.getFloat(json, "dropChance", 0.0F), 0.0F, 1.0F),
+                Math.clamp(Json.getFloat(json, "dropChance", 0.0F), 0.0F, 1.0F),
                 scale,
                 Math.max(0.05F, Json.getFloat(json, "angryScale", scale)),
                 Math.max(0.0F, Json.getFloat(json, "width", 0.0F)),
@@ -245,13 +244,13 @@ public final class ContentEntityParser {
                         Json.getBoolean(json, "throws", false), Math.max(0, Json.getInt(json, "throwReload", 0)) * SharedConstants.TICKS_PER_SECOND, Math.max(0, Json.getInt(json, "throwRetreat", 0)) * SharedConstants.TICKS_PER_SECOND,
                         Math.max(0, Json.getInt(json, "throwAmmo", 0)), Math.max(0.0F, Json.getFloat(json, "throwPower", 1.0F)), Json.getFloat(json, "throwArc", 0.35F), Json.getBoolean(json, "throwReturns", false),
                         Json.getBoolean(json, "charges", false), Json.getBoolean(json, "pounces", false), Math.max(0, Json.getInt(json, "sniffs", 0)),
-                        Json.getBoolean(json, "sleepsByDay", false), Math.max(0, Json.getInt(json, "home", 0)), Mth.clamp(Json.getFloat(json, "fleesWhenHurt", 0.0F), 0.0F, 1.0F),
+                        Json.getBoolean(json, "sleepsByDay", false), Math.max(0, Json.getInt(json, "home", 0)), Math.clamp(Json.getFloat(json, "fleesWhenHurt", 0.0F), 0.0F, 1.0F),
                         Json.getBoolean(json, "patrols", false), Json.getBoolean(json, "swoops", false), Json.getBoolean(json, "gusts", false), Math.max(0.1F, Json.getFloat(json, "gustPower", 1.5F)),
                         Math.max(0.0F, Json.getFloat(json, "attackReach", 0.0F)),
                         json.has("knockback") ? Math.max(0.0F, Json.getFloat(json, "knockback", 0.4F)) : -1.0F, Json.getBoolean(json, "hitEffects", true),
                         Json.getBoolean(json, "hitFire", true), Json.getBoolean(json, "digs", false),
                         json.has("explosionPower") || json.has("explosionFuse")),
-                new EntityVariantDef.Stalk(Mth.clamp(Json.getInt(json, "fleesLight", 0), 0, 15), Math.max(0, Json.getInt(json, "followsPlayers", 0)), Math.max(0, Json.getInt(json, "teleportsWhenHit", 0)),
+                new EntityVariantDef.Stalk(Math.clamp(Json.getInt(json, "fleesLight", 0), 0, 15), Math.max(0, Json.getInt(json, "followsPlayers", 0)), Math.max(0, Json.getInt(json, "teleportsWhenHit", 0)),
                         Json.getBoolean(json, "pulls", false), Math.max(1, Json.getInt(json, "pullReload", 5)) * SharedConstants.TICKS_PER_SECOND, Math.max(0.1F, Json.getFloat(json, "pullPower", 1.0F)),
                         Json.getString(json, "pullItem", "minecraft:ender_pearl").trim()),
                 Math.max(0, Json.getInt(json, "threatLeast", 0)),
@@ -327,7 +326,7 @@ public final class ContentEntityParser {
         JsonObject energy = Json.getJsonObject(storage, "energy", new JsonObject());
         Json.unknownKeys(energy, "energy", ENERGY_KEYS);
         int energyCapacity = Math.max(0, Json.getInt(energy, "capacity", 0));
-        int energyTransfer = Mth.clamp(Json.getInt(energy, "transfer", energyCapacity), 0, energyCapacity);
+        int energyTransfer = Math.clamp(Json.getInt(energy, "transfer", energyCapacity), 0, energyCapacity);
         boolean hasItems = storage.has("items");
         StorageDef def = new StorageDef(hasItems, new FilterDef(entries(key, items)), fluidCapacity, new FilterDef(entries(key, fluid)), energyCapacity, energyTransfer,
                 Json.getBoolean(fluid, "buckets", false), Json.getBoolean(storage, "dropsOnDeath", true), Math.max(0, Json.getInt(fluid, "use", 0)),
@@ -388,7 +387,7 @@ public final class ContentEntityParser {
         if (!json.has("baby")) { return 0.0F; }
         JsonElement held = json.get("baby");
         if (held.isJsonPrimitive() && held.getAsJsonPrimitive().isBoolean()) { return held.getAsBoolean() ? 1.0F : 0.0F; }
-        return Mth.clamp(Json.getFloat(json, "baby", 0.0F), 0.0F, 1.0F);
+        return Math.clamp(Json.getFloat(json, "baby", 0.0F), 0.0F, 1.0F);
     }
 
     private static List<PickDef> picks(Identifier key, JsonObject json) {

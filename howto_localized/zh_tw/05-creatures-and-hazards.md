@@ -516,7 +516,7 @@
 | `targetNonTamed`          | 可馴服的基礎實體 | `targets` | `entity`, `sight`                          | 在尚未被馴服時以指定實體為目標                                                  |
 | `tempt`                   | 行走的生物       | `tasks`   | `items`, `speed`, `scared`                 | 跟隨手持 `items` 之一的玩家                                                     |
 | `tradePlayer`             | 村民             | `tasks`   |                                            | 交易時站著不動                                                                  |
-| `tryFindWater`            | 會尋路的生物     | `tasks`   |                                            | 尋找水域以返回。可用於 26.1.2 與 26.2；26.3 上不可用                            |
+| `tryFindWater`            | 會尋路的生物     | `tasks`   |                                            | 尋找水域以返回。可用於 26.1.2 與 26.2；26.3 與 26.4.1 上不可用                  |
 | `useItem`                 | 任何基礎         | `tasks`   | `items`, `nocturnal`                       | 使用 `items` 中的第一項；`nocturnal` 為真時在夜間使用，否則在白天使用           |
 | `villagerInteract`        | 村民             | 拒絕      |                                            | 村民靠大腦思考：改用大腦行為 `tradeWithVillager`（別名 `villagerInteract`）     |
 | `villagerMate`            | 村民             | 拒絕      |                                            | 村民靠大腦思考：改用大腦行為 `villagerMakeLove`（別名 `villagerMate`）          |

@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.locate.ContentLocate;
 import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
+import mctmods.resourcedatapackloader.common.util.worldgen.LineStarts;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -63,13 +64,13 @@ public final class CardPlace {
             }
             if (name.startsWith("#")) {
                 Identifier tag = Registered.tagId(name);
-                if (tag != null && level.structureManager().getStructureWithPieceAt(at, TagKey.create(Registries.STRUCTURE, tag)).isValid()) { return true; }
+                if (tag != null && LineStarts.valid(level.structureManager().getStructureWithPieceAt(at, TagKey.create(Registries.STRUCTURE, tag)))) { return true; }
                 continue;
             }
             Identifier id = Identifier.tryParse(name);
             Structure structure = id == null ? null : level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(id);
             if (structure != null) {
-                if (LineCompat.pieceAt(level.structureManager(), at, structure).isValid()) { return true; }
+                if (LineStarts.valid(LineCompat.pieceAt(level.structureManager(), at, structure))) { return true; }
                 continue;
             }
             BlockPos near = ContentLocate.nearest(level, name, at);

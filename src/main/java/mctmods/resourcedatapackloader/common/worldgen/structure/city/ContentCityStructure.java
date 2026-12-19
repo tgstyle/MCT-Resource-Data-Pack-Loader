@@ -41,7 +41,6 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -68,7 +67,7 @@ public final class ContentCityStructure extends Structure {
 
     @Override @Nonnull protected Optional<GenerationStub> findGenerationPoint(@Nonnull GenerationContext context) {
         ChunkPos chunk = context.chunkPos();
-        if (!hostsStart(chunk)) { return Optional.empty(); }
+        if (skipsStart(chunk)) { return Optional.empty(); }
         int districtX = CityPlan.districtOf(chunk.getMinBlockX(), true);
         int districtZ = CityPlan.districtOf(chunk.getMinBlockZ(), false);
         CityGround ground = CityGround.of(context);
@@ -79,10 +78,10 @@ public final class ContentCityStructure extends Structure {
         return Optional.of(new GenerationStub(origin, builder -> pieces(context, ground, plan, builder)));
     }
 
-    public static boolean hostsStart(ChunkPos chunk) {
-        if (ContentCity.idle()) { return false; }
+    public static boolean skipsStart(ChunkPos chunk) {
+        if (ContentCity.idle()) { return true; }
         int middle = CityPlan.chunks() / 2 * 16;
-        return chunk.getMinBlockX() == CityPlan.windowOf(CityPlan.districtOf(chunk.getMinBlockX(), true), true) + middle && chunk.getMinBlockZ() == CityPlan.windowOf(CityPlan.districtOf(chunk.getMinBlockZ(), false), false) + middle;
+        return chunk.getMinBlockX() != CityPlan.windowOf(CityPlan.districtOf(chunk.getMinBlockX(), true), true) + middle || chunk.getMinBlockZ() != CityPlan.windowOf(CityPlan.districtOf(chunk.getMinBlockZ(), false), false) + middle;
     }
 
     public record Graded(int start, int[] profile, int[] ground, boolean[] held, boolean[] pinned, boolean[] mine, boolean[] bridged, boolean[] bored) {}
@@ -187,7 +186,7 @@ public final class ContentCityStructure extends Structure {
                 int held = level;
                 if (previous != Integer.MIN_VALUE && !CityPlan.inPlaza(wells, junction) && !ContentCityStructureJoins.wetCross(ground, junction)) {
                     int steps = other.at() - previousRow;
-                    held = Mth.clamp(level, previous - steps, previous + steps);
+                    held = Math.clamp(level, previous - steps, previous + steps);
                 }
                 if (held != level) {
                     levels.put(junction, held);

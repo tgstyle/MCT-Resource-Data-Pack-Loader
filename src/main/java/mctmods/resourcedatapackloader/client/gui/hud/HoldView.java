@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.client.util.CardFont;
 import mctmods.resourcedatapackloader.client.util.ClientCompat;
 import mctmods.resourcedatapackloader.client.util.Crisp;
 import mctmods.resourcedatapackloader.client.util.LineClientCompat;
+import mctmods.resourcedatapackloader.client.util.LineGui;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -16,13 +17,11 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 public final class HoldView {
@@ -129,13 +128,12 @@ public final class HoldView {
         fog.cloudEnd = Math.min(fog.cloudEnd, far);
     }
 
-    public static void onHud(RenderGuiEvent.Post event) {
+    public static void onHud(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        GuiGraphicsExtractor graphics = event.getGuiGraphics();
         if (ClientCompat.screen(mc) != null) { return; }
         Crisp.raise(graphics);
         if (held) { warn(graphics); }
-        else { welcome(graphics, strength(event.getPartialTick().getGameTimeDeltaPartialTick(false))); }
+        else { welcome(graphics, strength(delta.getGameTimeDeltaPartialTick(false))); }
         Crisp.lower(graphics);
     }
 
@@ -151,7 +149,7 @@ public final class HoldView {
         int top = Math.max(margin, (int) Math.round((Crisp.height() / 2.0D + SUBTITLE_TOP - MARGIN) * gui) - height);
         graphics.pose().pushMatrix();
         graphics.pose().scale((float) (1.0D / gui), (float) (1.0D / gui));
-        graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, left, top, 0.0F, 0.0F, width, height, width, height, ARGB.white(strength));
+        graphics.blit(LineGui.TEXTURED, LOGO, left, top, 0.0F, 0.0F, width, height, width, height, ARGB.white(strength));
         graphics.pose().popMatrix();
         greet(graphics, strength);
     }

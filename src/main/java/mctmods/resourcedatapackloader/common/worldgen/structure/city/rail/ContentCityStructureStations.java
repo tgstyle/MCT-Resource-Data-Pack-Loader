@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.Vec3i;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 
@@ -161,6 +160,6 @@ public final class ContentCityStructureStations {
 
     private static int topFor(@Nullable ContentCityStructure.Laid street, CityRails.Station station) {
         if (street == null) { return Integer.MIN_VALUE; }
-        return street.grade()[Mth.clamp(station.heart() - street.start(), 0, street.grade().length - 1)];
+        return street.grade()[Math.clamp(station.heart() - street.start(), 0, street.grade().length - 1)];
     }
 }

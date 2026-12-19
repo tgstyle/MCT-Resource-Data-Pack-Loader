@@ -21,7 +21,7 @@ Quatorze exemples fonctionnels. Déposez-en un directement dans `rdploader` et o
 - [RDPLExampleColony.zip](../../example/RDPLExampleColony.zip) construit tout seul une cour de travail à la fermeture de l'introduction et met des villageois au travail sur chaque type d'ordre de travail : un mineur dont la portée grandit avec sa pioche, un bûcheron qui garde ce qu'il abat, un fermier qui maintient une réserve fixe de blé et un porteur qui transporte de la pierre, chaque ordre ouvert par un panneau, un outil, une embauche ou un coffre de stock.
 - [RDPLExampleScripts.zip](../../example/RDPLExampleScripts.zip) montre chaque forme de script sur un petit sanctuaire : des entrées d'événement avec des scripts en ligne et en fichier pour les six événements, chaque filtre, `every`, les événements qu'un script annule, deux objets qui lancent un script à l'utilisation, et la plupart de ce que `rdpl` atteint, des données sauvegardées et des étapes jusqu'aux scores, aux cartes et à une structure.
 
-Ce guide s'adresse à la version 26.x, qui couvre les 26.1.2, 26.2 et 26.3 ; toutes trois lisent les mêmes packs.
+Ce guide s'adresse à la version 26.x, qui couvre les 26.1.2, 26.2, 26.3 et 26.4.1 ; toutes quatre lisent les mêmes packs.
 
 ---
 

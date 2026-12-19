@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
 
 public final class ContentCityStructureJoins {
@@ -88,7 +87,7 @@ public final class ContentCityStructureJoins {
             high = Math.min(high, afterLevel + (after - met.last()));
         }
         if (low > high) { return grade < low ? low : high; }
-        return Mth.clamp(grade, low, high);
+        return Math.clamp(grade, low, high);
     }
 
     public static boolean wetSquare(CityGround ground, CityPlan.Junction junction, List<ContentCityStructure.Well> wells) { return ContentCityStructurePlaza.plazaOf(wells, junction) == null && wetCross(ground, junction); }

@@ -91,7 +91,7 @@ public final class OrderItems {
     private static boolean dropped(OrderDef def, Level level, BlockPos pos, BlockState state) {
         if (!(level instanceof ServerLevel server)) { return false; }
         return DROPS.computeIfAbsent(def, _ -> new IdentityHashMap<>()).computeIfAbsent(state, _ -> {
-            for (ItemStack drop : Block.getDrops(state, server, pos, null)) {
+            for (ItemStack drop : Block.getDrops(state, server, pos, null, null, ItemStack.EMPTY)) {
                 if (matches(def, drop)) { return true; }
             }
             return false;
@@ -101,7 +101,7 @@ public final class OrderItems {
     private static void yields(OrderDef def, Level level, BlockPos pos, BlockState state) {
         if (!(level instanceof ServerLevel server) || !MINED.computeIfAbsent(def, _ -> new HashSet<>()).add(state)) { return; }
         Set<Item> items = YIELDS.computeIfAbsent(def, _ -> new HashSet<>());
-        for (ItemStack drop : Block.getDrops(state, server, pos, null)) {
+        for (ItemStack drop : Block.getDrops(state, server, pos, null, null, ItemStack.EMPTY)) {
             if (!drop.isEmpty()) { items.add(drop.getItem()); }
         }
     }

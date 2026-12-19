@@ -2,11 +2,11 @@ package mctmods.resourcedatapackloader.common.util.plant;
 
 import mctmods.resourcedatapackloader.common.blocks.fluid.ContentLiquidBlock;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidDef;
+import mctmods.resourcedatapackloader.core.util.LineFluids;
 
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,7 +20,7 @@ public final class PlantWater {
             for (int step = 1; step <= range; step++) {
                 BlockPos side = below.relative(facing, step);
                 BlockState held = level.getBlockState(side);
-                if (liquid(level, side, held, FluidTags.WATER, FluidDef::waterMaterial)) { return true; }
+                if (liquid(level, side, held, LineFluids.water(), FluidDef::waterMaterial)) { return true; }
                 if (held.isAir()) { continue; }
                 break;
             }

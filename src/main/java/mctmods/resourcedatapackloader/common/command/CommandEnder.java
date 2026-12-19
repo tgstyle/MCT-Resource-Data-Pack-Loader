@@ -2,6 +2,8 @@ package mctmods.resourcedatapackloader.common.command;
 
 import mctmods.resourcedatapackloader.common.items.ContentEnderInventory;
 import mctmods.resourcedatapackloader.common.items.ContentEnderStore;
+import mctmods.resourcedatapackloader.core.util.Args;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -14,7 +16,6 @@ import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.entity.player.Inventory;
@@ -35,14 +36,14 @@ final class CommandEnder {
 
     public static LiteralArgumentBuilder<CommandSourceStack> ender(String name) {
         return CommandLevels.gate("ender", Commands.literal("ender"))
-                .then(Commands.argument(NAME, StringArgumentType.word()).suggests((context, builder) -> SharedSuggestionProvider.suggest(context.getSource().getServer().getPlayerNames(), builder))
+                .then(Commands.argument(NAME, Args.word()).suggests(Suggest.provider((context, builder) -> Suggest.of(context.getSource().getServer().getPlayerNames(), builder)))
                         .then(Commands.literal("list").executes(context -> with(context, name, "list", CommandEnder::list)))
                         .then(Commands.literal("give").executes(context -> with(context, name, "give", CommandEnder::give)))
                         .then(Commands.literal("clear").executes(context -> with(context, name, "clear", (source, target) -> clear(source, target, -1)))
-                                .then(Commands.argument(SLOT, IntegerArgumentType.integer(1, ContentEnderInventory.STORE))
+                                .then(Commands.argument(SLOT, Args.integer(1, ContentEnderInventory.STORE))
                                         .executes(context -> with(context, name, "clear", (source, target) -> clear(source, target, slot(context, target))))))
                         .then(Commands.literal("take")
-                                .then(Commands.argument(SLOT, IntegerArgumentType.integer(1, ContentEnderInventory.STORE))
+                                .then(Commands.argument(SLOT, Args.integer(1, ContentEnderInventory.STORE))
                                         .executes(context -> with(context, name, "take", (source, target) -> take(source, target, slot(context, target)))))));
     }
 

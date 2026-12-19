@@ -30,7 +30,7 @@ final class RegistryDumpCommand {
     private RegistryDumpCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> dump(String name) {
-        return Commands.literal("dumpregistry").requires(source -> CommandShared.allowed(source, CommandShared.OPERATOR)).executes(context -> {
+        return Commands.literal("dumpregistry").requires(CommandShared.needs(CommandShared.OPERATOR)).executes(context -> {
             CommandSourceStack source = context.getSource();
             CommandShared.ran(source, name, "dumpregistry");
             return run(source);

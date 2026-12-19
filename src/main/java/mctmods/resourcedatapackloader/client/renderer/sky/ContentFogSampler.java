@@ -146,7 +146,7 @@ public final class ContentFogSampler {
         SkyLookDef look = look(level);
         boolean samples = look != null && look.sampleFog() && sampled;
         float partialTick = LineClientCompat.partialTick(event);
-        if (camera.getFluidInCamera() != FogType.NONE) { return; }
+        if (LineClientCompat.fluidInCamera(camera) != FogType.NONE) { return; }
         if (!samples && !ContentWindowLook.colorsFog(level)) {
             if (tintsFog(level)) { tintVision(event, look, camera, partialTick); }
             return;

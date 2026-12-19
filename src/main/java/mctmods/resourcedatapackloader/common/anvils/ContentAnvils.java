@@ -45,7 +45,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -153,7 +152,7 @@ public final class ContentAnvils {
                 ContentLog.LOGGER.error("Anvil work {} gives the enchantment {} something that is not a level, skipping it", key, entry.getKey());
                 continue;
             }
-            enchantments.put(Settings.lower(entry.getKey()),Mth.clamp(Json.asInt(entry.getValue(), entry.getKey(), 1), 1, MOST_LEVEL));
+            enchantments.put(Settings.lower(entry.getKey()),Math.clamp(Json.asInt(entry.getValue(), entry.getKey(), 1), 1, MOST_LEVEL));
         }
         return new AnvilDef(key, item, countOf(json, "item"), with, countOf(json, "with"), resultOf(json), countOf(json, "result"), Json.atLeast(json, "levels", 1, 1),
                 enchantments, Json.getString(json, "grants", "").trim(), Json.getBoolean(json, "locks", false), ContentParserItemNeeds.gate("Anvil work " + key, json));

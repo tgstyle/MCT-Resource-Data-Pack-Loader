@@ -5,7 +5,6 @@ import mctmods.resourcedatapackloader.core.util.math.Colors;
 
 import java.awt.image.BufferedImage;
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 
 public final class CompressedTexture {
     private static final int GREY_SIDE = 16;
@@ -39,9 +38,9 @@ public final class CompressedTexture {
     }
 
     private static int scale(int color, float factor) {
-        int red = Mth.clamp(Math.round(Colors.red(color) * factor), 0, 255);
-        int green = Mth.clamp(Math.round(Colors.green(color) * factor), 0, 255);
-        int blue = Mth.clamp(Math.round(Colors.blue(color) * factor), 0, 255);
+        int red = Math.clamp(Math.round(Colors.red(color) * factor), 0, 255);
+        int green = Math.clamp(Math.round(Colors.green(color) * factor), 0, 255);
+        int blue = Math.clamp(Math.round(Colors.blue(color) * factor), 0, 255);
         return (color & 0xFF000000) | (red << 16) | (green << 8) | blue;
     }
 }

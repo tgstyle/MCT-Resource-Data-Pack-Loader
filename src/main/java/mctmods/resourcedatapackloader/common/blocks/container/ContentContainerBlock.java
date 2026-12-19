@@ -13,6 +13,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVarian
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.util.ExtraMenuProvider;
 import mctmods.resourcedatapackloader.common.util.block.Detectors;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
 
@@ -123,7 +124,7 @@ public final class ContentContainerBlock extends LineCompat.ContainerBase implem
         if (!(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) || !(player instanceof ServerPlayer server)) { return InteractionResult.PASS; }
         if (!held.opens(server, ContainerLinks.wears(this))) { return InteractionResult.CONSUME; }
         ScriptEventHandlers.containerOpen(server, pos, String.valueOf(BuiltInRegistries.BLOCK.getKey(this)));
-        server.openMenu(held, extra -> ContentContainerMenu.write(extra, held.shape()));
+        server.openMenu(new ExtraMenuProvider(held, extra -> ContentContainerMenu.write(extra, held.shape())));
         return InteractionResult.CONSUME;
     }
 

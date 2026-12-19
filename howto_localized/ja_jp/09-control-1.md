@@ -25,14 +25,14 @@ ShrineScripts.zip
   data/shrine/scripts/chest_broken.js
 ```
 
-`pack.mcmeta` は任意です。Modがすべてのパックをゲーム自身に示すためです。`pack.mcmeta` を置く場合は、ゲームが読む形式を書きます。26.1.2では101、26.2では107です。下の範囲は両方を含むので、どちらでもパックはそのまま読み込まれます:
+`pack.mcmeta` は任意です。Modがすべてのパックをゲーム自身に示すためです。`pack.mcmeta` を置く場合は、ゲームが読む形式を書きます。26.1.2では101、26.2では107、26.3では121、26.4.1では129です。下の範囲は4つすべてを含むので、どのバージョンでもパックはそのまま読み込まれます:
 
 ```json
 {
   "pack": {
     "pack_format": 101,
     "min_format": 101,
-    "max_format": 107,
+    "max_format": 129,
     "description": "My first script"
   }
 }

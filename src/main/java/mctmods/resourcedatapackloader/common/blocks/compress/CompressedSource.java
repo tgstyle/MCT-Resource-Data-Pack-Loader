@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVarian
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.CompressableDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineSounds;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
 import java.util.Collections;
@@ -17,13 +18,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 
 public final class CompressedSource {
     private static final Map<MapColor, String> MATERIALS = Map.ofEntries(Map.entry(MapColor.WOOD, "wood"), Map.entry(MapColor.GRASS, "grass"), Map.entry(MapColor.DIRT, "ground"), Map.entry(MapColor.STONE, "rock"), Map.entry(MapColor.METAL, "iron"), Map.entry(MapColor.SAND, "sand"), Map.entry(MapColor.SNOW, "snow"), Map.entry(MapColor.ICE, "ice"), Map.entry(MapColor.CLAY, "clay"), Map.entry(MapColor.PLANT, "plants"), Map.entry(MapColor.WOOL, "cloth"));
-    private static final Map<SoundType, String> SOUNDS = Map.ofEntries(Map.entry(SoundType.WOOD, "wood"), Map.entry(SoundType.GRAVEL, "ground"), Map.entry(SoundType.GRASS, "plant"), Map.entry(SoundType.STONE, "stone"), Map.entry(SoundType.METAL, "metal"), Map.entry(SoundType.GLASS, "glass"), Map.entry(SoundType.WOOL, "cloth"), Map.entry(SoundType.SAND, "sand"), Map.entry(SoundType.SNOW, "snow"), Map.entry(SoundType.LADDER, "ladder"), Map.entry(SoundType.ANVIL, "anvil"), Map.entry(SoundType.SLIME_BLOCK, "slime"));
     public final Identifier base;
     public final boolean fromItem;
     public final String material;
@@ -89,7 +88,7 @@ public final class CompressedSource {
         }
         BlockState state = block.defaultBlockState();
         int level = level(state);
-        return new CompressedSource(name, false, MATERIALS.getOrDefault(state.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), "rock"), "", SOUNDS.getOrDefault(state.getSoundType(), ""), tool(state), level, level, state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), block.getExplosionResistance(), requires);
+        return new CompressedSource(name, false, MATERIALS.getOrDefault(state.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), "rock"), "", LineSounds.nameOf(LineSounds.of(state)), tool(state), level, level, state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), block.getExplosionResistance(), requires);
     }
 
     private static String tool(BlockState state) {

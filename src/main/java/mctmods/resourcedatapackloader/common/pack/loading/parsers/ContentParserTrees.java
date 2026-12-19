@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 public final class ContentParserTrees {
     private static final String TREES = "trees";
@@ -94,7 +93,7 @@ public final class ContentParserTrees {
         int steps = Json.getInt(json, "steps", 0);
         if (steps != 0 && (steps < MIN_STEPS || steps > MAX_STEPS)) {
             ContentLog.LOGGER.warn("{} sets steps to {}, outside {} to {}, so it is clamped", owner, steps, MIN_STEPS, MAX_STEPS);
-            steps = Mth.clamp(steps, MIN_STEPS, MAX_STEPS);
+            steps = Math.clamp(steps, MIN_STEPS, MAX_STEPS);
         }
         TreeGrowthDef.GrowBy growBy = choose(json, "growBy", TreeGrowthDef.GrowBy.class, TreeGrowthDef.GrowBy.CHANCE, owner, GROW_BY);
         int stepTicks = Json.getInt(json, "stepTicks", 0);

@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.client.gui.hud;
 
 import mctmods.resourcedatapackloader.client.util.CardFont;
 import mctmods.resourcedatapackloader.client.util.Crisp;
+import mctmods.resourcedatapackloader.client.util.LineGui;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.util.messages.MarkLines;
 import mctmods.resourcedatapackloader.common.util.messages.Marks;
@@ -17,7 +18,6 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -178,7 +178,7 @@ public final class MarkPage {
         if (row.image == null) { return; }
         graphics.pose().pushMatrix();
         graphics.pose().scale(scale, scale);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, row.image, Math.round(left / scale), Math.round(y / scale), 0.0F, 0.0F, row.imageWidth, row.imageHeight, row.imageWidth, row.imageHeight);
+        graphics.blit(LineGui.TEXTURED, row.image, Math.round(left / scale), Math.round(y / scale), 0.0F, 0.0F, row.imageWidth, row.imageHeight, row.imageWidth, row.imageHeight);
         graphics.pose().popMatrix();
     }
 }

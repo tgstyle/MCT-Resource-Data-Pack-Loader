@@ -2,11 +2,11 @@ package mctmods.resourcedatapackloader.common.worldgen.placement;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.SpreadDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.WorldgenDef;
+import mctmods.resourcedatapackloader.common.util.worldgen.LinePlacement;
 
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -48,7 +48,7 @@ public final class ContentSpread {
             for (int roll = 0; roll < rolls; roll++) { y += random.nextInt(spread.range()); }
             y = Math.round(y - spread.range() * (rolls * 0.5F));
         }
-        return new BlockPos(along(random, origin.getX()), Mth.clamp(y, def.minHeight(), def.maxHeight()), along(random, origin.getZ()));
+        return new BlockPos(along(random, origin.getX()), Math.clamp(y, def.minHeight(), def.maxHeight()), along(random, origin.getZ()));
     }
 
     private static BlockPos sprawl(WorldgenDef def, SpreadDef spread, RandomSource region, BlockPos origin) {
@@ -72,7 +72,7 @@ public final class ContentSpread {
     @Nullable private static BlockPos submerged(WorldgenDef def, PlacementContext context, RandomSource random, BlockPos origin) { return scan(def, context, random, origin, state -> !state.getFluidState().isEmpty(), state -> state.getFluidState().isEmpty() && !state.isAir(), -1); }
 
     @Nullable private static BlockPos scan(WorldgenDef def, PlacementContext context, RandomSource random, BlockPos origin, Predicate<BlockState> start, Predicate<BlockState> edge, int step) {
-        WorldGenLevel level = context.getLevel();
+        WorldGenLevel level = LinePlacement.level(context);
         int x = along(random, origin.getX());
         int z = along(random, origin.getZ());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();

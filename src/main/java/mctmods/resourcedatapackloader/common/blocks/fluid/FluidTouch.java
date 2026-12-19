@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.blocks.fluid;
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineFluids;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
 import java.util.ArrayList;
@@ -15,7 +16,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
@@ -35,14 +35,14 @@ public final class FluidTouch {
         return touch.blocks.isEmpty() && touch.states.isEmpty() && touch.fluids.isEmpty() && touch.tags.isEmpty() ? null : touch;
     }
 
-    @Nullable public static Fluid fluidOf(Block block) { return block instanceof LiquidBlock liquid ? liquid.fluid.getSource() : null; }
+    @Nullable public static Fluid fluidOf(Block block) { return block instanceof LiquidBlock liquid ? LineFluids.sourceOf(liquid.fluid) : null; }
 
     @Nullable public static Fluid named(String id) {
         Block block = ContentStates.registered(id);
         if (block != null) { return fluidOf(block); }
         Fluid fluid = Registered.find(BuiltInRegistries.FLUID, Identifier.tryParse(Settings.lower(id)));
         if (fluid == null || fluid == Fluids.EMPTY) { return null; }
-        Fluid source = fluid instanceof FlowingFluid flowing ? flowing.getSource() : fluid;
+        Fluid source = LineFluids.sourceOf(fluid);
         return source.defaultFluidState().createLegacyBlock().isAir() ? null : source;
     }
 
@@ -83,7 +83,7 @@ public final class FluidTouch {
         }
         Fluid fluid = Registered.find(BuiltInRegistries.FLUID, Identifier.tryParse(Settings.lower(entry)));
         if (fluid == null || fluid == Fluids.EMPTY) { ContentLog.LOGGER.error("{} touches {}, which is neither a block nor a fluid, so that entry is skipped", owner, entry); }
-        else { fluids.add(fluid instanceof FlowingFluid flowing ? flowing.getSource() : fluid); }
+        else { fluids.add(LineFluids.sourceOf(fluid)); }
     }
 
     private void addTag(String name, String entry, Object owner) {

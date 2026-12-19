@@ -3,6 +3,8 @@ package mctmods.resourcedatapackloader.common.command;
 import mctmods.resourcedatapackloader.common.syncdata.SyncData;
 import mctmods.resourcedatapackloader.common.syncdata.SyncDataRules;
 import mctmods.resourcedatapackloader.common.syncdata.SyncValue;
+import mctmods.resourcedatapackloader.core.util.Args;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -22,7 +24,6 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.selector.EntitySelectorParser;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -36,7 +37,7 @@ final class CommandData {
     private CommandData() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> data(String name) {
-        return Commands.literal("data").requires(source -> CommandShared.allowed(source, CommandLevels.named("data")))
+        return Commands.literal("data").requires(CommandShared.needs(() -> CommandLevels.named("data")))
                 .then(action("set", name))
                 .then(action("add", name))
                 .then(action("remove", name))
@@ -51,7 +52,7 @@ final class CommandData {
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> rest(String action) {
-        return Commands.argument("rest", StringArgumentType.greedyString()).suggests((context, suggestions) -> suggest(context, suggestions, action));
+        return Commands.argument("rest", Args.greedyString()).suggests(Suggest.provider((context, suggestions) -> suggest(context, suggestions, action)));
     }
 
     private static String[] words(CommandContext<CommandSourceStack> context) {
@@ -78,7 +79,7 @@ final class CommandData {
         } else if ("set".equals(action) && done.length == 3 && "bool".equals(done[2])) {
             options.addAll(FLAGS);
         }
-        return SharedSuggestionProvider.suggest(options, suggestions.createOffset(suggestions.getStart() + cut + 1));
+        return Suggest.of(options, suggestions.createOffset(suggestions.getStart() + cut + 1));
     }
 
     private static List<String> declaredNames() {

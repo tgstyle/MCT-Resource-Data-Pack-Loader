@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
 
@@ -58,8 +57,8 @@ public final class ContentCityStructureSite {
             int[] profile = graded.profile();
             boolean[] held = graded.held();
             ContentCityStructureGrade.ramp(graded);
-            int low = Mth.clamp(line.from() - graded.start(), 0, profile.length - 1);
-            int high = Mth.clamp(line.to() - graded.start(), 0, profile.length - 1);
+            int low = Math.clamp(line.from() - graded.start(), 0, profile.length - 1);
+            int high = Math.clamp(line.to() - graded.start(), 0, profile.length - 1);
             found.put(line, new int[] {profile[low], held[low] ? 1 : 0, profile[high], held[high] ? 1 : 0});
         }
         return found;
@@ -94,7 +93,7 @@ public final class ContentCityStructureSite {
             CityPlan.Line way = court.line();
             int[] grade = new int[way.to() - way.from() + 1];
             BoundingBox box = ContentCityStructureEnds.court(parent, court.end(), court.dir(), court.room(), court.stem());
-            Arrays.fill(grade, parent.covers(court.end()) ? built[Mth.clamp(court.end() - start, 0, built.length - 1)] : ContentCityStructureSeat.groundAverage(ground, box.minX(), box.minZ(), box.maxX(), box.maxZ()));
+            Arrays.fill(grade, parent.covers(court.end()) ? built[Math.clamp(court.end() - start, 0, built.length - 1)] : ContentCityStructureSeat.groundAverage(ground, box.minX(), box.minZ(), box.maxX(), box.maxZ()));
             streets.put(way, new ContentCityStructure.Street(way.from(), grade, new boolean[grade.length]));
         }
     }

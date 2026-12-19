@@ -255,7 +255,7 @@ public final class ContentVillages {
                 Math.max(1, Json.getInt(json, "rowWidth", 2)),
                 structure,
                 Json.getString(json, "ground", "minecraft:dirt"),
-                Mth.clamp(Json.getInt(json, "integrity", ShapeDef.FULL_INTEGRITY), 1, ShapeDef.FULL_INTEGRITY),
+                Math.clamp(Json.getInt(json, "integrity", ShapeDef.FULL_INTEGRITY), 1, ShapeDef.FULL_INTEGRITY),
                 Json.getString(json, "lootTable", ""),
                 Math.max(0, Json.getInt(json, "villagers", 0)),
                 Json.getString(json, "villagerEntity", ""),

@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 final class CommandRounds {
     private CommandRounds() {}
 
-    static LiteralArgumentBuilder<CommandSourceStack> end(String name) { return Commands.literal("end").requires(source -> CommandShared.allowed(source, CommandShared.OPERATOR)).executes(context -> end(context, name)); }
+    static LiteralArgumentBuilder<CommandSourceStack> end(String name) { return Commands.literal("end").requires(CommandShared.needs(CommandShared.OPERATOR)).executes(context -> end(context, name)); }
 
     static LiteralArgumentBuilder<CommandSourceStack> scores(String name) { return Commands.literal("scores").executes(context -> scores(context, name)); }
 

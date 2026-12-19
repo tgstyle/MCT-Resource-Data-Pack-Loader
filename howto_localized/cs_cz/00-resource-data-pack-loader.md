@@ -21,7 +21,7 @@
 - [RDPLExampleColony.zip](../../example/RDPLExampleColony.zip) po zavření úvodu sám postaví pracovní dvůr a zadá vesničanům všechny druhy zakázek: horníka, jehož dosah roste s krumpáčem, dřevorubce, který si nasekané dřevo nechává, farmáře, který udržuje stálou zásobu pšenice, a nosiče, který tahá dlažební kameny; každou zakázku otevírá cedule, nástroj, najmutí nebo zásobní truhla.
 - [RDPLExampleScripts.zip](../../example/RDPLExampleScripts.zip) ukazuje každou podobu skriptů na malém svatyňce: záznamy událostí se skripty vloženými přímo a ze souboru pro všech šest událostí, každý filtr, `every`, události, které skript ruší, dva předměty, které spouštějí skript při použití, a většinu toho, čeho `rdpl` dosáhne, od uložených dat a fází po skóre, karty a strukturu.
 
-Tento průvodce platí pro build 26.x, tedy pro 26.1.2, 26.2 a 26.3; všechny tři čtou stejné balíčky.
+Tento průvodce platí pro build 26.x, tedy pro 26.1.2, 26.2, 26.3 a 26.4.1; všechny čtyři čtou stejné balíčky.
 
 ---
 

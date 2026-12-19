@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.containers.FilterD
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.StorageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
+import mctmods.resourcedatapackloader.common.util.ExtraMenuProvider;
 import mctmods.resourcedatapackloader.common.zones.ZoneGuard;
 
 import com.mojang.serialization.Codec;
@@ -23,7 +24,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
@@ -230,7 +230,7 @@ public final class EntityStorage {
             }
             return;
         }
-        if (event.getEntity() instanceof ServerPlayer player) { player.openMenu(new SimpleMenuProvider((id, inventory, _) -> new EntityStorageMenu(id, inventory, target, def), target.getDisplayName()), extra -> EntityStorageMenu.write(extra, target, def)); }
+        if (event.getEntity() instanceof ServerPlayer player) { player.openMenu(new ExtraMenuProvider(new SimpleMenuProvider((id, inventory, _) -> new EntityStorageMenu(id, inventory, target, def), target.getDisplayName()), extra -> EntityStorageMenu.write(extra, target, def))); }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
     }
@@ -240,7 +240,7 @@ public final class EntityStorage {
             EntityStorage storage = new EntityStorage(holder instanceof Entity entity ? def(entity) : null);
             if (storage.items != null) { storage.items.load(input.childOrEmpty(ITEMS)); }
             if (storage.tank != null) { input.childOrEmpty(FLUID).read(FLUID, FluidStack.CODEC).ifPresent(held -> storage.tank.set(0, FluidResource.of(held), held.getAmount())); }
-            if (storage.energy != null) { storage.energy.set(Mth.clamp(input.getIntOr(ENERGY, 0), 0, storage.energy.getCapacityAsInt())); }
+            if (storage.energy != null) { storage.energy.set(Math.clamp(input.getIntOr(ENERGY, 0), 0, storage.energy.getCapacityAsInt())); }
             return storage;
         }
 

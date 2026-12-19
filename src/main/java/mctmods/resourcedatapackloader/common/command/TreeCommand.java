@@ -8,6 +8,8 @@ import mctmods.resourcedatapackloader.common.worldgen.feature.tree.ContentTreeGr
 import mctmods.resourcedatapackloader.common.worldgen.feature.tree.ContentTreeStore;
 import mctmods.resourcedatapackloader.common.worldgen.feature.tree.TreeEntry;
 import mctmods.resourcedatapackloader.common.worldgen.feature.tree.TreeShape;
+import mctmods.resourcedatapackloader.core.util.Args;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 import mctmods.resourcedatapackloader.core.util.text.Placeholders;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -20,7 +22,6 @@ import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -33,12 +34,12 @@ final class TreeCommand {
     private TreeCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> tree(String name) {
-        return Commands.literal("tree").requires(source -> CommandShared.allowed(source, CommandShared.OPERATOR))
+        return Commands.literal("tree").requires(CommandShared.needs(CommandShared.OPERATOR))
                 .then(Commands.argument(POSITION, BlockPosArgument.blockPos())
                         .executes(context -> show(context, name))
                         .then(Commands.literal("grow")
                                 .executes(context -> grow(context, name, 1))
-                                .then(Commands.argument(COUNT, IntegerArgumentType.integer(1, MOST)).suggests((_, suggestions) -> SharedSuggestionProvider.suggest(List.of("1", "16", String.valueOf(MOST)), suggestions))
+                                .then(Commands.argument(COUNT, Args.integer(1, MOST)).suggests(Suggest.provider((_, suggestions) -> Suggest.of(List.of("1", "16", String.valueOf(MOST)), suggestions)))
                                         .executes(context -> grow(context, name, IntegerArgumentType.getInteger(context, COUNT))))));
     }
 

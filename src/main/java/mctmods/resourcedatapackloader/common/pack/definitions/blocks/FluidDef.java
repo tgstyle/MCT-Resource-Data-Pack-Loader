@@ -9,10 +9,14 @@ import net.minecraft.util.ARGB;
 public record FluidDef(Identifier key, String name, int color, Identifier still, Identifier flowing, int temperature, int density, int viscosity, int luminosity, boolean gaseous, boolean bucket,
                        boolean createBlock, String material, String creativeTab, int flammability, int fireSpread, int quantaPerBlock, List<String> potions, List<String> requires,
                        FluidBehaviorDef behavior) {
+    public static final int DEFAULT_TEMPERATURE = 300;
+    public static final int DEFAULT_DENSITY = 1000;
     private static final int OPAQUE = 0xFF000000;
     private static final int LEGACY_WATER = 0x4260FF;
 
     public Identifier id() { return Identifier.fromNamespaceAndPath(key.getNamespace(), name); }
+
+    public String descriptionId() { return "fluid." + key.getNamespace() + "." + name; }
 
     public static Identifier flowingOf(Identifier id) { return Identifier.fromNamespaceAndPath(id.getNamespace(), "flowing_" + id.getPath()); }
 

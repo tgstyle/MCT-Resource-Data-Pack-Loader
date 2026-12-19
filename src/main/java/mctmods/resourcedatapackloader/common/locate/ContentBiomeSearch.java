@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.locate;
 
+import mctmods.resourcedatapackloader.core.util.LineCompat;
+
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -31,15 +33,16 @@ public final class ContentBiomeSearch {
             been.addAll(ContentStructureSearch.been(player, named));
             been.add(from);
         }
+        LineCompat.INoiseBiomes biomes = LineCompat.noiseBiomes(generator.getBiomeSource(), level.getChunkSource().randomState());
         int[] heights = Mth.outFromOrigin(from.getY(), level.getMinY() + 1, level.getMaxY() + 1, VERTICAL).toArray();
         for (BlockPos.MutableBlockPos column : BlockPos.spiralAround(BlockPos.ZERO, RANGE / STEP, Direction.EAST, Direction.SOUTH)) {
             int x = from.getX() + column.getX() * STEP;
             int z = from.getZ() + column.getZ() * STEP;
-            if (!somewhere(level, target, x, z, heights)) { continue; }
-            int surface = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState());
+            if (!somewhere(biomes, target, x, z, heights)) { continue; }
+            int surface = generator.getFirstFreeHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState());
             BlockPos site = new BlockPos(x, surface, z);
             if (ContentStructureSearch.beenNear(been, site)) { continue; }
-            if (biomeAt(level, x, surface, z, target)) { return site; }
+            if (biomeAt(biomes, x, surface, z, target)) { return site; }
         }
         return null;
     }
@@ -49,12 +52,12 @@ public final class ContentBiomeSearch {
         return found == null ? null : found.getFirst();
     }
 
-    private static boolean somewhere(ServerLevel level, ResourceKey<Biome> target, int x, int z, int[] heights) {
+    private static boolean somewhere(LineCompat.INoiseBiomes biomes, ResourceKey<Biome> target, int x, int z, int[] heights) {
         for (int y : heights) {
-            if (biomeAt(level, x, y, z, target)) { return true; }
+            if (biomeAt(biomes, x, y, z, target)) { return true; }
         }
         return false;
     }
 
-    private static boolean biomeAt(ServerLevel level, int x, int y, int z, ResourceKey<Biome> target) { return level.getUncachedNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)).is(target); }
+    private static boolean biomeAt(LineCompat.INoiseBiomes biomes, int x, int y, int z, ResourceKey<Biome> target) { return biomes.at(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)).is(target); }
 }

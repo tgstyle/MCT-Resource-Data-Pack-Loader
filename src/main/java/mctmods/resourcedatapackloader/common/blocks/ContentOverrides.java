@@ -33,6 +33,7 @@ import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.LineCompostables;
+import mctmods.resourcedatapackloader.core.util.LineSounds;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -57,7 +58,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -72,7 +72,6 @@ import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.event.DefaultDataComponentsBoundEvent;
 
@@ -330,12 +329,12 @@ public final class ContentOverrides {
         if (def.resistance() != null) { block.explosionResistance = Math.max(0.0F, ContentTypes.legacyResistance(def.resistance())); }
         if (def.slipperiness() != null) { block.friction = def.slipperiness(); }
         if (def.movement() != null) { BlockMovement.override(block, def.movement()); }
-        if (def.soundType() != null) { block.soundType = ContentTypes.soundType(def.soundType(), block.soundType, def.source()); }
+        if (def.soundType() != null) { LineSounds.set(block, ContentTypes.soundType(def.soundType(), LineSounds.of(block), def.source())); }
         for (BlockState state : block.getStateDefinition().getPossibleStates()) {
             if (def.hardness() != null) { state.destroySpeed = def.hardness(); }
-            if (def.light() != null) { state.lightEmission = Mth.clamp(def.light(), 0, 15); }
+            if (def.light() != null) { state.lightEmission = Math.clamp(def.light(), 0, 15); }
         }
-        if (def.lightOpacity() != null) { lights.put(block, Mth.clamp(def.lightOpacity(), 0, 15)); }
+        if (def.lightOpacity() != null) { lights.put(block, Math.clamp(def.lightOpacity(), 0, 15)); }
         if (def.flammability() != null) {
             FIRE.computeIfAbsent(block, FireSnapshot::of);
             flammable(block, def.fireSpread(), Math.max(0, def.flammability()));
@@ -350,7 +349,7 @@ public final class ContentOverrides {
         if (!ItemHolders.of(item).areComponentsBound()) { return; }
         ITEMS.computeIfAbsent(item, ItemSnapshot::of);
         DataComponentMap.Builder builder = DataComponentMap.builder().addAll(item.components());
-        if (def.maxStackSize() != null) { builder.set(DataComponents.MAX_STACK_SIZE, Mth.clamp(def.maxStackSize(), 1, 64)); }
+        if (def.maxStackSize() != null) { builder.set(DataComponents.MAX_STACK_SIZE, Math.clamp(def.maxStackSize(), 1, 64)); }
         if (def.maxDamage() != null) {
             builder.set(DataComponents.MAX_DAMAGE, Math.max(0, def.maxDamage()));
             builder.set(DataComponents.DAMAGE, 0);
@@ -462,7 +461,7 @@ public final class ContentOverrides {
 
     @Nullable private static String stringOrNull(JsonObject json, String key) { return json.has(key) ? Json.getString(json, key) : null; }
 
-    private record BlockSnapshot(float resistance, float friction, float speedFactor, float jumpFactor, SoundType sound, float[] speeds, int[] lights) {
+    private record BlockSnapshot(float resistance, float friction, float speedFactor, float jumpFactor, LineSounds.Sounds sound, float[] speeds, int[] lights) {
         static BlockSnapshot of(Block block) {
             List<BlockState> states = block.getStateDefinition().getPossibleStates();
             float[] speeds = new float[states.size()];
@@ -472,7 +471,7 @@ public final class ContentOverrides {
                 speeds[i] = state.destroySpeed;
                 lights[i] = state.lightEmission;
             }
-            return new BlockSnapshot(block.explosionResistance, block.friction, block.speedFactor, block.jumpFactor, block.soundType, speeds, lights);
+            return new BlockSnapshot(block.explosionResistance, block.friction, block.speedFactor, block.jumpFactor, LineSounds.of(block), speeds, lights);
         }
 
         void restore(Block block) {
@@ -480,7 +479,7 @@ public final class ContentOverrides {
             block.friction = friction;
             block.speedFactor = speedFactor;
             block.jumpFactor = jumpFactor;
-            block.soundType = sound;
+            LineSounds.set(block, sound);
             List<BlockState> states = block.getStateDefinition().getPossibleStates();
             for (int i = 0; i < states.size(); i++) {
                 BlockState state = states.get(i);

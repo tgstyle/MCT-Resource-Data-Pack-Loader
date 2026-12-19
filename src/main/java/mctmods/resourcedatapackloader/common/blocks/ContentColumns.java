@@ -20,7 +20,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -78,7 +77,7 @@ public final class ContentColumns {
             ContentLog.LOGGER.error("Falling column {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
             standing = standing.withoutScore();
         }
-        RULES.add(new Rule(group, Mth.clamp(Json.getInt(json, "limit", 256), 1, 256), Json.getBoolean(json, "includeSelf", false), Json.getBoolean(json, "unlessSneaking", false), alternate, chance, Json.getBoolean(json, "dropRules", false), Json.getString(json, ADVANCEMENT, "").trim(), standing));
+        RULES.add(new Rule(group, Math.clamp(Json.getInt(json, "limit", 256), 1, 256), Json.getBoolean(json, "includeSelf", false), Json.getBoolean(json, "unlessSneaking", false), alternate, chance, Json.getBoolean(json, "dropRules", false), Json.getString(json, ADVANCEMENT, "").trim(), standing));
     }
 
     @Nullable private static Rule ruleFor(BlockState above) {

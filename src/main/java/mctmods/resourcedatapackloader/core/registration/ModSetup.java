@@ -17,7 +17,6 @@ import mctmods.resourcedatapackloader.common.blocks.ContentSpawners;
 import mctmods.resourcedatapackloader.common.blocks.ExplosionConversions;
 import mctmods.resourcedatapackloader.common.blocks.ContentVeins;
 import mctmods.resourcedatapackloader.common.blocks.PistonConversions;
-import mctmods.resourcedatapackloader.common.blocks.compress.CompressedAliases;
 import mctmods.resourcedatapackloader.common.blocks.fluid.ContentFluids;
 import mctmods.resourcedatapackloader.common.blocks.fluid.FluidReactionQueue;
 import mctmods.resourcedatapackloader.common.blocks.fluid.VanillaFluidRules;
@@ -194,6 +193,7 @@ import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.Compat;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
+import mctmods.resourcedatapackloader.core.util.LineRemaps;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
 import java.nio.file.Path;
@@ -256,6 +256,7 @@ public class ModSetup {
         modBus.addListener(EventPriority.LOWEST, ScriptRegistries::onRegister);
         modBus.addListener(ContentEvents::onBuildTab);
         LineCompat.listen(modBus);
+        LineRemaps.listen(modBus);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ContentWeights::componentsBound);
         NeoForge.EVENT_BUS.addListener(ContentOverrides::componentsBound);
         NeoForge.EVENT_BUS.addListener(ContentTeams::onLevelLoad);
@@ -672,8 +673,7 @@ public class ModSetup {
             ContentLog.LOGGER.fatal(message);
             throw new IllegalStateException(message);
         }
-        RegistryRemaps.applyAliases();
-        CompressedAliases.apply();
+        LineRemaps.apply();
         event.enqueueWork(() -> {
             ContentSpawners.apply();
             ScriptRegistries.report();
@@ -734,8 +734,7 @@ public class ModSetup {
         PackManager.get().report();
         ContentWorldTemplates.load();
         LangGates.logActive();
-        RegistryRemaps.applyAliases();
-        CompressedAliases.apply();
+        LineRemaps.apply();
         BrewingRecipes.reload();
         ContentExposures.reload();
         ContentItemLocks.reload();

@@ -21,7 +21,7 @@ Catorze exemplos funcionais. Coloque qualquer um deles direto em `rdploader` e v
 - [RDPLExampleColony.zip](../../example/RDPLExampleColony.zip) constrói sozinho um pátio de trabalho ao fechar a introdução e põe aldeões para fazer todo tipo de ordem de trabalho: um minerador cujo alcance cresce com a picareta, um lenhador que guarda o que corta, um fazendeiro que mantém um estoque fixo de trigo e um carregador que transporta pedregulho, cada ordem aberta por uma placa, uma ferramenta, uma contratação ou um baú de estoque.
 - [RDPLExampleScripts.zip](../../example/RDPLExampleScripts.zip) mostra todas as formas de script em um pequeno santuário: entradas de evento com scripts embutidos e em arquivo para os seis eventos, cada filtro, `every`, eventos que um script cancela, dois itens que executam um script ao usar, e quase tudo o que o `rdpl` alcança, de dados salvos e estágios até pontuações, cartas e uma estrutura.
 
-Este guia é para a versão 26.x, que abrange a 26.1.2, a 26.2 e a 26.3; as três leem os mesmos pacotes.
+Este guia é para a versão 26.x, que abrange a 26.1.2, a 26.2, a 26.3 e a 26.4.1; as quatro leem os mesmos pacotes.
 
 ---
 

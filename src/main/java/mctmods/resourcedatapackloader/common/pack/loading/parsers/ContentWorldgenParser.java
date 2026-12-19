@@ -24,7 +24,6 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.util.Mth;
 
 public final class ContentWorldgenParser {
     private static final Set<String> KNOWN_SHAPES = Set.of(ShapeDef.CLUSTER, ShapeDef.PLATE, ShapeDef.GEODE, ShapeDef.LARGEVEIN, ShapeDef.DECORATION,
@@ -223,11 +222,11 @@ public final class ContentWorldgenParser {
         return new SpreadDef(type,
                 Json.getInt(entry, "center", (minHeight + maxHeight) / 2),
                 Math.max(1, Json.getInt(entry, "range", Math.max(2, (maxHeight - minHeight) / 2))),
-                Mth.clamp(Json.getInt(entry, "smoothness", 2), 1, 8),
+                Math.clamp(Json.getInt(entry, "smoothness", 2), 1, 8),
                 Math.max(1, Json.getInt(entry, "veinHeight", Math.max(1, maxHeight - minHeight))),
                 Math.max(1, Json.getInt(entry, "veinDiameter", 12)),
-                Mth.clamp(Json.getInt(entry, "verticalDensity", 16), 1, 100),
-                Mth.clamp(Json.getInt(entry, "horizontalDensity", 32), 1, 100),
+                Math.clamp(Json.getInt(entry, "verticalDensity", 16), 1, 100),
+                Math.clamp(Json.getInt(entry, "horizontalDensity", 32), 1, 100),
                 offsetMin, Math.max(offsetMin, Json.getInt(entry, "offsetMax", offsetMin)),
                 Json.getBoolean(entry, "ceiling", false));
     }
@@ -238,7 +237,7 @@ public final class ContentWorldgenParser {
         Json.unknownKeys(entry, "shape", SHAPE_KEYS);
         String type = choice(key, entry, "type", "shape", ShapeDef.CLUSTER, KNOWN_SHAPES);
         String plane = choice(key, entry, "plane", "plane", ShapeDef.CIRCLE, List.of(ShapeDef.CIRCLE, ShapeDef.SQUARE));
-        float richAt = Mth.clamp(Json.getFloat(entry, "richAt", 0.88F), 0.0F, 1.0F);
+        float richAt = Math.clamp(Json.getFloat(entry, "richAt", 0.88F), 0.0F, 1.0F);
         AmountDef radius = ContentParser.amount(entry, "radius", ShapeDef.BELT.equals(type) ? 32 : 6, 0);
         int limit = ShapeDef.radiusLimit(type);
         if (limit > 0 && radius.most() > limit) { ContentLog.LOGGER.warn("Worldgen {} sets a radius of {}, over the most a {} takes, {}, so it is cut to {}", key, radius.most(), type, limit, limit); }
@@ -263,7 +262,7 @@ public final class ContentWorldgenParser {
                 Json.getString(entry, "structure", "").trim(),
                 picks(entry, "structures", "structure"), picks(entry, "turns", "turn"), picks(entry, "mirrors", "mirror"),
                 choice(key, entry, "taper", "taper", ShapeDef.STRAIGHT, List.of(ShapeDef.STRAIGHT, ShapeDef.BELL, ShapeDef.NEEDLE)),
-                Mth.clamp(Json.getInt(entry, "integrity", ShapeDef.FULL_INTEGRITY), 1, ShapeDef.FULL_INTEGRITY),
+                Math.clamp(Json.getInt(entry, "integrity", ShapeDef.FULL_INTEGRITY), 1, ShapeDef.FULL_INTEGRITY),
                 Math.max(0, Json.getInt(entry, "rarity", 0)),
                 Json.getBoolean(entry, "rarityIsPerChunk", false),
                 ShapeDef.FIELD.equals(type) ? ContentHardness.fieldFrom(field(entry)) : null,
@@ -273,17 +272,17 @@ public final class ContentWorldgenParser {
                 Json.getString(entry, "locateAs", "").trim(),
                 pinned(key, entry, type),
                 choice(key, entry, "pattern", "vein pattern", ShapeDef.DEFAULT, List.of(ShapeDef.DEFAULT, ShapeDef.BANDED, ShapeDef.TUBE)),
-                Mth.clamp(Json.getFloat(entry, "density", 1.0F), 0.0F, 1.0F),
+                Math.clamp(Json.getFloat(entry, "density", 1.0F), 0.0F, 1.0F),
                 Json.getString(entry, "rich", "").trim(),
                 Json.getString(entry, "poor", "").trim(),
                 richAt,
-                Mth.clamp(Json.getFloat(entry, "poorAt", 0.4F), 0.0F, richAt),
+                Math.clamp(Json.getFloat(entry, "poorAt", 0.4F), 0.0F, richAt),
                 Json.getString(entry, "middle", "").trim(),
                 Json.getString(entry, "budding", "").trim(),
-                Mth.clamp(Json.getFloat(entry, "buddingChance", 0.083F), 0.0F, 1.0F),
+                Math.clamp(Json.getFloat(entry, "buddingChance", 0.083F), 0.0F, 1.0F),
                 Json.getString(entry, "crystal", "").trim(),
-                Mth.clamp(Json.getFloat(entry, "crystalChance", 0.35F), 0.0F, 1.0F),
-                Mth.clamp(Json.getFloat(entry, "crack", 0.0F), 0.0F, 1.0F),
+                Math.clamp(Json.getFloat(entry, "crystalChance", 0.35F), 0.0F, 1.0F),
+                Math.clamp(Json.getFloat(entry, "crack", 0.0F), 0.0F, 1.0F),
                 Json.getBoolean(entry, "vines", false),
                 Json.getBoolean(entry, "whole", false),
                 ContentParserRespawn.parse(key, entry));

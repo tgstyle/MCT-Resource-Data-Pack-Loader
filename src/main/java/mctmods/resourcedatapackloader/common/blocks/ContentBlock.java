@@ -15,7 +15,9 @@ import mctmods.resourcedatapackloader.common.util.dimension.GrassSpread;
 import mctmods.resourcedatapackloader.common.util.ticks.RandomBecomes;
 import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
+import mctmods.resourcedatapackloader.core.util.LineSounds;
 
+import java.util.Optional;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -164,9 +166,8 @@ public class ContentBlock extends Block implements IContentBlock, LineCompat.ITr
     }
 
     private void open(ServerLevel level, BlockPos pos, BlockState state, Player player, ItemStack held) {
-        SoundEvent opening = ContentSounds.find(def.openSound());
-        if (opening == null) { opening = getSoundType(state, level, pos, player).getBreakSound(); }
-        level.playSound(null, pos, opening, SoundSource.BLOCKS, 1.0F, 0.9F + level.getRandom().nextFloat() * 0.2F);
+        Optional<SoundEvent> opening = Optional.ofNullable(ContentSounds.find(def.openSound())).or(() -> LineSounds.breakSound(state, level, pos, player));
+        opening.ifPresent(sound -> level.playSound(null, pos, sound, SoundSource.BLOCKS, 1.0F, 0.9F + level.getRandom().nextFloat() * 0.2F));
         ContentRegistry.BlockEntry entry = ContentRegistry.entry(this);
         if (entry != null) {
             for (ItemStack stack : ContentDrops.roll(entry.variant(), level.getRandom(), 0)) { popResource(level, pos, stack); }

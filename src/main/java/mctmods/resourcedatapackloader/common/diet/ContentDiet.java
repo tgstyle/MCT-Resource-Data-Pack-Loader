@@ -42,7 +42,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.util.TriState;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -161,10 +160,10 @@ public final class ContentDiet {
         float[] keptSaturation = keepSaturation;
         if (keptFood == null || keptSaturation == null) { return; }
         FoodData old = event.getOriginal().getFoodData();
-        int level = Math.round(Mth.clamp(old.getFoodLevel(), keptFood[0], keptFood[1]));
+        int level = Math.round(Math.clamp(old.getFoodLevel(), keptFood[0], keptFood[1]));
         FoodData food = event.getEntity().getFoodData();
         food.setFoodLevel(level);
-        food.setSaturation(Math.min(level, Mth.clamp(old.getSaturationLevel(), keptSaturation[0], keptSaturation[1])));
+        food.setSaturation(Math.min(level, Math.clamp(old.getSaturationLevel(), keptSaturation[0], keptSaturation[1])));
     }
 
     public static void onTick(LivingEntityUseItemEvent.Tick event) {
@@ -251,9 +250,9 @@ public final class ContentDiet {
         float multiplier = repeat * variety;
         String message = variety > 1.0F ? rules.varietyMessage() : repeat < 1.0F ? rules.repeatMessage() : "";
         if (!message.isEmpty()) { player.sendOverlayMessage(Component.literal(Lang.tr(player, message))); }
-        int level = Mth.clamp((int) seen[0] + Math.round(Math.max(0, foodGain) * multiplier), 0, (int) FULL);
+        int level = Math.clamp((int) seen[0] + Math.round(Math.max(0, foodGain) * multiplier), 0, (int) FULL);
         food.setFoodLevel(level);
-        food.setSaturation(Mth.clamp(seen[1] + Math.max(0, satGain) * multiplier, 0.0F, level));
+        food.setSaturation(Math.clamp(seen[1] + Math.max(0, satGain) * multiplier, 0.0F, level));
         ListTag written = new ListTag();
         for (String meal : meals) { written.add(StringTag.valueOf(meal)); }
         section.put(MEALS, written);

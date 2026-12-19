@@ -26,7 +26,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -283,7 +282,7 @@ public final class ContentSeams {
 
         private BlockPos surface(ServerLevel level, int blockX, int blockZ) {
             BlockPos top = ContentDimensions.landing(level, new BlockPos(blockX, 0, blockZ), Heightmap.Types.MOTION_BLOCKING);
-            int feet = Mth.clamp(top.getY(), floor + 1, ceiling - 1);
+            int feet = Math.clamp(top.getY(), floor + 1, ceiling - 1);
             return new BlockPos(blockX, feet, blockZ);
         }
 

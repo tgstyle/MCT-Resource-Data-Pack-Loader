@@ -25,14 +25,14 @@ ShrineScripts.zip
   data/shrine/scripts/chest_broken.js
 ```
 
-`pack.mcmeta` 不是必需的，因为模组会自己把每个资源包交给游戏。如果加上它，它会设置资源包格式：26.1.2 为 101，26.2 为 107。下面的范围同时覆盖两者，因此同一个资源包在两个版本上都能加载：
+`pack.mcmeta` 不是必需的，因为模组会自己把每个资源包交给游戏。如果加上它，它会设置资源包格式：26.1.2 为 101，26.2 为 107，26.3 为 121，26.4.1 为 129。下面的范围同时覆盖这四者，因此同一个资源包在它们任何一个上都能加载：
 
 ```json
 {
   "pack": {
     "pack_format": 101,
     "min_format": 101,
-    "max_format": 107,
+    "max_format": 129,
     "description": "My first script"
   }
 }

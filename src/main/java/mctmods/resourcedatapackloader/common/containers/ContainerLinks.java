@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBl
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineSounds;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
 import java.util.HashMap;
@@ -14,7 +15,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -24,7 +24,6 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -115,8 +114,7 @@ public final class ContainerLinks {
         }
         block.setPlacedBy(level, at, state, player, held);
         block.placedOn(level, at, use.getClickedFace());
-        SoundType sound = state.getSoundType(level, at, player);
-        level.playSound(null, at, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
+        LineSounds.playPlace(level, at, state, player);
         level.gameEvent(GameEvent.BLOCK_PLACE, at, GameEvent.Context.of(player, state));
         if (!player.getAbilities().instabuild) { held.shrink(1); }
         return InteractionResult.SUCCESS;

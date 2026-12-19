@@ -6,7 +6,6 @@ import mctmods.resourcedatapackloader.common.respawn.RespawnInstance;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -32,7 +31,7 @@ public record ContentMapSite(int kind, String def, long seed, BlockPos origin, R
         int[] area = tag.getIntArray(BOX).orElse(new int[0]);
         if (at.length != 3 || area.length != 6) { return null; }
         Rotation[] turns = Rotation.values();
-        return new ContentMapSite(tag.getByteOr(KIND, (byte) 0), tag.getStringOr(DEF, ""), tag.getLongOr(SEED, 0L), new BlockPos(at[0], at[1], at[2]), turns[Mth.clamp(tag.getByteOr(TURN, (byte) 0), 0, turns.length - 1)], new BoundingBox(area[0], area[1], area[2], area[3], area[4], area[5]));
+        return new ContentMapSite(tag.getByteOr(KIND, (byte) 0), tag.getStringOr(DEF, ""), tag.getLongOr(SEED, 0L), new BlockPos(at[0], at[1], at[2]), turns[Math.clamp(tag.getByteOr(TURN, (byte) 0), 0, turns.length - 1)], new BoundingBox(area[0], area[1], area[2], area[3], area[4], area[5]));
     }
 
     public void write(CompoundTag tag) {

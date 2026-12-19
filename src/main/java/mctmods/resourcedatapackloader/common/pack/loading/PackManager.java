@@ -339,6 +339,7 @@ public final class PackManager {
             if (port == null) { return pack; }
             Path written = PackVersions.write(entry, port);
             if (written == null) { return pack; }
+            port.closing();
             closeQuietly(zip);
             if (PackVersions.swapFailed(written, entry)) { return null; }
             ContentLog.LOGGER.info("Pack '{}': what this version reads differently was written into its '{}' folder, and the {} files at the root are left as they were, so the same zip still loads on {}. Read the port's notes above and the parsers' lines below for what to finish by hand", fileName, PackVersions.prefix(), port.origin(), port.origin());

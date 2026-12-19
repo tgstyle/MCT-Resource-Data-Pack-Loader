@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidDef;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineFluids;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -53,7 +54,7 @@ public final class SkippedContent {
                 Identifier id = Identifier.tryBuild(file.getNamespace(), ContentParser.fluidName(file, json));
                 if (id == null) { return; }
                 found.add(id.toString());
-                found.add(FluidDef.flowingOf(id).toString());
+                if (LineFluids.hasFlowing()) { found.add(FluidDef.flowingOf(id).toString()); }
                 found.add(FluidDef.bucketOf(id).toString());
                 return;
             }

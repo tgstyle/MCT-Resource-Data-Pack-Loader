@@ -15,7 +15,6 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -35,7 +34,6 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
@@ -44,14 +42,14 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
-public final class ContentPlotPoolElement extends SinglePoolElement {
+public final class ContentPlotPoolElement extends LineSinglePoolElement {
     public static final MapCodec<ContentPlotPoolElement> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(templateCodec(), processorsCodec(), projectionCodec(), overrideLiquidSettingsCodec(), Codec.STRING.fieldOf("plot").forGetter(held -> held.plot)).apply(instance, (template, processors, projection, liquids, plot) -> new ContentPlotPoolElement(template, processors, projection, liquids.orElse(null), plot)));
     public static final StructurePoolElementType<ContentPlotPoolElement> TYPE = () -> CODEC;
     public static final String ENTRANCE = "minecraft:building_entrance";
     private final String plot;
 
     private ContentPlotPoolElement(Either<Identifier, StructureTemplate> template, Holder<StructureProcessorList> processors, StructureTemplatePool.Projection projection, @Nullable LiquidSettings liquids, String plot) {
-        super(template, processors, projection, Optional.ofNullable(liquids));
+        super(template, processors, projection, liquids);
         this.plot = plot;
     }
 
@@ -62,7 +60,7 @@ public final class ContentPlotPoolElement extends SinglePoolElement {
 
     @Override @Nonnull public List<StructureTemplate.JigsawBlockInfo> getShuffledJigsawBlocks(@Nonnull StructureTemplateManager manager, @Nonnull BlockPos pos, @Nonnull Rotation rotation, @Nonnull RandomSource random) {
         List<StructureTemplate.JigsawBlockInfo> found = new ArrayList<>(super.getShuffledJigsawBlocks(manager, pos, rotation, random));
-        Vec3i size = manager.getOrCreate(template.left().orElseThrow()).getSize();
+        Vec3i size = templateOf(manager, template.left().orElseThrow()).getSize();
         BlockPos at = pos.offset(StructureTemplate.calculateRelativePosition(new StructurePlaceSettings().setRotation(rotation), new BlockPos(size.getX() / 2, 0, 0)));
         CompoundTag tag = new CompoundTag();
         tag.putString("name", ENTRANCE);

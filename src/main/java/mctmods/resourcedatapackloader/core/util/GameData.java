@@ -36,7 +36,7 @@ public final class GameData {
         return found;
     }
 
-    @Nullable public static JsonObject noiseSettings(String name) { return LineCompat.worldgenIn("worldgen/noise_settings/" + name + PackManager.JSON_SUFFIX); }
+    @Nullable public static JsonObject noiseSettings(String name) { return LineWorldgenIn.worldgenIn("worldgen/noise_settings/" + name + PackManager.JSON_SUFFIX); }
 
     public static boolean has(Identifier at) { return read(at) != null; }
 

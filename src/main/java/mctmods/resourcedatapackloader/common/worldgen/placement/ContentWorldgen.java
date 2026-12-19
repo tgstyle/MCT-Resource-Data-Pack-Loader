@@ -68,7 +68,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
@@ -233,7 +232,7 @@ public final class ContentWorldgen {
             if (ContentPlacer.loaded(placer.level(), at) && entry.palette().places(placer.level().getBlockState(at))) { edge = step; }
         }
         int out = edge + 1;
-        return new BlockPos(Mth.clamp(origin.getX() + (int) Math.round(ux * out), placer.lowX(), placer.highX()), origin.getY() + (int) Math.round(uy * out), Mth.clamp(origin.getZ() + (int) Math.round(uz * out), placer.lowZ(), placer.highZ()));
+        return new BlockPos(Math.clamp(origin.getX() + (int) Math.round(ux * out), placer.lowX(), placer.highX()), origin.getY() + (int) Math.round(uy * out), Math.clamp(origin.getZ() + (int) Math.round(uz * out), placer.lowZ(), placer.highZ()));
     }
 
     public static boolean dimensionAllows(Entry entry, WorldGenLevel level) {

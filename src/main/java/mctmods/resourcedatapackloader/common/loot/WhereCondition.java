@@ -13,10 +13,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.phys.Vec3;
 
-public class WhereCondition implements LootItemCondition {
+public class WhereCondition implements ConstantCondition {
     public static final MapCodec<WhereCondition> CODEC = new JsonMembersCodec<>(json -> new WhereCondition(WhereRule.parse(json)), condition -> condition.where.source());
     private final WhereRule where;
 

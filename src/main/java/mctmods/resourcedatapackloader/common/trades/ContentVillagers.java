@@ -240,7 +240,13 @@ public final class ContentVillagers {
             ContentLog.LOGGER.error("A priceScale in {} needs an objective and a perPoint, ignoring it", key);
             return null;
         }
-        return new PriceScaleDef(objective, Json.getFloat(json, "perPoint"), Json.getFloat(json, "min", 0.0F), Json.getFloat(json, "max", 10.0F));
+        float least = Json.getFloat(json, "min", 0.0F);
+        float most = Json.getFloat(json, "max", 10.0F);
+        if (Float.isNaN(least) || Float.isNaN(most) || least > most) {
+            ContentLog.LOGGER.error("A priceScale in {} has a min of {} above its max of {}, ignoring it", key, least, most);
+            return null;
+        }
+        return new PriceScaleDef(objective, Json.getFloat(json, "perPoint"), least, most);
     }
 
     private static TradeStackDef stack(JsonObject json, String name) {

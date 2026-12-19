@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.command;
 
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scripts.ScriptData;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -12,7 +13,6 @@ import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.server.level.ServerPlayer;
 
 final class ScriptDataCommand {
@@ -27,14 +27,14 @@ final class ScriptDataCommand {
     private ScriptDataCommand() {}
 
     static CompletableFuture<Suggestions> suggestSubjects(CommandSourceStack source, String scope, SuggestionsBuilder suggestions) {
-        if (PLAYER.equals(scope)) { return SharedSuggestionProvider.suggest(source.getServer().getPlayerList().getPlayers().stream().map(found -> found.getGameProfile().name()), suggestions); }
-        return TEAM.equals(scope) ? SharedSuggestionProvider.suggest(ContentTeams.all().keySet(), suggestions) : suggestions.buildFuture();
+        if (PLAYER.equals(scope)) { return Suggest.of(source.getServer().getPlayerList().getPlayers().stream().map(found -> found.getGameProfile().name()), suggestions); }
+        return TEAM.equals(scope) ? Suggest.of(ContentTeams.all().keySet(), suggestions) : suggestions.buildFuture();
     }
 
     static CompletableFuture<Suggestions> suggestKeys(CommandContext<CommandSourceStack> context, String scope, SuggestionsBuilder suggestions) {
         ScriptData data = ScriptData.get(context.getSource().getLevel());
         ScriptData.View view = view(context.getSource(), data, scope, WORLD.equals(scope) ? "" : StringArgumentType.getString(context, SUBJECT));
-        return view == null ? suggestions.buildFuture() : SharedSuggestionProvider.suggest(view.keys(), suggestions);
+        return view == null ? suggestions.buildFuture() : Suggest.of(view.keys(), suggestions);
     }
 
     @Nullable private static ScriptData.View view(CommandSourceStack source, ScriptData data, String scope, String subject) {

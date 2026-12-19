@@ -35,7 +35,7 @@ public final class ContentSpawnChunks {
 
     public static boolean leftToTheGame() { return ContentControl.off(ContentControl.CHUNKS); }
 
-    private static int blocks() { return Mth.clamp(asked(), 0, MOST_BLOCKS); }
+    private static int blocks() { return Math.clamp(asked(), 0, MOST_BLOCKS); }
 
     private static int asked() {
         int asked = ContentControl.number(ContentControl.CHUNKS, "spawnChunkRadius", 128);

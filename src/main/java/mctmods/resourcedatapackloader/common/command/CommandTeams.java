@@ -5,6 +5,8 @@ import mctmods.resourcedatapackloader.common.scoring.ContentRoundReset;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scoring.RoundSay;
+import mctmods.resourcedatapackloader.core.util.Args;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -20,7 +22,6 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -158,24 +159,24 @@ final class CommandTeams {
 
     static LiteralArgumentBuilder<CommandSourceStack> members(String name) {
         return Commands.literal("members").executes(context -> teamMembers(context, name, null))
-                .then(Commands.argument(TEAM, StringArgumentType.word()).suggests((_, suggestions) -> SharedSuggestionProvider.suggest(ContentTeams.all().keySet(), suggestions))
+                .then(Commands.argument(TEAM, Args.word()).suggests(Suggest.provider((_, suggestions) -> Suggest.of(ContentTeams.all().keySet(), suggestions)))
                         .executes(context -> teamMembers(context, name, StringArgumentType.getString(context, TEAM))));
     }
 
     static RequiredArgumentBuilder<CommandSourceStack, ?> joinOther(String name) {
-        return Commands.argument(PLAYER, EntityArgument.player()).requires(source -> CommandShared.allowed(source, CommandShared.OPERATOR))
+        return Commands.argument(PLAYER, EntityArgument.player()).requires(CommandShared.needs(CommandShared.OPERATOR))
                 .executes(context -> teamJoinOther(context, name, StringArgumentType.getString(context, TEAM)));
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> set(String name) {
-        return Commands.literal("set").requires(source -> CommandShared.allowed(source, CommandShared.OPERATOR))
+        return Commands.literal("set").requires(CommandShared.needs(CommandShared.OPERATOR))
                 .then(Commands.argument(PLAYER, EntityArgument.player()).executes(context -> teamSet(context, name, null))
-                        .then(Commands.argument(TEAM, StringArgumentType.word()).suggests((_, suggestions) -> SharedSuggestionProvider.suggest(ContentTeams.joinableNames(), suggestions))
+                        .then(Commands.argument(TEAM, Args.word()).suggests(Suggest.provider((_, suggestions) -> Suggest.of(ContentTeams.joinableNames(), suggestions)))
                                 .executes(context -> teamSet(context, name, StringArgumentType.getString(context, TEAM)))));
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> remove(String name) {
-        return Commands.literal("remove").requires(source -> CommandShared.allowed(source, CommandShared.OPERATOR))
+        return Commands.literal("remove").requires(CommandShared.needs(CommandShared.OPERATOR))
                 .then(Commands.argument(PLAYER, EntityArgument.player()).executes(context -> teamRemove(context, name)));
     }
 

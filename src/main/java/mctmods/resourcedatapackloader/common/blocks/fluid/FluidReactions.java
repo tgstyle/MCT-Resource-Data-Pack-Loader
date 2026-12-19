@@ -2,7 +2,6 @@ package mctmods.resourcedatapackloader.common.blocks.fluid;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimGuard;
-import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidReactionDef;
 import mctmods.resourcedatapackloader.common.portways.PortwayFx;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
@@ -38,10 +37,8 @@ public final class FluidReactions {
         if (!(state.getBlock() instanceof LiquidBlock liquid)) { return Collections.emptyList(); }
         Fluid fluid = liquid.fluid;
         if (PACK.isEmpty()) {
-            for (ContentFluids.Made made : ContentFluids.made()) {
-                FluidDef def = made.def;
-                PACK.put(made.still, def.behavior().reactions());
-                PACK.put(made.flowing, def.behavior().reactions());
+            for (FluidMade made : ContentFluids.made()) {
+                for (Fluid owned : made.fluids()) { PACK.put(owned, made.def.behavior().reactions()); }
             }
         }
         List<FluidReactionDef> pack = PACK.get(fluid);

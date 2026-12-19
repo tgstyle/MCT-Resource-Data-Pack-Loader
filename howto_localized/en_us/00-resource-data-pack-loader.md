@@ -21,7 +21,7 @@ Fourteen working examples. Drop any of them straight into `rdploader` and look a
 - [RDPLExampleColony.zip](../../example/RDPLExampleColony.zip) builds a work yard by itself when you close the intro and puts villager workers to every kind of work order: a miner whose reach grows with its pickaxe, a lumberjack that keeps what it chops, a farmer that keeps a standing stock of wheat, and a porter that hauls cobblestone, each opened by a sign, a tool, a hire or a stock chest.
 - [RDPLExampleScripts.zip](../../example/RDPLExampleScripts.zip) shows every script form on a small shrine: event entries with inline and file scripts for all six events, each filter, `every`, events a script cancels, two items that run a script on use, and most of what `rdpl` reaches, from saved data and stages to scores, cards and a structure.
 
-This guide is for the 26.x build, covering 26.1.2, 26.2 and 26.3; all three read the same packs.
+This guide is for the 26.x build, covering 26.1.2, 26.2, 26.3 and 26.4.1; all four read the same packs.
 
 ---
 

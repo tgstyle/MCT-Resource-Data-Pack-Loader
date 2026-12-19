@@ -92,12 +92,12 @@ public final class ContentPortwayMenu extends AbstractContainerMenu {
         this.viewer = inventory.player;
         this.from = origin != null ? origin.dimension() : inventory.player.level().dimension();
         int wide = ContentContainerMenu.width(SHAPE);
-        for (Slot slot : ContentContainerMenu.gridSlots(wide, COLUMNS, SLOTS, (index, x, y) -> new Slot(icons, index, x, y) {
+        for (Slot slot : ContentContainerMenu.gridSlots(wide, COLUMNS, SLOTS, (index, x, y) -> new LineSlot(icons, index, x, y) {
             @Override public boolean mayPlace(@Nonnull ItemStack stack) { return false; }
 
             @Override public boolean mayPickup(@Nonnull Player player) { return false; }
         })) { addSlot(slot); }
-        for (Slot slot : ContentContainerMenu.playerSlots(inventory, wide, ContentContainerMenu.height(SHAPE), Slot::new)) { addSlot(slot); }
+        for (Slot slot : ContentContainerMenu.playerSlots(inventory, wide, ContentContainerMenu.height(SHAPE), LineSlot::new)) { addSlot(slot); }
         if (inventory.player instanceof ServerPlayer server && (origin != null || hand != null)) { load(server); }
     }
 

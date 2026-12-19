@@ -14,9 +14,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
-public class StandingCondition implements LootItemCondition {
+public class StandingCondition implements ConstantCondition {
     public static final MapCodec<StandingCondition> CODEC = new JsonMembersCodec<>(StandingCondition::read, condition -> condition.source);
     private final JsonObject source;
     private final String advancement;

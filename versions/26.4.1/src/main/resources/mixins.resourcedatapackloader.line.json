@@ -1,0 +1,29 @@
+{
+    "required": true,
+    "minVersion": "0.8.5",
+    "package": "mctmods.resourcedatapackloader.mixin",
+    "compatibilityLevel": "JAVA_25",
+    "mixinextras": {
+        "minVersion": "0.5.3"
+    },
+    "mixins": [
+        "resources.ResourceManagerRegistryLoadTaskMixin",
+        "world.level.levelgen.NoiseChunkMixin",
+        "world.level.levelgen.ChunkTerrainBuilderMixin",
+        "world.level.levelgen.NoiseColumnMixin",
+        "world.level.chunk.ChunkGeneratorMixin",
+        "world.level.levelgen.structure.StructureSetMixin",
+        "world.level.levelgen.structure.templatesystem.StructureTemplateManagerMixin",
+        "world.level.levelgen.placement.FeaturePlacerMixin",
+        "world.level.levelgen.material.MaterialRuleContextMixin",
+        "world.attribute.EnvironmentAttributeSystemMixin",
+        "world.level.levelgen.AquiferMixin",
+        "world.clock.ServerClockTicksMixin",
+        "world.inventory.EnchantmentMenuMixin",
+        "world.entity.LivingEntityMixin",
+        "world.entity.ai.goal.MeleeAttackGoalCooldownMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

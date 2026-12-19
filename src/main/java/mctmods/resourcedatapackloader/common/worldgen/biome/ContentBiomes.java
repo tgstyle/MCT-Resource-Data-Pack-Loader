@@ -18,6 +18,7 @@ import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.GameData;
 import mctmods.resourcedatapackloader.core.util.IdNames;
+import mctmods.resourcedatapackloader.core.util.LineCompat;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -47,7 +48,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -63,7 +63,6 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 public final class ContentBiomes {
     public static final String OVERWORLD_TAG = "minecraft:is_overworld";
     public static final String OVERWORLD = "minecraft:overworld";
-    private static final float VANILLA_OFFSET = 0.001F;
     private static final float[][] BANDS = { { -1.0F, -0.45F }, { -0.45F, -0.15F }, { -0.15F, 0.2F }, { 0.2F, 0.55F }, { 0.55F, 1.0F } };
     private static final Map<String, Integer> CLIMATES = Map.of("icy", 0, "cool", 1, "medium", 2, "warm", 3, "desert", 4);
     private static final Map<String, String> VILLAGES = Map.of("", "plains", "oak", "plains", "sandstone", "desert", "acacia", "savanna", "spruce", "taiga");
@@ -266,10 +265,12 @@ public final class ContentBiomes {
             if (made.def().banded()) { out.add(entry(made.def().key().toString(), ContentCaveRegions.unreachable())); }
         }
         ContentCaveRegions.points(scope, out);
+        int packPoints = out.size();
+        LineCompat.separatePack(out);
         for (Pair<Climate.ParameterPoint, ResourceKey<Biome>> pair : MultiNoiseBiomeSourceParameterList.knownPresets().get(overworld ? MultiNoiseBiomeSourceParameterList.Preset.OVERWORLD : MultiNoiseBiomeSourceParameterList.Preset.NETHER).values()) {
             Identifier id = pair.getSecond().identifier();
             JsonObject point = encode(pair.getFirst());
-            point.addProperty("offset", VANILLA_OFFSET);
+            point.addProperty("offset", LineCompat.vanillaOffset(point.get("offset").getAsFloat(), packPoints));
             out.add(entry(blocking ? ContentBiomeControl.place(id, scope) : id.toString(), point));
         }
         if (blocking) { ContentBiomeControl.report(scope); }
@@ -487,7 +488,7 @@ public final class ContentBiomes {
     @Nullable private static String rarer(BiomeDef def, String id, int percent) {
         JsonObject head = new JsonObject();
         head.addProperty("type", "minecraft:rarity_filter");
-        head.addProperty("chance", Math.max(1, Math.round(100.0F / Mth.clamp(percent, 1, 100))));
+        head.addProperty("chance", Math.max(1, Math.round(100.0F / Math.clamp(percent, 1, 100))));
         return rewritten(def, id, head, "extra");
     }
 
@@ -524,8 +525,8 @@ public final class ContentBiomes {
             ContentLog.LOGGER.error("Biome {} asks for climate '{}', which is not one of icy, cool, medium, warm or desert, so it is registered but not placed", def.key(), def.climate());
             return null;
         }
-        float width = Mth.clamp(def.weight() / 25.0F, 0.1F, 2.0F);
-        float low = Mth.clamp(def.rainfall() * 2.0F - 1.0F - width / 2.0F, -1.0F, 1.0F - width);
+        float width = Math.clamp(def.weight() / 25.0F, 0.1F, 2.0F);
+        float low = Math.clamp(def.rainfall() * 2.0F - 1.0F - width / 2.0F, -1.0F, 1.0F - width);
         JsonObject point = new JsonObject();
         point.add("temperature", WorldgenJson.range(BANDS[band][0], BANDS[band][1]));
         point.add("humidity", WorldgenJson.range(low, low + width));

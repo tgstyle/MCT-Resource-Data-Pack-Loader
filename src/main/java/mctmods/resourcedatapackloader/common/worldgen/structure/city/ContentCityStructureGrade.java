@@ -13,7 +13,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
 
@@ -352,7 +351,7 @@ public final class ContentCityStructureGrade {
             int least = Math.max(start, plotLeast);
             int most = Math.min(last, plotMost);
             if (most < least) { continue; }
-            int grade = profile[Mth.clamp((plotLeast + plotMost) / 2, start, last) - start];
+            int grade = profile[Math.clamp((plotLeast + plotMost) / 2, start, last) - start];
             if (outOfReach(profile, held, front, start, least, most, grade, before, after)) {
                 if (told) { ContentLog.LOGGER.debug("The frontage of plot {} at {}, {} stands at y {}, which the street along {} at {} to {} cannot reach at a walkable slope from its held rows, so it is not held to it", plot.def().key(), plot.fromX(), plot.fromZ(), grade, line.alongX() ? "x" : "z", line.at(), line.last()); }
                 continue;

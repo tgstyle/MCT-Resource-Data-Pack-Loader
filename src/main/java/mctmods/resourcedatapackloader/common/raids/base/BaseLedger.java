@@ -23,7 +23,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -63,7 +62,7 @@ public final class BaseLedger extends SavedData {
         int handle = RaidOwner.of(player);
         Cell cell = delta > 0 ? credited(player, pos, handle, delta) : contributed(player.level(), pos, handle);
         if (cell == null) { return; }
-        cell.placed = Mth.clamp(cell.placed + delta, 0, PLACED_CAP);
+        cell.placed = Math.clamp(cell.placed + delta, 0, PLACED_CAP);
         stamp(player.level(), cell);
     }
 
@@ -335,7 +334,7 @@ public final class BaseLedger extends SavedData {
 
         private static Cell read(CompoundTag tag) {
             Cell cell = new Cell(tag.getLongOr("k", 0L));
-            cell.placed = Mth.clamp(tag.getShortOr("placed", (short) 0), 0, PLACED_CAP);
+            cell.placed = Math.clamp(tag.getShortOr("placed", (short) 0), 0, PLACED_CAP);
             cell.ticks = Math.max(0, tag.getIntOr("ticks", 0));
             cell.last = tag.getLongOr("last", 0L);
             ListTag who = tag.getListOrEmpty("who");

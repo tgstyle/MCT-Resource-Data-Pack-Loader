@@ -28,7 +28,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
@@ -85,7 +84,7 @@ public final class ContentBoneMealFlowers {
             ContentLog.LOGGER.error("Flower spread {} has no flower source under {}, {} or everyMod, ignoring it", key, FLOWERS, TAG);
             return;
         }
-        RULES.add(new Rule(on, fixed, tags, everyMod, Mth.clamp(Json.getInt(json, "radius", 3), 1, 8), Mth.clamp(Json.getInt(json, "count", 4), 1, 64)));
+        RULES.add(new Rule(on, fixed, tags, everyMod, Math.clamp(Json.getInt(json, "radius", 3), 1, 8), Math.clamp(Json.getInt(json, "count", 4), 1, 64)));
     }
 
     public static void onBonemeal(BonemealEvent event) {

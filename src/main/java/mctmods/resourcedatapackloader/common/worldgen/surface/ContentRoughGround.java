@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.worldgen.surface;
 
+import mctmods.resourcedatapackloader.common.util.worldgen.LineStarts;
 import mctmods.resourcedatapackloader.common.worldgen.structure.ContentStructurePins;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentCity;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityGround;
@@ -28,7 +29,7 @@ public final class ContentRoughGround {
     private ContentRoughGround() {}
 
     public static boolean refuses(StructureStart start, long seed, ChunkGenerator generator, RandomState random, RegistryAccess registries) {
-        if (!start.isValid()) { return false; }
+        if (!LineStarts.valid(start)) { return false; }
         Identifier id = registries.lookupOrThrow(Registries.STRUCTURE).getKey(start.getStructure());
         if (id == null) { return false; }
         boolean mansion = MANSION.equals(id);

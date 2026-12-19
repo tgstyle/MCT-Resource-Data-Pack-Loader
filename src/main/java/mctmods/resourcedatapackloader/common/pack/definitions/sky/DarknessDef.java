@@ -1,6 +1,5 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.sky;
 
-import net.minecraft.util.Mth;
 
 public final class DarknessDef {
     public static final String FULL = "full";
@@ -25,10 +24,10 @@ public final class DarknessDef {
         this.gamma = gamma;
     }
 
-    public float moonLight(float moonFactor) { return moonLight[Mth.clamp(Math.round(moonFactor * (PHASES - 1)), 0, PHASES - 1)]; }
+    public float moonLight(float moonFactor) { return moonLight[Math.clamp(Math.round(moonFactor * (PHASES - 1)), 0, PHASES - 1)]; }
 
     public float sky(float own, float moonFactor) {
-        float day = Mth.clamp((own - NIGHT_FACTOR) / DAY_SPAN, 0.0F, 1.0F);
+        float day = Math.clamp((own - NIGHT_FACTOR) / DAY_SPAN, 0.0F, 1.0F);
         if (FULL.equals(mode)) { return day; }
         float moon = moonLight(moonFactor);
         return day * (1.0F - moon) + moon;

@@ -1,8 +1,8 @@
 package mctmods.resourcedatapackloader.common.scripts;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
+import mctmods.resourcedatapackloader.core.util.LineCommands;
 
-import com.mojang.brigadier.ParseResults;
 import java.util.Arrays;
 import java.util.Map;
 import net.minecraft.commands.CommandSourceStack;
@@ -65,9 +65,8 @@ public final class ScriptInputEvents {
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onCommand(CommandEvent event) {
         if (!ScriptEvents.has(ScriptEventDef.COMMAND_RUN)) { return; }
-        ParseResults<CommandSourceStack> parse = event.getParseResults();
-        CommandSourceStack sender = parse.getContext().getSource();
-        String[] words = parse.getReader().getString().strip().split(" +");
+        CommandSourceStack sender = LineCommands.source(event);
+        String[] words = LineCommands.text(event).strip().split(" +");
         String command = words[0].startsWith("/") ? words[0].substring(1) : words[0];
         String[] args = words.length < 2 ? new String[0] : Arrays.copyOfRange(words, 1, words.length);
         Entity actor = sender.getEntity();

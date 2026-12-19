@@ -12,7 +12,6 @@ import java.util.Arrays;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 final class ContentParserCrops {
     private static final String TALL = "tall";
@@ -34,7 +33,7 @@ final class ContentParserCrops {
         }
         JsonObject tall = Json.getJsonObject(json, TALL, new JsonObject());
         Json.unknownKeys(tall, TALL, TALL_KEYS);
-        int parts = Mth.clamp(Json.getInt(tall, "parts", TallDef.DEFAULT_PARTS), TallDef.MIN_PARTS, TallDef.MAX_PARTS);
+        int parts = Math.clamp(Json.getInt(tall, "parts", TallDef.DEFAULT_PARTS), TallDef.MIN_PARTS, TallDef.MAX_PARTS);
         if (flower) {
             for (String ignored : AGE_KEYS) {
                 if (tall.has(ignored)) { ContentLog.LOGGER.warn("Block {} is a flower, so its tall '{}' is ignored", key, ignored); }

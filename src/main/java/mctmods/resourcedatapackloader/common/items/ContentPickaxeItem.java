@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.items;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
+import mctmods.resourcedatapackloader.core.util.LineEquipment;
 
 import javax.annotation.Nonnull;
 import net.minecraft.world.InteractionHand;
@@ -14,7 +15,7 @@ import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.level.Level;
 
 public class ContentPickaxeItem extends Item {
-    @SuppressWarnings("unused") public ContentPickaxeItem(ItemDef def, ToolMaterial tool, float speed, Properties properties) { super(properties.pickaxe(tool, 1.0F, speed)); }
+    @SuppressWarnings("unused") public ContentPickaxeItem(ItemDef def, ToolMaterial tool, float speed, Properties properties) { super(LineEquipment.pickaxe(properties, tool, 1.0F, speed)); }
 
     @Override @Nonnull public InteractionResult use(@Nonnull Level level, @Nonnull Player player, @Nonnull InteractionHand hand) { return ChargeLeap.start(this, player, hand, super.use(level, player, hand)); }
 

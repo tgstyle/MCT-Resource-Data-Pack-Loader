@@ -126,7 +126,7 @@ public final class ContentWorn {
             Holder<Attribute> attribute = ContentAttributes.find(asked.attribute(), key);
             Identifier id = Identifier.tryBuild(key.getNamespace(), key.getPath() + "/" + prefix + "/" + index);
             if (attribute == null || id == null) { continue; }
-            made.add(new Entry(attribute, id, new AttributeModifier(id, asked.amount(), AttributeModifier.Operation.BY_ID.apply(asked.operation()))));
+            made.add(new Entry(attribute, id, new AttributeModifier(id, asked.amount(), ContentAttributes.operation(asked.operation()))));
         }
         return made;
     }

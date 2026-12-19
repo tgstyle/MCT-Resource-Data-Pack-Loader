@@ -21,7 +21,7 @@ Catorce ejemplos funcionales. Suelta cualquiera de ellos directamente en `rdploa
 - [RDPLExampleColony.zip](../../example/RDPLExampleColony.zip) construye solo un patio de trabajo al cerrar la introducción y pone a aldeanos a hacer todo tipo de órdenes de trabajo: un minero cuyo alcance crece con su pico, un leñador que se queda lo que tala, un granjero que mantiene una reserva fija de trigo y un porteador que acarrea roca, cada orden abierta con un cartel, una herramienta, una contratación o un cofre de reservas.
 - [RDPLExampleScripts.zip](../../example/RDPLExampleScripts.zip) muestra todas las formas de script en un pequeño santuario: entradas de evento con scripts en línea y en archivo para los seis eventos, cada filtro, `every`, eventos que un script cancela, dos objetos que ejecutan un script al usarlos, y casi todo lo que alcanza `rdpl`, desde datos guardados y etapas hasta puntuaciones, cartas y una estructura.
 
-Esta guía es para la versión 26.x, que abarca 26.1.2, 26.2 y 26.3; las tres leen los mismos packs.
+Esta guía es para la versión 26.x, que abarca 26.1.2, 26.2, 26.3 y 26.4.1; las cuatro leen los mismos packs.
 
 ---
 

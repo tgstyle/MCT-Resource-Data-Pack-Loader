@@ -7,6 +7,8 @@ import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.util.entity.Scores;
 import mctmods.resourcedatapackloader.core.config.Settings;
+import mctmods.resourcedatapackloader.core.util.Args;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -22,7 +24,6 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.RandomSource;
@@ -58,8 +59,8 @@ final class CommandGames {
     private static int lowest() { return ServerCommands.lowest(LEVELS.keySet(), CommandGames::level); }
 
     static LiteralArgumentBuilder<CommandSourceStack> game(String name) {
-        return Commands.literal("game").requires(source -> CommandShared.allowed(source, lowest()))
-                .then(Commands.argument("roll", StringArgumentType.greedyString()).suggests((context, suggestions) -> suggest(context.getSource(), suggestions))
+        return Commands.literal("game").requires(CommandShared.needs(CommandGames::lowest))
+                .then(Commands.argument("roll", Args.greedyString()).suggests(Suggest.provider((context, suggestions) -> suggest(context.getSource(), suggestions)))
                         .executes(context -> run(context.getSource(), name, StringArgumentType.getString(context, "roll"))));
     }
 
@@ -152,7 +153,7 @@ final class CommandGames {
         int cut = typed.lastIndexOf(' ') + 1;
         List<String> words = new ArrayList<>(Arrays.asList(typed.substring(0, cut).trim().split("\\s+")));
         words.removeIf(String::isEmpty);
-        return SharedSuggestionProvider.suggest(offered(source, words), builder.createOffset(builder.getStart() + cut));
+        return Suggest.of(offered(source, words), builder.createOffset(builder.getStart() + cut));
     }
 
     private static List<String> offered(CommandSourceStack source, List<String> words) {

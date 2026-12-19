@@ -21,7 +21,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 
 public final class BossBars {
@@ -91,7 +90,7 @@ public final class BossBars {
         return new Backed(name, def.color(), def.style(), def.background());
     }
 
-    public static void progress(ServerBossEvent bar, float fraction) { bar.setProgress(Mth.clamp(fraction, 0.0F, 1.0F)); }
+    public static void progress(ServerBossEvent bar, float fraction) { bar.setProgress(Math.clamp(fraction, 0.0F, 1.0F)); }
 
     public static void sync(ServerBossEvent bar, Collection<ServerPlayer> present) {
         for (ServerPlayer watching : new ArrayList<>(bar.getPlayers())) {

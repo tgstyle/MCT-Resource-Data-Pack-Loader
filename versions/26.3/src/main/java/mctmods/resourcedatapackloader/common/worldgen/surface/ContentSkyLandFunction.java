@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.Interval;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.densityfunction.DensityBuffer;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
@@ -46,7 +45,7 @@ public record ContentSkyLandFunction(DensityFunction mask, DensityFunction cave,
     private int distance(int y) { return Math.min(y - floor, ceiling - y); }
 
     private float density(int x, int y, int z, float maskValue, float caveValue) {
-        int taper = Mth.clamp((ceiling - floor + 1) / 4, LEAST_TAPER, MOST_TAPER);
+        int taper = Math.clamp((ceiling - floor + 1) / 4, LEAST_TAPER, MOST_TAPER);
         int distance = distance(y);
         double fade = distance >= taper ? 1.0D : distance / (double) taper;
         ContentSkyLand.Shape shape = ContentSkyLand.shapeAt(dimension, x, y, z);
@@ -54,7 +53,7 @@ public record ContentSkyLandFunction(DensityFunction mask, DensityFunction cave,
         double strength = (maskValue - reach) / (1.0D - reach) * fade;
         if (strength <= 0.0D) { return -1.0F; }
         double solid = shape == null || Double.isNaN(shape.thickness()) ? thickness : shape.thickness();
-        return (float) Mth.clamp(Math.min(strength, 1.0D) * solid - caveValue, -1.0D, 1.0D);
+        return (float) Math.clamp(Math.min(strength, 1.0D) * solid - caveValue, -1.0D, 1.0D);
     }
 
     private record Sampler(ContentSkyLandFunction function, DensitySampler mask, DensitySampler cave) implements DensitySampler {

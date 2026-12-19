@@ -23,7 +23,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -79,7 +78,7 @@ public final class ContentVeins {
             ContentLog.LOGGER.error("Vein mining {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
             standing = standing.withoutScore();
         }
-        RULES.add(new Rule(group, tools, Mth.clamp(Json.getInt(json, "limit", 16), 1, 256), Math.max(0.0F, Json.getFloat(json, "hunger", 0.1F)), Json.getString(json, "advancement", "").trim(), standing));
+        RULES.add(new Rule(group, tools, Math.clamp(Json.getInt(json, "limit", 16), 1, 256), Math.max(0.0F, Json.getFloat(json, "hunger", 0.1F)), Json.getString(json, "advancement", "").trim(), standing));
     }
 
     @Nullable private static Rule ruleFor(ServerPlayer player, BlockState state, ItemStack held) {

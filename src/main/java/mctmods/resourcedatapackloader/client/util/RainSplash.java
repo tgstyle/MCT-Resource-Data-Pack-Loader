@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.client.util;
 import mctmods.resourcedatapackloader.common.environment.ContentWeather;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RainDef;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
+import mctmods.resourcedatapackloader.core.util.LineFluids;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -18,7 +19,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
@@ -68,7 +68,7 @@ public final class RainSplash {
             BlockState state = level.getBlockState(landed);
             FluidState fluid = level.getFluidState(landed);
             double y = Math.max(state.getCollisionShape(level, landed).max(Direction.Axis.Y, dx, dz), fluid.getHeight(level, landed));
-            boolean hot = fluid.is(FluidTags.LAVA) || state.is(Blocks.MAGMA_BLOCK) || CampfireBlock.isLitCampfire(state);
+            boolean hot = fluid.is(LineFluids.lava()) || state.is(Blocks.MAGMA_BLOCK) || CampfireBlock.isLitCampfire(state);
             if (hot || rain.splashColor() < 0) { level.addParticle(hot ? ParticleTypes.SMOKE : splash, landed.getX() + dx, landed.getY() + y, landed.getZ() + dz, 0.0D, 0.0D, 0.0D); }
             else if (mc.particleEngine.createParticle(splash, landed.getX() + dx, landed.getY() + y, landed.getZ() + dz, 0.0D, 0.0D, 0.0D) instanceof SingleQuadParticle quad) { quad.setColor((rain.splashColor() >> 16 & 255) / 255.0F, (rain.splashColor() >> 8 & 255) / 255.0F, (rain.splashColor() & 255) / 255.0F); }
         }

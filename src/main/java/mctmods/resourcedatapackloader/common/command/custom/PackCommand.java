@@ -48,7 +48,7 @@ final class PackCommand {
     }
 
     LiteralArgumentBuilder<CommandSourceStack> build() {
-        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(name).requires(source -> CommandShared.allowed(source, permission));
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(name).requires(CommandShared.needs(permission));
         if (keybind != null) { return root.executes(this::press); }
         ArgumentBuilder<CommandSourceStack, ?> next = null;
         for (int i = args.size() - 1; i >= 0; i--) {

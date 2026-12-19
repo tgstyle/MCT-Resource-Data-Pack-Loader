@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.environment.SeasonState;
 import mctmods.resourcedatapackloader.common.items.ContentSeasonClockItem;
 
 import com.mojang.serialization.MapCodec;
+import java.util.function.BiConsumer;
 import java.util.function.ToDoubleFunction;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -13,7 +14,6 @@ import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemMode
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent;
 
 public final class ContentSeasonClockProperty implements RangeSelectItemModelProperty {
     private static final ContentSeasonClockProperty YEAR = new ContentSeasonClockProperty(SeasonState::yearProgress);
@@ -24,9 +24,9 @@ public final class ContentSeasonClockProperty implements RangeSelectItemModelPro
 
     private ContentSeasonClockProperty(ToDoubleFunction<SeasonState> value) { this.value = value; }
 
-    public static void register(RegisterRangeSelectItemModelPropertyEvent event) {
-        event.register(Identifier.fromNamespaceAndPath("rdpl", "year"), YEAR_CODEC);
-        event.register(Identifier.fromNamespaceAndPath("rdpl", "season"), SEASON_CODEC);
+    public static void register(BiConsumer<Identifier, MapCodec<ContentSeasonClockProperty>> into) {
+        into.accept(Identifier.fromNamespaceAndPath("rdpl", "year"), YEAR_CODEC);
+        into.accept(Identifier.fromNamespaceAndPath("rdpl", "season"), SEASON_CODEC);
     }
 
     @Override public float get(@Nonnull ItemStack stack, @Nullable ClientLevel level, @Nullable ItemOwner owner, int seed) {

@@ -30,7 +30,6 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
@@ -70,7 +69,7 @@ public final class ContentCityStructureSeat {
         if (placed == null) { return null; }
         ContentCityStructure.Street fronted = district.streets().get(placed.street());
         int[] profile = fronted.grade();
-        int level = floor(ground, plan, district, placed, profile[Mth.clamp(placed.middleAlong() - fronted.start(), 0, profile.length - 1)]);
+        int level = floor(ground, plan, district, placed, profile[Math.clamp(placed.middleAlong() - fronted.start(), 0, profile.length - 1)]);
         BoundingBox footprint = new BoundingBox(placed.fromX(), level, placed.fromZ(), placed.toX(), level + placed.def().height(), placed.toZ());
         Rotation turn = facing(placed);
         List<CityPlan> plans = ContentCityStructureSite.around(ground, plan, placed);
@@ -114,7 +113,7 @@ public final class ContentCityStructureSeat {
                     deck[DECK_HEAD + along - first] = Integer.MIN_VALUE;
                     continue;
                 }
-                int index = Mth.clamp(along - street.start(), 0, street.profile().length - 1);
+                int index = Math.clamp(along - street.start(), 0, street.profile().length - 1);
                 deck[DECK_HEAD + along - first] = street.profile()[index];
                 decked[along - first] = (byte) (street.bridged()[index] ? 1 : 0);
             }
@@ -154,7 +153,7 @@ public final class ContentCityStructureSeat {
             if (street == null || gap(line, placed) > STREET_BESIDE) { continue; }
             int[] grade = street.grade();
             int middle = line.alongX() ? (placed.fromX() + placed.toX()) / 2 : (placed.fromZ() + placed.toZ()) / 2;
-            return grade[Mth.clamp(middle - street.start(), 0, grade.length - 1)];
+            return grade[Math.clamp(middle - street.start(), 0, grade.length - 1)];
         }
         return Integer.MIN_VALUE;
     }
@@ -234,7 +233,7 @@ public final class ContentCityStructureSeat {
 
     private static int misfit(CityGround ground, CityPlan.Plot plot, int[] profile, int start) {
         int allow = plot.def().apron();
-        int stand = profile[Mth.clamp(plot.middleAlong() - start, 0, profile.length - 1)];
+        int stand = profile[Math.clamp(plot.middleAlong() - start, 0, profile.length - 1)];
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
         int total = 0;

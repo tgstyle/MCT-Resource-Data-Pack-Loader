@@ -2,9 +2,9 @@ pluginManagement {
     def commonProps = new Properties()
     new File(settingsDir.parentFile, 'common/common-26.3.properties').withInputStream { commonProps.load(it) }
     plugins {
-        id 'net.neoforged.moddev' version commonProps['plugin_moddev']
-        id 'org.jetbrains.gradle.plugin.idea-ext' version commonProps['plugin_idea_ext']
-        id 'org.gradle.toolchains.foojay-resolver-convention' version commonProps['plugin_foojay']
+        id 'net.neoforged.moddev' version commonProps.getProperty('plugin_moddev')
+        id 'org.jetbrains.gradle.plugin.idea-ext' version commonProps.getProperty('plugin_idea_ext')
+        id 'org.gradle.toolchains.foojay-resolver-convention' version commonProps.getProperty('plugin_foojay')
     }
     repositories {
         gradlePluginPortal()
@@ -20,7 +20,8 @@ plugins {
 
 rootProject.name = 'MCT-Resource-Data-Pack-Loader'
 
-include ':26.1.2', ':26.2', ':26.3'
+include ':26.1.2', ':26.2', ':26.3', ':26.4.1'
 project(':26.1.2').projectDir = file('versions/26.1.2')
 project(':26.2').projectDir = file('versions/26.2')
 project(':26.3').projectDir = file('versions/26.3')
+project(':26.4.1').projectDir = file('versions/26.4.1')

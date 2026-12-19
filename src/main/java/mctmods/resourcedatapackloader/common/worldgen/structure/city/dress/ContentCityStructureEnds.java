@@ -19,7 +19,6 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
@@ -45,7 +44,7 @@ public final class ContentCityStructureEnds {
                 strandedCourt(CityGround.of(context), plan, line, planned, paving, walk, bulbs, builder);
                 continue;
             }
-            int at = Mth.clamp(along - start, 0, profile.length - 1);
+            int at = Math.clamp(along - start, 0, profile.length - 1);
             int x = line.alongX() ? along : line.middle();
             int z = line.alongX() ? line.middle() : along;
             if (!plan.emits(x, z)) { continue; }

@@ -12,7 +12,6 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 
 public record HardnessDef(Identifier key, List<BlockMatchDef> blocks, List<BlockMatchDef> except, float leastMining, float mostMining, float leastBlast, float mostBlast, int buckets, int minHeight, int maxHeight, List<String> requires, ContentField field,
@@ -39,7 +38,7 @@ public record HardnessDef(Identifier key, List<BlockMatchDef> blocks, List<Block
 
     private float at(float least, float most, int bucket) {
         if (buckets <= 1 || least == most) { return most; }
-        float along = Mth.clamp(bucket, 0, buckets - 1) / (float) (buckets - 1);
+        float along = Math.clamp(bucket, 0, buckets - 1) / (float) (buckets - 1);
         return most - along * (most - least);
     }
 }

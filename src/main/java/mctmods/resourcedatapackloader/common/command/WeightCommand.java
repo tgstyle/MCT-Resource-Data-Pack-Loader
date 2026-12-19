@@ -20,10 +20,10 @@ final class WeightCommand {
     private WeightCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> weight(String name) {
-        return Commands.literal("weight").requires(source -> CommandShared.allowed(source, Math.min(CommandLevels.named(CommandLevels.WEIGHT_OWN), CommandLevels.named(CommandLevels.WEIGHT))))
+        return Commands.literal("weight").requires(CommandShared.needs(() -> Math.min(CommandLevels.named(CommandLevels.WEIGHT_OWN), CommandLevels.named(CommandLevels.WEIGHT))))
                 .executes(context -> own(context, name))
-                .then(Commands.literal("held").requires(source -> CommandShared.allowed(source, CommandLevels.named(CommandLevels.WEIGHT))).executes(context -> held(context, name)))
-                .then(Commands.argument("player", EntityArgument.player()).requires(source -> CommandShared.allowed(source, CommandLevels.named(CommandLevels.WEIGHT))).executes(context -> run(context, name, EntityArgument.getPlayer(context, "player"))));
+                .then(Commands.literal("held").requires(CommandShared.needs(() -> CommandLevels.named(CommandLevels.WEIGHT))).executes(context -> held(context, name)))
+                .then(Commands.argument("player", EntityArgument.player()).requires(CommandShared.needs(() -> CommandLevels.named(CommandLevels.WEIGHT))).executes(context -> run(context, name, EntityArgument.getPlayer(context, "player"))));
     }
 
     private static int own(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {

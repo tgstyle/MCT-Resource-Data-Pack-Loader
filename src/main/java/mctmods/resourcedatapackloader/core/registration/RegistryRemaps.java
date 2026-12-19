@@ -80,8 +80,20 @@ public final class RegistryRemaps {
                 ContentLog.LOGGER.warn("Registry remaps name the registry {}, which does not exist, so they are ignored", entry.getKey());
                 continue;
             }
-            for (Identifier from : entry.getValue().keySet()) { alias(registry, entry.getKey(), entry.getValue(), from); }
+            aliasAll(registry, entry.getKey(), entry.getValue());
         }
+    }
+
+    public static void applyAliases(Registry<?> registry) {
+        if (Config.data.registryRemapsOff()) { return; }
+        if (GENERATION.stale()) { reload(); }
+        Identifier name = registry.key().identifier();
+        Map<Identifier, Identifier> target = REMAPS.get(name);
+        if (target != null) { aliasAll(registry, name, target); }
+    }
+
+    private static void aliasAll(Registry<?> registry, Identifier name, Map<Identifier, Identifier> target) {
+        for (Identifier from : target.keySet()) { alias(registry, name, target, from); }
     }
 
     private static void alias(Registry<?> registry, Identifier name, Map<Identifier, Identifier> target, Identifier from) {

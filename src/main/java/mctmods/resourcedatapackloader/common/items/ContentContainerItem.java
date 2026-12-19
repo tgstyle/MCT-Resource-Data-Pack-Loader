@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.items;
 import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
 import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
+import mctmods.resourcedatapackloader.common.util.ExtraMenuProvider;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
 
 import java.util.function.Supplier;
@@ -94,6 +95,6 @@ public final class ContentContainerItem extends Item {
 
             @Override @Nonnull public AbstractContainerMenu createMenu(int id, @Nonnull Inventory bag, @Nonnull Player opening) { return new ContentContainerMenu(id, bag, inventory, container, held, source, worn); }
         };
-        player.openMenu(provider, extra -> ContentContainerMenu.write(extra, container, worn, held));
+        player.openMenu(new ExtraMenuProvider(provider, extra -> ContentContainerMenu.write(extra, container, worn, held)));
     }
 }

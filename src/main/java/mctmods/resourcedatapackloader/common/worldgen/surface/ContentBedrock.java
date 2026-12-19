@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeFilter;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
+import mctmods.resourcedatapackloader.common.util.worldgen.LineWorldStone;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.common.util.worldgen.WorldgenJson;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentRetrogen;
@@ -29,7 +30,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
@@ -102,7 +102,7 @@ public final class ContentBedrock {
 
     public static boolean dimensionsAreBlacklist() { return ContentControl.flag(ContentControl.BEDROCK, "flatBedrockDimensionsAreBlacklist", false); }
 
-    static int layers() { return Mth.clamp(ContentControl.number(ContentControl.BEDROCK, "bedrockLayers", 1), 1, ContentWorldShape.MAX_LAYERS); }
+    static int layers() { return Math.clamp(ContentControl.number(ContentControl.BEDROCK, "bedrockLayers", 1), 1, ContentWorldShape.MAX_LAYERS); }
 
     public static List<String> bedrockDimensions() { return ContentControl.list(ContentControl.BEDROCK, "flatBedrockDimensions", List.of("minecraft:overworld")); }
 
@@ -170,7 +170,7 @@ public final class ContentBedrock {
         String dimension = server.dimension().identifier().toString();
         String fillerName = bedrockFiller(dimension);
         Block chosen = fillerName == null ? null : ContentWorldShape.block(fillerName, "flatBedrockFiller");
-        BlockState filler = chosen != null ? chosen.defaultBlockState() : server.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator noise ? noise.generatorSettings().value().defaultBlock() : Blocks.STONE.defaultBlockState();
+        BlockState filler = chosen != null ? chosen.defaultBlockState() : server.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator noise ? LineWorldStone.of(noise) : Blocks.STONE.defaultBlockState();
         BlockState bedrock = Blocks.BEDROCK.defaultBlockState();
         int layers = layers();
         List<BiomeFilter> names = bedrockBiomes();

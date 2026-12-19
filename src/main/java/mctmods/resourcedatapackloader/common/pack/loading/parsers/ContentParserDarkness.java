@@ -9,7 +9,6 @@ import com.google.gson.JsonObject;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 final class ContentParserDarkness {
     private static final String DARKNESS = "darkness";
@@ -37,7 +36,7 @@ final class ContentParserDarkness {
             return MOON_DEFAULT.clone();
         }
         float[] light = new float[DarknessDef.PHASES];
-        for (int phase = 0; phase < light.length; phase++) { light[phase] = Mth.clamp(Json.asFloat(list.get(phase), MOON_LIGHT, 0.0F), 0.0F, 1.0F); }
+        for (int phase = 0; phase < light.length; phase++) { light[phase] = Math.clamp(Json.asFloat(list.get(phase), MOON_LIGHT, 0.0F), 0.0F, 1.0F); }
         return light;
     }
 }

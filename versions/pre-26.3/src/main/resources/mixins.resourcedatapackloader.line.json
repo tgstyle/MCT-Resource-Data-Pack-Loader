@@ -1,18 +1,26 @@
 {
     "required": true,
     "minVersion": "0.8.5",
-    "package": "mctmods.resourcedatapackloader.mixin.world",
+    "package": "mctmods.resourcedatapackloader.mixin",
     "compatibilityLevel": "JAVA_25",
     "mixinextras": {
         "minVersion": "0.5.3"
     },
     "mixins": [
-        "level.levelgen.AquiferMixin",
-        "attribute.EnvironmentAttributeSystemMixin",
-        "level.storage.LevelStorageSourceMixin",
-        "level.levelgen.placement.PlacedFeatureMixin",
-        "clock.ServerClockAdvanceMixin",
-        "level.levelgen.SurfaceRulesContextMixin"
+        "world.level.levelgen.AquiferMixin",
+        "world.level.chunk.ChunkGeneratorMixin",
+        "world.level.levelgen.structure.templatesystem.StructureTemplateManagerMixin",
+        "world.attribute.EnvironmentAttributeSystemMixin",
+        "world.level.storage.LevelStorageSourceMixin",
+        "world.level.levelgen.placement.PlacedFeatureMixin",
+        "world.clock.ServerClockAdvanceMixin",
+        "world.level.levelgen.SurfaceRulesContextMixin",
+        "world.inventory.EnchantmentMenuMixin",
+        "world.entity.LivingEntityMixin",
+        "world.entity.ai.goal.MeleeAttackGoalCooldownMixin"
+    ],
+    "client": [
+        "client.gui.components.DebugScreenOverlayMixin"
     ],
     "injectors": {
         "defaultRequire": 1

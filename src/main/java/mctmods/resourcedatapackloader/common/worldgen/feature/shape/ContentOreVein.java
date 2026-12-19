@@ -154,14 +154,14 @@ public final class ContentOreVein extends ContentPlacedShape implements IContent
     private float plain(int x, int y, int z) {
         float bias = -0.2F + Math.min(0.5F, size / 100.0F);
         float warped = warp.octaves(x / 24.0F, y / 24.0F, z / 24.0F, 2, 1.0F) * 0.4F;
-        return Mth.clamp(noise.octaves(x / 24.0F, y / 24.0F, z / 24.0F, 2, 1.0F) * 3.5F + bias + warped, -1.0F, 1.0F);
+        return Math.clamp(noise.octaves(x / 24.0F, y / 24.0F, z / 24.0F, 2, 1.0F) * 3.5F + bias + warped, -1.0F, 1.0F);
     }
 
     private float banded(int x, int y, int z) {
         float drift = warp.octaves(x / 80.0F, y / 50.0F, z / 80.0F, 2, 0.7F) - 0.2F;
-        float base = Mth.clamp(noise.octaves(x / (float) size, y / 10.0F, z / (float) size, 3, 0.9F) * 3.0F + drift, -1.0F, 1.0F);
+        float base = Math.clamp(noise.octaves(x / (float) size, y / 10.0F, z / (float) size, 3, 0.9F) * 3.0F + drift, -1.0F, 1.0F);
         float band = (float) Math.sin(y / (5.5F + drift * 0.2F) - drift * 0.15F);
-        return Mth.clamp(-base * band * 1.6F, -1.0F, 1.0F);
+        return Math.clamp(-base * band * 1.6F, -1.0F, 1.0F);
     }
 
     private float tube(int x, int y, int z) {
@@ -190,7 +190,7 @@ public final class ContentOreVein extends ContentPlacedShape implements IContent
         float wall = smooth(inner, inner + 1.0F, nearest) - smooth(outer - 1.0F, outer, nearest);
         float rise = (float) Math.sin(y / 16.0) * 0.2F + 1.0F + 0.5F * drift;
         float twist = warp.noise(x / 32.0F, y / 8.0F, z / 32.0F) + 1.0F;
-        return Mth.clamp(wall * rise * twist * 1.4F - 0.5F, -1.0F, 1.0F);
+        return Math.clamp(wall * rise * twist * 1.4F - 0.5F, -1.0F, 1.0F);
     }
 
     private static float smooth(float from, float to, float at) {

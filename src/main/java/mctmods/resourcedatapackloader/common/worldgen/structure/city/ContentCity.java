@@ -40,7 +40,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -258,7 +257,7 @@ public final class ContentCity {
 
     public static int benchLength() { return Math.max(0, ContentControl.number(ContentControl.VILLAGES, "villageSubwayBenchLength", 5)); }
 
-    public static int subwaySurfaces() { return Mth.clamp(ContentControl.number(ContentControl.VILLAGES, "villageSubwaySurfaces", 25), 0, 100); }
+    public static int subwaySurfaces() { return Math.clamp(ContentControl.number(ContentControl.VILLAGES, "villageSubwaySurfaces", 25), 0, 100); }
 
     public static String stationStructure() { return ContentControl.text(ContentControl.VILLAGES, "villageSubwayStation", "").trim(); }
 
@@ -306,11 +305,11 @@ public final class ContentCity {
 
     public static String sewerMossBlock() { return ContentControl.text(ContentControl.VILLAGES, "villageSewerMossBlock", "").trim(); }
 
-    public static int sewerMossChance() { return Mth.clamp(ContentControl.number(ContentControl.VILLAGES, "villageSewerMossChance", 25), 0, 100); }
+    public static int sewerMossChance() { return Math.clamp(ContentControl.number(ContentControl.VILLAGES, "villageSewerMossChance", 25), 0, 100); }
 
     public static String sewerVineBlock() { return ContentControl.text(ContentControl.VILLAGES, "villageSewerVineBlock", "").trim(); }
 
-    public static int sewerVineChance() { return Mth.clamp(ContentControl.number(ContentControl.VILLAGES, "villageSewerVineChance", 20), 0, 100); }
+    public static int sewerVineChance() { return Math.clamp(ContentControl.number(ContentControl.VILLAGES, "villageSewerVineChance", 20), 0, 100); }
 
     public static String railTunnelLightBlock(boolean sub) { return ContentControl.text(ContentControl.VILLAGES, sub ? "villageSubwayTunnelLightBlock" : "villageRailTunnelLightBlock", "").trim(); }
 
@@ -451,7 +450,7 @@ public final class ContentCity {
 
     public static List<String> decorNames() { return ContentControl.onRoad(null, () -> ContentControl.list(ContentControl.VILLAGES, "villageDecor", List.of())); }
 
-    public static int decorSpacing() { return ContentControl.onRoad(null, () -> Mth.clamp(ContentControl.number(ContentControl.VILLAGES, "villageDecorSpacing", 3), 1, 16)); }
+    public static int decorSpacing() { return ContentControl.onRoad(null, () -> Math.clamp(ContentControl.number(ContentControl.VILLAGES, "villageDecorSpacing", 3), 1, 16)); }
 
     public static int decorReach(WorldGenLevel level) {
         int reach = 0;

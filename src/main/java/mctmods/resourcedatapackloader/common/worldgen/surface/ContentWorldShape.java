@@ -462,7 +462,7 @@ public final class ContentWorldShape {
 
     private static int ground(ServerLevel level, int x, int z) {
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        if (ContentFlatSource.flat(generator)) { return generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState()); }
+        if (ContentFlatSource.flat(generator)) { return generator.getFirstFreeHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState()); }
         return level.getSeaLevel() + 1;
     }
 

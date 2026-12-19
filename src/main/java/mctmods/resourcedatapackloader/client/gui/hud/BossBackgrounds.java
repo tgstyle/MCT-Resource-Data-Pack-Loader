@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client.gui.hud;
 
+import mctmods.resourcedatapackloader.client.util.LineGui;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.core.network.BossBackgroundMessage;
 
@@ -8,10 +9,9 @@ import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
-import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 
 public final class BossBackgrounds {
     private static final int BAR_WIDTH = 182;
@@ -29,11 +29,11 @@ public final class BossBackgrounds {
 
     public static void reset() { BACKGROUNDS.clear(); }
 
-    public static void onBar(CustomizeGuiOverlayEvent.BossEventProgress event) {
-        Held held = BACKGROUNDS.get(event.getBossEvent().getId());
+    public static void onBar(GuiGraphicsExtractor graphics, UUID bar, int x, int y, int increment) {
+        Held held = BACKGROUNDS.get(bar);
         if (held == null) { return; }
         int width = held.width > 0 ? held.width : BAR_WIDTH;
-        int height = held.height > 0 ? held.height : event.getIncrement();
-        event.getGuiGraphics().blit(RenderPipelines.GUI_TEXTURED, held.texture, event.getX() + held.x, event.getY() - Minecraft.getInstance().font.lineHeight + held.y, 0.0F, 0.0F, width, height, width, height, ARGB.white(1.0F));
+        int height = held.height > 0 ? held.height : increment;
+        graphics.blit(LineGui.TEXTURED, held.texture, x + held.x, y - Minecraft.getInstance().font.lineHeight + held.y, 0.0F, 0.0F, width, height, width, height, ARGB.white(1.0F));
     }
 }

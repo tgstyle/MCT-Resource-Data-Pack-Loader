@@ -16,7 +16,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -52,7 +51,7 @@ public final class ContentContainerMenu extends AbstractContainerMenu {
         this.source = source;
         this.worn = worn;
         held.startOpen(inventory.player);
-        for (Slot slot : gridSlots(width(def), def.columns(), def.rows() * def.columns(), (index, x, y) -> new Slot(held, index, x, y) {
+        for (Slot slot : gridSlots(width(def), def.columns(), def.rows() * def.columns(), (index, x, y) -> new LineSlot(held, index, x, y) {
             @Override public boolean mayPlace(@Nonnull ItemStack stack) { return storable(stack, def); }
         })) { addSlot(slot); }
         for (Slot slot : playerSlots(inventory, width(def), height(def), this::locking)) { addSlot(slot); }
@@ -107,8 +106,8 @@ public final class ContentContainerMenu extends AbstractContainerMenu {
     }
 
     private static ContainerDef read(RegistryFriendlyByteBuf extra) {
-        int rows = Mth.clamp(extra.readVarInt(), 1, ContainerDef.MOST_ROWS);
-        int columns = Mth.clamp(extra.readVarInt(), 1, ContainerDef.MOST_COLUMNS);
+        int rows = Math.clamp(extra.readVarInt(), 1, ContainerDef.MOST_ROWS);
+        int columns = Math.clamp(extra.readVarInt(), 1, ContainerDef.MOST_COLUMNS);
         boolean textured = extra.readBoolean();
         Identifier gui = textured ? extra.readIdentifier() : null;
         int guiWidth = textured ? extra.readVarInt() : 0;
@@ -127,7 +126,7 @@ public final class ContentContainerMenu extends AbstractContainerMenu {
     public static boolean storable(ItemStack stack, @Nullable ContainerDef def) { return storable(stack) && (def == null || def.allows(stack)); }
 
     private Slot locking(Inventory inventory, int index, int x, int y) {
-        return new Slot(inventory, index, x, y) {
+        return new LineSlot(inventory, index, x, y) {
             @Override public boolean mayPickup(@Nonnull Player player) { return open.isEmpty() || getItem() != open; }
 
             @Override public boolean mayPlace(@Nonnull ItemStack stack) { return open.isEmpty() || getItem() != open; }

@@ -6,7 +6,6 @@ import mctmods.resourcedatapackloader.core.util.math.Runs;
 import java.util.Arrays;
 import java.util.function.IntPredicate;
 import java.util.function.IntUnaryOperator;
-import net.minecraft.util.Mth;
 
 public final class CityGrade {
     static final int TUNNEL_LEAST = 12;
@@ -46,7 +45,7 @@ public final class CityGrade {
                 profile[i] = (least + most) / 2;
                 continue;
             }
-            profile[i] = Mth.clamp(profile[i], least, most);
+            profile[i] = Math.clamp(profile[i], least, most);
         }
     }
 

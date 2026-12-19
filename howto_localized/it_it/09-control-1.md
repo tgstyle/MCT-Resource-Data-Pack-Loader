@@ -25,14 +25,14 @@ ShrineScripts.zip
   data/shrine/scripts/chest_broken.js
 ```
 
-`pack.mcmeta` è facoltativo, perché la mod presenta ogni pack al gioco da sé. Se lo includi, imposta il formato del pack, che è 101 su 26.1.2 e 107 su 26.2. Questo intervallo copre entrambi, così lo stesso pack si carica su tutte e due le versioni:
+`pack.mcmeta` è facoltativo, perché la mod presenta ogni pack al gioco da sé. Se lo includi, imposta il formato del pack, che è 101 su 26.1.2, 107 su 26.2, 121 su 26.3 e 129 su 26.4.1. Questo intervallo copre tutte e quattro, così lo stesso pack si carica su qualsiasi di esse:
 
 ```json
 {
   "pack": {
     "pack_format": 101,
     "min_format": 101,
-    "max_format": 107,
+    "max_format": 129,
     "description": "My first script"
   }
 }

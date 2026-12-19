@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.blocks;
 
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineFluids;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
 import java.util.HashSet;
@@ -12,7 +13,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
@@ -92,7 +92,7 @@ public final class WaterDef {
         for (Identifier id : fluids) {
             Fluid fluid = Registered.find(BuiltInRegistries.FLUID, id);
             if (fluid == null || fluid == Fluids.EMPTY) { ContentLog.LOGGER.error("growth.water.fluids names {}, which is not a registered fluid, ignoring it", id); }
-            else { found.add(fluid instanceof FlowingFluid flow ? flow.getSource() : fluid); }
+            else { found.add(LineFluids.sourceOf(fluid)); }
         }
         if (found.isEmpty() && tags.isEmpty()) {
             ContentLog.LOGGER.error("growth.water.fluids has no registered fluid, using water");
@@ -103,7 +103,7 @@ public final class WaterDef {
 
     private boolean accepts(FluidState state) {
         if (state.isEmpty()) { return false; }
-        Fluid type = state.getType() instanceof FlowingFluid flow ? flow.getSource() : state.getType();
+        Fluid type = LineFluids.sourceOf(state.getType());
         if (resolved().contains(type)) { return true; }
         for (TagKey<Fluid> tag : tags) {
             if (state.is(tag)) { return true; }

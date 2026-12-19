@@ -1,9 +1,12 @@
 package mctmods.resourcedatapackloader.common.util;
 
+import mctmods.resourcedatapackloader.common.blocks.fluid.ContentFluids;
+import mctmods.resourcedatapackloader.common.blocks.fluid.FluidMade;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineFluids;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -26,6 +29,8 @@ import net.minecraft.resources.Identifier;
 public final class ContentTagCopies {
     private static final String ITEM_TAGS = Registries.tagsDirPath(Registries.ITEM);
     private static final String BLOCK_TAGS = Registries.tagsDirPath(Registries.BLOCK);
+    private static final String FLUID_TAGS = Registries.tagsDirPath(Registries.FLUID);
+    private static final Identifier SWIMMABLE = Identifier.withDefaultNamespace("swimmable");
     private static final String ITEM_FOLDER = "item/";
     private static final String BLOCK_FOLDER = "block/";
     private static final List<String> COPY_KEYS = List.of("tag", "matches", "from", "requires");
@@ -36,6 +41,10 @@ public final class ContentTagCopies {
     private ContentTagCopies() {}
 
     public static <T> void apply(String directory, Map<Identifier, List<T>> built, Function<Identifier, Optional<? extends T>> lookup) {
+        if (FLUID_TAGS.equals(directory)) {
+            swimmable(built, lookup);
+            return;
+        }
         boolean items = ITEM_TAGS.equals(directory);
         if (!items && !BLOCK_TAGS.equals(directory)) { return; }
         reload();
@@ -74,6 +83,21 @@ public final class ContentTagCopies {
             }
         }
         if (added > 0) { Summary.info("tag_copied." + (items ? "items" : "blocks"), "Copied " + added + (items ? " item(s)" : " block(s)") + " into " + grown.size() + " tag(s) by pattern"); }
+    }
+
+    private static <T> void swimmable(Map<Identifier, List<T>> built, Function<Identifier, Optional<? extends T>> lookup) {
+        List<T> current = built.getOrDefault(SWIMMABLE, List.of());
+        Set<Identifier> have = members(current);
+        List<T> merged = new ArrayList<>(current);
+        for (FluidMade made : ContentFluids.made()) {
+            Boolean swim = made.def.behavior().creatures().swim();
+            if (swim == null ? !made.def.waterMaterial() : !swim) { continue; }
+            for (Identifier id : LineFluids.swimmable(made.def.id())) {
+                if (!have.add(id)) { continue; }
+                lookup.apply(id).ifPresent(merged::add);
+            }
+        }
+        if (merged.size() > current.size()) { built.put(SWIMMABLE, ImmutableSet.copyOf(merged).asList()); }
     }
 
     private static Set<Identifier> registered(boolean items) {

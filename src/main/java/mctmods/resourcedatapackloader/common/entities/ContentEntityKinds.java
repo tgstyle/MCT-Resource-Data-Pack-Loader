@@ -12,6 +12,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityTyp
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineVanilla;
 
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -46,9 +47,9 @@ final class ContentEntityKinds {
         if (type == null) { return false; }
         EntityType.EntityFactory<?> made = factory(type);
         EntityType.EntityFactory<Entity> factory = (own, level) -> EntityClassMaker.make(made, own, level, def);
-        EntityType.Builder<Entity> builder = EntityType.Builder.of(factory, category(type))
+        EntityType.Builder<Entity> builder = LineVanilla.velocity(EntityType.Builder.of(factory, category(type))
                 .sized(PackBehavior.width(def), PackBehavior.height(def))
-                .clientTrackingRange(def.tracking().range()).updateInterval(def.tracking().frequency()).setShouldReceiveVelocityUpdates(def.tracking().velocity());
+                .clientTrackingRange(def.tracking().range()).updateInterval(def.tracking().frequency()), def.tracking().velocity());
         if (def.flags().fireproof()) { builder = builder.fireImmune(); }
         ResourceKey<EntityType<?>> typeKey = ResourceKey.create(Registries.ENTITY_TYPE, key);
         EntityType<Entity> built = builder.build(typeKey);

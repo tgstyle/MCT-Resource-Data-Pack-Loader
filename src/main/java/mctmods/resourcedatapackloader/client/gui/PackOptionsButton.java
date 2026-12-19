@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.client.gui;
 
 import mctmods.resourcedatapackloader.client.util.ClientCompat;
+import mctmods.resourcedatapackloader.client.util.LineGui;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackOptions;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.util.math.Colors;
@@ -44,9 +45,9 @@ public final class PackOptionsButton {
         owner = null;
         opener = null;
         if (PackOptions.files().isEmpty()) { return; }
-        Button.Builder builder = Button.builder(Component.translatable("rdpl.gui.packOptions"), _ -> ClientCompat.setScreen(Minecraft.getInstance(), new PackOptionsScreen(screen)));
+        var builder = Button.builder(Component.translatable("rdpl.gui.packOptions"), _ -> ClientCompat.setScreen(Minecraft.getInstance(), new PackOptionsScreen(screen)));
         Button made = selecting ? builder.bounds(screen.width - CORNER_WIDTH - CORNER_INSET, CORNER_INSET - 2, CORNER_WIDTH, BUTTON_HEIGHT).build() : builder.bounds(0, 0, CREATE_WIDTH, BUTTON_HEIGHT).build();
-        if (selecting) { made.visible = false; }
+        if (selecting) { LineGui.show(made, false); }
         else { seat(made, screen); }
         owner = screen;
         opener = made;
@@ -64,8 +65,8 @@ public final class PackOptionsButton {
         }
         if (!(screen instanceof SelectWorldScreen) || opener == null || owner != screen) { return; }
         Button play = button(screen, PLAY_KEY);
-        opener.visible = (play != null && play.active) || pending;
-        opener.active = opener.visible;
+        LineGui.show(opener, (play != null && play.active) || pending);
+        opener.active = LineGui.shown(opener);
         if (pending && play != null) { play.active = false; }
     }
 

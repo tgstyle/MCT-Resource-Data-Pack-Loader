@@ -23,7 +23,6 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.util.Mth;
 
 public final class ContentParserContainers {
     private static final Map<String, String> BAUBLE_SLOTS = Map.of("amulet", "necklace", "ring", ContainerDef.RING_SLOT, "belt", "belt", "trinket", ContainerDef.ANY_SLOT, "head", "head", "body", "body", "charm", "charm");
@@ -91,8 +90,8 @@ public final class ContentParserContainers {
         }
         int askedRows = Json.getInt(own, "rows", 0);
         int askedColumns = Json.getInt(own, "columns", 0);
-        int rows = askedRows == 0 ? 0 : Mth.clamp(askedRows, 1, ContainerDef.MOST_ROWS);
-        int columns = askedColumns == 0 ? 0 : Mth.clamp(askedColumns, 1, ContainerDef.MOST_COLUMNS);
+        int rows = askedRows == 0 ? 0 : Math.clamp(askedRows, 1, ContainerDef.MOST_ROWS);
+        int columns = askedColumns == 0 ? 0 : Math.clamp(askedColumns, 1, ContainerDef.MOST_COLUMNS);
         if (askedRows != rows || askedColumns != columns) { ContentLog.LOGGER.error("The container of variant {} on {} asks for {} by {}, which is outside 1 to {} rows and 1 to {} columns, so it is cut to {} by {}", name, key, askedColumns, askedRows, ContainerDef.MOST_ROWS, ContainerDef.MOST_COLUMNS, columns, rows); }
         return new int[] {rows, columns};
     }
@@ -111,8 +110,8 @@ public final class ContentParserContainers {
     private static ContainerDef build(Identifier key, JsonObject held) {
         int askedRows = Json.getInt(held, "rows", 3);
         int askedColumns = Json.getInt(held, "columns", 9);
-        int rows = Mth.clamp(askedRows, 1, ContainerDef.MOST_ROWS);
-        int columns = Mth.clamp(askedColumns, 1, ContainerDef.MOST_COLUMNS);
+        int rows = Math.clamp(askedRows, 1, ContainerDef.MOST_ROWS);
+        int columns = Math.clamp(askedColumns, 1, ContainerDef.MOST_COLUMNS);
         if (askedRows != rows || askedColumns != columns) { ContentLog.LOGGER.error("The container on {} asks for {} by {}, which is past the largest a screen can show, so it is cut to {} by {}", key, askedColumns, askedRows, columns, rows); }
         String named = Settings.lower(Json.getString(held, "guiTexture", ""));
         Identifier texture = named.isEmpty() ? null : Identifier.tryParse(named);

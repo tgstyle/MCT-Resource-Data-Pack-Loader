@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.client.gui.hud;
 
 import mctmods.resourcedatapackloader.client.scripts.ClientScripts;
+import mctmods.resourcedatapackloader.client.util.LineGui;
 import mctmods.resourcedatapackloader.common.hud.HudDef;
 import mctmods.resourcedatapackloader.common.hud.HudPart;
 import mctmods.resourcedatapackloader.common.syncdata.DataReader;
@@ -9,7 +10,6 @@ import mctmods.resourcedatapackloader.core.util.math.Colors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -87,7 +87,7 @@ public final class HudPainter {
     public static void text(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int rgb) { graphics.text(font, text, x, y, Colors.withAlpha(rgb, OPAQUE), true); }
 
     public static void bar(GuiGraphicsExtractor graphics, int x, int y, int width, int height, double ratio, int color, int back) {
-        double clamped = Mth.clamp(ratio, 0.0D, 1.0D);
+        double clamped = Math.clamp(ratio, 0.0D, 1.0D);
         graphics.fill(x, y, x + width, y + height, Colors.withAlpha(back, BACK_ALPHA));
         graphics.fill(x + 1, y + 1, x + 1 + (int) Math.round((width - 2) * clamped), y + height - 1, Colors.withAlpha(color, OPAQUE));
     }
@@ -97,7 +97,7 @@ public final class HudPainter {
     public static void rect(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int rgb, float alpha) { graphics.fill(x, y, x + width, y + height, Colors.withAlpha(rgb, alpha)); }
 
     public static void blit(GuiGraphicsExtractor graphics, Identifier texture, int x, int y, int width, int height, float alpha) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0.0F, 0.0F, width, height, width, height, ARGB.white(alpha));
+        graphics.blit(LineGui.TEXTURED, texture, x, y, 0.0F, 0.0F, width, height, width, height, ARGB.white(alpha));
     }
 
     private static void gradient(GuiGraphicsExtractor graphics, HudPart part, int x, int y, int width) {

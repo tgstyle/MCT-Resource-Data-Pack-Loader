@@ -27,7 +27,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.StructureTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
@@ -49,8 +48,8 @@ public final class ContentOreSigns {
         int lowZ = square(placer.lowZ(), placer.highZ());
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int i = 0; i < count; i++) {
-            int x = Mth.clamp(origin.getX() + random.nextInt(2 * reach + 1) - reach, lowX, lowX + 15);
-            int z = Mth.clamp(origin.getZ() + random.nextInt(2 * reach + 1) - reach, lowZ, lowZ + 15);
+            int x = Math.clamp(origin.getX() + random.nextInt(2 * reach + 1) - reach, lowX, lowX + 15);
+            int z = Math.clamp(origin.getZ() + random.nextInt(2 * reach + 1) - reach, lowZ, lowZ + 15);
             String chosen = PickDef.pick(def.indicators(), random);
             if (chosen == null || FollowDef.EMPTY.equals(chosen)) { continue; }
             BlockState state = ContentStates.parse(chosen, "indicators");

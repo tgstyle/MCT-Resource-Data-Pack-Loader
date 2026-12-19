@@ -24,7 +24,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.Vec3i;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -77,7 +76,7 @@ public final class CityRails {
 
         boolean[] bored();
 
-        default int level(int row) { return profile()[Mth.clamp(row - start(), 0, profile().length - 1)]; }
+        default int level(int row) { return profile()[Math.clamp(row - start(), 0, profile().length - 1)]; }
 
         default boolean within(int row) { return row >= start() && row < start() + profile().length; }
 
@@ -383,7 +382,7 @@ public final class CityRails {
         int bedHalf = ContentCity.railBedHalf(true);
         List<Station> kept = new ArrayList<>();
         for (Station station : stations) {
-            int level = profile[Mth.clamp(station.heart() - start, 0, profile.length - 1)];
+            int level = profile[Math.clamp(station.heart() - start, 0, profile.length - 1)];
             int top = streetTop(ground, lines, alongX, rail.middle(), station);
             String why = ContentCityStampPiece.unreachable(size, level, top, station.row(), station.near(), station.way(), rail.middle(), alongX, bedHalf);
             if (why == null) {
@@ -466,7 +465,7 @@ public final class CityRails {
         CityGrade.flatRuns(profile, start, row -> flatAt(ground, line, row, CityPlan.flatRun()));
         CityGrade.smoothRoad(profile);
         if (owner != null) { owner.apron(ground, line, start, profile); }
-        return profile[Mth.clamp(along - start, 0, profile.length - 1)];
+        return profile[Math.clamp(along - start, 0, profile.length - 1)];
     }
 
     public static int flatAt(CityGround ground, CityPlan.Line line, int row, int run) {

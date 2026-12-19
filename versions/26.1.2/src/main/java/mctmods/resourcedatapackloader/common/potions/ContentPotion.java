@@ -33,7 +33,7 @@ public final class ContentPotion extends MobEffect {
             }
             Identifier id = modifierId(def, modifier);
             if (id == null) { continue; }
-            addAttributeModifier(attribute, id, modifier.amount(), AttributeModifier.Operation.BY_ID.apply(modifier.operation()));
+            addAttributeModifier(attribute, id, modifier.amount(), ContentAttributes.operation(modifier.operation()));
         }
     }
 

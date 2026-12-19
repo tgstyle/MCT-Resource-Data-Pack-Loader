@@ -25,11 +25,11 @@ import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.RandomSource;
@@ -189,10 +189,10 @@ public final class ContentEnchanting {
         return values;
     }
 
-    private static void check(Registry<Enchantment> registry) {
+    private static void check(HolderGetter<Enchantment> registry) {
         if (checked) { return; }
         checked = true;
-        NAMED.entrySet().stream().filter(entry -> !registry.containsKey(entry.getKey())).forEach(entry -> ContentLog.LOGGER.error("Enchanting file {} names the enchantment '{}', which this world does not have, so nothing uses it", entry.getValue(), entry.getKey()));
+        NAMED.entrySet().stream().filter(entry -> registry.get(ResourceKey.create(Registries.ENCHANTMENT, entry.getKey())).isEmpty()).forEach(entry -> ContentLog.LOGGER.error("Enchanting file {} names the enchantment '{}', which this world does not have, so nothing uses it", entry.getValue(), entry.getKey()));
     }
 
     @Nullable private static Fit fitOf(ItemStack stack) { return FITS.isEmpty() ? null : ItemMatch.pick(FITS, Fit::match, stack); }
@@ -225,10 +225,10 @@ public final class ContentEnchanting {
         return TableMath.level(rand, slot, counted, enchantability(stack, fit), shelfCap);
     }
 
-    @Nullable public static List<EnchantmentInstance> rolled(RegistryAccess access, RandomSource rand, int seed, int slot, ItemStack stack, int level) {
+    @Nullable public static List<EnchantmentInstance> rolled(HolderGetter.Provider access, RandomSource rand, int seed, int slot, ItemStack stack, int level) {
         Fit fit = fitOf(stack);
         if (SHAPES.isEmpty() && (fit == null || fit.enchantability < 0 && fit.allowed == null)) { return null; }
-        Registry<Enchantment> registry = access.lookupOrThrow(Registries.ENCHANTMENT);
+        HolderGetter<Enchantment> registry = access.lookupOrThrow(Registries.ENCHANTMENT);
         check(registry);
         List<Holder<Enchantment>> held = registry.get(EnchantmentTags.IN_ENCHANTING_TABLE).map(tag -> tag.stream().toList()).orElse(List.of());
         return TableMath.forSlot(rand, seed, slot, stack, level, enchantability(stack, fit), held, fit == null ? null : fit.allowed, SHAPES);

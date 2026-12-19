@@ -6,7 +6,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -62,7 +61,7 @@ public final class RespawnInstance {
         this.pos = pos;
         this.rotation = rotation;
         this.mirror = mirror;
-        this.integrity = Mth.clamp(integrity, 1, 100);
+        this.integrity = Math.clamp(integrity, 1, 100);
         this.seed = seed;
         this.box = box;
         this.id = KINDS[kind] + ":" + def + "@" + pos.asLong();
@@ -119,8 +118,8 @@ public final class RespawnInstance {
         if (kind < 0 || kind >= KINDS.length || at.length != 3 || area.length != 6) { return null; }
         Rotation[] turns = Rotation.values();
         Mirror[] flips = Mirror.values();
-        Rotation rotation = turns[Mth.clamp(tag.getByteOr(ROT_KEY, (byte) 0), 0, turns.length - 1)];
-        Mirror mirror = flips[Mth.clamp(tag.getByteOr(MIR_KEY, (byte) 0), 0, flips.length - 1)];
+        Rotation rotation = turns[Math.clamp(tag.getByteOr(ROT_KEY, (byte) 0), 0, turns.length - 1)];
+        Mirror mirror = flips[Math.clamp(tag.getByteOr(MIR_KEY, (byte) 0), 0, flips.length - 1)];
         RespawnInstance made = new RespawnInstance(kind, tag.getStringOr(DEF_KEY, ""), tag.getStringOr(TPL_KEY, ""), new BlockPos(at[0], at[1], at[2]), rotation, mirror, tag.getByteOr(INTEG_KEY, (byte) 0), tag.getLongOr(SEED_KEY, 0L), area);
         made.last = tag.getLongOr(LAST_KEY, 0L);
         ListTag lootRows = tag.getListOrEmpty(LOOT_KEY);

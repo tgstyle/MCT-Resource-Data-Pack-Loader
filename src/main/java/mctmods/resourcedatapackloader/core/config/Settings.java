@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 
 public final class Settings {
     private Settings() {}
@@ -60,7 +59,7 @@ public final class Settings {
 
     @Nullable public static Integer clamped(String text, int least, int most) {
         Integer value = integer(text);
-        return value == null ? null : Mth.clamp(value, least, most);
+        return value == null ? null : Math.clamp(value, least, most);
     }
 
     public static List<String> lowered(List<String> values) { return List.copyOf(lower(values)); }

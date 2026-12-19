@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client.gui;
 
+import mctmods.resourcedatapackloader.client.util.LineGui;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 
@@ -61,7 +62,8 @@ public final class SleepScreen {
 
     private static void show() {
         if (setSpawn == null) { return; }
-        setSpawn.visible = state == ContentSleep.OTHER && !pressed;
-        setSpawn.active = setSpawn.visible;
+        boolean visible = state == ContentSleep.OTHER && !pressed;
+        LineGui.show(setSpawn, visible);
+        setSpawn.active = visible;
     }
 }

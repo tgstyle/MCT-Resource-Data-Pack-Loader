@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.worldgen.surface;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.BiomeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.CraterDef;
+import mctmods.resourcedatapackloader.common.util.worldgen.LineStarts;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentPopulateControl;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentCityClaim;
@@ -58,7 +59,7 @@ public final class ContentCraters {
 
     private record Sunk(int chunkX, int chunkZ, int[] depth) {}
 
-    private record Crater(int x, int z, int radius, int depth) {
+    record Crater(int x, int z, int radius, int depth) {
         boolean near(int minX, int minZ, int maxX, int maxZ, int keep) {
             long dx = MathUtil.gap(x, minX, maxX);
             long dz = MathUtil.gap(z, minZ, maxZ);
@@ -73,23 +74,44 @@ public final class ContentCraters {
     }
 
     public static void carve(WorldGenLevel level, ChunkAccess chunk) {
-        SUNK.remove();
-        int around = ContentBiomes.craterReach();
-        if (around <= 0 || ContentVoidWorld.voidApplies(level.getLevel())) { return; }
-        ChunkGenerator generator = level.getLevel().getChunkSource().getGenerator();
+        List<Crater> found = around(level, chunk);
+        if (found.isEmpty()) { return; }
         ChunkPos pos = chunk.getPos();
         boolean roofed = level.getLevel().dimensionType().hasCeiling();
         int[] sunk = new int[256];
+        for (Crater crater : found) { bowl(crater, chunk, roofed, sunk); }
+        SUNK.set(new Sunk(pos.x(), pos.z(), sunk));
+    }
+
+    static List<Crater> around(WorldGenLevel level, ChunkAccess chunk) {
+        SUNK.remove();
+        int around = ContentBiomes.craterReach();
+        if (around <= 0 || ContentVoidWorld.voidApplies(level.getLevel())) { return List.of(); }
+        ChunkGenerator generator = level.getLevel().getChunkSource().getGenerator();
+        ChunkPos pos = chunk.getPos();
+        List<Crater> found = new ArrayList<>();
         for (int craterX = pos.x() - around; craterX <= pos.x() + around; craterX++) {
             for (int craterZ = pos.z() - around; craterZ <= pos.z() + around; craterZ++) {
                 Crater crater = at(level, generator, craterX, craterZ);
                 if (crater == null || !crater.near(pos.getMinBlockX(), pos.getMinBlockZ(), pos.getMaxBlockX(), pos.getMaxBlockZ(), crater.radius())) { continue; }
                 if (claimed(level, generator, crater, craterX, craterZ)) { continue; }
-                bowl(crater, chunk, roofed, sunk);
+                found.add(crater);
             }
         }
-        SUNK.set(new Sunk(pos.x(), pos.z(), sunk));
+        return found;
     }
+
+    static int deepAt(Crater crater, int blockX, int blockZ) {
+        long widest = (long) crater.radius() * crater.radius();
+        long dx = blockX - crater.x();
+        long dz = blockZ - crater.z();
+        long apart = dx * dx + dz * dz;
+        if (apart >= widest) { return 0; }
+        double share = (double) apart / (double) widest;
+        return (int) Math.round(crater.depth() * (1.0D - share * share));
+    }
+
+    static void sinking(ChunkPos pos, int[] depth) { SUNK.set(new Sunk(pos.x(), pos.z(), depth)); }
 
     public static void carveFlat(WorldGenLevel level, ChunkAccess chunk) {
         carve(level, chunk);
@@ -176,7 +198,7 @@ public final class ContentCraters {
         RandomState random = state.randomState();
         long seed = state.getLevelSeed();
         StructureStart start = LineCompat.founded(entry.structure(), level, generator, random, seed, pos);
-        if (!start.isValid() || ContentCityClaim.overrides(start, seed, generator, random, level.registryAccess()) || ContentRoughGround.refuses(start, seed, generator, random, level.registryAccess())) { return null; }
+        if (!LineStarts.valid(start) || ContentCityClaim.overrides(start, seed, generator, random, level.registryAccess()) || ContentRoughGround.refuses(start, seed, generator, random, level.registryAccess())) { return null; }
         return start;
     }
 
@@ -191,16 +213,10 @@ public final class ContentCraters {
     private static boolean guarded(Registry<Structure> registry, Structure structure) { return structure instanceof ContentCityStructure || structure instanceof ContentMapStructure || registry.wrapAsHolder(structure).is(StructureTags.VILLAGE); }
 
     private static void bowl(Crater crater, ChunkAccess chunk, boolean roofed, int[] sunk) {
-        long widest = (long) crater.radius() * crater.radius();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                long dx = chunk.getPos().getBlockX(x) - crater.x();
-                long dz = chunk.getPos().getBlockZ(z) - crater.z();
-                long apart = dx * dx + dz * dz;
-                if (apart >= widest) { continue; }
-                double share = (double) apart / (double) widest;
-                int deep = (int) Math.round(crater.depth() * (1.0D - share * share));
+                int deep = deepAt(crater, chunk.getPos().getBlockX(x), chunk.getPos().getBlockZ(z));
                 if (deep > 0) { sunk[(z << 4) | x] += dig(chunk, at.set(chunk.getPos().getBlockX(x), 0, chunk.getPos().getBlockZ(z)), deep, roofed); }
             }
         }

@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.worldgen.structure.city.layout;
 
+import mctmods.resourcedatapackloader.common.util.worldgen.LineBiomes;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.dress.ContentCityTrees;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.CityCrown;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -47,7 +48,7 @@ public final class CityBergs {
         this.noise = LineCompat.bergNoise(random);
         LineCompat.INoiseBiomes born = LineCompat.noiseBiomes(source.getGenerator().getBiomeSource(), random);
         Map<Long, Holder<Biome>> seen = new HashMap<>();
-        this.biomes = LineCompat.withBiomes(level.getBiomeManager(), (x, y, z) -> seen.computeIfAbsent(BlockPos.asLong(x, y, z), _ -> born.at(x, y, z)));
+        this.biomes = LineBiomes.with(level, random, (x, y, z) -> seen.computeIfAbsent(BlockPos.asLong(x, y, z), _ -> born.at(x, y, z)));
         this.sea = source.getGenerator().getSeaLevel();
         this.minX = window.minX();
         this.minZ = window.minZ();

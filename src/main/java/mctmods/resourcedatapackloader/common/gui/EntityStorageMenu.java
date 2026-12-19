@@ -27,7 +27,6 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
-import net.neoforged.neoforge.transfer.item.ResourceHandlerSlot;
 
 public final class EntityStorageMenu extends AbstractContainerMenu {
     private static final int FLUID = 0;
@@ -59,8 +58,8 @@ public final class EntityStorageMenu extends AbstractContainerMenu {
         ContainerDef shape = shape(def);
         int wide = ContentContainerMenu.width(shape);
         int tall = ContentContainerMenu.height(shape);
-        for (Slot slot : ContentContainerMenu.gridSlots(wide, StorageDef.PER_ROW, def.slots(), (index, x, y) -> new ResourceHandlerSlot(items, items::set, index, x, y))) { addSlot(slot); }
-        for (Slot slot : ContentContainerMenu.playerSlots(inventory, wide, tall, Slot::new)) { addSlot(slot); }
+        for (Slot slot : ContentContainerMenu.gridSlots(wide, StorageDef.PER_ROW, def.slots(), (index, x, y) -> new LineHandlerSlot(items, items::set, index, x, y))) { addSlot(slot); }
+        for (Slot slot : ContentContainerMenu.playerSlots(inventory, wide, tall, LineSlot::new)) { addSlot(slot); }
         addDataSlots(shown);
         read();
     }

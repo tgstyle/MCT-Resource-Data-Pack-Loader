@@ -29,7 +29,6 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 public final class CityPlan {
@@ -480,7 +479,7 @@ public final class CityPlan {
     }
 
     private static int apronLevel(CityGround ground, Line setter, Line met, int[] profile) {
-        int center = Mth.clamp(met.middle(), setter.from(), setter.to()) - setter.from();
+        int center = Math.clamp(met.middle(), setter.from(), setter.to()) - setter.from();
         int level = profile[center] != Integer.MIN_VALUE ? profile[center] : CityGrade.carried(profile, center);
         for (int row = Math.max(setter.from(), met.at()); row <= Math.min(setter.to(), met.last()); row++) {
             if (underwater(ground, setter, row)) { return Math.max(level, ground.sea()); }

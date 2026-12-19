@@ -21,7 +21,7 @@ Quattordici esempi funzionanti. Mettine uno qualsiasi direttamente in `rdploader
 - [RDPLExampleColony.zip](../../example/RDPLExampleColony.zip) costruisce da solo un cantiere quando chiudi l'introduzione e assegna ai villici ogni tipo di ordine di lavoro: un minatore la cui portata cresce con il piccone, un boscaiolo che tiene ciò che taglia, un contadino che mantiene una scorta fissa di grano e un facchino che trasporta pietrisco, ciascuno attivato da un cartello, uno strumento, un'assunzione o un baule di scorta.
 - [RDPLExampleScripts.zip](../../example/RDPLExampleScripts.zip) mostra ogni forma di script su un piccolo santuario: voci di evento con script inline e da file per tutti e sei gli eventi, ogni filtro, `every`, gli eventi che uno script annulla, due oggetti che eseguono uno script all'uso e la maggior parte di ciò che `rdpl` raggiunge, dai dati salvati e dalle fasi fino a punteggi, carte e una struttura.
 
-Questa guida è per la build 26.x, che copre 26.1.2, 26.2 e 26.3; tutte e tre leggono gli stessi pack.
+Questa guida è per la build 26.x, che copre 26.1.2, 26.2, 26.3 e 26.4.1; tutte e quattro leggono gli stessi pack.
 
 ---
 

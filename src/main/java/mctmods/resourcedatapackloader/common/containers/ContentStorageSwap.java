@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.blocks.container.logic.ContentConta
 import mctmods.resourcedatapackloader.common.carry.ContentCarry;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerUpgradeDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineSounds;
 import static mctmods.resourcedatapackloader.common.containers.ContentContainerUpgrades.CANNOT_MOVE;
 
 import java.util.ArrayList;
@@ -18,7 +19,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
@@ -32,7 +32,6 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -315,8 +314,7 @@ public final class ContentStorageSwap {
         placed.updateNeighbourShapes(level, pos, Block.UPDATE_CLIENTS);
         placed.updateIndirectNeighbourShapes(level, pos, Block.UPDATE_CLIENTS);
         level.updateNeighborsAt(pos, placed.getBlock());
-        SoundType sound = placed.getBlock().getSoundType(placed, level, pos, null);
-        level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
+        LineSounds.playPlace(level, pos, placed, null);
         if (linked) { parted(); }
     }
 

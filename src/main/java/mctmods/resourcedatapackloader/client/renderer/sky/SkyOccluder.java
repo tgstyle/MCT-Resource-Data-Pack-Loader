@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 public final class SkyOccluder {
     private static final double RADIUS = ContentSkyShapes.SIZE;
@@ -107,7 +106,7 @@ public final class SkyOccluder {
         return false;
     }
 
-    private static int clamp(int value, int limit) { return Mth.clamp(value, 0, limit - 1); }
+    private static int clamp(int value, int limit) { return Math.clamp(value, 0, limit - 1); }
 
     private void load() {
         mask = null;

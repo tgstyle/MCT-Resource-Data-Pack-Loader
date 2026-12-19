@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.command;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.schedules.ScheduleDef;
 import mctmods.resourcedatapackloader.common.schedules.PackSchedules;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
@@ -11,7 +12,6 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
 final class ScheduleCommand {
@@ -20,7 +20,7 @@ final class ScheduleCommand {
     static CompletableFuture<Suggestions> suggestIds(SuggestionsBuilder suggestions) {
         List<String> ids = new ArrayList<>();
         for (ScheduleDef def : PackSchedules.all()) { ids.add(def.id()); }
-        return SharedSuggestionProvider.suggest(ids, suggestions);
+        return Suggest.of(ids, suggestions);
     }
 
     static int run(CommandContext<CommandSourceStack> context, String name, String id) {

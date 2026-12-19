@@ -5,6 +5,8 @@ import mctmods.resourcedatapackloader.common.dialogs.DialogTalk;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.DialogDef;
+import mctmods.resourcedatapackloader.core.util.Args;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -14,7 +16,6 @@ import java.util.Collection;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.resources.Identifier;
@@ -25,10 +26,10 @@ final class CommandTalk {
     private CommandTalk() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> talk(String name) {
-        return Commands.literal("talk").then(Commands.argument("number", IntegerArgumentType.integer(1)).executes(context -> pick(context, name)))
-                .then(Commands.literal("open").requires(source -> CommandShared.allowed(source, CommandLevels.named("talk open")))
+        return Commands.literal("talk").then(Commands.argument("number", Args.integer(1)).executes(context -> pick(context, name)))
+                .then(Commands.literal("open").requires(CommandShared.needs(() -> CommandLevels.named("talk open")))
                         .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("dialog", IdentifierArgument.id()).suggests((_, suggestions) -> SharedSuggestionProvider.suggest(ContentDialogs.keys(), suggestions))
+                                .then(Commands.argument("dialog", IdentifierArgument.id()).suggests(Suggest.provider((_, suggestions) -> Suggest.of(ContentDialogs.keys(), suggestions)))
                                         .then(Commands.argument("npc", EntityArgument.entity()).executes(context -> open(context, name))))));
     }
 

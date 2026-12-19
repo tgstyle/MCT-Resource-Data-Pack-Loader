@@ -8,7 +8,6 @@ import com.google.gson.JsonObject;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 
 public final class FluidRain {
@@ -43,7 +42,7 @@ public final class FluidRain {
 
     private static int clamped(Object key, JsonObject rain, String member, int fallback, int high) {
         int value = Json.getInt(rain, member, fallback);
-        int fitted = Mth.clamp(value, 1, high);
+        int fitted = Math.clamp(value, 1, high);
         if (fitted != value) { ContentLog.LOGGER.error("Fluid rule {} sets '{}' to {} in 'rain', which is outside 1 to {}, so it is clamped to {}", key, member, value, high, fitted); }
         return fitted;
     }

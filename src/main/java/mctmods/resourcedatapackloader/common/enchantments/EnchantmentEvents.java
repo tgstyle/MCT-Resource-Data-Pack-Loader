@@ -21,7 +21,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
@@ -65,7 +64,7 @@ public final class EnchantmentEvents {
                 points += protection(held.getKey(), held.getValue(), source, wearer.level());
                 give(held.getKey(), "hurt", cause, held.getValue());
             }
-            if (points > 0 && !source.is(DamageTypeTags.BYPASSES_EFFECTS)) { amount *= 1.0F - Mth.clamp(points, 0.0F, MAX_PROTECTION) / 25.0F; }
+            if (points > 0 && !source.is(DamageTypeTags.BYPASSES_EFFECTS)) { amount *= 1.0F - Math.clamp(points, 0.0F, MAX_PROTECTION) / 25.0F; }
         }
         event.setAmount(amount);
     }
@@ -94,7 +93,7 @@ public final class EnchantmentEvents {
         for (EquipmentSlot slot : EquipmentSlot.VALUES) {
             if (slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) { continue; }
             for (Map.Entry<EnchantmentDef, Integer> held : enchantmentsOf(wearer.getItemBySlot(slot)).entrySet()) {
-                total += Mth.clamp(sum(held.getKey(), "protection", held.getValue(), wearer.level(), effect -> effect.fraction() && protects(effect, source)), 0.0F, 1.0F);
+                total += Math.clamp(sum(held.getKey(), "protection", held.getValue(), wearer.level(), effect -> effect.fraction() && protects(effect, source)), 0.0F, 1.0F);
             }
         }
         return Math.min(1.0F, total);

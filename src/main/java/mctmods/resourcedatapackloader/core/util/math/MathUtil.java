@@ -18,7 +18,7 @@ public final class MathUtil {
         return offset * offset;
     }
 
-    public static double asinClamped(double value) { return Math.asin(Mth.clamp(value, -1.0D, 1.0D)); }
+    public static double asinClamped(double value) { return Math.asin(Math.clamp(value, -1.0D, 1.0D)); }
 
     public static float wave(float angle, float middle, float amplitude) { return middle + amplitude * Mth.sin(angle); }
 
@@ -33,7 +33,7 @@ public final class MathUtil {
     }
 
     public static float smoothstep(float t) {
-        float clamped = Mth.clamp(t, 0.0F, 1.0F);
+        float clamped = Math.clamp(t, 0.0F, 1.0F);
         return clamped * clamped * (3.0F - 2.0F * clamped);
     }
 }

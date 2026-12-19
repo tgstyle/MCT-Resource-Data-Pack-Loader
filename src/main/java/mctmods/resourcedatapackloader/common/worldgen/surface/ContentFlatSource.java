@@ -20,7 +20,6 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -31,11 +30,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.RandomSupport;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
@@ -107,10 +104,6 @@ public final class ContentFlatSource extends LineCompat.FlatBase {
     @Override @Nonnull protected MapCodec<? extends ChunkGenerator> codec() { return CODEC; }
 
     @Override public int getSpawnHeight(@Nonnull LevelHeightAccessor level) { return flat.getSpawnHeight(level); }
-
-    @Override public int getBaseHeight(int x, int z, @Nonnull Heightmap.Types type, @Nonnull LevelHeightAccessor level, @Nonnull RandomState random) { return flat.getBaseHeight(x, z, type, level, random); }
-
-    @Override @Nonnull public NoiseColumn getBaseColumn(int x, int z, @Nonnull LevelHeightAccessor level, @Nonnull RandomState random) { return flat.getBaseColumn(x, z, level, random); }
 
     @Override public void applyBiomeDecoration(@Nonnull WorldGenLevel level, @Nonnull ChunkAccess chunk, @Nonnull StructureManager structures) {
         if ((waterLakes || lavaLakes) && !villaged(level, chunk, structures)) { placeLakes(level, chunk.getPos()); }

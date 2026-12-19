@@ -1495,7 +1495,7 @@ pregenBorderLimit = 8192
 | `toasts`                                                       | 显示游戏的哪些弹出通知，即右上角的弹窗。`true` 显示全部，`false` 全部不显示；列表则只显示其中列出的种类：`advancements`，`recipes` 表示已解锁的配方，`tutorial` 表示操作指引提示，`system` 表示游戏自己的通知，`other` 表示其余各项未涵盖的所有弹出通知，例如其他模组的。默认不显示任何一种。玩家的客户端会在加入时采用该值                                                                       | 当资源包用进度来引导玩家，而其余提示只会碍事时，请保留 `["advancements"]`                                |
 | `hiddenToasts`                                                 | 始终不显示的弹出通知，即使 `toasts` 显示了该种类。系统通知以其小写的 id 命名，例如 `periodic_notification`；其他弹出通知则以完整的类名命名，包括其他模组的，例如 `net.minecraft.client.gui.components.toasts.TutorialToast`。服务器会在每位玩家加入时把该列表发送给他们。原版的名称列在本表下方。未知的系统 id 会在 `logs/rdpl.log` 中记为错误，因此拼写错误会在那里显示出来。                    | 屏蔽资源包不需要的通知，例如定期通知                                                                     |
 
-`hiddenToasts` 的原版弹出通知名称。在 26.1.2 上，系统 id 为 `narrator_toggle`、`world_backup`、`pack_load_failure`、`world_access_failure`、`pack_copy_failure`、`file_drop_failure`、`periodic_notification`、`low_disk_space`、`chunk_load_failure`、`chunk_save_failure` 和 `unsecure_server_warning`，26.2 和 26.3 另加 `friend_system_notification`。其他弹出通知为 `AdvancementToast`、`RecipeToast` 和 `TutorialToast`，26.2 和 26.3 另加 `FriendToast`。`NowPlayingToast` 在 26.x 上无法隐藏。
+`hiddenToasts` 的原版弹出通知名称。在 26.1.2 上，系统 id 为 `narrator_toggle`、`world_backup`、`pack_load_failure`、`world_access_failure`、`pack_copy_failure`、`file_drop_failure`、`periodic_notification`、`low_disk_space`、`chunk_load_failure`、`chunk_save_failure` 和 `unsecure_server_warning`，26.2、26.3 和 26.4.1 另加 `friend_system_notification`。其他弹出通知为 `AdvancementToast`、`RecipeToast` 和 `TutorialToast`，26.2、26.3 和 26.4.1 另加 `FriendToast`。`NowPlayingToast` 在 26.x 上无法隐藏。
 
 ### 备份与地图重置
 

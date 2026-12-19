@@ -23,6 +23,7 @@ import mctmods.resourcedatapackloader.common.worldgen.placement.ContentChunkToke
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentRetrogen;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineSalt;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 import mctmods.resourcedatapackloader.core.util.math.Hashes;
@@ -48,7 +49,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -199,7 +199,7 @@ public final class ContentHardness {
         if (y < def.minHeight() || y > def.maxHeight()) { return 0; }
         float strength = def.field().strength(salt, x, y, z);
         int bucket = Math.round(strength * (def.buckets() - 1));
-        return Mth.clamp(bucket, 0, def.buckets() - 1);
+        return Math.clamp(bucket, 0, def.buckets() - 1);
     }
 
     public static boolean breaksAway(@Nullable BlockState state, @Nullable LivingEntity who, @Nullable Level level, @Nullable BlockPos pos) {
@@ -436,9 +436,11 @@ public final class ContentHardness {
 
     public static void onLevelLoad(LevelEvent.Load event) {
         if (!(event.getLevel() instanceof Level level)) { return; }
-        salt = derive(level.getBiomeManager().biomeZoomSeed);
+        salt = LineSalt.of(level);
         ContentLog.LOGGER.debug("Hardness salt {} from {} {}", salt, level.isClientSide() ? "client" : "server", level.dimension().identifier());
     }
+
+    public static void setSalt(long value) { salt = value; }
 
     public static long derive(long seed) {
         long value = seed * Hashes.GOLDEN;
@@ -459,7 +461,7 @@ public final class ContentHardness {
         }
         float[] mining = range(json, "miningTime");
         float[] blast = range(json, "blastResistance");
-        int buckets = Mth.clamp(Json.getInt(json, "buckets", 10), 1, 256);
+        int buckets = Math.clamp(Json.getInt(json, "buckets", 10), 1, 256);
         int minHeight = Json.getInt(json, "minHeight", Integer.MIN_VALUE);
         int maxHeight = Json.getInt(json, "maxHeight", Integer.MAX_VALUE);
         if (maxHeight < minHeight) {

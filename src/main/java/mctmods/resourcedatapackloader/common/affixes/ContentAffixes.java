@@ -31,7 +31,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -181,7 +180,7 @@ public final class ContentAffixes {
             if (instance == null) { continue; }
             Identifier id = Identifier.fromNamespaceAndPath("rdpl", WORN_PREFIX + kind + "/" + worn + "/" + at + "/" + entry.getStringOr(ATTRIBUTE, "").replace(':', '/'));
             wanted.add(id);
-            if (instance.getModifier(id) == null) { instance.addTransientModifier(new AttributeModifier(id, entry.getDoubleOr(AMOUNT, 0.0D), AttributeModifier.Operation.BY_ID.apply(entry.getIntOr(OPERATION, 0)))); }
+            if (instance.getModifier(id) == null) { instance.addTransientModifier(new AttributeModifier(id, entry.getDoubleOr(AMOUNT, 0.0D), ContentAttributes.operation(entry.getIntOr(OPERATION, 0)))); }
         }
     }
 
@@ -263,7 +262,7 @@ public final class ContentAffixes {
         StackModifiers.add(output, SOCKET_KIND, open, gem.attribute(), gem.amount(), gem.operation(), gem.slots());
         int cap = AnvilCosts.cap(event.getPlayer().level().isClientSide());
         event.setOutput(output);
-        event.setXpCost(Mth.clamp(gem.levels(), 1, Math.max(1, cap - 1)));
+        event.setXpCost(Math.clamp(gem.levels(), 1, Math.max(1, cap - 1)));
         event.setMaterialCost(1);
         return true;
     }

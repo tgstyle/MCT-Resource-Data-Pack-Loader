@@ -164,7 +164,7 @@ public final class ContentItemTypes {
             return null;
         }
         int uses = unbreakable(def) ? 0 : slot.getDurability(material.durability() / 10);
-        Item made = new ContentArmorItem(def, slot, lasting(ContentArmorItem.wear(def, ContentMaterials.armor(material), slot, properties), uses));
+        Item made = new ContentArmorItem(def, slot, lasting(ContentArmorItem.wear(def, material, slot, properties), uses));
         if (ContentMaterials.customArmor(material)) { ContentMaterials.repairWith(ResourceKey.create(Registries.ITEM, variant.id()), material); }
         return made;
     }

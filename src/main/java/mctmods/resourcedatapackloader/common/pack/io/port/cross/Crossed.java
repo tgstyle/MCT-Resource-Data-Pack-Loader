@@ -15,15 +15,19 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.ILineNote;
 import mctmods.resourcedatapackloader.core.util.LinePort;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
@@ -39,6 +43,7 @@ public final class Crossed extends PortBase<Crossed.Source> {
     @Nullable private final Port.Line to;
     private final boolean modern;
     private final boolean lined;
+    private final Map<String, List<Path>> joined = new HashMap<>();
     private int moved;
 
     public Crossed(String name, Path root, Port.Line from, PackPaths places) {
@@ -69,7 +74,7 @@ public final class Crossed extends PortBase<Crossed.Source> {
         boolean stepped = step(from) != null;
         if (!stepped && !from.acrossSplit()) { return true; }
         Target target = stepped ? target(namespace, path, from, null) : new Target(namespace, path);
-        String exposed = from.acrossSplit() ? LinePort.path(target.path()) : target.path();
+        String exposed = from.acrossSplit() ? LinePort.path(from, target.path()) : target.path();
         return target.namespace().equals(namespace) && exposed.equals(path);
     }
 
@@ -112,11 +117,47 @@ public final class Crossed extends PortBase<Crossed.Source> {
         }
         for (String path : realPaths) {
             Target target = to == null ? new Target(namespace, path) : target(namespace, path, from, this);
-            String exposed = lined ? LinePort.path(target.path()) : target.path();
+            List<String> exposures = lined ? LinePort.paths(from, target.path()) : List.of(target.path());
+            Path real = places.real(home.resolve(path));
+            String file = RDPLPack.DATA + "/" + namespace + "/" + path;
+            if (exposures.isEmpty()) {
+                note("'" + file + "' has no reader on " + Port.Line.running().title() + ", so it is dropped");
+                continue;
+            }
+            String exposed = exposures.getFirst();
+            if (lined && join(target.namespace(), exposed, real, file)) { continue; }
             boolean same = target.namespace().equals(namespace) && exposed.equals(path);
             if (!same) { moved++; }
-            expose(type, target.namespace(), exposed, new Source(places.real(home.resolve(path)), RDPLPack.DATA + "/" + namespace + "/" + path, kind(target.path()), same, target.path()));
+            expose(type, target.namespace(), exposed, new Source(real, file, kind(target.path()), same, target.path()));
+            for (String extra : exposures.subList(1, exposures.size())) {
+                expose(type, target.namespace(), extra, new Source(real, file, kind(target.path()), false, target.path()));
+                moved++;
+            }
         }
+    }
+
+    private boolean join(String namespace, String exposedPath, Path real, String file) {
+        Source first = exposed.getOrDefault(PackType.SERVER_DATA, Map.of()).getOrDefault(namespace, Map.of()).get(exposedPath);
+        if (first == null || !exposedPath.startsWith(TAGS)) { return false; }
+        joined.computeIfAbsent(namespace + ":" + exposedPath, _ -> new ArrayList<>()).add(real);
+        note("'" + first.file() + "' and '" + file + "' are read as one tag on " + Port.Line.running().title() + ", which cannot tell them apart, so their values are merged into " + namespace + ":" + exposedPath);
+        moved++;
+        return true;
+    }
+
+    private JsonElement merged(JsonElement json, String namespace, String path) {
+        List<Path> others = joined.get(namespace + ":" + path);
+        if (others == null || !json.isJsonObject()) { return json; }
+        JsonObject out = json.deepCopy().getAsJsonObject();
+        JsonArray values = out.get("values") instanceof JsonArray held ? held : new JsonArray();
+        for (Path other : others) {
+            JsonObject more = readJson(other);
+            if (more == null) { continue; }
+            if (more.get("values") instanceof JsonArray extra) { extra.forEach(value -> { if (!values.contains(value)) { values.add(value); } }); }
+            if (more.has("replace") && more.get("replace").equals(new JsonPrimitive(true))) { out.addProperty("replace", true); }
+        }
+        out.add("values", values);
+        return out;
     }
 
     private void assets(Path home, String namespace, List<String> realPaths) {
@@ -124,7 +165,7 @@ public final class Crossed extends PortBase<Crossed.Source> {
         for (String path : realPaths) {
             Path real = places.real(home.resolve(path));
             boolean model = path.startsWith("models/") && path.endsWith(PackManager.JSON_SUFFIX);
-            String exposedPath = lined ? LinePort.assetPath(path) : path;
+            String exposedPath = lined ? LinePort.assetPath(from, path) : path;
             if (!exposedPath.equals(path)) { moved++; }
             Port.Kind kind = model && modern ? Port.Kind.MODEL : lined && path.endsWith(PackManager.JSON_SUFFIX) ? Port.Kind.DEFINITION : Port.Kind.RAW;
             expose(PackType.CLIENT_RESOURCES, namespace, exposedPath, new Source(real, base + path, kind, exposedPath.equals(path), path));
@@ -156,15 +197,16 @@ public final class Crossed extends PortBase<Crossed.Source> {
             if (source.kind() == Port.Kind.FUNCTION) {
                 String out = to == null ? contents : CrossCommands.function(contents, source.file(), this);
                 if (modern) { out = Modern.function(out, source.file(), this::note); }
-                if (lined) { out = LinePort.function(out, said(source)); }
+                if (lined) { out = LinePort.function(from, out, said(source)); }
                 return out.equals(contents) ? original : out.getBytes(StandardCharsets.UTF_8);
             }
             JsonElement json = JsonParser.parseString(contents);
             if (!json.isJsonObject() && !lined) { return original; }
             JsonElement before = json.deepCopy();
             boolean asset = source.file().startsWith(RDPLPack.ASSETS + "/");
+            if (!asset) { json = merged(json, namespace, path); }
             if (json.isJsonObject()) { earlier(json.getAsJsonObject(), source, asset); }
-            JsonElement held = !lined ? json : asset ? LinePort.asset(json, source.before(), said(source)) : LinePort.data(json, path, said(source));
+            JsonElement held = !lined ? json : asset ? LinePort.asset(from, json, source.before(), said(source)) : LinePort.data(from, json, path, said(source));
             if (held.equals(before)) { return original; }
             rewritten++;
             return Ported.GSON.toJson(held).getBytes(StandardCharsets.UTF_8);

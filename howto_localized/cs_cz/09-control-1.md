@@ -25,14 +25,14 @@ ShrineScripts.zip
   data/shrine/scripts/chest_broken.js
 ```
 
-`pack.mcmeta` je volitelný, protože mod předloží každý balíček hře sám. Balíček, který ho má, uvádí formát, který hra čte: 101 na 26.1.2 a 107 na 26.2. Rozsah níže pokrývá obojí, takže se balíček načte na obou verzích beze změny:
+`pack.mcmeta` je volitelný, protože mod předloží každý balíček hře sám. Balíček, který ho má, uvádí formát, který hra čte: 101 na 26.1.2, 107 na 26.2, 121 na 26.3 a 129 na 26.4.1. Rozsah níže pokrývá všechny čtyři, takže se balíček načte na kterékoli z nich beze změny:
 
 ```json
 {
   "pack": {
     "pack_format": 101,
     "min_format": 101,
-    "max_format": 107,
+    "max_format": 129,
     "description": "My first script"
   }
 }

@@ -1,5 +1,8 @@
 package mctmods.resourcedatapackloader.common.command;
 
+import mctmods.resourcedatapackloader.core.util.Args;
+import mctmods.resourcedatapackloader.core.util.Suggest;
+
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -17,13 +20,13 @@ final class CommandNodes {
         return CommandLevels.gate("portal", Commands.literal("portal"))
                 .then(Commands.literal("list").then(Commands.argument("player", EntityArgument.player()).executes(context -> PortalCommand.list(context, name))))
                 .then(Commands.literal("forget").then(Commands.argument("player", EntityArgument.player()).executes(context -> PortalCommand.forgetAll(context, name))
-                        .then(Commands.argument("dimension", StringArgumentType.greedyString()).suggests(PortalCommand::suggestDimensions).executes(context -> PortalCommand.forgetOne(context, name)))));
+                        .then(Commands.argument("dimension", Args.greedyString()).suggests(Suggest.provider(PortalCommand::suggestDimensions)).executes(context -> PortalCommand.forgetOne(context, name)))));
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> schedule(String name) {
         return CommandLevels.gate("schedule", Commands.literal("schedule"))
                 .then(Commands.literal("list").executes(context -> ScheduleCommand.list(context, name)))
-                .then(Commands.literal("run").then(Commands.argument("id", StringArgumentType.greedyString()).suggests((_, suggestions) -> ScheduleCommand.suggestIds(suggestions))
+                .then(Commands.literal("run").then(Commands.argument("id", Args.greedyString()).suggests(Suggest.provider((_, suggestions) -> ScheduleCommand.suggestIds(suggestions)))
                         .executes(context -> ScheduleCommand.run(context, name, StringArgumentType.getString(context, "id")))));
     }
 
@@ -44,14 +47,14 @@ final class CommandNodes {
         if (ScriptDataCommand.WORLD.equals(scope)) {
             node.executes(context -> ScriptDataCommand.run(context, name, verb, scope, "", null));
             if (keyed) {
-                node.then(Commands.argument(KEY, StringArgumentType.greedyString()).suggests((context, suggestions) -> ScriptDataCommand.suggestKeys(context, scope, suggestions))
+                node.then(Commands.argument(KEY, Args.greedyString()).suggests(Suggest.provider((context, suggestions) -> ScriptDataCommand.suggestKeys(context, scope, suggestions)))
                         .executes(context -> ScriptDataCommand.run(context, name, verb, scope, "", StringArgumentType.getString(context, KEY))));
             }
             return node;
         }
-        var subject = Commands.argument(ScriptDataCommand.SUBJECT, StringArgumentType.word()).suggests((context, suggestions) -> ScriptDataCommand.suggestSubjects(context.getSource(), scope, suggestions));
+        var subject = Commands.argument(ScriptDataCommand.SUBJECT, Args.word()).suggests(Suggest.provider((context, suggestions) -> ScriptDataCommand.suggestSubjects(context.getSource(), scope, suggestions)));
         if (!keyed) { return node.then(subject.executes(context -> ScriptDataCommand.run(context, name, verb, scope, StringArgumentType.getString(context, ScriptDataCommand.SUBJECT), null))); }
-        return node.then(subject.then(Commands.argument(KEY, StringArgumentType.greedyString()).suggests((context, suggestions) -> ScriptDataCommand.suggestKeys(context, scope, suggestions))
+        return node.then(subject.then(Commands.argument(KEY, Args.greedyString()).suggests(Suggest.provider((context, suggestions) -> ScriptDataCommand.suggestKeys(context, scope, suggestions)))
                 .executes(context -> ScriptDataCommand.run(context, name, verb, scope, StringArgumentType.getString(context, ScriptDataCommand.SUBJECT), StringArgumentType.getString(context, KEY)))));
     }
 }

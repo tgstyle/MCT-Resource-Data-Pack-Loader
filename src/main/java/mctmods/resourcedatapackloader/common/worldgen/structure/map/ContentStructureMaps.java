@@ -40,7 +40,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -145,8 +144,9 @@ public final class ContentStructureMaps {
     public static boolean claimsByMaps(ServerLevel level, ChunkPos chunk) {
         for (StructureMapDef def : DEFS.values()) {
             if (!DimensionValues.listed(level.dimension().identifier().toString(), def.dimensions(), def.dimensionsAreBlacklist())) { continue; }
+            LineCompat.INoiseBiomes biomes = LineCompat.noiseBiomes(level.getChunkSource().getGenerator().getBiomeSource(), level.getChunkSource().randomState());
             for (ContentMapStructure.Origin origin : ContentMapStructure.origins(level.getSeed(), def, chunk.getMinBlockX(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), chunk.getMaxBlockZ())) {
-                if (suits(def, origin.seed(), origin.x(), origin.z(), level::getUncachedNoiseBiome) && ContentMapCells.box(def, ContentMapStructure.turn(origin.seed()), origin.x(), 0, origin.z()).intersects(chunk.getMinBlockX(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), chunk.getMaxBlockZ())) { return true; }
+                if (suits(def, origin.seed(), origin.x(), origin.z(), biomes::at) && ContentMapCells.box(def, ContentMapStructure.turn(origin.seed()), origin.x(), 0, origin.z()).intersects(chunk.getMinBlockX(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), chunk.getMaxBlockZ())) { return true; }
             }
         }
         return false;
@@ -229,7 +229,7 @@ public final class ContentStructureMaps {
             deep = Math.max(deep, rows.size());
             layers.add(new StructureMapDef.Layer(Map.copyOf(palette), rows));
         }
-        int cell = Mth.clamp(Json.getInt(json, "cell", 32), 1, 48);
+        int cell = Math.clamp(Json.getInt(json, "cell", 32), 1, 48);
         int spacing = Math.max(0, Json.getInt(json, "spacing", 0));
         int[] pinned = null;
         if (json.has("at")) {
@@ -237,7 +237,7 @@ public final class ContentStructureMaps {
             if (spot.size() == 2) { pinned = new int[] { Json.asInt(spot.get(0), "at", 0), Json.asInt(spot.get(1), "at", 0) }; }
             else { ContentLog.LOGGER.error("Structure map {} pins 'at' with {} number(s) instead of x and z, so the pin is ignored", key, spot.size()); }
         }
-        StructureMapDef def = new StructureMapDef(key, cell, Mth.clamp(Json.getInt(json, "ground", 0), 0, layers.size() - 1), spacing, Mth.clamp(Json.getInt(json, "chance", 100), 1, 100), pinned,
+        StructureMapDef def = new StructureMapDef(key, cell, Math.clamp(Json.getInt(json, "ground", 0), 0, layers.size() - 1), spacing, Math.clamp(Json.getInt(json, "chance", 100), 1, 100), pinned,
                 Json.strings(json, "dimensions"), Json.getBoolean(json, "dimensionsAreBlacklist", false), Math.max(0, Json.getInt(json, "minDistanceFromSpawn", 0)), Json.getBoolean(json, "noOceans", false), Json.strings(json, "biomes"), Json.strings(json, "biomeTypes"), Json.getBoolean(json, "biomesAreBlacklist", false), List.copyOf(layers), wide, deep, depth(key, json), spawners(key, json), loot(key, json), ContentParserRespawn.parse(key, json));
         if (spacing > 0 && spacing * 16 < def.widest()) {
             ContentLog.LOGGER.error("Structure map {} asks for a spacing of {} chunk(s) but spans {} block(s), so it is dropped rather than overlapping itself", key, spacing, def.widest());

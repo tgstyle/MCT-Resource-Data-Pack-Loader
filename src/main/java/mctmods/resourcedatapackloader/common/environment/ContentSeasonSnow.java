@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RuleSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SnowRuleDef;
 import mctmods.resourcedatapackloader.common.rules.ContentGrowSwitch;
+import mctmods.resourcedatapackloader.common.util.block.LineIce;
 import mctmods.resourcedatapackloader.common.util.world.LoadedChunks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -127,9 +128,9 @@ public final class ContentSeasonSnow {
         BlockState state = level.getBlockState(pos);
         if (!snow.meltBlocks().contains(BuiltInRegistries.BLOCK.getKey(state.getBlock())) || snow.meltWarm() && !warm(level, pos)) { return false; }
         if (state.hasProperty(SnowLayerBlock.LAYERS) && state.getValue(SnowLayerBlock.LAYERS) > 1) { level.setBlockAndUpdate(pos, state.setValue(SnowLayerBlock.LAYERS, state.getValue(SnowLayerBlock.LAYERS) - 1)); }
-        else if (state.getBlock() instanceof IceBlock && !level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos)) {
-            level.setBlockAndUpdate(pos, IceBlock.meltsInto());
-            level.neighborChanged(pos, IceBlock.meltsInto().getBlock(), null);
+        else if (state.getBlock() instanceof IceBlock ice && !level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos)) {
+            level.setBlockAndUpdate(pos, LineIce.meltsInto(ice));
+            level.neighborChanged(pos, LineIce.meltsInto(ice).getBlock(), null);
         }
         else { level.removeBlock(pos, false); }
         return true;

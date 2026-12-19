@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.client.gui.hud;
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.client.util.ClientCompat;
 import mctmods.resourcedatapackloader.client.util.LineClientCompat;
+import mctmods.resourcedatapackloader.client.util.LineGui;
 import mctmods.resourcedatapackloader.common.hearts.ContentHearts;
 
 import java.util.Random;
@@ -10,7 +11,6 @@ import javax.annotation.Nullable;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -18,8 +18,6 @@ import net.minecraft.util.Util;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 public final class HeartsHud {
     private static final Identifier TINT_FULL = ResourceDataPackLoader.id("hud/heart/tint_full");
@@ -40,10 +38,9 @@ public final class HeartsHud {
 
     @Nullable private static Player viewer(Minecraft mc) { return mc.getCameraEntity() instanceof Player player ? player : null; }
 
-    public static void onPre(RenderGuiLayerEvent.Pre event) {
-        if (!VanillaGuiLayers.PLAYER_HEALTH.equals(event.getName())) { return; }
+    public static boolean takesOver() {
         Player player = viewer(Minecraft.getInstance());
-        if (player != null && heartCount(player) > PER_ROW) { event.setCanceled(true); }
+        return player != null && heartCount(player) > PER_ROW;
     }
 
     private static int heartCount(Player player) { return Mth.ceil((float) player.getAttributeValue(Attributes.MAX_HEALTH) / 2.0F); }
@@ -104,18 +101,18 @@ public final class HeartsHud {
             int y = top - i / PER_ROW * rowHeight;
             if (health + absorb <= 4) { y += RAND.nextInt(2); }
             if (i == regen) { y -= 2; }
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, container(hardcore, blink), x, y, 9, 9);
+            graphics.blitSprite(LineGui.TEXTURED, container(hardcore, blink), x, y, 9, 9);
             if (i >= base) {
                 int halves = (i - base) * 2;
-                if (halves < absorb) { graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(withered ? type : "absorbing_", hardcore, halves + 1 == absorb, false), x, y, 9, 9); }
+                if (halves < absorb) { graphics.blitSprite(LineGui.TEXTURED, sprite(withered ? type : "absorbing_", hardcore, halves + 1 == absorb, false), x, y, 9, 9); }
                 continue;
             }
             for (int heart = i; heart < hearts; heart += PER_ROW) {
                 int halves = heart * 2;
-                if (blink && halves < oldHealth) { graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(type, hardcore, halves + 1 == oldHealth, true), x, y, 9, 9); }
+                if (blink && halves < oldHealth) { graphics.blitSprite(LineGui.TEXTURED, sprite(type, hardcore, halves + 1 == oldHealth, true), x, y, 9, 9); }
                 if (halves >= health) { continue; }
                 boolean half = halves + 1 == health;
-                if (heart < PER_ROW || status) { graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(type, hardcore, half, false), x, y, 9, 9); }
+                if (heart < PER_ROW || status) { graphics.blitSprite(LineGui.TEXTURED, sprite(type, hardcore, half, false), x, y, 9, 9); }
                 else { tinted(graphics, x, y, heart / PER_ROW, half, hardcore); }
             }
         }
@@ -125,6 +122,6 @@ public final class HeartsHud {
         int[] palette = colors;
         int rgb = palette[Math.min(layer - 1, palette.length - 1)];
         Identifier tint = hardcore ? half ? TINT_HARDCORE_HALF : TINT_HARDCORE_FULL : half ? TINT_HALF : TINT_FULL;
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, tint, x, y, 9, 9, ARGB.opaque(rgb));
+        graphics.blitSprite(LineGui.TEXTURED, tint, x, y, 9, 9, ARGB.opaque(rgb));
     }
 }

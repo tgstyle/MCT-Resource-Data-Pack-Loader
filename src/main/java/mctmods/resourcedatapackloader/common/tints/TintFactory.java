@@ -7,7 +7,6 @@ import mctmods.resourcedatapackloader.core.util.math.Colors;
 import com.google.gson.JsonObject;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 
 public final class TintFactory {
     public static final String FROM = "from";
@@ -49,6 +48,6 @@ public final class TintFactory {
         int starts = (from >> shift) & 0xFF;
         int ends = (to >> shift) & 0xFF;
         int made = (int) Math.floor(starts + level * (ends - starts) / 255.0 + 0.5);
-        return Mth.clamp(made, 0, 255);
+        return Math.clamp(made, 0, 255);
     }
 }

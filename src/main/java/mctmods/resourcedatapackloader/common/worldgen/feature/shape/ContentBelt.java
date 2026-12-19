@@ -8,7 +8,6 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 
@@ -59,8 +58,8 @@ public final class ContentBelt extends ContentPlacedShape implements IContentChu
     }
 
     private boolean withinReach(BlockPos source, ChunkPos chunk) {
-        int nearX = Mth.clamp(source.getX(), chunk.getMinBlockX(), chunk.getMaxBlockX());
-        int nearZ = Mth.clamp(source.getZ(), chunk.getMinBlockZ(), chunk.getMaxBlockZ());
+        int nearX = Math.clamp(source.getX(), chunk.getMinBlockX(), chunk.getMaxBlockX());
+        int nearZ = Math.clamp(source.getZ(), chunk.getMinBlockZ(), chunk.getMaxBlockZ());
         int offX = source.getX() - nearX;
         int offZ = source.getZ() - nearZ;
         return offX * offX + offZ * offZ < radius * radius;

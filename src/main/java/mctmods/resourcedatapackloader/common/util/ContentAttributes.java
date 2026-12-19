@@ -18,6 +18,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -81,6 +82,13 @@ public final class ContentAttributes {
         Holder<Attribute> attribute = find(name, context);
         if (attribute == null) { return null; }
         return mob.getAttribute(attribute);
+    }
+
+    public static AttributeModifier.Operation operation(int id) {
+        for (AttributeModifier.Operation operation : AttributeModifier.Operation.values()) {
+            if (operation.id() == id) { return operation; }
+        }
+        return AttributeModifier.Operation.ADD_VALUE;
     }
 
     private static String key(String name) { return name.replace("_", "").toLowerCase(Locale.ROOT); }

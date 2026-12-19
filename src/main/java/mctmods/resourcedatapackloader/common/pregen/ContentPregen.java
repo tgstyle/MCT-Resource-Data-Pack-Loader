@@ -24,7 +24,6 @@ import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.TickingBlockEntity;
@@ -89,7 +88,7 @@ public final class ContentPregen {
         this.middleX = middleX;
         this.middleZ = middleZ;
         this.order = new ContentChunkOrder(middleX, middleZ, reach);
-        this.inFlight = Mth.clamp(ContentControl.number(ContentControl.CHUNKS, "pregenChunksInFlight", 32), 1, 512);
+        this.inFlight = Math.clamp(ContentControl.number(ContentControl.CHUNKS, "pregenChunksInFlight", 32), 1, 512);
         this.started = System.currentTimeMillis();
     }
 

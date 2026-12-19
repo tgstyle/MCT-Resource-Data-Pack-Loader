@@ -4,11 +4,11 @@ import mctmods.resourcedatapackloader.common.ownership.claims.ClaimDissolve;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimOwners;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimSettings;
 import mctmods.resourcedatapackloader.common.util.world.PlacePositions;
+import mctmods.resourcedatapackloader.core.util.LineCommands;
 
 import com.mojang.brigadier.context.ParsedCommandNode;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -78,11 +78,11 @@ public final class ContentOwnership {
     }
 
     public static void onCommand(CommandEvent event) {
-        List<ParsedCommandNode<CommandSourceStack>> nodes = event.getParseResults().getContext().getNodes();
+        List<? extends ParsedCommandNode<?>> nodes = LineCommands.context(event).getNodes();
         if (nodes.isEmpty()) { return; }
         String name = nodes.getFirst().getNode().getName();
         if (!"team".equals(name) && !"scoreboard".equals(name)) { return; }
-        TeamDissolve.check(event.getParseResults().getContext().getSource().getServer());
+        TeamDissolve.check(LineCommands.source(event).getServer());
     }
 
     public static void onLevelLoad(LevelEvent.Load event) {

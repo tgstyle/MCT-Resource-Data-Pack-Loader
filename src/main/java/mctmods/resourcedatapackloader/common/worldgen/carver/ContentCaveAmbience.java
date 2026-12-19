@@ -21,7 +21,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -65,7 +64,7 @@ public final class ContentCaveAmbience {
             ContentLog.LOGGER.errorOnce(TOLD, region.key() + " particle", "Cave region {} names the particle {}, which is not a particle the game shows without settings of its own, so the region shows none", region.key(), region.particle());
             return;
         }
-        int tries = Mth.clamp(Math.round(POSITIONS_PER_TICK * region.particleChance() * EVERY), 1, MOST_PARTICLES);
+        int tries = Math.clamp(Math.round(POSITIONS_PER_TICK * region.particleChance() * EVERY), 1, MOST_PARTICLES);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int i = 0; i < tries; i++) {
             at.set(player.getX() + random.nextInt(REACH) - random.nextInt(REACH), player.getY() + random.nextInt(REACH) - random.nextInt(REACH), player.getZ() + random.nextInt(REACH) - random.nextInt(REACH));

@@ -20,7 +20,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -479,8 +478,8 @@ public final class CityPlotGround {
             for (int z = held.minZ() - RING - 1; z <= held.maxZ() + RING + 1; z++) {
                 if (x > held.minX() - RING - 1 && x < held.maxX() + RING + 1 && z > held.minZ() - RING - 1 && z < held.maxZ() + RING + 1) { continue; }
                 if (nearRoad(keep, x, z, 0) || nearRoad(roads, x, z, ROAD_BESIDE)) { continue; }
-                int inX = Mth.clamp(x, held.minX() - RING, held.maxX() + RING);
-                int inZ = Mth.clamp(z, held.minZ() - RING, held.maxZ() + RING);
+                int inX = Math.clamp(x, held.minX() - RING, held.maxX() + RING);
+                int inZ = Math.clamp(z, held.minZ() - RING, held.maxZ() + RING);
                 int index = (inX - held.minX() + RING) * deep + (inZ - held.minZ() + RING);
                 if (shorn[index] >= 2) {
                     at.set(x, bank + 1, z);

@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.items;
 
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
+import mctmods.resourcedatapackloader.core.util.LineEquipment;
 
 import javax.annotation.Nonnull;
 import net.minecraft.core.registries.Registries;
@@ -25,7 +26,7 @@ public class ContentSwordItem extends Item {
     private final ToolMaterial tool;
 
     @SuppressWarnings("unused") public ContentSwordItem(ItemDef def, ToolMaterial tool, float speed, Properties properties) {
-        super(properties.sword(tool, 3.0F, speed));
+        super(LineEquipment.sword(properties, tool, 3.0F, speed));
         this.tool = tool;
     }
 

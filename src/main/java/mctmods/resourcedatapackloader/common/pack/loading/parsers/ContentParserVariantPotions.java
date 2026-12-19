@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 final class ContentParserVariantPotions {
     private static final List<String> POTION_KEYS = List.of("potion", "duration", "amplifier", "chance");
@@ -26,7 +25,7 @@ final class ContentParserVariantPotions {
                 ContentLog.LOGGER.error("A potion entry of {} '{}' names no potion, skipping it", key, variant);
                 continue;
             }
-            found.add(new VariantPotion(potion, Json.atLeast(entry, "duration", 200, 1), Json.atLeast(entry, "amplifier", 0, 0), Mth.clamp(Json.getInt(entry, "chance", 100), 0, 100)));
+            found.add(new VariantPotion(potion, Json.atLeast(entry, "duration", 200, 1), Json.atLeast(entry, "amplifier", 0, 0), Math.clamp(Json.getInt(entry, "chance", 100), 0, 100)));
         }
         return Collections.unmodifiableList(found);
     }

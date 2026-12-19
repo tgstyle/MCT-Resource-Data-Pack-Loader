@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.util.entity;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.ShootDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.ShootKind;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineVanilla;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
 import java.util.List;
@@ -129,5 +130,5 @@ public final class Shots {
         mob.playSound(own != null ? own : vanilla(shoots.kind()), 1.0F, 1.0F);
     }
 
-    private static SoundEvent vanilla(ShootKind kind) { return kind == ShootKind.SNOWBALL ? SoundEvents.SNOWBALL_THROW : kind == ShootKind.ARROW ? SoundEvents.SKELETON_SHOOT : SoundEvents.BLAZE_SHOOT; }
+    private static SoundEvent vanilla(ShootKind kind) { return kind == ShootKind.SNOWBALL ? SoundEvents.SNOWBALL_THROW : kind == ShootKind.ARROW ? SoundEvents.SKELETON_SHOOT : LineVanilla.blazeShoot(); }
 }

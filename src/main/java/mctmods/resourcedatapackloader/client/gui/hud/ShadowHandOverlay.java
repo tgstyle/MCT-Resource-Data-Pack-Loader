@@ -1,14 +1,13 @@
 package mctmods.resourcedatapackloader.client.gui.hud;
 
+import mctmods.resourcedatapackloader.client.util.LineGui;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 public final class ShadowHandOverlay {
     @Nullable private static Identifier texture;
@@ -27,12 +26,11 @@ public final class ShadowHandOverlay {
         if (left == 0) { texture = null; }
     }
 
-    public static void onHud(RenderGuiEvent.Post event) {
+    public static void onHud(GuiGraphicsExtractor graphics) {
         Minecraft mc = Minecraft.getInstance();
         if (texture == null || !mc.options.getCameraType().isFirstPerson()) { return; }
-        GuiGraphicsExtractor graphics = event.getGuiGraphics();
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, 0.0F, 0.0F, width, height, width, height);
+        graphics.blit(LineGui.TEXTURED, texture, 0, 0, 0.0F, 0.0F, width, height, width, height);
     }
 }

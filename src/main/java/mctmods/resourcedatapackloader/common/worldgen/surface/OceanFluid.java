@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.worldgen.surface;
 
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineFluids;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
 import com.google.gson.JsonObject;
@@ -12,7 +13,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 
 public final class OceanFluid {
@@ -34,8 +34,7 @@ public final class OceanFluid {
 
     @Nullable private static String blockOf(String oceanFluid, String owner) {
         Fluid fluid = Registered.find(BuiltInRegistries.FLUID, Identifier.tryParse(Settings.lower(oceanFluid)));
-        if (fluid instanceof FlowingFluid flowing) { fluid = flowing.getSource(); }
-        BlockState block = fluid == null ? null : fluid.defaultFluidState().createLegacyBlock();
+        BlockState block = fluid == null ? null : LineFluids.sourceOf(fluid).defaultFluidState().createLegacyBlock();
         if (block != null && block.getBlock() instanceof LiquidBlock) { return BuiltInRegistries.BLOCK.getKey(block.getBlock()).toString(); }
         ContentLog.LOGGER.errorOnce(UNUSABLE, owner + "|" + oceanFluid, "The {} '{}' is not a loaded fluid with a block, so the fallback for it is used instead; this is said once", owner, oceanFluid);
         return null;

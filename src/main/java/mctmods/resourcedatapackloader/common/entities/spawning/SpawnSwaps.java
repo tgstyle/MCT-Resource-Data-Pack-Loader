@@ -32,7 +32,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -200,7 +199,7 @@ public final class SpawnSwaps {
         }
         JsonObject object = held.getAsJsonObject();
         Json.unknownKeys(object, "elsewhere", ELSEWHERE_KEYS);
-        return new SpawnSwapDef.Elsewhere(Mth.clamp(Json.getFloat(object, "chance", 1.0F), 0.0F, 1.0F), object.has("lightBelow") ? Mth.clamp(Json.getInt(object, "lightBelow", 16), 1, 16) : 0, Json.getBoolean(object, "night", false));
+        return new SpawnSwapDef.Elsewhere(Math.clamp(Json.getFloat(object, "chance", 1.0F), 0.0F, 1.0F), object.has("lightBelow") ? Math.clamp(Json.getInt(object, "lightBelow", 16), 1, 16) : 0, Json.getBoolean(object, "night", false));
     }
 
     private record Pending(Entity entity, RunSpec runs) {}

@@ -21,6 +21,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ViewportEvent;
@@ -46,6 +47,8 @@ public final class LineClientCompat {
         Vector3fc tint = camera.attributeProbe().getValue(EnvironmentAttributes.SKY_COLOR, partialTick);
         return new Vec3(tint.x(), tint.y(), tint.z());
     }
+
+    public static FogType fluidInCamera(Camera camera) { return camera.getFluidInCamera(); }
 
     public static float partialTick(ViewportEvent event) { return event.getPartialTick(); }
 

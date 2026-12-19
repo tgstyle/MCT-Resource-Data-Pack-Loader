@@ -50,7 +50,7 @@ public final class Modern {
         if (kind == Port.Kind.FUNCTION) {
             if (!path.endsWith(".mcfunction")) { return contents; }
             String out = function(contents, path, note);
-            return lined ? LinePort.function(out, said) : out;
+            return lined ? LinePort.function(Port.Line.V26, out, said) : out;
         }
         if (kind != Port.Kind.RECIPE && kind != Port.Kind.LOOT && kind != Port.Kind.ADVANCEMENT && kind != Port.Kind.MODEL) { return contents; }
         JsonElement parsed = JsonParser.parseString(contents);
@@ -58,10 +58,10 @@ public final class Modern {
         JsonObject json = parsed.getAsJsonObject();
         if (kind == Port.Kind.MODEL) {
             ModernAssets.model(json);
-            return Ported.GSON.toJson(lined ? LinePort.asset(json, path, said) : json);
+            return Ported.GSON.toJson(lined ? LinePort.asset(Port.Line.V26, json, path, said) : json);
         }
         data(json, kind, path, path, false, note);
-        return Ported.GSON.toJson(lined ? LinePort.data(json, LinePort.path(path), said) : json);
+        return Ported.GSON.toJson(lined ? LinePort.data(Port.Line.V26, json, LinePort.path(Port.Line.V26, path), said) : json);
     }
 
     public static String function(String contents, String file, Consumer<String> note) {

@@ -26,7 +26,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -151,7 +150,7 @@ public final class CitySeams {
         int lowSeam = westAt + keepOff;
         int highSeam = eastAt - keepOff;
         RandomSource roll = RandomSource.create(Hashes.mix(ground.seed() ^ CityPlan.SALT ^ SEAM_SALT, wx + bx, 0, wz + bz));
-        int seeded = Mth.clamp((westAt + eastAt) / 2 + roll.nextInt(apart / 2 + 1) - apart / 4, lowSeam, highSeam);
+        int seeded = Math.clamp((westAt + eastAt) / 2 + roll.nextInt(apart / 2 + 1) - apart / 4, lowSeam, highSeam);
         List<Arrival> leaving = arrivals(ground, west, westHeld, alongX, true, westAt, eastAt);
         List<Arrival> coming = arrivals(ground, east, eastHeld, alongX, false, westAt, eastAt);
         if (leaving.isEmpty() || coming.isEmpty()) {

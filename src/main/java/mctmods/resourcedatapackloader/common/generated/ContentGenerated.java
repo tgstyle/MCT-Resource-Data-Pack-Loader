@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.blocks.compress.CompressedAssets;
 import mctmods.resourcedatapackloader.common.blocks.ContentOverrides;
 import mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBlock;
 import mctmods.resourcedatapackloader.common.blocks.fluid.ContentFluids;
+import mctmods.resourcedatapackloader.common.blocks.fluid.FluidMade;
 import mctmods.resourcedatapackloader.common.items.derived.DerivedBlocks;
 import mctmods.resourcedatapackloader.common.blocks.plant.ContentCropBlock;
 import mctmods.resourcedatapackloader.common.blocks.plant.ContentPlantPartBlock;
@@ -83,7 +84,7 @@ public final class ContentGenerated {
             catch (RuntimeException ex) { ContentLog.LOGGER.error("Could not generate the files for item {}", entry.id(), ex); }
         }
         DerivedBlockAssets.generate();
-        for (ContentFluids.Made made : ContentFluids.made()) {
+        for (FluidMade made : ContentFluids.made()) {
             try {
                 fluidBlock(made);
                 if (made.bucket != null) { ContentGeneratedItems.bucket(made); }
@@ -126,7 +127,7 @@ public final class ContentGenerated {
         }
     }
 
-    private static void fluidBlock(ContentFluids.Made made) {
+    private static void fluidBlock(FluidMade made) {
         if (made.block == null) { return; }
         String namespace = made.def.key().getNamespace();
         String name = made.def.key().getPath();

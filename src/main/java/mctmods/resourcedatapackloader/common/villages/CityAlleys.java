@@ -24,7 +24,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -40,7 +39,7 @@ public final class CityAlleys {
 
     private CityAlleys() {}
 
-    private static int chance() { return Mth.clamp(ContentControl.number(ContentControl.VILLAGES, "villagePathAlleyChance", 0), 0, 100); }
+    private static int chance() { return Math.clamp(ContentControl.number(ContentControl.VILLAGES, "villagePathAlleyChance", 0), 0, 100); }
 
     public static void idleAlleys(List<Plot> plots, List<Line> alongX, List<Line> alongZ) {
         int most = ContentVillages.plotsMost();
@@ -102,7 +101,7 @@ public final class CityAlleys {
     public static int branchAt(int cross) {
         int size = CityPlan.district();
         int full = CityPlan.fullWidth();
-        return Mth.clamp(Math.floorMod(cross + full / 2 + size / 2, size) - full / 2, 0, size - full);
+        return Math.clamp(Math.floorMod(cross + full / 2 + size / 2, size) - full / 2, 0, size - full);
     }
 
     public static boolean branches(long seed, Town town, List<Rail> rails, int band, boolean alongX) {

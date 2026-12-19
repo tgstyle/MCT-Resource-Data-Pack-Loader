@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.core.util;
 
 import static mctmods.resourcedatapackloader.core.util.json.Json.object;
 import static mctmods.resourcedatapackloader.core.util.json.Json.text;
+import mctmods.resourcedatapackloader.common.pack.io.port.Port;
 import mctmods.resourcedatapackloader.common.pack.loading.WorldgenFiles;
 import mctmods.resourcedatapackloader.common.util.loot.LootDown;
 import mctmods.resourcedatapackloader.common.util.worldgen.FeatureForms;
@@ -24,26 +25,29 @@ public final class LinePort {
 
     private LinePort() {}
 
-    public static String path(String path) {
+    public static String path(Port.Line from, String path) {
+        if (from == Port.Line.V26_4 && !LineDown2641.path(path).equals(path)) { return LineDown2641.path(path); }
         for (String[] pair : FOLDERS) {
             if (path.startsWith(pair[0])) { return pair[1] + path.substring(pair[0].length()); }
         }
         return path;
     }
 
-    public static JsonElement data(JsonElement json, String path, ILineNote note) {
-        JsonElement held = FormatDown.walk(json, note);
+    public static List<String> paths(Port.Line from, String path) { return from == Port.Line.V26_4 && LineDown2641.lacksReader(path) ? List.of() : List.of(path(from, path)); }
+
+    public static JsonElement data(Port.Line from, JsonElement json, String path, ILineNote note) {
+        JsonElement held = FormatDown.walk(from == Port.Line.V26_4 ? LineDown2641.data(json, path, note) : json, note);
         if (path.startsWith("worldgen/")) { held = FormatDown.inlined(FeatureForms.down(held, note), note); }
         if (NUMBERS.stream().anyMatch(path::startsWith)) { held = NumberDown.fitted(held, note); }
         if (path.startsWith("trim_material/") && held.isJsonObject()) { return FormatDown.trim(held.getAsJsonObject(), note); }
         return ported(held, path, note);
     }
 
-    public static JsonElement asset(JsonElement json, String path, ILineNote note) { return FormatDown.asset(json, path, note); }
+    @SuppressWarnings("unused") public static JsonElement asset(Port.Line from, JsonElement json, String path, ILineNote note) { return FormatDown.asset(json, path, note); }
 
-    public static String assetPath(String path) { return FormatDown.assetPath(path); }
+    @SuppressWarnings("unused") public static String assetPath(Port.Line from, String path) { return FormatDown.assetPath(path); }
 
-    public static String function(String text, ILineNote note) { return FormatDown.function(text, note); }
+    @SuppressWarnings("unused") public static String function(Port.Line from, String text, ILineNote note) { return FormatDown.function(text, note); }
 
     private static JsonElement ported(JsonElement json, String path, Consumer<String> note) {
         if (path.startsWith("advancement/") && json.isJsonObject()) { return LootDown.advancement(json.getAsJsonObject(), note); }

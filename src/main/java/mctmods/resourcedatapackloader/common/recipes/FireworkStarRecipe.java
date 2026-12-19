@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.common.fireworks.FireworkRockets;
+import mctmods.resourcedatapackloader.core.util.LineVanilla;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -78,7 +79,7 @@ public final class FireworkStarRecipe extends CustomRecipe {
             } else if (trail.test(slot)) {
                 trails++;
             } else if (dye != null) {
-                colors.add(dye.getFireworkColor());
+                colors.add(LineVanilla.fireworkColor(dye));
             } else {
                 return null;
             }
@@ -100,7 +101,7 @@ public final class FireworkStarRecipe extends CustomRecipe {
                 stars++;
                 explosion = found;
             } else if (dye != null) {
-                colors.add(dye.getFireworkColor());
+                colors.add(LineVanilla.fireworkColor(dye));
             } else {
                 return null;
             }

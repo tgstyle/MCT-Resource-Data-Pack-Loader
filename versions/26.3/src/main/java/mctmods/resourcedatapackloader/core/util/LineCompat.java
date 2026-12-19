@@ -88,8 +88,10 @@ import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
@@ -120,6 +122,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.Noises;
@@ -170,7 +173,7 @@ public final class LineCompat {
     public static final String GRADIENT_FROM = "from_coordinate";
     public static final String GRADIENT_TO = "to_coordinate";
     public static final String DENSITY_INPUT = "input";
-    private static final String NOISE_SETTINGS = "worldgen/noise_settings/";
+    static final String NOISE_SETTINGS = "worldgen/noise_settings/";
     private static final String CARVERS = "worldgen/carver/";
 
     private LineCompat() {}
@@ -372,17 +375,9 @@ public final class LineCompat {
 
     public static Registry<?> carvers(RegistryAccess registries) { return registries.lookupOrThrow(Registries.CARVER); }
 
-    @Nullable public static JsonObject worldgenIn(String path) { return worldgenIn(Identifier.withDefaultNamespace(path)); }
+    public static float vanillaOffset(@SuppressWarnings("unused") float original, @SuppressWarnings("unused") int packPoints) { return 0.001F; }
 
-    @Nullable public static JsonObject worldgenIn(Identifier at) {
-        JsonObject json = GameData.json(at);
-        if (json == null || !at.getPath().startsWith(NOISE_SETTINGS)) { return json; }
-        JsonElement rule = json.remove("material_rule");
-        if (rule != null) { json.add("surface_rule", inlineRule(rule)); }
-        JsonElement router = json.get("noise_router");
-        if (router != null && router.isJsonObject() && router.getAsJsonObject().has("final_density")) { router.getAsJsonObject().add("final_density", inlined(router.getAsJsonObject().get("final_density"), "worldgen/density_function/")); }
-        return json;
-    }
+    public static void separatePack(@SuppressWarnings("unused") JsonArray entries) {}
 
     public static JsonObject worldgenOut(String path, JsonObject json) {
         if (path.startsWith(NOISE_SETTINGS)) { return veinsBeforeDeepStone(WorldgenUp.noiseSettings(json)); }
@@ -425,33 +420,6 @@ public final class LineCompat {
         return found != null && found.isJsonPrimitive() && type.equals(found.getAsString()) ? element.getAsJsonObject() : null;
     }
 
-    private static JsonElement inlineRule(JsonElement element) {
-        JsonElement rule = inlined(element, "worldgen/material_rule/");
-        if (!rule.isJsonObject()) { return rule; }
-        JsonObject object = rule.getAsJsonObject();
-        if (object.has("sequence") && object.get("sequence").isJsonArray()) {
-            JsonArray steps = object.getAsJsonArray("sequence");
-            for (int index = 0; index < steps.size(); index++) { steps.set(index, inlineRule(steps.get(index))); }
-        }
-        if (object.has("if_true")) { object.add("if_true", inlineCondition(object.get("if_true"))); }
-        if (object.has("then_run")) { object.add("then_run", inlineRule(object.get("then_run"))); }
-        return object;
-    }
-
-    private static JsonElement inlineCondition(JsonElement element) {
-        JsonElement condition = inlined(element, "worldgen/material_condition/");
-        if (condition.isJsonObject() && condition.getAsJsonObject().has("invert")) { condition.getAsJsonObject().add("invert", inlineCondition(condition.getAsJsonObject().get("invert"))); }
-        return condition;
-    }
-
-    private static JsonElement inlined(JsonElement element, String folder) {
-        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) { return element; }
-        Identifier id = Identifier.tryParse(element.getAsString());
-        if (id == null) { return element; }
-        JsonObject found = GameData.json(Identifier.fromNamespaceAndPath(id.getNamespace(), folder + id.getPath() + ".json"));
-        return found == null ? element : found;
-    }
-
     public static StructureTemplate.JigsawBlockInfo jigsaw(StructureTemplate.StructureBlockInfo info) { return StructureTemplate.JigsawBlockInfo.parse(info); }
 
     public static boolean flattens(ItemStack held) { return transforms(held, BlockTransformers.SHOVEL); }
@@ -485,6 +453,10 @@ public final class LineCompat {
         protected abstract FlatLevelSource flat();
 
         protected abstract Stream<Holder<StructureSet>> structureSets(HolderLookup<StructureSet> lookup);
+
+        @Override public int getBaseHeight(int x, int z, @Nonnull Heightmap.Types type, @Nonnull LevelHeightAccessor level, @Nonnull RandomState random) { return flat().getBaseHeight(x, z, type, level, random); }
+
+        @Override @Nonnull public NoiseColumn getBaseColumn(int x, int z, @Nonnull LevelHeightAccessor level, @Nonnull RandomState random) { return flat().getBaseColumn(x, z, level, random); }
 
         @Override @Nonnull public ChunkGeneratorStructureState createState(@Nonnull HolderLookup<StructureSet> lookup, @Nonnull RandomState random, long seed) { return ChunkGeneratorStructureState.createForFlat(random, seed, flat().getOrigin(random), biomeSource, structureSets(lookup)); }
 

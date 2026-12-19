@@ -14,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
@@ -77,7 +76,7 @@ public final class ContentVoidWorld {
 
     static BlockPos platformCenter(ServerLevel level) {
         int asked = ContentControl.number(ContentControl.VOID, "voidPlatformHeight", 64);
-        return new BlockPos(0, Mth.clamp(asked, level.getMinY() + 1, level.getMaxY() - 5), 0);
+        return new BlockPos(0, Math.clamp(asked, level.getMinY() + 1, level.getMaxY() - 5), 0);
     }
 
     static void platform(ServerLevel level, BlockPos center) {

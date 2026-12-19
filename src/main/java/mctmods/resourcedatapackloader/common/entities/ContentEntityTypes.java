@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineVanilla;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
@@ -74,9 +75,9 @@ public final class ContentEntityTypes {
             EntityDimensions dims = base.getDimensions();
             float width = def.width() > 0.0F ? def.width() : dims.width();
             float height = def.height() > 0.0F ? def.height() : dims.height();
-            EntityType.Builder<Entity> builder = EntityType.Builder.of(factory, def.hostile() ? MobCategory.MONSTER : base.getCategory())
+            EntityType.Builder<Entity> builder = LineVanilla.velocity(EntityType.Builder.of(factory, def.hostile() ? MobCategory.MONSTER : base.getCategory())
                     .sized(width, height)
-                    .clientTrackingRange(def.tracking().range()).updateInterval(def.tracking().frequency()).setShouldReceiveVelocityUpdates(def.tracking().velocity());
+                    .clientTrackingRange(def.tracking().range()).updateInterval(def.tracking().frequency()), def.tracking().velocity());
             if (def.flags().fireproof()) { builder = builder.fireImmune(); }
             EntityType<Entity> type = built(builder, def.key());
             helper.register(def.key(), type);
@@ -87,11 +88,11 @@ public final class ContentEntityTypes {
             ContentLog.LOGGER.debug("Entity variant {} read from the pack with attributes {} and equipment {}", def.key(), def.attributes(), def.equipment());
         }
         if (throwsReturning()) {
-            ContentEntities.returningThrow = built(EntityType.Builder.<ReturningThrow>of(ReturningThrow::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(1).setShouldReceiveVelocityUpdates(true), RETURNING_THROW);
+            ContentEntities.returningThrow = built(LineVanilla.velocity(EntityType.Builder.<ReturningThrow>of(ReturningThrow::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(1), true), RETURNING_THROW);
             helper.register(RETURNING_THROW, ContentEntities.returningThrow);
         }
         if (pulling()) {
-            ContentEntities.pullingHand = built(EntityType.Builder.<PullingHand>of(PullingHand::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(1).setShouldReceiveVelocityUpdates(true), PULLING_HAND);
+            ContentEntities.pullingHand = built(LineVanilla.velocity(EntityType.Builder.<PullingHand>of(PullingHand::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(1), true), PULLING_HAND);
             helper.register(PULLING_HAND, ContentEntities.pullingHand);
         }
         if (made > 0) { Summary.info("entities.registered", "Registered " + made + " entity variant(s) from packs"); }
@@ -122,7 +123,7 @@ public final class ContentEntityTypes {
             EntityType<?> type = ContentEntities.TYPES.get(def.key());
             if (type == null || (def.type() != null && !def.type().living())) { continue; }
             Identifier egg = def.key().withSuffix("_spawn_egg");
-            helper.register(egg, new SpawnEggItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, egg)).spawnEgg(type)));
+            helper.register(egg, new SpawnEggItem(LineVanilla.spawnEgg(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, egg)), type)));
         }
     }
 

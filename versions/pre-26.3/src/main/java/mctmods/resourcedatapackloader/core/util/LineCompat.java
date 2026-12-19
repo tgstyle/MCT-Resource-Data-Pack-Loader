@@ -74,8 +74,10 @@ import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
@@ -100,6 +102,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.Noises;
@@ -340,9 +343,9 @@ public final class LineCompat {
 
     public static Registry<?> carvers(RegistryAccess registries) { return registries.lookupOrThrow(Registries.CONFIGURED_CARVER); }
 
-    @Nullable public static JsonObject worldgenIn(String path) { return worldgenIn(Identifier.withDefaultNamespace(path)); }
+    public static float vanillaOffset(@SuppressWarnings("unused") float original, @SuppressWarnings("unused") int packPoints) { return 0.001F; }
 
-    @Nullable public static JsonObject worldgenIn(Identifier at) { return GameData.json(at); }
+    public static void separatePack(@SuppressWarnings("unused") JsonArray entries) {}
 
     public static JsonObject worldgenOut(@SuppressWarnings("unused") String path, JsonObject json) { return json; }
 
@@ -378,6 +381,10 @@ public final class LineCompat {
         protected abstract FlatLevelSource flat();
 
         protected abstract Stream<Holder<StructureSet>> structureSets(HolderLookup<StructureSet> lookup);
+
+        @Override public int getBaseHeight(int x, int z, @Nonnull Heightmap.Types type, @Nonnull LevelHeightAccessor level, @Nonnull RandomState random) { return flat().getBaseHeight(x, z, type, level, random); }
+
+        @Override @Nonnull public NoiseColumn getBaseColumn(int x, int z, @Nonnull LevelHeightAccessor level, @Nonnull RandomState random) { return flat().getBaseColumn(x, z, level, random); }
 
         @Override @Nonnull public ChunkGeneratorStructureState createState(@Nonnull HolderLookup<StructureSet> lookup, @Nonnull RandomState random, long seed) { return ChunkGeneratorStructureState.createForFlat(random, seed, biomeSource, structureSets(lookup)); }
 

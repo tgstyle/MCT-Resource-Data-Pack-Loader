@@ -30,7 +30,6 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 
 public final class ContentControl {
     public static final String TERRAIN = "terrain";
@@ -300,7 +299,7 @@ public final class ContentControl {
     }
 
     public static int ranged(String group, String key, int configured, int least, int most) {
-        return Mth.clamp(number(group, key, configured), least, most);
+        return Math.clamp(number(group, key, configured), least, most);
     }
 
     public static <E extends Enum<E>> E choice(String group, String key, String configured, E fallback) {

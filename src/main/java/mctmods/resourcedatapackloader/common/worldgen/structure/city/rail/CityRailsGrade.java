@@ -10,7 +10,6 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 public final class CityRailsGrade {
@@ -47,7 +46,7 @@ public final class CityRailsGrade {
             int from = Math.max(0, line.at() - 1 - start);
             int to = Math.min(rows - 1, line.last() + 1 - start);
             if (from > to) { continue; }
-            int middle = Mth.clamp(line.middle() - start, 0, rows - 1);
+            int middle = Math.clamp(line.middle() - start, 0, rows - 1);
             int level = profile[middle];
             if (sub && (floor[middle] == Integer.MIN_VALUE || floor[middle] - level > CityRails.FILL)) {
                 if (ContentLog.LOGGER.debugEnabled()) { ContentLog.LOGGER.debug("Subway line at {} runs {} block(s) under the street crossing it at row {}, so its grade is not held level there and climbs on at its own pace", center, floor[middle] == Integer.MIN_VALUE ? "an unread number of" : String.valueOf(floor[middle] - level), start + middle); }

@@ -17,7 +17,7 @@ public final class OwnershipCommand {
     private OwnershipCommand() {}
 
     public static LiteralArgumentBuilder<CommandSourceStack> ownership(String name) {
-        return Commands.literal("ownership").requires(source -> CommandShared.allowed(source, CommandShared.OPERATOR))
+        return Commands.literal("ownership").requires(CommandShared.needs(CommandShared.OPERATOR))
                 .then(Commands.literal("sweep").executes(context -> sweep(context, name, true, Level.OVERWORLD.identifier().toString()))
                         .then(Commands.argument(DIMENSION, DimensionArgument.dimension()).executes(context -> sweep(context, name, false, DimensionArgument.getDimension(context, DIMENSION).dimension().identifier().toString()))))
                 .then(Commands.literal("status").executes(context -> status(context, name)))

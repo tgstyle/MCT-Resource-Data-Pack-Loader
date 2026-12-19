@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.worldgen.placement;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.WorldgenDef;
+import mctmods.resourcedatapackloader.common.util.worldgen.LinePlacement;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentImprint;
 import mctmods.resourcedatapackloader.common.worldgen.structure.ContentStructurePins;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
@@ -13,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -33,7 +33,7 @@ public final class ContentSpreadPlacement {
 
     public static Stream<BlockPos> positions(ContentWorldgen.Entry held, PlacementContext context, RandomSource random, BlockPos origin) {
         WorldgenDef def = held.def();
-        WorldGenLevel level = context.getLevel();
+        WorldGenLevel level = LinePlacement.level(context);
         if (!ContentWorldgen.dimensionAllows(held, level)) { return Stream.empty(); }
         int[] pinned = def.shape().pinnedAt();
         if (tooCloseToSpawn(def, level, pinned == null ? origin : new BlockPos(pinned[0] & ~15, origin.getY(), pinned[1] & ~15))) { return Stream.empty(); }
@@ -61,11 +61,11 @@ public final class ContentSpreadPlacement {
 
     private static Stream<BlockPos> pinnedPosition(ContentWorldgen.Entry held, PlacementContext context, BlockPos origin, int[] pinned) {
         ChunkPos chunk = ChunkPos.containing(origin);
-        WorldGenLevel level = context.getLevel();
+        WorldGenLevel level = LinePlacement.level(context);
         ContentImprint.Pin pin = held.shape() instanceof ContentImprint imprint ? imprint.pin(level, false) : null;
         if (pin != null && pin.split()) {
             if (!pin.covers(chunk)) { return Stream.empty(); }
-            return Stream.of(new BlockPos(Mth.clamp(pinned[0], chunk.getMinBlockX(), chunk.getMaxBlockX()), context.generator().getBaseHeight(pinned[0], pinned[1], Heightmap.Types.OCEAN_FLOOR_WG, level, level.getLevel().getChunkSource().randomState()), Mth.clamp(pinned[1], chunk.getMinBlockZ(), chunk.getMaxBlockZ())));
+            return Stream.of(new BlockPos(Math.clamp(pinned[0], chunk.getMinBlockX(), chunk.getMaxBlockX()), context.generator().getFirstFreeHeight(pinned[0], pinned[1], Heightmap.Types.OCEAN_FLOOR_WG, level, level.getLevel().getChunkSource().randomState()), Math.clamp(pinned[1], chunk.getMinBlockZ(), chunk.getMaxBlockZ())));
         }
         if (pinned[0] >> 4 != chunk.x() || pinned[1] >> 4 != chunk.z()) { return Stream.empty(); }
         return Stream.of(ground(level, pinned[0], context.getHeight(Heightmap.Types.MOTION_BLOCKING, pinned[0], pinned[1]), pinned[1]));

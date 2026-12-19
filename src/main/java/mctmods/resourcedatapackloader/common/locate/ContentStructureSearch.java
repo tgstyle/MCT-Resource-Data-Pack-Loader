@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.locate;
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.command.CommandShared;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
+import mctmods.resourcedatapackloader.common.util.worldgen.LineStarts;
 import mctmods.resourcedatapackloader.common.villages.CityDistricts;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentStructureSpread;
 import mctmods.resourcedatapackloader.common.worldgen.structure.ContentStructureMost;
@@ -41,7 +42,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -103,7 +103,7 @@ public final class ContentStructureSearch {
 
     public static List<String> aliases() { return List.copyOf(ALIASES.keySet()); }
 
-    private static int level(String key) { return Mth.clamp(ContentControl.number(ContentControl.COMMANDS, key, 3), 0, CommandShared.OPERATOR + 1); }
+    private static int level(String key) { return Math.clamp(ContentControl.number(ContentControl.COMMANDS, key, 3), 0, CommandShared.OPERATOR + 1); }
 
     public static int levelFor(String place, String key) { return listedLevel("gotoPlaceLevels", place, level(key)); }
 
@@ -206,7 +206,7 @@ public final class ContentStructureSearch {
         StructureManager manager = level.structureManager();
         for (Holder<Structure> holder : holders) {
             boolean city = holder.value() instanceof ContentCityStructure;
-            if (city && !ContentCityStructure.hostsStart(spot)) { continue; }
+            if (city && ContentCityStructure.skipsStart(spot)) { continue; }
             StructureCheckResult checked = manager.checkStructurePresence(spot, holder.value(), placement, false);
             if (checked == StructureCheckResult.START_NOT_PRESENT) { continue; }
             BlockPos site = null;
@@ -214,7 +214,7 @@ public final class ContentStructureSearch {
             else if (!city) {
                 ChunkAccess chunk = level.getChunk(spot.x(), spot.z(), ChunkStatus.STRUCTURE_STARTS);
                 StructureStart start = chunk.getStartForStructure(holder.value());
-                if (start != null && start.isValid()) { site = placement.getLocatePos(start.getChunkPos()); }
+                if (LineStarts.valid(start)) { site = placement.getLocatePos(start.getChunkPos()); }
             }
             if (site != null) { return skipped.test(site) ? null : site; }
         }

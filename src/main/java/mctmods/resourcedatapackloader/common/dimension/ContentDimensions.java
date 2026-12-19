@@ -62,7 +62,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -498,7 +497,7 @@ public final class ContentDimensions {
         if (top.getY() > level.getMinY() + 1) { return top; }
         DimensionDef def = def(level);
         if (def == null || !sets(def, "sky.groundLevel")) { return top; }
-        return new BlockPos(column.getX(), Mth.clamp(def.groundLevel(), level.getMinY() + 1, level.getMaxY() - 1), column.getZ());
+        return new BlockPos(column.getX(), Math.clamp(def.groundLevel(), level.getMinY() + 1, level.getMaxY() - 1), column.getZ());
     }
 
     public static BlockPos top(ServerLevel level, BlockPos column, Heightmap.Types type) {

@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.locate.ContentLocate;
 import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
 import mctmods.resourcedatapackloader.common.pregen.ContentPregen;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeons;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -15,13 +16,13 @@ import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.level.biome.Biome;
 
 final class CommandPlaces {
@@ -33,19 +34,21 @@ final class CommandPlaces {
     static CompletableFuture<Suggestions> suggestPlaces(CommandSourceStack source, SuggestionsBuilder suggestions) {
         String typed = suggestions.getRemaining();
         int space = typed.indexOf(' ');
-        if (space >= 0) { return SharedSuggestionProvider.suggest(List.of(NEXT, BACK), suggestions.createOffset(suggestions.getStart() + space + 1)); }
+        if (space >= 0) { return Suggest.of(List.of(NEXT, BACK), suggestions.createOffset(suggestions.getStart() + space + 1)); }
         List<String> known = new ArrayList<>(ContentLocate.names(source.getLevel()));
         known.addAll(ContentDungeons.locateNames(source.getLevel()));
         known.addAll(ContentStructureSearch.aliases());
-        for (Identifier biome : source.registryAccess().lookupOrThrow(Registries.BIOME).keySet()) { known.add(biome.toString()); }
-        known.removeIf(place -> !mayGo(source, ContentStructureSearch.levelFor(place, "gotoLevel")));
-        return SharedSuggestionProvider.suggest(known, suggestions);
+        for (Identifier biome : source.getServer().registryAccess().lookupOrThrow(Registries.BIOME).keySet()) { known.add(biome.toString()); }
+        known.removeIf(place -> barred(source, ContentStructureSearch.levelFor(place, "gotoLevel")));
+        return Suggest.of(known, suggestions);
     }
 
-    static boolean mayGo(CommandSourceStack source, int level) { return CommandShared.allowed(source, level) || !(source.source instanceof ServerPlayer) && CommandShared.allowed(source, CommandShared.MODERATOR); }
+    static boolean mayGo(PermissionSet permissions, boolean player, int level) { return CommandShared.allowed(permissions, level) || !player && CommandShared.allowed(permissions, CommandShared.MODERATOR); }
+
+    static boolean barred(CommandSourceStack source, int level) { return !mayGo(source.permissions(), source.source instanceof ServerPlayer, level); }
 
     @Nullable private static ServerPlayer guard(CommandSourceStack source, String place, String key) {
-        if (!mayGo(source, ContentStructureSearch.levelFor(place, key))) {
+        if (barred(source, ContentStructureSearch.levelFor(place, key))) {
             CommandShared.refuse(source, CommandShared.tr("rdpl.command.gotodenied", place));
             return null;
         }

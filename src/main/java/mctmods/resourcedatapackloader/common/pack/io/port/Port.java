@@ -29,6 +29,8 @@ public final class Port {
     private static final int LAST_1_21_RESOURCE_FORMAT = 34;
     private static final int LAST_26_2_DATA_FORMAT = 107;
     private static final int LAST_26_2_RESOURCE_FORMAT = 88;
+    private static final int LAST_26_3_DATA_FORMAT = 121;
+    private static final int LAST_26_3_RESOURCE_FORMAT = 97;
     public static final Set<String> DEFINITION_FOLDERS = Set.of("blocks", "items", "fluids", "materials", "tabs", "biomes", "worldgen", "dimensions", "worldtemplates", "gates", "curioslots", "gamerules", "entities", "potions", "potion_types", "enchantments", "villagers", "trades", "villages", "structuremaps", "citymaps", "caveregions", "hardness", "anvils", "affixes", "gems", "enchanting", "ranks", "exposures", "overrides", "teams", "scoring", "raids", "dice", "games", "worldintro", "cards", "portalframes", "blastplaster", "pathintersects", "player_loot", "soulbound", "registry_remap", "oredict", "block_drops", "brewing", "fuels", "furnace", "recipe_removals", "recipe_swaps", "recipe_locks", "craft_rules", "item_locks", "tag_copies", "spawn_locks", "spawn_swaps", "weights", "loot_injections", "mob_drops", "dialogs", "syncdata", "harvests", "tooltips", "orders", "veins", "columns", "paired_doors", "leaf_decay", "tree_growth", "flower_spreads", "diets", "carries", "sleeping", "zones", "schedules", "keybinds", "hud", "scripts");
 
     private Port() {}
@@ -38,7 +40,7 @@ public final class Port {
     public record Mapped(PackType type, String path, Kind kind) {}
 
     public enum Line {
-        V1_20("1.20.1"), V1_21("1.21.1"), V26("26.1.2-26.2"), V26_3("26.3");
+        V1_20("1.20.1"), V1_21("1.21.1"), V26("26.1.2-26.2"), V26_3("26.3"), V26_4("26.4.1");
 
         private final String name;
 
@@ -46,11 +48,13 @@ public final class Port {
 
         public String title() { return this == running() ? SharedConstants.getCurrentVersion().name() : name; }
 
-        public boolean acrossSplit() { return (this == V26_3) != (running() == V26_3); }
+        private int form() { return this == V26_4 ? 2 : this == V26_3 ? 1 : 0; }
+
+        public boolean acrossSplit() { return form() != running().form(); }
 
         public static Line running() {
             String name = SharedConstants.getCurrentVersion().name();
-            return name.startsWith("1.20") ? V1_20 : name.startsWith("1.21") ? V1_21 : name.startsWith("26.1") || name.startsWith("26.2") ? V26 : V26_3;
+            return name.startsWith("1.20") ? V1_20 : name.startsWith("1.21") ? V1_21 : name.startsWith("26.1") || name.startsWith("26.2") ? V26 : name.startsWith("26.3") ? V26_3 : V26_4;
         }
     }
 
@@ -98,12 +102,13 @@ public final class Port {
     }
 
     private static Line modern(@Nullable JsonObject pack, int format, boolean data) {
-        int last = data ? LAST_26_2_DATA_FORMAT : LAST_26_2_RESOURCE_FORMAT;
+        int last2 = data ? LAST_26_2_DATA_FORMAT : LAST_26_2_RESOURCE_FORMAT;
+        int last3 = data ? LAST_26_3_DATA_FORMAT : LAST_26_3_RESOURCE_FORMAT;
         int current = SharedConstants.getCurrentVersion().packVersion(data ? PackType.SERVER_DATA : PackType.CLIENT_RESOURCES).major();
         int min = pack != null && pack.has("min_format") ? major(pack, "min_format") : format;
         int max = pack != null && pack.has("max_format") ? major(pack, "max_format") : format;
         if (min <= current && current <= max) { return Line.running(); }
-        return max > last ? Line.V26_3 : Line.V26;
+        return max > last3 ? Line.V26_4 : max > last2 ? Line.V26_3 : Line.V26;
     }
 
     private static int major(@Nullable JsonObject pack, String key) {

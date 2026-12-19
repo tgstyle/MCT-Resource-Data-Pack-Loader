@@ -79,7 +79,7 @@ public final class SeamSkyRenderer {
         MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
         ServerLevel target = server == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
         if (target != null) {
-            float brightness = Mth.clamp(Mth.cos(target.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, eye) * Mth.DEG_TO_RAD) * 2.0F + 0.5F, 0.0F, 1.0F);
+            float brightness = Math.clamp(Mth.cos(target.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, eye) * Mth.DEG_TO_RAD) * 2.0F + 0.5F, 0.0F, 1.0F);
             return shaded(def != null && def.hasEffects() ? "minecraft:overworld" : base, SeamSkyColors.rgb(def != null && def.fogColor() >= 0 ? def.fogColor() : SeamSkyColors.fogOf(base)), brightness);
         }
         return switch (base) {

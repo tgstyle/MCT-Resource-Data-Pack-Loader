@@ -40,6 +40,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowthDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
+import mctmods.resourcedatapackloader.core.util.LineSounds;
+import mctmods.resourcedatapackloader.core.util.LineVanilla;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -211,8 +213,8 @@ public final class ContentBlockTypes {
     }
 
     private static BlockSetType setType(BlockDef def, String type) {
-        BlockSetType sounds = "iron".equals(def.material()) ? BlockSetType.IRON : BlockSetType.OAK;
-        return new BlockSetType(def.key().toString(), sounds.canOpenByHand(), sounds.canOpenByWindCharge(), sounds.canButtonBeActivatedByArrows(), sounds.pressurePlateSensitivity(), ContentTypes.sound(def, type), sounds.doorClose(), sounds.doorOpen(), sounds.trapdoorClose(), sounds.trapdoorOpen(), sounds.pressurePlateClickOff(), sounds.pressurePlateClickOn(), sounds.buttonClickOff(), sounds.buttonClickOn());
+        BlockSetType sounds = "iron".equals(def.material()) ? BlockSetType.IRON : LineVanilla.woodSet();
+        return LineSounds.setType(def.key().toString(), sounds, ContentTypes.sound(def, type));
     }
 
     static BlockState base(BlockDef def) {

@@ -33,7 +33,6 @@ import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.util.Mth;
 
 public final class Json {
     public static final Gson GSON = new GsonBuilder().create();
@@ -220,9 +219,9 @@ public final class Json {
 
     public static float atLeast(JsonObject json, String key, float fallback, float min) { return Math.max(min, getFloat(json, key, fallback)); }
 
-    public static int clamped(JsonObject json, String key, int fallback, int min, int max) { return Mth.clamp(getInt(json, key, fallback), min, max); }
+    public static int clamped(JsonObject json, String key, int fallback, int min, int max) { return Math.clamp(getInt(json, key, fallback), min, max); }
 
-    public static float clamped(JsonObject json, String key, float fallback, float min, float max) { return Mth.clamp(getFloat(json, key, fallback), min, max); }
+    public static float clamped(JsonObject json, String key, float fallback, float min, float max) { return Math.clamp(getFloat(json, key, fallback), min, max); }
 
     public interface VariantReader<V> { V read(String name, int meta, JsonObject json); }
 

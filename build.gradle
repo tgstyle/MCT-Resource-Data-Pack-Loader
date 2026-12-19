@@ -15,7 +15,7 @@ class JarStamp {
             digest.update(root.toPath().relativize(file.toPath()).toString().getBytes('UTF-8'))
             digest.update(file.bytes)
         }
-        versionProps.collectMany { it.readLines() }.findAll { !it.startsWith('#') && !it.startsWith('build_number=') }.sort().each { digest.update(it.getBytes('UTF-8')) }
+        versionProps.collectMany { File props -> props.readLines() }.findAll { !it.startsWith('#') && !it.startsWith('build_number=') }.sort().each { digest.update(it.getBytes('UTF-8')) }
         digest.digest().encodeHex().toString()
     }
 
@@ -72,9 +72,11 @@ subprojects {
         version_bp = versionProps.getProperty('version_bp', '[0,)')
         version_curios = versionProps['version_curios']
         version_jei = versionProps['version_jei']
+        version_jei_mc = versionProps.getProperty('version_jei_mc', versionProps.getProperty('version_mc'))
         version_rei = versionProps['version_rei']
         version_architectury = versionProps['version_architectury']
         version_betterf3 = versionProps['version_betterf3']
+        betterf3_runs = versionProps.getProperty('version_betterf3_mc', versionProps.getProperty('version_mc')) == versionProps.getProperty('version_mc')
         version_gravestone = versionProps['version_gravestone']
         version_cloth = versionProps['version_cloth']
         mod_license = gradleProps['mod_license']
@@ -98,7 +100,7 @@ subprojects {
             'mod_url'             : mod_url,
     ]
 
-    def layerDirs = (project.name in ['26.1.2', '26.2'] ? ["$rootDir/versions/pre-26.3/src/main/java"] : []) + (project.name in ['26.2', '26.3'] ? ["$rootDir/versions/post-26.1.2/src/main/java"] : [])
+    def layerDirs = (project.name in ['26.1.2', '26.2'] ? ["$rootDir/versions/pre-26.3/src/main/java"] : []) + (project.name in ['26.2', '26.3', '26.4.1'] ? ["$rootDir/versions/post-26.1.2/src/main/java"] : []) + (project.name in ['26.1.2', '26.2', '26.3'] ? ["$rootDir/versions/pre-26.4/src/main/java"] : [])
     sourceSets.main.java.srcDirs = ["$rootDir/src/main/java"] + layerDirs + ["$projectDir/src/main/java"]
     def layerResourceDirs = project.name in ['26.1.2', '26.2'] ? ["$rootDir/versions/pre-26.3/src/main/resources"] : []
     sourceSets.main.resources.srcDirs = ["$rootDir/src/main/resources"] + layerResourceDirs + ["$projectDir/src/main/resources"]
@@ -190,7 +192,7 @@ subprojects {
 
     dependencies {
         if (companion('jei')) {
-            runtimeOnly "mezz.jei:jei-${version_minecraft}-neoforge:${version_jei}"
+            runtimeOnly "mezz.jei:jei-${version_jei_mc}-neoforge:${version_jei}"
         }
         if (companion('rei')) {
             runtimeOnly("me.shedaniel:RoughlyEnoughItems-neoforge:${version_rei}") { transitive = false }
@@ -227,15 +229,15 @@ subprojects {
             runtimeOnly "top.theillusivec4.curios:curios-neoforge:${version_curios}"
         }
         if (version_betterf3 != null) {
-            runtimeOnly "maven.modrinth:betterf3:${version_betterf3}"
+            if (betterf3_runs) { runtimeOnly "maven.modrinth:betterf3:${version_betterf3}" }
             compileOnly "maven.modrinth:betterf3:${version_betterf3}"
         }
         runtimeOnly "maven.modrinth:cloth-config:${version_cloth}"
         compileOnly "curse.maven:${version_ftb_teams_curse}"
         compileOnly "curse.maven:${version_ftb_chunks_curse}"
         compileOnly "curse.maven:${version_ftb_library_curse}"
-        compileOnly "mezz.jei:jei-${version_minecraft}-common-api:${version_jei}"
-        compileOnly "mezz.jei:jei-${version_minecraft}-neoforge-api:${version_jei}"
+        compileOnly "mezz.jei:jei-${version_jei_mc}-common-api:${version_jei}"
+        compileOnly "mezz.jei:jei-${version_jei_mc}-neoforge-api:${version_jei}"
         compileOnly("me.shedaniel:RoughlyEnoughItems-api-neoforge:${version_rei}") { transitive = false }
         compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-neoforge:${version_rei}") { transitive = false }
         compileOnly("me.shedaniel:RoughlyEnoughItems-neoforge:${version_rei}") { transitive = false }
@@ -245,7 +247,7 @@ subprojects {
         }
     }
 
-    if (version_betterf3 != null) {
+    if (version_betterf3 != null && betterf3_runs) {
         sourceSets.create('dev') {
             java.srcDirs = ["$rootDir/src/dev/java"]
             resources.srcDirs = ["$rootDir/src/dev/resources"]

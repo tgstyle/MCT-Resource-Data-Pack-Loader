@@ -8,6 +8,7 @@ import mctmods.resourcedatapackloader.common.blocks.IContentSoil;
 import mctmods.resourcedatapackloader.common.blocks.compress.CompressedOrder;
 import mctmods.resourcedatapackloader.common.blocks.compress.ContentCompressables;
 import mctmods.resourcedatapackloader.common.blocks.fluid.ContentFluids;
+import mctmods.resourcedatapackloader.common.blocks.fluid.FluidMade;
 import mctmods.resourcedatapackloader.common.containers.ContentContainers;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.enchantments.ContentEnchantments;
@@ -90,6 +91,7 @@ import mctmods.resourcedatapackloader.common.worldgen.surface.ContentSkyLandFunc
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentWorldShape;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineFluids;
 import mctmods.resourcedatapackloader.core.util.Summary;
 
 import java.util.ArrayList;
@@ -179,8 +181,7 @@ public final class ContentEvents {
             return;
         }
         ContentFluids.prepare();
-        event.register(NeoForgeRegistries.Keys.FLUID_TYPES, helper -> ContentFluids.registerTypes(helper::register));
-        event.register(Registries.FLUID, helper -> ContentFluids.registerFluids(helper::register));
+        LineFluids.register(event);
         event.register(Registries.BLOCK, ContentEvents::registerBlocks);
         event.register(Registries.ITEM, ContentEvents::registerItems);
         event.register(Registries.CREATIVE_MODE_TAB, ContentEvents::registerTabs);
@@ -256,7 +257,7 @@ public final class ContentEvents {
         ContentFluids.registerItems((id, item) -> {
             if (registered(BuiltInRegistries.ITEM.containsKey(id), "An item", id, "bucket")) { return; }
             helper.register(id, item);
-            for (ContentFluids.Made made : ContentFluids.made()) {
+            for (FluidMade made : ContentFluids.made()) {
                 if (made.bucket == item) { ContentRegistry.addItem(id, item, null, null, null, made.def.creativeTab()); }
             }
         });

@@ -5,7 +5,6 @@ import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentPlacer;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 
 abstract class ContentShapeBase extends ContentPlacedShape {
@@ -17,7 +16,7 @@ abstract class ContentShapeBase extends ContentPlacedShape {
 
     final int radius(RandomSource random, int least, int most) { return radius(random, shape.radius(), least, most); }
 
-    final int radius(RandomSource random, AmountDef amount, int least, int most) { return Mth.clamp(amount.pick(random), least, most); }
+    final int radius(RandomSource random, AmountDef amount, int least, int most) { return Math.clamp(amount.pick(random), least, most); }
 
     final int rise(RandomSource random) { return rise(random, 1); }
 

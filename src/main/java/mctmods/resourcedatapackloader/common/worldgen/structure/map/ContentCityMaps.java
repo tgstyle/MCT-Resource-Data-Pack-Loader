@@ -23,7 +23,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.util.Mth;
 
 public final class ContentCityMaps {
     private static final Map<String, CityMapDef> DEFS = new LinkedHashMap<>();
@@ -153,7 +152,7 @@ public final class ContentCityMaps {
                 }
             }
         }
-        int cell = Mth.clamp(Json.getInt(json, "cell", CELL_USUAL), CELL_LEAST, CELL_MOST);
+        int cell = Math.clamp(Json.getInt(json, "cell", CELL_USUAL), CELL_LEAST, CELL_MOST);
         JsonObject settings = null;
         if (json.has("settings")) {
             if (json.get("settings").isJsonObject()) {
@@ -177,7 +176,7 @@ public final class ContentCityMaps {
         else if (value.isJsonObject()) {
             JsonObject described = value.getAsJsonObject();
             names.add(Json.getString(described, "kind", "").trim());
-            height = Mth.clamp(Json.getInt(described, "height", CityMapDef.LIFT), LIFT_LEAST, LIFT_MOST);
+            height = Math.clamp(Json.getInt(described, "height", CityMapDef.LIFT), LIFT_LEAST, LIFT_MOST);
             if (GsonHelper.isObjectNode(described, "settings")) {
                 roadKeys = described.getAsJsonObject("settings");
                 for (String named : roadKeys.keySet()) {

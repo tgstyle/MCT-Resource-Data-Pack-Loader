@@ -4,6 +4,8 @@ import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pregen.ContentPregen;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
+import mctmods.resourcedatapackloader.common.util.worldgen.LineSurface;
+import mctmods.resourcedatapackloader.common.util.worldgen.LineWorldStone;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes;
 import mctmods.resourcedatapackloader.common.worldgen.structure.ContentStructureControl;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentCity;
@@ -22,8 +24,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.QuartPos;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -56,10 +58,10 @@ public final class CityGround {
     private final ChunkGenerator generator;
     private final RandomState random;
     private final LevelHeightAccessor height;
-    private final RegistryAccess registries;
+    private final HolderGetter.Provider registries;
     @Nullable private LineCompat.INoiseBiomes biomes;
 
-    private CityGround(long seed, ChunkGenerator generator, RandomState random, LevelHeightAccessor height, RegistryAccess registries) {
+    private CityGround(long seed, ChunkGenerator generator, RandomState random, LevelHeightAccessor height, HolderGetter.Provider registries) {
         this.seed = seed;
         this.generator = generator;
         this.random = random;
@@ -75,7 +77,7 @@ public final class CityGround {
 
     public static CityGround of(WorldGenLevel level) { return new CityGround(level.getSeed(), level.getLevel().getChunkSource().getGenerator(), level.getLevel().getChunkSource().randomState(), level, level.registryAccess()); }
 
-    public static CityGround of(long seed, ChunkGenerator generator, RandomState random, RegistryAccess registries) { return new CityGround(seed, generator, random, LevelHeightAccessor.create(generator.getMinY(), generator.getGenDepth()), registries); }
+    public static CityGround of(long seed, ChunkGenerator generator, RandomState random, HolderGetter.Provider registries) { return new CityGround(seed, generator, random, LevelHeightAccessor.create(generator.getMinY(), generator.getGenDepth()), registries); }
 
     public long seed() { return seed; }
 
@@ -91,7 +93,7 @@ public final class CityGround {
         if (known != null) { return known; }
         ContentPregen.worldgenMoved();
         if (generator.getClass() != NoiseBasedChunkGenerator.class) {
-            int found = generator.getBaseHeight(x, z, type, height, random) - 1;
+            int found = generator.getFirstFreeHeight(x, z, type, height, random) - 1;
             hold(key, found);
             return found;
         }
@@ -171,13 +173,13 @@ public final class CityGround {
 
     public int lined() { return bottom() + ContentCitySewerPiece.FLOOR_LEAST; }
 
-    public int surfaceDepth(int x, int z) { return random.surfaceSystem().getSurfaceDepth(x, z); }
+    public int surfaceDepth(int x, int z) { return LineSurface.depth(random, x, z); }
 
     public double surfaceNoise(int x, int z) { return LineCompat.surfaceNoise(random, x, z); }
 
-    public BlockState band(int x, int y, int z) { return random.surfaceSystem().getBand(x, y, z); }
+    public BlockState band(int x, int y, int z) { return LineSurface.band(random, x, y, z); }
 
-    public BlockState stone() { return generator instanceof NoiseBasedChunkGenerator noise ? noise.generatorSettings().value().defaultBlock() : Blocks.STONE.defaultBlockState(); }
+    public BlockState stone() { return generator instanceof NoiseBasedChunkGenerator noise ? LineWorldStone.of(noise) : Blocks.STONE.defaultBlockState(); }
 
     public Holder<Biome> biome(int x, int z) {
         LineCompat.INoiseBiomes held = biomes;
@@ -252,7 +254,7 @@ public final class CityGround {
     }
 
     public boolean mansionNear(int chunkX, int chunkZ) {
-        StructureSet set = registries.lookupOrThrow(Registries.STRUCTURE_SET).getValue(MANSIONS);
+        StructureSet set = registries.lookupOrThrow(Registries.STRUCTURE_SET).get(ResourceKey.create(Registries.STRUCTURE_SET, MANSIONS)).map(Holder::value).orElse(null);
         if (set == null || set.structures().isEmpty()) { return false; }
         StructurePlacement placement = set.placement();
         if (!(placement instanceof RandomSpreadStructurePlacement spread)) { return false; }

@@ -1,7 +1,7 @@
 package mctmods.resourcedatapackloader.common.generated;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
-import mctmods.resourcedatapackloader.common.blocks.fluid.ContentFluids;
+import mctmods.resourcedatapackloader.common.blocks.fluid.FluidMade;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.MaterialDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
@@ -142,7 +142,7 @@ public final class ContentGeneratedItems {
         catch (RuntimeException ex) { return null; }
     }
 
-    static void bucket(ContentFluids.Made made) {
+    static void bucket(FluidMade made) {
         Identifier id = made.bucketId();
         if (ContentGenerated.provided(PackType.CLIENT_RESOURCES, id.getNamespace(), "models/item/" + id.getPath() + PackManager.JSON_SUFFIX)) {
             JsonObject model = model(id);

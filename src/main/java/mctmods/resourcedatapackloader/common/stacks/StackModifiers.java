@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.stacks;
 
+import mctmods.resourcedatapackloader.common.util.ContentAttributes;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -48,7 +49,7 @@ public final class StackModifiers {
         ItemAttributeModifiers held = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         for (EquipmentSlot slot : slots) {
             Identifier id = Identifier.fromNamespaceAndPath("rdpl", kind + "/" + index + "/" + slot.getName());
-            held = held.withModifierAdded(attribute, new AttributeModifier(id, amount, AttributeModifier.Operation.BY_ID.apply(operation)), EquipmentSlotGroup.bySlot(slot));
+            held = held.withModifierAdded(attribute, new AttributeModifier(id, amount, ContentAttributes.operation(operation)), EquipmentSlotGroup.bySlot(slot));
         }
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, held);
     }

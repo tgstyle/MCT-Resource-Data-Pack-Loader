@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.command;
 import mctmods.resourcedatapackloader.common.gates.ContentGates;
 import mctmods.resourcedatapackloader.common.gates.GateStorage;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -17,7 +18,6 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -29,7 +29,7 @@ final class CommandGates {
     static CompletableFuture<Suggestions> suggestGates(SuggestionsBuilder suggestions) {
         List<String> names = new ArrayList<>();
         for (GateDef def : ContentGates.all()) { names.add(def.key().getPath()); }
-        return SharedSuggestionProvider.suggest(names, suggestions);
+        return Suggest.of(names, suggestions);
     }
 
     private static boolean noGates(CommandSourceStack source) {

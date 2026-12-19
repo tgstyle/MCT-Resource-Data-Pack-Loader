@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 final class ContentParserSeasons {
     private static final List<String> CLOCK_KEYS = List.of("dimension", "message");
@@ -39,9 +38,9 @@ final class ContentParserSeasons {
         Json.unknownKeys(held, "seasonSensor", SENSOR_KEYS);
         Map<String, Integer> output = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : Json.object(held, "output").entrySet()) {
-            output.put(entry.getKey(), Mth.clamp(Json.asInt(entry.getValue(), "output." + entry.getKey(), 0), 1, 15));
+            output.put(entry.getKey(), Math.clamp(Json.asInt(entry.getValue(), "output." + entry.getKey(), 0), 1, 15));
         }
-        int others = held.has("others") ? Mth.clamp(Json.asInt(held.get("others"), "others", 0), 0, 15) : SeasonSensorDef.SPREAD;
+        int others = held.has("others") ? Math.clamp(Json.asInt(held.get("others"), "others", 0), 0, 15) : SeasonSensorDef.SPREAD;
         return new SeasonSensorDef(dimension(key, held), Collections.unmodifiableMap(output), others);
     }
 

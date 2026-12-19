@@ -13,6 +13,7 @@ import mctmods.resourcedatapackloader.common.worldgen.surface.ContentWorldShape;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.GameData;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
+import mctmods.resourcedatapackloader.core.util.LineWorldgenIn;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -119,7 +120,7 @@ final class ContentForeignDimensions {
             ContentLog.LOGGER.warn("Dimension {} does not name its noise settings, so it keeps the game's own terrain", dimension);
             return null;
         }
-        return LineCompat.worldgenIn(file(NOISE_FOLDER, settings.getNamespace(), settings.getPath()));
+        return LineWorldgenIn.worldgenIn(file(NOISE_FOLDER, settings.getNamespace(), settings.getPath()));
     }
 
     private static void empty(JsonObject generator) {

@@ -25,7 +25,6 @@ import javax.annotation.Nullable;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.util.Mth;
 
 public final class BoardRules {
     public static final int MOST_SQUARES = 16;
@@ -108,7 +107,7 @@ public final class BoardRules {
         JsonObject clock = object(json, "clock");
         clockTicks = Math.max(0, number(clock, "minutes", 0)) * SharedConstants.TICKS_PER_MINUTE;
         addTicks = Math.max(0, number(clock, "addSeconds", 0)) * SharedConstants.TICKS_PER_SECOND;
-        ai = Mth.clamp(number(json, "ai", 2), 1, MOST_LEVEL);
+        ai = Math.clamp(number(json, "ai", 2), 1, MOST_LEVEL);
         JsonObject result = object(json, "result");
         objective = text(result, "objective", "");
         win = number(result, "win", 1);

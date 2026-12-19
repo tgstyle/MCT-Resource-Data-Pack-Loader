@@ -3,7 +3,6 @@ package mctmods.resourcedatapackloader.common.util;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedRandom;
 import net.minecraft.world.item.ItemStack;
@@ -49,7 +48,7 @@ public final class TableMath {
         if (enchantability <= 0) { return list; }
         int power = level + 1 + rand.nextInt(enchantability / 4 + 1) + rand.nextInt(enchantability / 4 + 1);
         float spread = (rand.nextFloat() + rand.nextFloat() - 1.0F) * 0.15F;
-        power = Mth.clamp(Math.round(power + power * spread), 1, Integer.MAX_VALUE);
+        power = Math.clamp(Math.round(power + power * spread), 1, Integer.MAX_VALUE);
         List<EnchantmentInstance> offered = offered(power, stack, pool, allowed, shapes);
         if (offered.isEmpty()) { return list; }
         ToIntFunction<EnchantmentInstance> weight = each -> {

@@ -5,7 +5,6 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankScali
 
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 
 public final class RankScaling {
@@ -31,5 +30,5 @@ public final class RankScaling {
 
     public static float add(float base, float perStep, float steps) { return base + steps * perStep; }
 
-    public static float chance(float base, float perStep, float steps) { return Mth.clamp(add(base, perStep, steps), 0.0F, 1.0F); }
+    public static float chance(float base, float perStep, float steps) { return Math.clamp(add(base, perStep, steps), 0.0F, 1.0F); }
 }

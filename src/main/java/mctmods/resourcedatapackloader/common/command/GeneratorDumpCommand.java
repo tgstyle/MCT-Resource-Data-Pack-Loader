@@ -21,7 +21,7 @@ final class GeneratorDumpCommand {
     private GeneratorDumpCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> dump(String name) {
-        return Commands.literal("dump").requires(source -> CommandShared.allowed(source, CommandShared.OPERATOR))
+        return Commands.literal("dump").requires(CommandShared.needs(CommandShared.OPERATOR))
                 .then(Commands.literal("generated").executes(context -> {
                     CommandSourceStack source = context.getSource();
                     CommandShared.ran(source, name, "dump generated");

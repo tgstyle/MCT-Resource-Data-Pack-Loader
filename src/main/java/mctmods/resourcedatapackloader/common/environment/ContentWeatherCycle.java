@@ -52,12 +52,12 @@ public final class ContentWeatherCycle {
 
     private static void stepRain(Level level, float delta) {
         level.oRainLevel = level.rainLevel;
-        level.rainLevel = Mth.clamp(level.rainLevel + delta, 0.0F, 1.0F);
+        level.rainLevel = Math.clamp(level.rainLevel + delta, 0.0F, 1.0F);
     }
 
     private static void stepThunder(Level level, float delta, float top) {
         level.oThunderLevel = level.thunderLevel;
-        level.thunderLevel = Mth.clamp(level.thunderLevel + delta, 0.0F, top);
+        level.thunderLevel = Math.clamp(level.thunderLevel + delta, 0.0F, top);
     }
 
     public static void force(Level level, int kind) {
@@ -106,7 +106,7 @@ public final class ContentWeatherCycle {
         }
         boolean storming = raining && thundering;
         float aim = storming ? 1.0F : raining ? target : 0.0F;
-        stepRain(level, Mth.clamp(aim - level.rainLevel, -STEP, STEP));
+        stepRain(level, Math.clamp(aim - level.rainLevel, -STEP, STEP));
         stepThunder(level, storming ? THUNDER_STEP : -THUNDER_STEP, cycle.thunderStrength());
     }
 }

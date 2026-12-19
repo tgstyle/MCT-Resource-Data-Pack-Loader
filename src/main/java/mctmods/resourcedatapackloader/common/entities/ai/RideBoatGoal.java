@@ -70,7 +70,7 @@ public final class RideBoatGoal extends Goal {
         }
         mob.getNavigation().stop();
         float want = (float) (Mth.atan2(aim.getZ() - ride.getZ(), aim.getX() - ride.getX()) * (180.0D / Math.PI)) - 90.0F;
-        ride.setYRot(ride.getYRot() + Mth.clamp(Mth.wrapDegrees(want - ride.getYRot()), -TURN, TURN));
+        ride.setYRot(ride.getYRot() + Math.clamp(Mth.wrapDegrees(want - ride.getYRot()), -TURN, TURN));
         float yaw = ride.getYRot() * 0.017453292F;
         ride.setDeltaMovement(ride.getDeltaMovement().add(new Vec3(Mth.sin(-yaw) * THRUST, 0.0D, Mth.cos(yaw) * THRUST)));
         ride.setPaddleState(true, true);

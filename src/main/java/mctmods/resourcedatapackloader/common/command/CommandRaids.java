@@ -7,6 +7,8 @@ import mctmods.resourcedatapackloader.common.raids.RaidStorage;
 import mctmods.resourcedatapackloader.common.raids.RaidTarget;
 import mctmods.resourcedatapackloader.common.raids.RaidTargets;
 import mctmods.resourcedatapackloader.common.raids.base.RaidOwner;
+import mctmods.resourcedatapackloader.core.util.Args;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -18,7 +20,6 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
@@ -31,13 +32,13 @@ final class CommandRaids {
     private CommandRaids() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> raid(String name) {
-        return Commands.literal("raid").requires(source -> CommandShared.allowed(source, CommandLevels.named("raid")))
+        return Commands.literal("raid").requires(CommandShared.needs(() -> CommandLevels.named("raid")))
                 .then(Commands.literal("list").executes(context -> list(context, name)))
                 .then(Commands.literal("stop")
                         .executes(context -> stop(context, name, null))
-                        .then(Commands.argument("which", StringArgumentType.greedyString()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(stoppable(context.getSource()), suggestions))
+                        .then(Commands.argument("which", Args.greedyString()).suggests(Suggest.provider((context, suggestions) -> Suggest.of(stoppable(context.getSource()), suggestions)))
                                 .executes(context -> stop(context, name, StringArgumentType.getString(context, "which")))))
-                .then(Commands.argument("raid", IdentifierArgument.id()).suggests((_, suggestions) -> SharedSuggestionProvider.suggest(ContentRaids.keys(), suggestions))
+                .then(Commands.argument("raid", IdentifierArgument.id()).suggests(Suggest.provider((_, suggestions) -> Suggest.of(ContentRaids.keys(), suggestions)))
                         .executes(context -> target(context, name, context.getSource().getPlayerOrException(), null))
                         .then(Commands.literal("base")
                                 .executes(context -> target(context, name, context.getSource().getPlayerOrException(), RaidTarget.Kind.BASE))

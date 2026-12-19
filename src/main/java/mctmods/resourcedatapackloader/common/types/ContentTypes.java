@@ -8,6 +8,7 @@ import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.common.util.plant.TallPlants;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
+import mctmods.resourcedatapackloader.core.util.LineSounds;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -18,7 +19,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.EmptyBlockGetter;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
@@ -31,7 +31,6 @@ public final class ContentTypes {
     private static final Set<String> HOLDS_BACK_LIQUID = Set.of("portal", "structure_void");
     private static final Map<String, Preset> MATERIALS = new HashMap<>();
     private static final Map<String, MapColor> MAP_COLORS = new HashMap<>();
-    private static final Map<String, SoundType> SOUND_TYPES = new HashMap<>();
 
     private ContentTypes() {}
 
@@ -112,21 +111,9 @@ public final class ContentTypes {
         MAP_COLORS.put("emerald", MapColor.EMERALD);
         MAP_COLORS.put("obsidian", MapColor.PODZOL);
         MAP_COLORS.put("netherrack", MapColor.NETHER);
-        SOUND_TYPES.put("wood", SoundType.WOOD);
-        SOUND_TYPES.put("ground", SoundType.GRAVEL);
-        SOUND_TYPES.put("plant", SoundType.GRASS);
-        SOUND_TYPES.put("stone", SoundType.STONE);
-        SOUND_TYPES.put("metal", SoundType.METAL);
-        SOUND_TYPES.put("glass", SoundType.GLASS);
-        SOUND_TYPES.put("cloth", SoundType.WOOL);
-        SOUND_TYPES.put("sand", SoundType.SAND);
-        SOUND_TYPES.put("snow", SoundType.SNOW);
-        SOUND_TYPES.put("ladder", SoundType.LADDER);
-        SOUND_TYPES.put("anvil", SoundType.ANVIL);
-        SOUND_TYPES.put("slime", SoundType.SLIME_BLOCK);
     }
 
-    private static void material(String name, MapColor color, boolean blocks, boolean tool, boolean burns, boolean replaceable, PushReaction push) { MATERIALS.put(name, new Preset(color, SoundType.STONE, blocks, tool, burns, replaceable, push)); }
+    private static void material(String name, MapColor color, boolean blocks, boolean tool, boolean burns, boolean replaceable, PushReaction push) { MATERIALS.put(name, new Preset(color, LineSounds.STONE, blocks, tool, burns, replaceable, push)); }
 
     public static Preset material(String name, Object context) {
         Preset preset = MATERIALS.get(key(name));
@@ -157,8 +144,8 @@ public final class ContentTypes {
         if (ContentBlockTypes.borrowsModel(type)) { return modelled(ContentBlockTypes.base(def), type); }
         Preset preset = material(materialName(def), def.key());
         return switch (type) {
-            case ContentBlockTypes.LOG -> preset.sounding(SoundType.WOOD);
-            case ContentBlockTypes.LEAVES, ContentBlockTypes.CROP -> preset.sounding(SoundType.GRASS);
+            case ContentBlockTypes.LOG -> preset.sounding(LineSounds.WOOD);
+            case ContentBlockTypes.LEAVES, ContentBlockTypes.CROP -> preset.sounding(LineSounds.GRASS);
             default -> preset;
         };
     }
@@ -168,9 +155,9 @@ public final class ContentTypes {
         MapColor color = model.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
         if (entry != null) {
             Preset preset = preset(entry.def(), modelledType(entry.def().type()));
-            return new Preset(ContentBlockTypes.STAIRS.equals(type) ? color : preset.color(), model.getSoundType(), preset.blocks(), preset.tool(), preset.burns(), preset.replaceable(), preset.push());
+            return new Preset(ContentBlockTypes.STAIRS.equals(type) ? color : preset.color(), LineSounds.of(model), preset.blocks(), preset.tool(), preset.burns(), preset.replaceable(), preset.push());
         }
-        return new Preset(color, model.getSoundType(), model.isSolid(), model.requiresCorrectToolForDrops(), model.ignitedByLava(), model.canBeReplaced(), model.getPistonPushReaction());
+        return new Preset(color, LineSounds.of(model), model.isSolid(), model.requiresCorrectToolForDrops(), model.ignitedByLava(), model.canBeReplaced(), model.getPistonPushReaction());
     }
 
     public static MapColor mapColor(String name, MapColor fallback, Object context) {
@@ -181,17 +168,17 @@ public final class ContentTypes {
         return fallback;
     }
 
-    public static SoundType soundType(String name, SoundType fallback, Object context) {
+    public static LineSounds.Sounds soundType(String name, LineSounds.Sounds fallback, Object context) {
         if (name == null || name.isEmpty()) { return fallback; }
-        SoundType sound = SOUND_TYPES.get(key(name));
+        LineSounds.Sounds sound = LineSounds.named(key(name));
         if (sound != null) { return sound; }
         ContentLog.LOGGER.error("Unknown soundType '{}' in {}, keeping the default", name, context);
         return fallback;
     }
 
-    public static SoundType sound(BlockDef def, String type) { return sound(def, preset(def, type)); }
+    public static LineSounds.Sounds sound(BlockDef def, String type) { return sound(def, preset(def, type)); }
 
-    private static SoundType sound(BlockDef def, Preset preset) { return soundType(def.soundType(), preset.sound(), def.key()); }
+    private static LineSounds.Sounds sound(BlockDef def, Preset preset) { return soundType(def.soundType(), preset.sound(), def.key()); }
 
     public static Rarity rarity(String name, Object context) {
         if (name == null || name.isEmpty()) { return Rarity.COMMON; }
@@ -208,9 +195,9 @@ public final class ContentTypes {
         Preset preset = preset(def, type);
         BlockBehaviour.Properties properties = BlockBehaviour.Properties.of()
                 .mapColor(ContentBlockTypes.borrowsModel(type) ? preset.color() : mapColor(def.mapColor(), preset.color(), def.key()))
-                .sound(sound(def, preset))
                 .friction(def.slipperiness())
                 .pushReaction(preset.push());
+        properties = LineSounds.apply(properties, sound(def, preset));
         properties = BlockMovement.factors(properties, def.movement());
         float resistance = legacyResistance(variant.resistance() / Math.max(0.01F, def.explosionResistanceDivisor()));
         if (variant.hardness() < 0.0F) { properties = properties.strength(-1.0F, UNBREAKABLE); }
@@ -247,7 +234,7 @@ public final class ContentTypes {
 
     public static int hexDigits(String value) { return digits(value).length(); }
 
-    public record Preset(MapColor color, SoundType sound, boolean blocks, boolean tool, boolean burns, boolean replaceable, PushReaction push) {
-        Preset sounding(SoundType other) { return new Preset(color, other, blocks, tool, burns, replaceable, push); }
+    public record Preset(MapColor color, LineSounds.Sounds sound, boolean blocks, boolean tool, boolean burns, boolean replaceable, PushReaction push) {
+        Preset sounding(LineSounds.Sounds other) { return new Preset(color, other, blocks, tool, burns, replaceable, push); }
     }
 }

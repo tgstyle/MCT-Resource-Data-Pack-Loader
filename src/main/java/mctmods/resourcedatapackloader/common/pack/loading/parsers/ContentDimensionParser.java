@@ -172,7 +172,7 @@ public final class ContentDimensionParser {
                 fog.isEmpty() ? -1 : ContentParser.color(fog, key + " fogColor") & 0xFFFFFF, skyColor.isEmpty() ? -1 : ContentParser.color(skyColor, key + " skyColor") & 0xFFFFFF,
                 clouds, Json.getLong(sky, "fixedTime", -1L),
                 Json.getBoolean(sky, "sunriseColors", true), Json.getBoolean(sky, "nether", false), Json.getBoolean(sky, "beds", true),
-                Json.getBoolean(sky, "waterVaporizes", false), Json.getBoolean(sky, "showFog", false), Mth.clamp(Json.getFloat(sky, "ambientLight", 0.0F), 0.0F, 1.0F),
+                Json.getBoolean(sky, "waterVaporizes", false), Json.getBoolean(sky, "showFog", false), Math.clamp(Json.getFloat(sky, "ambientLight", 0.0F), 0.0F, 1.0F),
                 Json.getFloat(sky, "starBrightness", -1.0F), Json.getBoolean(sky, "renderSky", true), Json.getBoolean(sky, "renderClouds", true),
                 Json.getBoolean(sky, "renderWeather", true), respawnDimension, Json.getBoolean(sky, "respawn", true),
                 Json.getInt(sky, "groundLevel", 63), gameRules(key, json), Json.strings(json, "requires"), portal(key, json), options, traits,
@@ -418,8 +418,8 @@ public final class ContentDimensionParser {
 
     private static int caveSeaLevel(Identifier key, JsonObject terrain) {
         int level = Json.getInt(terrain, "seaLevel", CAVE_SEA_LEVEL);
-        if (level < 0 || level > CAVE_TOP) { ContentLog.LOGGER.error("Dimension {} terrain sets seaLevel to {}, which is outside 0 to 255, using {}", key, level, Mth.clamp(level, 0, CAVE_TOP)); }
-        return Mth.clamp(level, 0, CAVE_TOP);
+        if (level < 0 || level > CAVE_TOP) { ContentLog.LOGGER.error("Dimension {} terrain sets seaLevel to {}, which is outside 0 to 255, using {}", key, level, Math.clamp(level, 0, CAVE_TOP)); }
+        return Math.clamp(level, 0, CAVE_TOP);
     }
 
     private static Map<String, String> gameRules(Identifier key, JsonObject json) {

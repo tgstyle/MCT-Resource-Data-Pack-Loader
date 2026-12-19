@@ -4,11 +4,11 @@ import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineCommands;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonObject;
-import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.context.CommandContextBuilder;
 import com.mojang.brigadier.tree.CommandNode;
 import java.util.ArrayList;
@@ -18,7 +18,6 @@ import java.util.Locale;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -68,10 +67,9 @@ public final class CommandGuards {
 
     public static void onCommand(CommandEvent event) {
         if (GUARDS.isEmpty()) { return; }
-        ParseResults<CommandSourceStack> parse = event.getParseResults();
-        ServerPlayer player = parse.getContext().getSource().getPlayer();
+        ServerPlayer player = LineCommands.source(event).getPlayer();
         if (player == null) { return; }
-        List<String> names = namesOf(parse.getContext());
+        List<String> names = namesOf(LineCommands.context(event));
         if (!Collections.disjoint(names, OWN)) { return; }
         for (Guard guard : GUARDS) {
             if (!names.contains(guard.name) || !guard.blocks(player)) { continue; }
@@ -82,15 +80,15 @@ public final class CommandGuards {
         }
     }
 
-    private static List<String> namesOf(CommandContextBuilder<CommandSourceStack> context) {
-        CommandNode<CommandSourceStack> root = context.getRootNode();
+    private static <S> List<String> namesOf(CommandContextBuilder<S> context) {
+        CommandNode<S> root = context.getRootNode();
         List<String> names = new ArrayList<>();
-        for (CommandContextBuilder<CommandSourceStack> at = context; at != null; at = at.getChild()) {
+        for (CommandContextBuilder<S> at = context; at != null; at = at.getChild()) {
             if (at.getRootNode() != root || at.getNodes().isEmpty()) { continue; }
-            for (CommandNode<CommandSourceStack> node = at.getNodes().getFirst().getNode(); node != null && node != root && !names.contains(node.getName().toLowerCase(Locale.ROOT)); node = node.getRedirect()) { names.add(node.getName().toLowerCase(Locale.ROOT)); }
+            for (CommandNode<S> node = at.getNodes().getFirst().getNode(); node != null && node != root && !names.contains(node.getName().toLowerCase(Locale.ROOT)); node = node.getRedirect()) { names.add(node.getName().toLowerCase(Locale.ROOT)); }
         }
-        for (CommandNode<CommandSourceStack> child : root.getChildren()) {
-            CommandNode<CommandSourceStack> target = child.getRedirect();
+        for (CommandNode<S> child : root.getChildren()) {
+            CommandNode<S> target = child.getRedirect();
             if (target != null && target != root && names.contains(target.getName().toLowerCase(Locale.ROOT)) && !names.contains(child.getName().toLowerCase(Locale.ROOT))) { names.add(child.getName().toLowerCase(Locale.ROOT)); }
         }
         return names;

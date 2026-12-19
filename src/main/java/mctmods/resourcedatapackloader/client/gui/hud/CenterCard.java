@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.client.gui.hud;
 
 import mctmods.resourcedatapackloader.client.util.ClientCompat;
 import mctmods.resourcedatapackloader.client.util.Crisp;
+import mctmods.resourcedatapackloader.client.util.LineGui;
 import mctmods.resourcedatapackloader.core.network.CardMessage;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
 
@@ -12,7 +13,6 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.util.ARGB;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -72,7 +72,7 @@ public final class CenterCard {
         float alpha = alpha(card, delta.getGameTimeDeltaPartialTick(false));
         Crisp.raise(graphics);
         if (card.panel) { CardOverlay.panel(graphics, left, top, width, height, card.background, alpha); }
-        if (card.image != null) { graphics.blit(RenderPipelines.GUI_TEXTURED, card.image, left, top, 0.0F, 0.0F, width, height, width, height, ARGB.white(alpha)); }
+        if (card.image != null) { graphics.blit(LineGui.TEXTURED, card.image, left, top, 0.0F, 0.0F, width, height, width, height, ARGB.white(alpha)); }
         int y = top + PAD;
         if (!card.title.isEmpty()) {
             graphics.pose().pushMatrix();

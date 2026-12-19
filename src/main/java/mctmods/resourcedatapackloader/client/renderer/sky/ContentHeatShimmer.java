@@ -84,7 +84,7 @@ public final class ContentHeatShimmer {
         SkyLookDef.Heat heat = look.heat();
         if (level.getBiome(camera.blockPosition()).value().getBaseTemperature() < heat.minTemperature()) { return 0.0F; }
         if (!heat.dayOnly()) { return heat.strength(); }
-        float sun = Mth.clamp(Mth.cos(level.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, camera.position()) * Mth.DEG_TO_RAD) * 2.0F + 0.2F, 0.0F, 1.0F);
+        float sun = Math.clamp(Mth.cos(level.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, camera.position()) * Mth.DEG_TO_RAD) * 2.0F + 0.2F, 0.0F, 1.0F);
         return heat.strength() * sun * (1.0F - level.getRainLevel(1.0F) * RAIN_SHADE) * (1.0F - level.getThunderLevel(1.0F) * RAIN_SHADE);
     }
 }

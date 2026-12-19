@@ -1,13 +1,14 @@
 package mctmods.resourcedatapackloader.common.command;
 
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeons;
+import mctmods.resourcedatapackloader.core.util.Args;
+import mctmods.resourcedatapackloader.core.util.Suggest;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -20,8 +21,8 @@ final class CommandLocateDungeons {
     private CommandLocateDungeons() {}
 
     static void apply(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("locate").then(Commands.argument("name", StringArgumentType.greedyString())
-                .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(ContentDungeons.locateNames(context.getSource().getLevel()), suggestions))
+        dispatcher.register(Commands.literal("locate").then(Commands.argument("name", Args.greedyString())
+                .suggests(Suggest.provider((context, suggestions) -> Suggest.of(ContentDungeons.locateNames(context.getSource().getLevel()), suggestions)))
                 .executes(context -> locate(context.getSource(), StringArgumentType.getString(context, "name")))));
     }
 

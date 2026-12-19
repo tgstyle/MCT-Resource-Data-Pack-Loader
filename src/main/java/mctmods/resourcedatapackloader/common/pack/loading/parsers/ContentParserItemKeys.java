@@ -81,7 +81,7 @@ public final class ContentParserItemKeys {
             return null;
         }
         double amount = Json.getFloat(entry, "amount", 0.0F);
-        AttributeModifier.Operation how = AttributeModifier.Operation.BY_ID.apply(operation);
+        AttributeModifier.Operation how = ContentAttributes.operation(operation);
         if (!entry.has(SLOT)) { return new ItemModifiersDef.Bonus(attribute, base, amount, how, null); }
         String named = Json.getString(entry, SLOT, "").trim().toLowerCase(Locale.ROOT);
         try { return new ItemModifiersDef.Bonus(attribute, base, amount, how, EquipmentSlotGroup.bySlot(EquipmentSlot.byName(named))); }

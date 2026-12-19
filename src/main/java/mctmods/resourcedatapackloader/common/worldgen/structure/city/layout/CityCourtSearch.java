@@ -5,7 +5,6 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.dress.Conte
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlan.Line;
 
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 public final class CityCourtSearch {
@@ -47,8 +46,8 @@ public final class CityCourtSearch {
     }
 
     public static boolean crowds(int minX, int minZ, int maxX, int maxZ, int discX, int discZ, int radius) {
-        int nearX = Mth.clamp(discX, minX, maxX) - discX;
-        int nearZ = Mth.clamp(discZ, minZ, maxZ) - discZ;
+        int nearX = Math.clamp(discX, minX, maxX) - discX;
+        int nearZ = Math.clamp(discZ, minZ, maxZ) - discZ;
         return nearX * nearX + nearZ * nearZ <= (radius + 1) * (radius + 1);
     }
 }

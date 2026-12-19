@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.worldgen.structure.city;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
+import mctmods.resourcedatapackloader.common.util.world.LineProcessor;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.CityRails;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Snbt;
@@ -22,7 +23,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
-public final class ContentCityBlocks implements StructureProcessor {
+public final class ContentCityBlocks implements LineProcessor {
     private static final int ALWAYS = 100;
     private static final MapCodec<ContentCityBlocks> CODEC = MapCodec.unit(() -> new ContentCityBlocks(ALWAYS, false));
     private static final String AT = "at=";
@@ -166,7 +167,7 @@ public final class ContentCityBlocks implements StructureProcessor {
         return held;
     }
 
-    @Override @Nullable public StructureTemplate.StructureBlockInfo process(@Nonnull LevelReader level, @Nonnull BlockPos offset, @Nonnull BlockPos pos, @Nonnull StructureTemplate.StructureBlockInfo raw, @Nonnull StructureTemplate.StructureBlockInfo info, @Nonnull StructurePlaceSettings settings, @Nullable StructureTemplate template) {
+    @Override @Nullable public StructureTemplate.StructureBlockInfo placeBlock(@Nonnull LevelReader level, @Nonnull BlockPos offset, @Nonnull BlockPos pos, @Nonnull StructureTemplate.StructureBlockInfo raw, @Nonnull StructureTemplate.StructureBlockInfo info, @Nonnull StructurePlaceSettings settings, @Nullable StructureTemplate template) {
         BlockPos at = info.pos();
         long seed = level instanceof WorldGenLevel held ? held.getSeed() : 0L;
         if (integrity < ALWAYS && Math.floorMod(Hashes.mix(seed, at.getX(), at.getY(), at.getZ()), ALWAYS) >= integrity) { return null; }

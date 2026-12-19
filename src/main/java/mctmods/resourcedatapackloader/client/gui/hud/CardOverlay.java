@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.client.gui.hud;
 import mctmods.resourcedatapackloader.client.util.CardFont;
 import mctmods.resourcedatapackloader.client.util.ClientCompat;
 import mctmods.resourcedatapackloader.client.util.Crisp;
+import mctmods.resourcedatapackloader.client.util.LineGui;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.core.network.CardMessage;
 import mctmods.resourcedatapackloader.core.util.math.Colors;
@@ -16,10 +17,8 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -126,7 +125,7 @@ public final class CardOverlay {
             int left = screenWidth - MARGIN - width + Math.round(card.slide() * (width + MARGIN));
             float alpha = card.alpha();
             if (card.panel) { panel(graphics, left, top, width, height, card.background, alpha); }
-            if (card.image != null) { graphics.blit(RenderPipelines.GUI_TEXTURED, card.image, left, top, 0.0F, 0.0F, width, height, width, height, ARGB.white(alpha)); }
+            if (card.image != null) { graphics.blit(LineGui.TEXTURED, card.image, left, top, 0.0F, 0.0F, width, height, width, height, ARGB.white(alpha)); }
             if (card.panel) { graphics.fill(left, top, left + STRIPE, top + height, withAlpha(card.text, alpha)); }
             int x = left + STRIPE + PAD;
             int y = top + PAD;
@@ -152,7 +151,7 @@ public final class CardOverlay {
         graphics.fill(left, top, left + width, top + height, withAlpha(background, 0.85F * alpha));
     }
 
-    public static int withAlpha(int rgb, float alpha) { return Colors.withAlpha(rgb, Mth.clamp(alpha, MIN_ALPHA, 1.0F)); }
+    public static int withAlpha(int rgb, float alpha) { return Colors.withAlpha(rgb, Math.clamp(alpha, MIN_ALPHA, 1.0F)); }
 
     static int darker(int rgb) { return ARGB.scaleRGB(rgb, 0.5F); }
 }

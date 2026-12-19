@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.command.custom;
 
+import mctmods.resourcedatapackloader.core.util.Args;
+
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -37,10 +39,10 @@ final class CommandArg {
     ArgumentType<?> brigadier() {
         return switch (type) {
             case PLAYER -> EntityArgument.player();
-            case INT -> IntegerArgumentType.integer();
-            case NUMBER -> DoubleArgumentType.doubleArg();
-            case TEXT -> StringArgumentType.greedyString();
-            default -> StringArgumentType.string();
+            case INT -> Args.integer();
+            case NUMBER -> Args.doubleArg();
+            case TEXT -> Args.greedyString();
+            default -> Args.string();
         };
     }
 

@@ -29,7 +29,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
@@ -227,7 +226,7 @@ public final class ContentTeleporter {
         int y = mapped.getY() - (onTop(portalState) ? 1 : 0);
         int low = level.getMinY() + SEARCH_LOW + 1;
         int high = level.getMinY() + level.dimensionType().logicalHeight() - height - 1;
-        return new BlockPos(mapped.getX(), Mth.clamp(y, low, high), mapped.getZ());
+        return new BlockPos(mapped.getX(), Math.clamp(y, low, Math.max(low, high)), mapped.getZ());
     }
 
     private Set<BlockPos> frameAt(BlockPos landing) {
@@ -292,7 +291,7 @@ public final class ContentTeleporter {
     private static BlockPos landing(ServerLevel level, BlockPos from) {
         BlockPos ground = ContentDimensions.top(level, new BlockPos(from.getX(), 0, from.getZ()), Heightmap.Types.MOTION_BLOCKING_NO_LEAVES);
         if (ground.getY() > level.getMinY()) { return ground; }
-        return new BlockPos(from.getX(), Mth.clamp(from.getY(), level.getMinY() + SEARCH_LOW, level.getMaxY() - 3), from.getZ());
+        return new BlockPos(from.getX(), Math.clamp(from.getY(), level.getMinY() + SEARCH_LOW, level.getMaxY() - 3), from.getZ());
     }
 
     private static void hold(ServerLevel level, BlockPos at) { level.getChunkAt(at); }

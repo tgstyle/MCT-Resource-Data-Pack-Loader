@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.common.portways.PortwayFx;
 import mctmods.resourcedatapackloader.common.portways.PortwayStop;
 import mctmods.resourcedatapackloader.common.portways.PortwayTravel;
 import mctmods.resourcedatapackloader.common.portways.Portways;
+import mctmods.resourcedatapackloader.core.util.Args;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -62,7 +63,7 @@ final class CommandPortways {
     private static ArgumentBuilder<CommandSourceStack, ?> selectors(ArgumentBuilder<CommandSourceStack, ?> parent, Forgetting forgetting) {
         return parent
                 .then(Commands.literal("all").executes(context -> forgetting.run(context, "all", Objects::nonNull)))
-                .then(Commands.literal("network").then(Commands.argument("network", StringArgumentType.greedyString()).executes(context -> {
+                .then(Commands.literal("network").then(Commands.argument("network", Args.greedyString()).executes(context -> {
                     String network = StringArgumentType.getString(context, "network");
                     return forgetting.run(context, "network " + network, stop -> network.equals(network(stop)));
                 })))
@@ -77,17 +78,17 @@ final class CommandPortways {
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> tree(String name) {
-        return Commands.literal("portway").requires(source -> CommandShared.allowed(source, CommandShared.MODERATOR))
+        return Commands.literal("portway").requires(CommandShared.needs(CommandShared.MODERATOR))
                 .then(Commands.literal("list").then(player().executes(context -> list(context, name))))
                 .then(Commands.literal("grant").then(player().then(placed((context, level, pos) -> grant(context, name, EntityArgument.getPlayer(context, PLAYER), level, pos)))))
                 .then(Commands.literal("forget").then(selectors(player(), (context, what, which) -> forget(context, name, EntityArgument.getPlayer(context, PLAYER), what, which))))
                 .then(shared(Commands.literal("global"), name, _ -> "global", context -> ContentPortwayGlobal.get(context.getSource().getServer()).stops(),
                         (context, which) -> ContentPortwayGlobal.get(context.getSource().getServer()).forget(which)))
-                .then(Commands.literal("team").then(shared(Commands.argument(TEAM, StringArgumentType.word()), name, context -> StringArgumentType.getString(context, TEAM),
+                .then(Commands.literal("team").then(shared(Commands.argument(TEAM, Args.word()), name, context -> StringArgumentType.getString(context, TEAM),
                         context -> ContentPortwayTeam.list(context.getSource().getServer(), StringArgumentType.getString(context, TEAM)),
                         (context, which) -> ContentPortwayTeam.forget(context.getSource().getServer(), StringArgumentType.getString(context, TEAM), which))))
                 .then(Commands.literal("send").then(player().then(placed((context, level, pos) -> send(context, name, EntityArgument.getPlayer(context, PLAYER), level, pos)))))
-                .then(Commands.literal("cooldown").then(player().then(Commands.argument("seconds", IntegerArgumentType.integer(0)).executes(context -> cooldown(context, name)))));
+                .then(Commands.literal("cooldown").then(player().then(Commands.argument("seconds", Args.integer(0)).executes(context -> cooldown(context, name)))));
     }
 
     @Nullable private static String network(PortwayStop stop) {
