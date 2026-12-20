@@ -99,34 +99,51 @@ Blast Plaster 負責處理爆炸後的行為：逐方塊修復彈坑、考量樹
   "hide_fluids": ["lava"],
   "subtypes": { "minecraft:diamond_sword": ["tier"] },
   "catalysts": [ { "category": "minecraft:smelting", "items": ["mypack:forge"] } ],
+  "remove_catalysts": [ { "category": "minecraft:smelting", "items": ["minecraft:furnace"] } ],
+  "hide_info": ["minecraft:clay"],
+  "category_order": ["minecraft:smelting", "minecraft:crafting"],
+  "add_fluids": ["minecraft:water"],
+  "hide_ingredients": [ { "type": "mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK", "entries": ["minecraft:lava"] } ],
   "groups": [ { "id": "mypack:runes", "name": "mypack.group.runes", "items": ["mypack:rune_blade"] } ]
 }
 ```
 
-| 鍵             | 作用                                                                                                                                                                                                                                                                                                                |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`     | 必須存在的模組、命名空間或 `config:` 選項，與其他資源包檔案相同                                                                                                                                                                                                                                                     |
-| `info`         | 每一項列出 `items` 與 `text`。`text` 是語言鍵，繪製頁面時會從資源包的 `assets/<namespace>/lang` 翻譯。寫成 `#name` 的物品代表該物品標籤中的每個物品                                                                                                                                                                 |
-| `hide_recipes` | 配方選擇器的鍵（`names`、`namespaces`、`regex`、`inputs`、`outputs`、`groups`、`paths`、`match`）依配方 id 隱藏合成配方，其他配方則依分類隱藏。`types` 列出 `minecraft:fuel` 這類的 id，並連同其配方一起隱藏每一個分類；下方的表格說明每個檢視器接受哪一種 id。沒有任何已載入外掛註冊的 id 會被記錄，該分類照常顯示 |
-| `add_items`    | 加入物品清單的物品堆，寫成物品 id 加上可選的 `{nbt}`，例如 `minecraft:diamond_sword{tier:2}`。NBT 會成為物品資料，遊戲沒有對應元件的鍵會保留為自訂資料。JEI 每個物品只顯示一項，所以只與原物品差在自訂資料上的物品堆，要在 `subtypes` 中列出該物品的那些鍵才會顯示。無法辨識的物品會被記錄並略過                    |
-| `hide_items`   | 從物品清單中隱藏的物品。名稱寫法與停用檔案的 `names` 相同，`#name` 代表物品標籤。物品仍留在遊戲中                                                                                                                                                                                                                   |
-| `hide_fluids`  | 從 JEI 中隱藏的流體，依流體 id 指定，例如 `minecraft:lava`。沒有命名空間的名稱會當作 `minecraft`。不是已註冊流體的名稱會被記錄並略過                                                                                                                                                                                |
-| `subtypes`     | 一個物件，從物品 id 對應到頂層自訂資料鍵的清單。該物品的堆疊若在所列的值上不同，會在 JEI 中有各自的項目與配方查詢                                                                                                                                                                                                   |
-| `catalysts`    | 每一項指定 JEI 的 `category` 分類 id，以及作為其催化劑顯示的 `items`，讓該分類的配方頁顯示這些催化劑，查詢它們時也會找到該分類                                                                                                                                                                                      |
-| `groups`       | 每一項有 `id`、一個為語言鍵的 `name`，以及寫法與 `hide_items` 相同的 `items`。REI 會把群組顯示為可收合的項目。JEI 沒有物品群組的 API，所以列出群組的檔案會被記錄，群組不會顯示                                                                                                                                      |
+| 鍵                 | 作用                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`         | 必須存在的模組、命名空間或 `config:` 選項，與其他資源包檔案相同                                                                                                                                                                                                                                                                                                             |
+| `info`             | 每一項列出 `items` 與 `text`。`text` 是語言鍵，繪製頁面時會從資源包的 `assets/<namespace>/lang` 翻譯。寫成 `#name` 的物品代表該物品標籤中的每個物品                                                                                                                                                                                                                         |
+| `hide_recipes`     | 配方選擇器的鍵（`names`、`namespaces`、`regex`、`inputs`、`outputs`、`groups`、`paths`、`match`）依配方 id 隱藏合成配方，其他配方則依分類隱藏。`types` 列出 `minecraft:fuel` 這類的 id，並連同其配方一起隱藏每一個分類；下方的表格說明每個檢視器接受哪一種 id。沒有任何已載入外掛註冊的 id 會被記錄，該分類照常顯示                                                         |
+| `add_items`        | 加入物品清單的物品堆，寫成物品 id 加上可選的 `{nbt}`，例如 `minecraft:diamond_sword{tier:2}`。NBT 會成為物品資料，遊戲沒有對應元件的鍵會保留為自訂資料。JEI 每個物品只顯示一項，所以只與原物品差在自訂資料上的物品堆，要在 `subtypes` 中列出該物品的那些鍵才會顯示。無法辨識的物品會被記錄並略過                                                                            |
+| `hide_items`       | 從物品清單中隱藏的物品。名稱寫法與停用檔案的 `names` 相同，`#name` 代表物品標籤。物品仍留在遊戲中                                                                                                                                                                                                                                                                           |
+| `hide_fluids`      | 從 JEI 中隱藏的流體，依流體 id 指定，例如 `minecraft:lava`。沒有命名空間的名稱會當作 `minecraft`。不是已註冊流體的名稱會被記錄並略過                                                                                                                                                                                                                                        |
+| `subtypes`         | 一個物件，從物品 id 對應到頂層自訂資料鍵的清單。該物品的堆疊若在所列的值上不同，會在 JEI 中有各自的項目與配方查詢                                                                                                                                                                                                                                                           |
+| `catalysts`        | 每一項指定 JEI 的 `category` 分類 id，以及作為其催化劑顯示的 `items`，讓該分類的配方頁顯示這些催化劑，查詢它們時也會找到該分類                                                                                                                                                                                                                                              |
+| `groups`           | 每一項有 `id`、一個為語言鍵的 `name`，以及寫法與 `hide_items` 相同的 `items`。REI 會把群組顯示為可收合的項目。JEI 沒有物品群組的 API，所以列出群組的檔案會被記錄，群組不會顯示                                                                                                                                                                                              |
+| `remove_catalysts` | 每一項指定一個 JEI `category` id，即檢視器自己的分類，例如 `minecraft:smelting`，以及要從其催化劑中移除的 `items`，不論是哪個模組加入的；分類本身保留。名稱的寫法與 `hide_items` 相同。沒有任何外掛註冊的 id 不會符合任何項目                                                                                                                                               |
+| `hide_info`        | 物品的寫法與 `hide_items` 相同。JEI 的說明分類（`jei.information`）中，凡列出其中任一物品的說明頁都會隱藏，不論是哪個模組加入的                                                                                                                                                                                                                                             |
+| `category_order`   | 分類 id，即檢視器自己的分類，例如 `minecraft:smelting`。列出的分類依此順序排在最前面，其餘分類依原本的順序接在後面。多個檔案依載入順序疊加                                                                                                                                                                                                                                  |
+| `add_fluids`       | 加入成分清單的流體，依流體 id 指定，例如 `minecraft:water`，每種 1000 mB。沒有命名空間的名稱會當作 `minecraft`。不是已註冊流體的 id 會寫入日誌並略過                                                                                                                                                                                                                        |
+| `add_ingredients`  | 每一項有 `type` 與 `entries`。`type` 是 JEI 的靜態欄位，寫成 `package.Class.FIELD`，例如 `mezz.jei.api.constants.VanillaTypes.ITEM_STACK`；也可以是 REI 的成分類型 id，例如 `minecraft:item` 或 `minecraft:fluid`。`entries` 為註冊表 id，結尾加 `*` 代表萬用字元。它只會找回同一次載入中被檢視器檔案隱藏的內容，不會找回其他模組隱藏的。找不到的類型或項目會寫入日誌並略過 |
+| `hide_ingredients` | 與 `add_ingredients` 的項目相同；符合的成分會從檢視器隱藏，成分仍保留在遊戲中。JEI 的流體類型為 `mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK`，每種流體的 id 如 `minecraft:lava`                                                                                                                                                                                        |
 
 各檢視器讀取的內容：
 
-| 鍵             | JEI                          | REI                                                                                                                |
-| -------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `info`         | 是                           | 是                                                                                                                 |
-| `hide_recipes` | 是，`types` 接受 JEI 分類 id | 是，`types` 接受配方類型 id 或 REI 分類 id；JEI 原版 id 如 `minecraft:fuel` 對應到 REI 的 `minecraft:plugins/fuel` |
-| `add_items`    | 是                           | 是                                                                                                                 |
-| `hide_items`   | 是                           | 是                                                                                                                 |
-| `hide_fluids`  | 是                           | 是                                                                                                                 |
-| `subtypes`     | 是                           | 是                                                                                                                 |
-| `catalysts`    | 是                           | 是                                                                                                                 |
-| `groups`       | 否                           | 是，以可收合的項目顯示                                                                                             |
+| 鍵                 | JEI                          | REI                                                                                                                |
+| ------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `info`             | 是                           | 是                                                                                                                 |
+| `hide_recipes`     | 是，`types` 接受 JEI 分類 id | 是，`types` 接受配方類型 id 或 REI 分類 id；JEI 原版 id 如 `minecraft:fuel` 對應到 REI 的 `minecraft:plugins/fuel` |
+| `add_items`        | 是                           | 是                                                                                                                 |
+| `hide_items`       | 是                           | 是                                                                                                                 |
+| `hide_fluids`      | 是                           | 是                                                                                                                 |
+| `subtypes`         | 是                           | 是                                                                                                                 |
+| `catalysts`        | 是                           | 是                                                                                                                 |
+| `groups`           | 否                           | 是，以可收合的項目顯示                                                                                             |
+| `remove_catalysts` | 是                           | 是                                                                                                                 |
+| `hide_info`        | 是                           | 是                                                                                                                 |
+| `category_order`   | 是                           | 是，排在 REI 分類順序最前面，僅在本次工作階段有效；REI 只在自己儲存時才寫入它的設定                                |
+| `add_fluids`       | 是                           | 是                                                                                                                 |
+| `add_ingredients`  | 與 `hide_ingredients` 相同   | 與 `hide_ingredients` 相同；同一項目若同時被加入與隱藏，加入優先                                                   |
+| `hide_ingredients` | 是                           | 是，類型為 `minecraft:item`、`minecraft:fluid` 或任何 REI 成分類型 id                                              |
 
 每次檢視器啟動時都會讀取這些檔案，因此變更要在檢視器重新啟動後才會顯示。
 

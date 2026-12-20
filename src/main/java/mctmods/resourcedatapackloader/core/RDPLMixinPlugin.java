@@ -27,7 +27,11 @@ public class RDPLMixinPlugin implements IMixinConfigPlugin {
     private static final List<String> SIDES = List.of("mixins", "client", "server");
     private static final Set<String> LIGHT = Set.of("DataLayerStorageMapMixin", "BlockLightStorageMapMixin", "SkyLightStorageMapMixin");
     private static final List<String> LIGHT_ENGINES = List.of("starlight", "scalablelux", "moonrise");
+    private static final String JEI_MIXINS = "mctmods.resourcedatapackloader.mixin.integration.jei.";
+    private static final String REI_MIXINS = "mctmods.resourcedatapackloader.mixin.integration.rei.";
     private static Boolean vanillaLight;
+    private static Boolean jei;
+    private static Boolean rei;
 
     @Override public void onLoad(String mixinPackage) {
         checkGateNames();
@@ -59,7 +63,27 @@ public class RDPLMixinPlugin implements IMixinConfigPlugin {
 
     @Override public String getRefMapperConfig() { return null; }
 
-    @Override public boolean shouldApplyMixin(String targetClassName, String mixinClassName) { return !LIGHT.contains(mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1)) || vanillaLight(); }
+    @Override public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.startsWith(JEI_MIXINS)) { return jei(); }
+        if (mixinClassName.startsWith(REI_MIXINS)) { return rei(); }
+        return !LIGHT.contains(mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1)) || vanillaLight();
+    }
+
+    private static boolean jei() {
+        if (jei == null) {
+            jei = FMLLoader.getCurrent().getLoadingModList().getModFileById("jei") != null;
+            if (!jei) { LOGGER.info("The JEI mixins stand down, since JEI is not loaded"); }
+        }
+        return jei;
+    }
+
+    private static boolean rei() {
+        if (rei == null) {
+            rei = FMLLoader.getCurrent().getLoadingModList().getModFileById("roughlyenoughitems") != null;
+            if (!rei) { LOGGER.info("The REI mixins stand down, since REI is not loaded"); }
+        }
+        return rei;
+    }
 
     private static boolean vanillaLight() {
         if (vanillaLight == null) {

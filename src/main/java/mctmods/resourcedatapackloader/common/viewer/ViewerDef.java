@@ -7,12 +7,18 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
 
-public record ViewerDef(Identifier key, List<Info> info, List<String> addItems, List<String> hideItems, List<String> hideFluids, List<String> categories, @Nullable RecipeSelector recipes, Map<String, List<String>> subtypes, List<Catalyst> catalysts, List<Group> groups) {
-    public boolean empty() { return info.isEmpty() && addItems.isEmpty() && hideItems.isEmpty() && hideFluids.isEmpty() && categories.isEmpty() && recipes == null && subtypes.isEmpty() && catalysts.isEmpty() && groups.isEmpty(); }
+public record ViewerDef(Identifier key, List<Info> info, List<String> addItems, List<String> hideItems, List<String> hideFluids, List<String> categories, @Nullable RecipeSelector recipes, Map<String, List<String>> subtypes, List<Catalyst> catalysts, List<Group> groups, Extras extras) {
+    public boolean empty() { return info.isEmpty() && addItems.isEmpty() && hideItems.isEmpty() && hideFluids.isEmpty() && categories.isEmpty() && recipes == null && subtypes.isEmpty() && catalysts.isEmpty() && groups.isEmpty() && extras.empty(); }
 
     public record Group(Identifier id, String name, List<String> items) {}
 
     public record Info(List<String> items, String text) {}
 
     public record Catalyst(String category, List<String> items) {}
+
+    public record Typed(String type, List<String> entries) {}
+
+    public record Extras(List<Catalyst> removeCatalysts, List<String> hideInfo, List<String> categoryOrder, List<String> addFluids, List<Typed> addIngredients, List<Typed> hideIngredients) {
+        public boolean empty() { return removeCatalysts.isEmpty() && hideInfo.isEmpty() && categoryOrder.isEmpty() && addFluids.isEmpty() && addIngredients.isEmpty() && hideIngredients.isEmpty(); }
+    }
 }

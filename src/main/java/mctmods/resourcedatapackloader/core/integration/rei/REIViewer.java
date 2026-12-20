@@ -64,6 +64,7 @@ import net.minecraft.world.item.crafting.display.RecipeDisplayId;
                 ItemStack stack = ContentStacks.parse(def.key(), text, 1);
                 if (!stack.isEmpty()) { registry.addEntry(EntryStacks.of(stack)); }
             }
+            REIViewerExtras.addFluids(registry, def);
         }
     }
 
@@ -73,6 +74,7 @@ import net.minecraft.world.item.crafting.display.RecipeDisplayId;
             if (items != null) { rule.hide(() -> EntryRegistry.getInstance().getEntryStacks().filter(stack -> isItem(stack, items)).collect(Collectors.toList())); }
             Set<Identifier> fluids = ViewerResolve.fluids(def);
             if (!fluids.isEmpty()) { rule.hide(() -> EntryRegistry.getInstance().getEntryStacks().filter(stack -> isFluid(stack, fluids)).collect(Collectors.toList())); }
+            REIViewerExtras.filter(rule, def);
         }
     }
 
@@ -96,6 +98,7 @@ import net.minecraft.world.item.crafting.display.RecipeDisplayId;
             }
             addCatalysts(def);
             hideCategories(def);
+            REIViewerExtras.hideInfo(registry, def);
         }
         registry.registerVisibilityPredicate((category, display) -> hidden(registry, display) ? EventResult.interruptFalse() : EventResult.pass());
     }
@@ -119,13 +122,14 @@ import net.minecraft.world.item.crafting.display.RecipeDisplayId;
         return BuiltInRegistries.RECIPE_TYPE.containsKey(id) ? id : categoryId(id);
     }
 
-    private static Identifier categoryId(Identifier id) {
+    static Identifier categoryId(Identifier id) {
         if (CategoryRegistry.getInstance().tryGet(CategoryIdentifier.of(id)).isPresent()) { return id; }
         Identifier plugin = id.withPath("plugins/" + id.getPath());
         return CategoryRegistry.getInstance().tryGet(CategoryIdentifier.of(plugin)).isPresent() ? plugin : id;
     }
 
     @Override public void postStage(PluginManager<REIClientPlugin> manager, ReloadStage stage) {
+        if (stage == ReloadStage.END) { REIViewerExtras.order(); }
         if (stage != ReloadStage.END || checked) { return; }
         checked = true;
         for (ViewerDef def : ViewerFiles.all()) {
@@ -143,9 +147,9 @@ import net.minecraft.world.item.crafting.display.RecipeDisplayId;
         return selection;
     }
 
-    private static boolean isItem(EntryStack<?> stack, ItemSelection selection) { return stack.getType() == VanillaEntryTypes.ITEM && selection.matches(stack.<ItemStack>castValue()); }
+    static boolean isItem(EntryStack<?> stack, ItemSelection selection) { return stack.getType() == VanillaEntryTypes.ITEM && selection.matches(stack.<ItemStack>castValue()); }
 
-    private static boolean isFluid(EntryStack<?> stack, Set<Identifier> names) { return stack.getType() == VanillaEntryTypes.FLUID && names.contains(BuiltInRegistries.FLUID.getKey(stack.<FluidStack>castValue().getFluid())); }
+    static boolean isFluid(EntryStack<?> stack, Set<Identifier> names) { return stack.getType() == VanillaEntryTypes.FLUID && names.contains(BuiltInRegistries.FLUID.getKey(stack.<FluidStack>castValue().getFluid())); }
 
     private static List<ItemStack> stacks(Identifier key, List<String> texts) { return ViewerResolve.stacks(key, texts); }
 }
