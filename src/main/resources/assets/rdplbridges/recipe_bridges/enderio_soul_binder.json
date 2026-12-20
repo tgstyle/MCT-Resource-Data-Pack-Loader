@@ -1,0 +1,1 @@
+{ "id": "enderio:soulbinder", "requires": ["enderio"], "adapter": "enderio_xml", "machine": "soulbinding" }

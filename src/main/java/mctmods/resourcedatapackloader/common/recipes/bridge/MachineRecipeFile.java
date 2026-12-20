@@ -75,8 +75,8 @@ public final class MachineRecipeFile {
     private static List<JsonObject> removals(ResourceLocation key, List<JsonObject> entries) {
         List<JsonObject> out = new ArrayList<>();
         for (JsonObject entry : entries) {
-            Json.unknownKeys(entry, "a remove entry", REMOVE_KEYS);
-            if (entry.has("input") || entry.has("output") || entry.has("shape")) { out.add(entry); }
+            boolean adapterKeys = !Json.unknownKeys(entry, REMOVE_KEYS).isEmpty();
+            if (adapterKeys || entry.has("input") || entry.has("output") || entry.has("shape")) { out.add(entry); }
             else if (!entry.has(ALL)) { ContentLog.LOGGER.error("Machine recipes {}: a remove entry names no input, output or shape, skipping it", key); }
         }
         return Collections.unmodifiableList(out);

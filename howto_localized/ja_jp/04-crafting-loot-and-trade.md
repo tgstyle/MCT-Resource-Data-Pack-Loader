@@ -457,7 +457,7 @@
 | `remove`   | いいえ | オブジェクトのリスト | なし       | 機械の一覧から取り除くエントリー。各オブジェクトは `input`、`output`、またはその両方を挙げ、それに `shape`（`shaped` または `shapeless`）と `exact` を添えるか、一覧を空にする `{ "all": true }` です。どちらもないオブジェクトはログに記録されてスキップされます |
 | `requires` | いいえ | テキストのリスト     | なし       | 存在しなければならないMOD ID、パックの名前空間、または `config:` オプション。どの定義でも同じです                                                                                                                                                                 |
 
-`remove` には Mod のメソッドは必要ありません。一致するエントリーは一覧から取り除かれます。`{ "all": true }` は、そのファイルの他の remove や add より前に一覧全体を空にします。そのためファイルは、機械を空にしてから自分のレシピだけを追加できます。リロードすると取り除かれたエントリーはすべて戻ります。`{ "all": true }` はアダプターを使うブリッジでは動作せず、ログに記録されて無視されます。1件ずつの remove は動作します。ブリッジを挙げたMODがないファイルは、情報のログを1行残して読み飛ばされます。
+`remove` には Mod のメソッドは必要ありません。一致するエントリーは一覧から取り除かれます。`{ "all": true }` は、そのファイルの他の remove や add より前に一覧全体を空にします。そのためファイルは、機械を空にしてから自分のレシピだけを追加できます。リロードすると取り除かれたエントリーはすべて戻ります。`{ "all": true }` はアダプターを使うブリッジの一覧も空にします。たとえば Thermal Expansion の機械の表がそれにあたります。ブリッジを挙げたMODがないファイルは、情報のログを1行残して読み飛ばされます。
 
 ```json
 {
@@ -484,6 +484,83 @@
 
 `input` と `output` には、テキストまたはテキストのリストを書けます。リストの各テキストはレシピに一致しなければなりません。そばに `exact: true` を付けると、すべてのセレクターがスロットに一致し、レシピのすべてのスロットがいずれかのセレクターに一致しなければなりません。`shape` は、その形のレシピだけに一致を絞ります。ガスは `#gas:<name>` または名前だけで、流体は名前だけで、エンティティのクラスは `minecraft:zombie` のようにエンティティのレジストリIDで一致させます。`#catalyst:`、`#additive:`、`#no_additive` のような役割トークン `#<role>:<id>[:meta]` と、名前トークン `#<name>` は、ブリッジがそれを公開している場所で一致します。各MODの節が、そのMODのトークンを挙げています。`exact` は、名前や役割のトークンを公開するブリッジでは失敗します。トークンはアイテムのセレクターが当たらないスロットを取るため、そこではリストの形を使ってください。
 
+次の例では、Alloying タイプのアーク炉のレシピ、入力を2つ必要とするメタルプレスのレシピ、そしてオーバーワールドとネザーでだけ掘れるエクスカベーターの鉱物を追加しています。
+
+```json
+{
+  "bridge": "ie:arc_furnace",
+  "add": [
+    { "output": "minecraft:iron_ingot", "input": "minecraft:iron_ore", "time": 200, "energy": 512, "additives": [], "specialRecipeType": "Alloying" }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "ie:metal_press",
+  "remove": [{ "input": "immersiveengineering:mold:4" }],
+  "add": [
+    { "output": "minecraft:stick 0*4", "input": "minecraft:planks", "mold": "immersiveengineering:mold:2", "energy": 2400, "inputSize": 2 }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "ie:excavator",
+  "add": [
+    { "name": "mypack_gold", "weight": 20, "failChance": 0.1, "ores": ["oreGold"], "chances": [1.0], "whitelist": [0, -1] }
+  ]
+}
+```
+
+`specialRecipeType` は、Immersive Engineering のマニュアルとスクリプトがアーク炉のタブに使う文字列で、`Alloying`、`Ores`、`Recycling` のいずれかです。`inputSize` は、プレスが入力から取るアイテムの数です。`ie:excavator` では、`whitelist` が鉱物を生成してよいディメンションIDの一覧で、`blacklist` が生成してはいけないディメンションIDの一覧です。どちらもない場合は、MODの既定のブラックリストが適用されます。金型アイテムを指定した `ie:metal_press` の `remove` は、その金型で作られたレシピをすべて取り除きます。`components` のようなカテゴリー名を `input` に指定した `ie:blueprint` の `remove` は、そのブループリントのレシピをすべて取り除きます。ディーゼル発電機の燃料、ドリルの燃料、熱電の熱源は、それぞれ別のブリッジです。
+
+```json
+{
+  "bridge": "ie:diesel_fuel",
+  "remove": [{ "input": "biodiesel" }],
+  "add": [{ "fuel": "lava", "burnTime": 100 }]
+}
+```
+
+```json
+{
+  "bridge": "ie:thermoelectric",
+  "add": [{ "source": "blockGold", "kelvin": 900 }]
+}
+```
+
+`ie:diesel_fuel` は流体名と、1000 mB 分の燃焼時間を取ります。`ie:drill_fuel` は `fuel` だけを取ります。`ie:thermoelectric` は鉱石辞書の名前と、ケルビンでの温度を取ります。`ie:thermoelectric_item` は熱源をオブジェクトとして書き、例えば `{ "item": "minecraft:magma" }` のようにします。`remove` も同じように、流体名、鉱石名、またはアイテムを指定します。
+
+Immersive Petroleum と Immersive Technology には、流体と数値が1つか2つだけのブリッジがほかにもいくつかあります。次の例では、ネザーでのみ、かつコールドバイオーム以外でのみ生成される貯留層、携帯発電機の燃料、潤滑油、モーターボートの燃料、そして Immersive Technology のパイプが自然に加圧されていると扱う流体を追加しています。
+
+```json
+{
+  "bridge": "immersivepetroleum:reservoir",
+  "add": [
+    { "name": "mypack_lava", "fluid": "lava", "minSize": 1000, "maxSize": 5000, "replenishRate": 100, "weight": 20, "dimensionWhitelist": [-1], "biomeBlacklist": ["cold"] }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "immersivepetroleum:portable_generator_fuel",
+  "add": [{ "fuel": "lava", "fluxPerTick": 150, "mbPerTick": 2 }]
+}
+```
+
+```json
+{
+  "bridge": "immersivetech:pressurized_fluid",
+  "remove": [{ "input": "fluegas" }],
+  "add": [{ "fluid": "lava" }]
+}
+```
+
+`immersivepetroleum:reservoir` では、`dimensionWhitelist` と `dimensionBlacklist` がディメンションIDの一覧、`biomeWhitelist` と `biomeBlacklist` が `cold` や `hot` のようなバイオームの種類名の一覧です。同じ種類のホワイトリストはブラックリストより優先され、どちらも書かなければ貯留層はどこにでも生成されます。`immersivepetroleum:portable_generator_fuel` は流体、1ティックあたりに作るフラックス、1ティックあたりに使うミリバケツの量を取ります。`immersivepetroleum:motorboat_fuel` は流体（`fuel`）と `mbPerTick` を、`immersivepetroleum:lubricant` は流体（`lubricant`）と、Immersive Petroleum がそのために保持する数の `amount` を取ります。`immersivetech:pressurized_fluid` は `fluid` だけを取ります。この4つのブリッジの `remove` は、`input` に流体の名前を書きます。携帯発電機の燃料の場合は、有効な燃料の一覧から燃料を取り除きます。
+
 ブリッジ自体もJSONファイルです。次は架空の例で、製粉機Modのレシピ一覧に届きます。
 
 ```json
@@ -501,12 +578,12 @@
 | `id`           | はい             | `mod:name` のテキスト                  | なし       | `machine_recipes` ファイルが挙げるID。2つのパックが同じIDを定義することはできません。RDPL に同梱されたブリッジと同じIDのパックファイルは、同梱のものを置き換えます                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `requires`     | いいえ           | テキストのリスト                       | なし       | 存在しなければならないMOD ID、パックの名前空間、または `config:` オプション。ないとブリッジはスキップされます                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `class`        | はい             | クラス名                               | なし       | リストのフィールドと追加呼び出しを持つクラスを、完全修飾名で指定します。クラスがない、またはこの側では使えない場合は、ログに記録されてブリッジはスキップされます                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `add`          | いいえ           | オブジェクト                           | なし       | レシピを1つ追加する呼び出し。`method`（`class` のメソッド）か `new`（コンストラクター）のどちらか1つ、引数の一覧 `args`、そして返されたオブジェクトに対して実行される `then` を持ちます。各 `then` の呼び出しは、`method` とその `args` を持ちます                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `add`          | いいえ           | オブジェクト                           | なし       | レシピを1つ追加する呼び出し。`method`（`class` のメソッド）か `new`（コンストラクター）のどちらか1つ、引数の一覧 `args`、そして返されたオブジェクトに対して実行される `then` を持ちます。各 `then` の呼び出しは、`method` とその `args` を持つか、返されたオブジェクトの公開フィールド名を書く `set` を持ちます。`set` は引数をちょうど1つ取り、その値をフィールドに書き込みます。省略可能な引数がすべて抜けた `then` の呼び出しはスキップされます                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `list`         | はい             | オブジェクト                           | なし       | レシピの場所。`field` は `class` の静的フィールドです。一覧がさらに1段下にあるときは、そのフィールドに対して引数なしで呼ばれるメソッドを `get` に書きます。`input` と `output` は各エントリーの材料と出力を保持するフィールド名で、テキストまたはテキストのリストです。`key` は `input` または `field:<name>` で、マップの保存先のキーです。`new` と使う場合は必須です。`roles` は役割トークンを挙げ、`{ "<role>": ["<path>", ...] }` の形で書きます。各パスは `input` と同じように読まれ、そこに達した値ごとに `<role>:<id>` の入力トークンになります。これは remove が `#<role>:<id>[:meta]` として選べるため、JSON のブリッジは独自のスロットを持たない部品も公開できます。`by`、`kind`、`sort` は下の表の後で説明します                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `refresh`      | いいえ           | オブジェクトまたはオブジェクトのリスト | なし       | ブリッジが一覧を変えた後に実行される、`method` または `new` と `args` を持つ呼び出し。または、そうした呼び出しを順番に実行するリスト。失敗するとログに記録され、次の呼び出しも実行されます。呼び出しには `each` を持たせることもでき、下で説明します                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `refresh_with` | いいえ           | オブジェクト                           | なし       | `refresh` の呼び出しの引数に渡す値。`machine_recipes` のエントリーと同じ名前で書きます。`refresh` がない場合、このキーはログに記録されて無視されます。`{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }` は、ブリッジが refresh の呼び出しに真偽値を渡す書き方です                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `adapter`      | いいえ           | テキスト                               | なし       | 名前で指定する組み込みのアダプター。`class`、`add`、`list`、`refresh` の代わりに使われます。アダプターは `enderio_xml`（下の「Ender IO の機械」を参照）、`thermalexpansion_native`（Thermal Expansion の機械）、`chisel_native`、`draconicevolution_native`、`industrialforegoing_native`、`appliedenergistics2_native`（Applied Energistics 2 の機械）、`ic2classic_native`（IndustrialCraft 2 Classic の機械）、`extrautils2_native`（Extra Utilities 2 の機械）、`botania_native`（Botania の機械）、`astralsorcery_native`（Astral Sorcery の機械）、`armorplus_native`（ArmorPlus の作業台）、`avaritia_native`（Avaritia の極限作業台）、`extendedcrafting_native`（Extended Crafting のテーブル）、`betterwithmods_native`（Better With Mods の金床）、`pyrotech_native`（Pyrotech の設定）、`quarryplus_native`（Quarry Plus）、`advancedmortars_native`（Advanced Mortars）、`advancedrocketry_native`（Advanced Rocketry）、`alchemistry_native`（Alchemistry の電解装置）です。後ろの3つは Thermal Expansion の後ろの節で説明します。名前が不明な場合、またはそのMODが読み込まれていない場合は、ログに記録されてブリッジはスキップされます |
-| `machine`      | `adapter` 指定時 | テキスト                               | なし       | アダプターが供給する機械。`enderio_xml` の場合は `alloying`、`sagmilling`、`enchanting`、`slicing` のいずれかです。ほかのアダプターは、それぞれの節に機械の一覧があります                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `machine`      | `adapter` 指定時 | テキスト                               | なし       | アダプターが供給する機械。`enderio_xml` の場合は `alloying`、`sagmilling`、`enchanting`、`slicing`、`fermenting`、`grinding`、`soulbinding`、`tanking`、`fuel`、`coolant` のいずれかです。ほかのアダプターは、それぞれの節に機械の一覧があります                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 レシピの一覧の隣にルックアップ用のキャッシュを持つMODは、RDPLが一覧を編集した後にキャッシュを作り直す必要があります。そうしないと、削除したレシピが動き続けてしまいます。`refresh` のリストでそれができます。`each` を持つ呼び出しは、`list` のフィールドと同じ書き方で、コレクションを指すパスを指定します。その `method` はコレクションの要素ごとに1回ずつ実行されます。そうした呼び出しの引数はすべて `name:each` と書き、要素そのものを渡します。`then` は使えません。同梱のIC2の機械ブリッジは、マネージャーの2つのキャッシュを消去し、残りのレシピをすべて追加し直します。
 
@@ -607,6 +684,26 @@
 
 RDPL 同梱の Mekanism のブリッジは、ガスや注入の種類の引数に `lookup` を使っています。
 
+```json
+{
+  "bridge": "mekanism:osmium_compressor",
+  "add": [
+    { "input": "minecraft:glowstone_dust", "output": "minecraft:glowstone" }
+  ]
+}
+```
+
+Mekanism と Tinkers' Construct の一部のブリッジは、同じ mod の他のブリッジにはないキーを受け付けます。キーの全一覧は[リファレンス](11-reference.md)にあります。
+
+| ブリッジ                                                     | 備考                                                                                                                                                                                                                          |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mekanism:smelter`                                           | Energized Smelter です。`input` と `output` はスタックで、`add` と `remove` のどちらも使えます。                                                                                                                              |
+| `mekanism:osmium_compressor`、`mekanism:purification`        | `gas` は省略可能です。省略すると、レシピは機械の既定のガスを使います。                                                                                                                                                        |
+| `mekanism:gas_conversion`                                    | アイテムまたは鉱石名をガスとして扱わせます。`item` か `ore` のどちらか一方、`gas` はガス名、`amount` は整数です。`remove` は変換表からエントリーを外しますが、Mekanism 自身の表示用の一覧（`gasToIngredients`）には残ります。 |
+| `tconstruct:melting`、`tconstruct:melting_ore`               | `temperature` は省略可能で、Tinkers の生の温度です。省略すると Tinkers の既定値が使われます。                                                                                                                                 |
+| `tconstruct:entity_melting`、`tconstruct:entity_melting_key` | どちらも同じレシピを追加します。`entity_melting` の `remove` は `fluid` で一致し、`entity_melting_key` の `remove` は `entity` の ID で一致します。                                                                           |
+| `tconstruct:casting_table`、`tconstruct:casting_basin`       | `remove` のエントリーは `cast` で一致します。                                                                                                                                                                                 |
+
 ### Ender IO の機械
 
 Ender IO はレシピを XML から読むため、同梱のブリッジは `class`、`add`、`list` の代わりに `enderio_xml` アダプターを使います。RDPL は `add` の各エントリーを Ender IO のレシピ XML として書き出し、Ender IO 自身の読み込み処理に渡します。`remove` のエントリーは、機械の稼働中の一覧から取り除きます。
@@ -618,22 +715,41 @@ Ender IO はレシピを XML から読むため、同梱のブリッジは `clas
     { "output": "enderio:item_alloy_ingot 3" }
   ],
   "add": [
-    { "input": ["minecraft:iron_ingot", "#dustRedstone"], "output": "mypack:red_iron", "energy": 3000, "exp": 0.2 }
+    { "input": ["minecraft:iron_ingot", "#dustRedstone"], "output": "mypack:red_iron", "energy": 3000, "exp": 0.2, "level": "advanced" }
   ]
 }
 ```
 
 | ブリッジ                   | 機械                | エントリーのキー                                                                                                                                                                                                                                                                                                                                             |
 | -------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `enderio:alloysmelter`     | Alloy Smelter       | `input`、1〜3個のアイテム。`output`、1個のアイテム。`energy`、省略可能で既定値は 5000（1 より小さい値は 5000 を使う）。`exp`、省略可能で既定値は 0。0 より小さい値は 0 にし、1 より大きい値はそのまま残す                                                                                                                                                    |
+| `enderio:alloysmelter`     | Alloy Smelter       | `input`、1〜3個のアイテム。`output`、1個のアイテム。`energy`、省略可能で既定値は 5000（1 より小さい値は 5000 を使う）。`exp`、省略可能で既定値は 0。0 より小さい値は 0 にし、1 より大きい値はそのまま残す。`level`、省略可能で、`any`、`simple`、`normal`、`advanced` のいずれか。このレシピを実行できる Alloy Smelter の段階で、既定値は `any`              |
 | `enderio:sagmill`          | SAG Mill            | `input`、1個のアイテム。`output`、1〜4個のアイテム。`energy`、省略可能で既定値は 5000（1 より小さい値は 5000 を使う）。`chance`、0 から 1 までの数、または出力ごとに順番に並べたその数のリスト（既定値は 1）。`bonus`、`none`、`multiply_output`、`chance_only` のいずれか（既定値は `none`）、`level`、省略可能で `simple`、`normal`、`advanced` のいずれか |
 | `enderio:sagmill_grinding` | SAG Mill (grinding) | `input`、数量を付けない1個のアイテム。`duration`、0 より大きい整数。`chance`、`power`、`grinding`、0 より大きい倍率で、それぞれ省略可能で既定値は 1。5 を超える値は 5 に抑えられます                                                                                                                                                                         |
-| `enderio:enchanter`        | Enchanter           | `input`、1個のアイテム。`enchantment`、エンチャントのID。`cost` は 0 より大きい値（既定値は 1）                                                                                                                                                                                                                                                              |
-| `enderio:slicensplice`     | Slice'n'Splice      | `input`、1〜6個のアイテム。`output`、1個のアイテム。`energy`、省略可能で既定値は 5000（1 より小さい値は 5000 を使う）                                                                                                                                                                                                                                        |
+| `enderio:enchanter`        | Enchanter           | `input`、1個のアイテム。個数はレベルごとの量です。`enchantment`、エンチャントのID。`cost` は 0 より大きい値（既定値は 1）で、コストの倍率です                                                                                                                                                                                                                |
+| `enderio:slicensplice`     | Slice'n'Splice      | `input`、1〜6個のアイテム。`output`、1個のアイテム。`energy`、省略可能で既定値は 5000（1 より小さい値は 5000 を使う）。`xp`、省略可能で、出力が与える経験値。既定値は 0（0 より小さい値は 0 を使う）                                                                                                                                                         |
+| `enderio:soulbinder`       | Soul Binder         | `input`、1個のアイテム。`output`、1個のアイテム。`entity`、エンティティのIDまたはそのリストで、レシピが受け付ける魂です（不明なIDのエントリーはスキップされます）。`energy`、省略可能で既定値は 5000。`levels`、省略可能で 1 から 100 まで、既定値は 2。レシピが消費する経験値のレベルです                                                                   |
+| `enderio:tank`             | Tank                | `type`、`fill` か `empty`。`input`、1個のアイテム。`fluid`、`"water 500"` のようなテキストで、既定の量は 1000。`output`、省略可能で、1個のアイテム                                                                                                                                                                                                           |
+| `enderio:fuel`             | Fuel                | `fluid`、流体名。`perTick`、0 より大きい整数で、1 ティックごとに消費される量。`ticks`、0 より大きい整数で、1回分が燃える時間                                                                                                                                                                                                                                 |
+| `enderio:coolant`          | Coolant             | `fluid`、流体名。`amount`、0 より大きい数で、その流体の冷却値                                                                                                                                                                                                                                                                                                |
+| `enderio:vat`              | Vat                 | `input`、1個または2個のアイテムで、スロットごとに1つ、個数はそれぞれ 1。`inputFluid` と `outputFluid`、`"water 500"` のようなテキストで、どちらの量も 0 より大きい。`energy`、省略可能で既定値は 5000                                                                                                                                                        |
 
 アイテムは `stack` と同じように書くか、`#` で始まる鉱石辞書名で書きます。個数が誤っているエントリー、不明なアイテムやエンチャント、アイテムのない鉱石名のエントリーは、Ender IO が読む前にログに記録されてスキップされます。Ender IO は、この段階で読めないレシピに出会うとゲームを止めてしまうためです。エンチャンターはレシピを入力で区別するため、追加したレシピの入力が既存の Ender IO レシピで使われていると、そのレシピを置き換えます。リロードすると元に戻ります。
 
 `enderio:sagmill_grinding` は `input` として数量を付けない1個のアイテムを取り、`remove` のエントリーは `input` で一致します。
+
+```json
+{
+  "bridge": "enderio:soulbinder",
+  "remove": [
+    { "input": "enderio:item_soul_vial", "output": "enderio:item_soul_vial" }
+  ],
+  "add": [
+    { "input": "minecraft:emerald", "output": "mypack:soul_gem", "entity": ["minecraft:villager", "minecraft:witch"], "energy": 20000, "levels": 4 }
+  ]
+}
+```
+
+Soul Binder の `remove` エントリーは、`input` と `output` のアイテムスタックで一致します。Tank の `remove` エントリーは、アイテムと流体の組で一致します。流体は `fill` のレシピでは `input` に、`empty` のレシピでは `output` にあります。`enderio:fuel` と `enderio:coolant` は `{ "input": "<流体名>" }` で削除します。Vat の `remove` エントリーは、`input` にスロットごとのアイテムと入力流体を並べ、`output` には出力流体だけを書きます。Ender IO 同梱の Vat のレシピは、アイテムの倍率に関係なく入力流体を 1000 として読むため、流体は量を付けずに書いてください。
 
 ### Thermal Expansion の機械
 
@@ -651,35 +767,66 @@ Thermal Expansion のブリッジは、Thermal Expansion が導入されてい�
 }
 ```
 
-| ブリッジ                              | 機械                         | エントリーのキー                                                                                                                                                                                                                                                                                                |
-| ------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `thermalexpansion:pulverizer`         | Pulverizer                   | `energy`、int、省略可能で既定値は 4000。`input`、1個のアイテム。`output`、1個のアイテム。`secondary`、1個のアイテム、省略可能で既定値は `empty`。`chance`、int、省略可能で既定値は 0                                                                                                                            |
-| `thermalexpansion:sawmill`            | Sawmill                      | `energy`、int、省略可能で既定値は 2000。`input`、1個のアイテム。`output`、1個のアイテム。`secondary`、1個のアイテム、省略可能で既定値は `empty`。`chance`、int、省略可能で既定値は 0                                                                                                                            |
-| `thermalexpansion:furnace`            | Redstone Furnace             | `energy`、int、省略可能で既定値は 2000。`input`、1個のアイテム。`output`、1個のアイテム                                                                                                                                                                                                                         |
-| `thermalexpansion:furnace_pyrolysis`  | Pyrolyzer                    | `energy`、int、省略可能で既定値は 2000。`input`、1個のアイテム。`output`、1個のアイテム。`creosote`、int、省略可能で既定値は 0                                                                                                                                                                                  |
-| `thermalexpansion:charger`            | Charger                      | `energy`、int、省略可能で既定値は 8000。`input`、1個のアイテム。`output`、1個のアイテム                                                                                                                                                                                                                         |
-| `thermalexpansion:smelter`            | Induction Smelter            | `energy`、int、省略可能で既定値は 4000。`primaryInput`、1個のアイテム。`secondaryInput`、1個のアイテム。`primaryOutput`、1個のアイテム。`secondaryOutput`、1個のアイテム、省略可能で既定値は `empty`。`secondaryChance`、int、省略可能で既定値は 0                                                              |
-| `thermalexpansion:insolator`          | Phytogenic Insolator         | `energy`、int、省略可能で既定値は 4800。`primary`、1個のアイテム。`secondary`、1個のアイテム。`output`、1個のアイテム。`water`、int、省略可能で既定値は 0。`byproduct`、1個のアイテム、省略可能で既定値は `empty`。`chance`、int、省略可能で既定値は 0で、0 以上。`type`、列挙値、省略可能で既定値は `STANDARD` |
-| `thermalexpansion:crucible`           | Magma Crucible               | `energy`、int、省略可能で既定値は 8000。`input`、1個のアイテム。`output`、1種類の流体                                                                                                                                                                                                                           |
-| `thermalexpansion:brewer`             | Alchemical Imbuer            | `energy`、int、省略可能で既定値は 4800。`input`、1個のアイテム。`inputFluid`、1種類の流体。`outputFluid`、1種類の流体                                                                                                                                                                                           |
-| `thermalexpansion:compactor_plate`    | Compactor (plate)            | `energy`、int、省略可能で既定値は 4000。`input`、1個のアイテム。`output`、1個のアイテム。`mode`、列挙値、省略可能で既定値はファイル自身の mode（PLATE）                                                                                                                                                         |
-| `thermalexpansion:compactor_coin`     | Compactor (coin)             | `energy`、int、省略可能で既定値は 4000。`input`、1個のアイテム。`output`、1個のアイテム。`mode`、列挙値、省略可能で既定値はファイル自身の mode（COIN）                                                                                                                                                          |
-| `thermalexpansion:compactor_gear`     | Compactor (gear)             | `energy`、int、省略可能で既定値は 4000。`input`、1個のアイテム。`output`、1個のアイテム。`mode`、列挙値、省略可能で既定値はファイル自身の mode（GEAR）                                                                                                                                                          |
-| `thermalexpansion:transposer_fill`    | Fluid Transposer (fill)      | `energy`、int、省略可能で既定値は 400。`input`、1個のアイテム。`output`、1個のアイテム、省略可能で既定値は `empty`。`fluid`、1種類の流体。`chance`、int、省略可能で既定値は 0、0 から 100 まで。`reversible`、真偽値、省略可能で既定値は `false`                                                                |
-| `thermalexpansion:transposer_extract` | Fluid Transposer (extract)   | `energy`、int、省略可能で既定値は 400。`input`、1個のアイテム。`output`、1個のアイテム、省略可能で既定値は `empty`。`fluid`、1種類の流体。`chance`、int、省略可能で既定値は 0、0 から 100 まで。`reversible`、真偽値、省略可能で既定値は `false`                                                                |
-| `thermalexpansion:centrifuge`         | Centrifuge                   | `energy`、int、省略可能で既定値は 2000。`input`、1個のアイテム。`output`、アイテムのリスト。`chance`、0 から 100 までの int のリスト、省略可能で各出力の既定値は 100。`fluid`、1種類の流体、省略可能                                                                                                            |
-| `thermalexpansion:centrifuge_mobs`    | Centrifuge (mobs)            | `energy`、int、省略可能で既定値は 2000。`input`、1個のアイテム。`output`、アイテムのリスト。`chance`、int のリスト、必須。`fluid`、1種類の流体、省略可能                                                                                                                                                        |
-| `thermalexpansion:refinery`           | Fractionating Still          | `energy`、int、省略可能で既定値は 5000。`input`、1種類の流体。`output`、1種類の流体。`item`、1個のアイテム、省略可能で既定値は `empty`。`chance`、int、省略可能で既定値は 0                                                                                                                                     |
-| `thermalexpansion:refinery_potion`    | Fractionating Still (potion) | `energy`、int、省略可能で既定値は 5000。`input`、1種類の流体。`output`、1種類の流体。`item`、1個のアイテム、省略可能で既定値は `empty`。`chance`、int、省略可能で既定値は 0、0 から 100 まで                                                                                                                    |
-| `thermalexpansion:enchanter`          | Arcane Ensorcellator         | `energy`、int、省略可能で既定値は 4000。`primaryInput`、1個のアイテム。`secondaryInput`、1個のアイテム。`output`、1個のアイテム。`experience`、int、省略可能で既定値は 500。`type`、列挙値、省略可能で既定値は `STANDARD`                                                                                       |
-| `thermalexpansion:factorizer`         | Pneumatic Servo              | `input`、1個のアイテム。`output`、1個のアイテム。`reverse`、真偽値、省略可能で既定値は `false`                                                                                                                                                                                                                  |
-| `thermalexpansion:factorizer_reverse` | Pneumatic Servo (reverse)    | `input`、1個のアイテム。`output`、1個のアイテム。`reverse`、真偽値、省略可能で既定値は `true`                                                                                                                                                                                                                   |
-| `thermalexpansion:reactant`           | Reactant Dynamo              | `reactant`、1個のアイテム。`fluid`、1種類の流体。`energy`、int、省略可能で既定値は 100000、10000 から 200000000 まで                                                                                                                                                                                            |
-| `thermalexpansion:reactant_elemental` | Reactant Dynamo (elemental)  | `reactant`、1個のアイテム。`fluid`、1種類の流体。`energy`、int、10000 から 200000000 まで（必須）                                                                                                                                                                                                               |
+`thermalexpansion:centrifuge_mobs` のモブのエントリーは `entity` でエンティティを指定します。`thermalexpansion:food` のような固定のセットのブリッジは `input` だけを取ります。
 
-`remove` のエントリーは `input` と `output` で一致します。Reactant のブリッジは `input`（`reactant`）だけで取り除きます。省略可能なキーは省いてもかまいませんが、それ以外のキーはすべて必須です。`transposer_fill`、`insolator`、`refinery_potion` のブリッジは、追加時に拒否せず、同じキーを持つレシピを置き換えます。`transposer_extract`、`transposer_fill`、`refinery_potion` の `chance` キーは 0 から 100 まで、`insolator` の `chance` は 0 以上を取ります。
+```json
+{
+  "bridge": "thermalexpansion:centrifuge_mobs",
+  "remove": [
+    { "input": "minecraft:zombie" }
+  ],
+  "add": [
+    { "entity": "minecraft:cow", "xp": 100, "output": ["minecraft:leather", "minecraft:beef"], "chance": [50, 25] }
+  ]
+}
+```
 
-`thermalexpansion_native` アダプターは、クラスではなく名前で Thermal Expansion の機械に接続します。そのためブリッジは `class`、`add`、`list` の代わりに `machine` で機械を指定します。自身のメソッドの引数でレシピを受け取る 13 個のブリッジ（`compactor_plate`、`compactor_coin`、`compactor_gear`、`factorizer`、`factorizer_reverse`、`transposer_fill`、`transposer_extract`、`insolator`、`refinery_potion`、`reactant`、`reactant_elemental`、`centrifuge`、`centrifuge_mobs`）も、このアダプターを使います。Magmatic Dynamo のブリッジファイルでは `"id": "thermalexpansion:magmatic"`、`"requires": ["thermalexpansion"]`、`"adapter": "thermalexpansion_native"`、`"machine": "magmatic"` を設定し、その machine_recipes ファイルは次のとおりです。
+```json
+{
+  "bridge": "thermalexpansion:fossil_fuel",
+  "add": [
+    { "input": "creosote" }
+  ]
+}
+```
+
+| ブリッジ                                    | 機械                         | エントリーのキー                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `thermalexpansion:pulverizer`               | Pulverizer                   | `energy`、int、省略可能で既定値は 4000。`input`、1個のアイテム。`output`、1個のアイテム。`secondary`、1個のアイテム、省略可能で既定値は `empty`。`chance`、int、省略可能で既定値は 0                                                                                                                            |
+| `thermalexpansion:sawmill`                  | Sawmill                      | `energy`、int、省略可能で既定値は 2000。`input`、1個のアイテム。`output`、1個のアイテム。`secondary`、1個のアイテム、省略可能で既定値は `empty`。`chance`、int、省略可能で既定値は 0                                                                                                                            |
+| `thermalexpansion:furnace`                  | Redstone Furnace             | `energy`、int、省略可能で既定値は 2000。`input`、1個のアイテム。`output`、1個のアイテム                                                                                                                                                                                                                         |
+| `thermalexpansion:furnace_pyrolysis`        | Pyrolyzer                    | `energy`、int、省略可能で既定値は 2000。`input`、1個のアイテム。`output`、1個のアイテム。`creosote`、int、省略可能で既定値は 0                                                                                                                                                                                  |
+| `thermalexpansion:charger`                  | Charger                      | `energy`、int、省略可能で既定値は 8000。`input`、1個のアイテム。`output`、1個のアイテム                                                                                                                                                                                                                         |
+| `thermalexpansion:smelter`                  | Induction Smelter            | `energy`、int、省略可能で既定値は 4000。`primaryInput`、1個のアイテム。`secondaryInput`、1個のアイテム。`primaryOutput`、1個のアイテム。`secondaryOutput`、1個のアイテム、省略可能で既定値は `empty`。`secondaryChance`、int、省略可能で既定値は 0                                                              |
+| `thermalexpansion:insolator`                | Phytogenic Insolator         | `energy`、int、省略可能で既定値は 4800。`primary`、1個のアイテム。`secondary`、1個のアイテム。`output`、1個のアイテム。`water`、int、省略可能で既定値は 0。`byproduct`、1個のアイテム、省略可能で既定値は `empty`。`chance`、int、省略可能で既定値は 0で、0 以上。`type`、列挙値、省略可能で既定値は `STANDARD` |
+| `thermalexpansion:crucible`                 | Magma Crucible               | `energy`、int、省略可能で既定値は 8000。`input`、1個のアイテム。`output`、1種類の流体                                                                                                                                                                                                                           |
+| `thermalexpansion:brewer`                   | Alchemical Imbuer            | `energy`、int、省略可能で既定値は 4800。`input`、1個のアイテム。`inputFluid`、1種類の流体。`outputFluid`、1種類の流体                                                                                                                                                                                           |
+| `thermalexpansion:compactor_plate`          | Compactor (plate)            | `energy`、int、省略可能で既定値は 4000。`input`、1個のアイテム。`output`、1個のアイテム。`mode`、列挙値、省略可能で既定値はファイル自身の mode（PLATE）                                                                                                                                                         |
+| `thermalexpansion:compactor_coin`           | Compactor (coin)             | `energy`、int、省略可能で既定値は 4000。`input`、1個のアイテム。`output`、1個のアイテム。`mode`、列挙値、省略可能で既定値はファイル自身の mode（COIN）                                                                                                                                                          |
+| `thermalexpansion:compactor_gear`           | Compactor (gear)             | `energy`、int、省略可能で既定値は 4000。`input`、1個のアイテム。`output`、1個のアイテム。`mode`、列挙値、省略可能で既定値はファイル自身の mode（GEAR）                                                                                                                                                          |
+| `thermalexpansion:transposer_fill`          | Fluid Transposer (fill)      | `energy`、int、省略可能で既定値は 400。`input`、1個のアイテム。`output`、1個のアイテム、省略可能で既定値は `empty`。`fluid`、1種類の流体。`chance`、int、省略可能で既定値は 0、0 から 100 まで。`reversible`、真偽値、省略可能で既定値は `false`                                                                |
+| `thermalexpansion:transposer_extract`       | Fluid Transposer (extract)   | `energy`、int、省略可能で既定値は 400。`input`、1個のアイテム。`output`、1個のアイテム、省略可能で既定値は `empty`。`fluid`、1種類の流体。`chance`、int、省略可能で既定値は 0、0 から 100 まで。`reversible`、真偽値、省略可能で既定値は `false`                                                                |
+| `thermalexpansion:centrifuge`               | Centrifuge                   | `energy`、int、省略可能で既定値は 2000。`input`、1個のアイテム。`output`、アイテムのリスト。`chance`、0 から 100 までの int のリスト、省略可能で各出力の既定値は 100。`fluid`、1種類の流体、省略可能                                                                                                            |
+| `thermalexpansion:centrifuge_mobs`          | Centrifuge (mobs)            | 次のいずれか: `energy`、int、省略可能で既定値は 2000。`input`、1個のアイテム。`output`、アイテムのリスト。`chance`、int のリスト、必須。`fluid`、1種類の流体、省略可能。または `entity` のキーを持つ morb のレシピ（下の表を参照）                                                                              |
+| `thermalexpansion:compactor_all`            | Compactor (all modes)        | `energy`、int、省略可能で既定値は 4000。`input`、1個のアイテム。`output`、1個のアイテム。`mode`、列挙値、省略可能で既定値はファイル自身の mode（ALL）                                                                                                                                                           |
+| `thermalexpansion:fossil_fuel`              | Fractionating Still (fossil) | `input`、1種類の流体                                                                                                                                                                                                                                                                                            |
+| `thermalexpansion:bio_fuel`                 | Fractionating Still (bio)    | `input`、1種類の流体                                                                                                                                                                                                                                                                                            |
+| `thermalexpansion:food`                     | Redstone Furnace (food)      | `input`、1個のアイテム                                                                                                                                                                                                                                                                                          |
+| `thermalexpansion:fertilizer`               | Phytogenic Insolator (lock)  | `input`、1個のアイテム                                                                                                                                                                                                                                                                                          |
+| `thermalexpansion:flux`                     | Induction Smelter (lock)     | `input`、1個のアイテム                                                                                                                                                                                                                                                                                          |
+| `thermalexpansion:arcana`                   | Arcane Ensorcellator (lock)  | `input`、1個のアイテム                                                                                                                                                                                                                                                                                          |
+| `thermalexpansion:reactant_fluid_elemental` | Reactant Dynamo (fluids)     | `input`、1種類の流体                                                                                                                                                                                                                                                                                            |
+| `thermalexpansion:refinery`                 | Fractionating Still          | `energy`、int、省略可能で既定値は 5000。`input`、1種類の流体。`output`、1種類の流体。`item`、1個のアイテム、省略可能で既定値は `empty`。`chance`、int、省略可能で既定値は 0                                                                                                                                     |
+| `thermalexpansion:refinery_potion`          | Fractionating Still (potion) | `energy`、int、省略可能で既定値は 5000。`input`、1種類の流体。`output`、1種類の流体。`item`、1個のアイテム、省略可能で既定値は `empty`。`chance`、int、省略可能で既定値は 0、0 から 100 まで                                                                                                                    |
+| `thermalexpansion:enchanter`                | Arcane Ensorcellator         | `energy`、int、省略可能で既定値は 4000。`primaryInput`、1個のアイテム。`secondaryInput`、1個のアイテム。`output`、1個のアイテム。`experience`、int、省略可能で既定値は 500。`type`、列挙値、省略可能で既定値は `STANDARD`                                                                                       |
+| `thermalexpansion:factorizer`               | Pneumatic Servo              | `input`、1個のアイテム。`output`、1個のアイテム。`reverse`、真偽値、省略可能で既定値は `false`                                                                                                                                                                                                                  |
+| `thermalexpansion:factorizer_reverse`       | Pneumatic Servo (reverse)    | `input`、1個のアイテム。`output`、1個のアイテム。`reverse`、真偽値、省略可能で既定値は `true`                                                                                                                                                                                                                   |
+| `thermalexpansion:reactant`                 | Reactant Dynamo              | `reactant`、1個のアイテム。`fluid`、1種類の流体。`energy`、int、省略可能で既定値は 100000、10000 から 200000000 まで                                                                                                                                                                                            |
+| `thermalexpansion:reactant_elemental`       | Reactant Dynamo (elemental)  | `reactant`、1個のアイテム。`fluid`、1種類の流体。`energy`、int、10000 から 200000000 まで（必須）                                                                                                                                                                                                               |
+
+`remove` のエントリーは `input` と `output` で一致します。Reactant のブリッジは `input`（`reactant`）だけで取り除きます。省略可能なキーは省いてもかまいませんが、それ以外のキーはすべて必須です。`centrifuge_mobs` のモブのエントリーは `entity` を取ります。これは Thermal Expansion が morb として認めるエンティティIDです。ほかに、`xp`（int、省略可能で既定値は 0）、`energy`（int、省略可能で既定値は 4000）、`output`（アイテムのリスト）、`chance`（出力ごとに1つの int のリスト）、`fluid`（1種類の流体、省略可能）を書きます。`fluid` を省き、`xp` が 0 より大きいときは、流体は `xp` の 20 倍の経験値になります。このエントリーは標準の morb のレシピと再利用可能なレシピの両方を追加します。`centrifuge_mobs` の `remove` エントリーは、エンティティIDを `input` に書くと両方を取り除きます。固定のセットのブリッジ（`fossil_fuel`、`bio_fuel`、`food`、`fertilizer`、`flux`、`arcana`、`reactant_fluid_elemental`）は、Thermal Expansion 自身の有効な流体とロックされるアイテムの一覧に `input` を1つ追加または削除します。流体は名前で書きます。どの表も `{ "all": true }` で空にできます。`transposer_fill`、`insolator`、`refinery_potion` のブリッジは、追加時に拒否せず、同じキーを持つレシピを置き換えます。`transposer_extract`、`transposer_fill`、`refinery_potion` の `chance` キーは 0 から 100 まで、`insolator` の `chance` は 0 以上を取ります。
+
+`thermalexpansion_native` アダプターは、クラスではなく名前で Thermal Expansion の機械に接続します。そのためブリッジは `class`、`add`、`list` の代わりに `machine` で機械を指定します。自身のメソッドの引数でレシピを受け取るか Thermal Expansion の一覧を編集する 21 個のブリッジ（`compactor_plate`、`compactor_coin`、`compactor_gear`、`compactor_all`、`factorizer`、`factorizer_reverse`、`transposer_fill`、`transposer_extract`、`insolator`、`refinery_potion`、`reactant`、`reactant_elemental`、`reactant_fluid_elemental`、`centrifuge`、`centrifuge_mobs`、`fossil_fuel`、`bio_fuel`、`food`、`fertilizer`、`flux`、`arcana`）も、このアダプターを使います。Magmatic Dynamo のブリッジファイルでは `"id": "thermalexpansion:magmatic"`、`"requires": ["thermalexpansion"]`、`"adapter": "thermalexpansion_native"`、`"machine": "magmatic"` を設定し、その machine_recipes ファイルは次のとおりです。
 
 ```json
 {
@@ -719,7 +866,7 @@ Thermal Expansion のブリッジは、Thermal Expansion が導入されてい�
 
 ### Chisel の彫刻
 
-`chisel_native` アダプターは Chisel の彫刻グループを編集します。グループは、チゼルで互いに変換されるブロックの集まりです。ブリッジ `chisel:carving` は、Chisel が入っているときだけ読み込まれます。エントリーは2種類あります。グループごとに1つで名前があり出力がないものと、変種ごとに1つで出力があり名前がないものです。そのため `remove` のエントリーは、グループか変種のどちらかを挙げます。Chisel はグループをいくつかの互いに結ばれたインデックスで保持しているので、RDPL は Chisel 自身の呼び出しを通してだけ変更します。
+`chisel_native` アダプターは Chisel の彫刻グループを編集します。グループは、チゼルで互いに変換されるブロックの集まりです。ブリッジ `chisel:carving` は、Chisel が入っているときだけ読み込まれます。エントリーは3種類あります。グループごとに1つで名前があり出力がないもの、変種ごとに1つで出力があり名前がないもの、そしてグループの音ごとに1つで名前があり出力がないものです。そのため `remove` のエントリーは、グループ、変種、または グループの名前を通した音のいずれかを挙げます。Chisel はグループをいくつかの互いに結ばれたインデックスで保持しているので、RDPL は Chisel 自身の呼び出しを通してだけ変更します。
 
 ```json
 {
@@ -730,24 +877,26 @@ Thermal Expansion のブリッジは、Thermal Expansion が導入されてい�
   ],
   "add": [
     { "group": "mypack_marble", "output": "minecraft:stone:3" },
-    { "group": "cobblestone", "output": "minecraft:glass", "order": 40 }
+    { "group": "cobblestone", "output": "minecraft:glass", "order": 40 },
+    { "group": "cobblestone", "sound": "minecraft:block.glass.break" }
   ]
 }
 ```
 
-| エントリーのキー | 場所   | 値               | 説明                                                                                                                                       |
-| ---------------- | ------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `input`          | remove | `#<グループ名>`  | グループを、その変種とともに全体取り除く                                                                                                   |
-| `output`         | remove | アイテム         | その変種を、それを持つすべてのグループから取り除く。同じエントリーで `input` に `#<グループ名>` を指定すると、そのグループからだけ取り除く |
-| `group`          | add    | テキスト、必須   | グループの名前。存在しないグループは作られる                                                                                               |
-| `output`         | add    | アイテム、省略可 | グループに入れる変種。省くと、そのエントリーは空のグループを作るだけ                                                                       |
-| `order`          | add    | 整数、省略可     | 変種がグループ内で並ぶ位置。既定値は、グループの最も大きい順序に1を足した値                                                                |
+| エントリーのキー | 場所   | 値                      | 説明                                                                                                                                       |
+| ---------------- | ------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `input`          | remove | `#<グループ名>`         | グループを、その変種とともに全体取り除く                                                                                                   |
+| `output`         | remove | アイテム                | その変種を、それを持つすべてのグループから取り除く。同じエントリーで `input` に `#<グループ名>` を指定すると、そのグループからだけ取り除く |
+| `group`          | add    | テキスト、必須          | グループの名前。存在しないグループは作られる                                                                                               |
+| `output`         | add    | アイテム、省略可        | グループに入れる変種。省くと、そのエントリーは空のグループを作るだけ                                                                       |
+| `order`          | add    | 整数、省略可            | 変種がグループ内で並ぶ位置。既定値は、グループの最も大きい順序に1を足した値                                                                |
+| `sound`          | add    | 音イベントの ID、省略可 | グループについてチゼルが鳴らす音。`output` がなければ、既存のグループの音を設定するか、先にグループを作る。未知の音イベントは拒否される    |
 
-グループが既にあり `output` がない場合、または同じアイテムがグループに既にある場合、追加は拒否されてログに記録されます。Chisel は鉱石辞書名から作られたグループから変種を取り除けないので、そこからの削除は Chisel 自身の拒否をログに記録します。リロードすると、追加と削除のすべてが元に戻ります。
+グループが既にあり `output` も `sound` もない場合、または同じアイテムがグループに既にある場合、追加は拒否されてログに記録されます。Chisel は鉱石辞書名から作られたグループから変種を取り除けないので、そこからの削除は Chisel 自身の拒否をログに記録します。リロードすると、追加と削除のすべてが元に戻り、変更されたグループの音も元の音に戻ります。
 
 ### Draconic Evolution の融合
 
-`draconicevolution_native` アダプターは、Fusion Crafting のレシピを編集します。ブリッジ `draconicevolution:fusion` は、Draconic Evolution が入っているときだけ読み込まれます。融合のレシピはそれぞれ1つのエントリーで、その材料は触媒と材料、出力は結果です。エネルギーコアの構造は含まれません。
+`draconicevolution_native` アダプターは、Fusion Crafting のレシピを編集します。ブリッジ `draconicevolution:fusion` は、Draconic Evolution が入っているときだけ読み込まれます。融合のレシピはそれぞれ1つのエントリーで、その材料は触媒と材料、出力は結果です。エネルギーコアの構造は含まれません。そのブロックには、`draconicevolution:energy_core` という独自のブリッジがあり、次の見出しで説明します。
 
 ```json
 {
@@ -773,6 +922,52 @@ Thermal Expansion のブリッジは、Thermal Expansion が導入されてい�
 
 Draconic Evolution 自身の確認が、たとえば材料が多すぎるなどの理由でレシピを拒否することがあり、その拒否はログに記録されます。リロードすると、取り除かれたものは戻り、追加されたものは落とされます。
 
+### Industrial Foregoing のバイオリアクターとプロテインリアクター
+
+`industrialforegoing_native` アダプターは、バイオリアクターとプロテインリアクターが受け付けるアイテムを編集します。ブリッジ `industrialforegoing:bioreactor` と `industrialforegoing:protein_reactor` は、Industrial Foregoing が入っているときだけ読み込まれます。各エントリーは受け付けるアイテム1つで、出力はありません。
+
+```json
+{
+  "bridge": "industrialforegoing:bioreactor",
+  "remove": [
+    { "input": "minecraft:carrot" }
+  ],
+  "add": [
+    { "input": "minecraft:apple" },
+    { "input": "minecraft:golden_apple", "nbt": { "Foo": 1 } }
+  ]
+}
+```
+
+| エントリーのキー | 場所   | 値                                       | 説明                                                                                                                                                                                                    |
+| ---------------- | ------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`          | remove | アイテムまたは `#<鉱石名>`               | そのアイテムを受け付けるエントリーを取り除く                                                                                                                                                            |
+| `input`          | add    | アイテム、必須                           | 機械が受け付けるアイテム                                                                                                                                                                                |
+| `nbt`            | add    | コンパウンドまたは SNBT テキスト、省略可 | NBT のあるスタックは、ここで与えたすべてのキーと値をタグが持つときだけ受け付けられる。NBT のないスタックは常に受け付けられる。省くと NBT は確認されない。解析できないコンパウンドはエントリーを拒否する |
+
+リロードすると、追加したエントリーは落とされ、取り除いたものはその位置に戻ります。
+
+### Draconic Evolution のエネルギーコア
+
+`draconicevolution_native` アダプターは、エネルギーコアの構造も編集します。ブリッジ `draconicevolution:energy_core` は、Draconic Evolution が入っているときだけ読み込まれます。各エントリーは、コアのティアごとに、すべてのエネルギーコアで外側か内側の層の1つを置き換えるブロックを設定します。層はバニラのものです。外側の層はティア2から7では ドラコニウムブロック、ティア8ではドラコニックブロックで、内側の層はティア4から7ではレッドストーンブロック、ティア8ではドラコニウムブロックです。
+
+```json
+{
+  "bridge": "draconicevolution:energy_core",
+  "add": [
+    { "tier": 5, "inner": "minecraft:gold_block", "outer": "minecraft:iron_block" }
+  ]
+}
+```
+
+| エントリーのキー | 場所 | 値                           | 説明                                                                   |
+| ---------------- | ---- | ---------------------------- | ---------------------------------------------------------------------- |
+| `tier`           | add  | 1から8までの整数、必須       | 編集するコアのティア                                                   |
+| `inner`          | add  | 登録されたブロック名、省略可 | そのティアの内側の層を置き換える。ティア1から3には内側のブロックがない |
+| `outer`          | add  | 登録されたブロック名、省略可 | そのティアの外側の層を置き換える。ティア1には外側のブロックがない      |
+
+`inner`、`outer` のどちらか、または両方を指定します。登録されたブロックでない名前、またはそのティアにない層は、エントリー全体を拒否してその理由をログに記録し、そのエントリーのもう一方のキーも適用されません。リロードすると、すべての編集が元に戻り、バニラのブロックが戻ります。
+
 ### Industrial Foregoing のレーザードリル
 
 `industrialforegoing_native` アダプターは、レーザードリルが採掘するものを編集します。ブリッジ `industrialforegoing:laser_drill` は、Industrial Foregoing が入っているときだけ読み込まれます。各エントリーは鉱石の1つのレア度で、出力が鉱石であり、入力はありません。変更のたびに RDPL は、Industrial Foregoing と同じやり方でドリルの高さごとのテーブルを作り直します。
@@ -781,7 +976,9 @@ Draconic Evolution 自身の確認が、たとえば材料が多すぎるなど�
 {
   "bridge": "industrialforegoing:laser_drill",
   "remove": [
-    { "output": "minecraft:coal_ore" }
+    { "output": "minecraft:coal_ore" },
+    { "lens": 4, "output": "minecraft:glowstone" },
+    { "whitelist": "minecraft:mesa" }
   ],
   "add": [
     { "output": "minecraft:diamond_ore", "lens": 3, "weight": 4, "minY": 5, "maxY": 40, "whitelist": ["minecraft:plains"] }
@@ -789,22 +986,27 @@ Draconic Evolution 自身の確認が、たとえば材料が多すぎるなど�
 }
 ```
 
-| エントリーのキー | 場所   | 値                               | 説明                                                                                                                                        |
-| ---------------- | ------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `output`         | remove | アイテムまたは `#<鉱石名>`       | その鉱石のすべてのレア度を取り除く                                                                                                          |
-| `output`         | add    | アイテムまたは `#<鉱石名>`、必須 | 鉱石。鉱石辞書名は、その最初のエントリーを使う                                                                                              |
-| `lens`           | add    | 0から32767までの整数、必須       | その鉱石を採掘するレンズ。メタデータの値で指定する。その鉱石にすでにエントリーがあれば、Industrial Foregoing はそのエントリーのレンズを保つ |
-| `weight`         | add    | 1以上の整数、必須                | 同じ高さの他の鉱石と比べた出やすさ                                                                                                          |
-| `minY`           | add    | 0から255までの整数、必須         | 見つかる最も低い高さ                                                                                                                        |
-| `maxY`           | add    | 0から255までの整数、必須         | 見つかる最も高い高さ。`minY` はこれより大きくできない                                                                                       |
-| `whitelist`      | add    | バイオームIDのリスト、省略可     | 見つかるバイオーム。省くと、どのバイオームでも見つかる                                                                                      |
-| `blacklist`      | add    | バイオームIDのリスト、省略可     | 見つからないバイオーム。存在しないバイオームIDがあるとエントリーは拒否される                                                                |
+| エントリーのキー | 場所   | 値                                     | 説明                                                                                                                                        |
+| ---------------- | ------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `output`         | remove | アイテムまたは `#<鉱石名>`             | その鉱石のすべてのレア度を取り除く                                                                                                          |
+| `lens`           | remove | 0から32767までの整数                   | そのメタデータの値のレンズで採掘されるすべての鉱石のレア度を取り除く                                                                        |
+| `whitelist`      | remove | バイオームIDまたはバイオームIDのリスト | いずれかのバイオームを含むホワイトリストのレア度を取り除く。存在しないバイオームIDは何も取り除かない                                        |
+| `blacklist`      | remove | バイオームIDまたはバイオームIDのリスト | いずれかのバイオームを含むブラックリストのレア度を取り除く。存在しないバイオームIDは何も取り除かない                                        |
+| `output`         | add    | アイテムまたは `#<鉱石名>`、必須       | 鉱石。鉱石辞書名は、その最初のエントリーを使う                                                                                              |
+| `lens`           | add    | 0から32767までの整数、必須             | その鉱石を採掘するレンズ。メタデータの値で指定する。その鉱石にすでにエントリーがあれば、Industrial Foregoing はそのエントリーのレンズを保つ |
+| `weight`         | add    | 1以上の整数、必須                      | 同じ高さの他の鉱石と比べた出やすさ                                                                                                          |
+| `minY`           | add    | 0から255までの整数、必須               | 見つかる最も低い高さ                                                                                                                        |
+| `maxY`           | add    | 0から255までの整数、必須               | 見つかる最も高い高さ。`minY` はこれより大きくできない                                                                                       |
+| `whitelist`      | add    | バイオームIDのリスト、省略可           | 見つかるバイオーム。省くと、どのバイオームでも見つかる                                                                                      |
+| `blacklist`      | add    | バイオームIDのリスト、省略可           | 見つからないバイオーム。存在しないバイオームIDがあるとエントリーは拒否される                                                                |
+
+remove エントリーは `output`、`input`、`lens`、`whitelist`、`blacklist` を一緒に持てて、それぞれのキーがすべて一致するレア度だけを取り除きます。`lens`、`whitelist`、`blacklist` だけのエントリーも有効です。レア度がなくなった鉱石はドリルから落とされます。
 
 リロードすると、取り除かれたレア度はその位置に戻り、追加されたものは落とされます。
 
 ### Applied Energistics 2 の機械
 
-Applied Energistics 2 のブリッジは、Applied Energistics 2 が導入されているときだけ読み込まれます。`appliedenergistics2:charger` は通常のブリッジです。Grinder と Inscriber は `appliedenergistics2_native` アダプターを通るため、そのブリッジファイルでは `class`、`add`、`list` の代わりに `machine`（`grinder` または `inscriber`）を書きます。
+Applied Energistics 2 のブリッジは、Applied Energistics 2 が導入されているときだけ読み込まれます。`appliedenergistics2:charger` は通常のブリッジです。Grinder、Inscriber、Attunement、Matter Cannon、Spatial は `appliedenergistics2_native` アダプターを通るため、そのブリッジファイルでは `class`、`add`、`list` の代わりに `machine`（`grinder`、`inscriber`、`attunement`、`cannon`、`spatial` のいずれか）を書きます。
 
 ```json
 {
@@ -818,13 +1020,16 @@ Applied Energistics 2 のブリッジは、Applied Energistics 2 が導入され
 }
 ```
 
-| ブリッジ                        | 機械      | エントリーのキー                                                                                                                                                                                                                            |
-| ------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appliedenergistics2:charger`   | Charger   | `item`、アイテム1つ。`rate`、数値。Applied Energistics 2 は 16000 で上限を設けます                                                                                                                                                          |
-| `appliedenergistics2:grinder`   | Grinder   | `input`、アイテム1つ。`output`、アイテム1つ。`turns`、整数、既定値は 8。`optional`、アイテム1つ、省略可。`optional_chance`、数値、省略可、既定値は 1.0。`second_optional`、アイテム1つ、省略可。`second_chance`、数値、省略可、既定値は 1.0 |
-| `appliedenergistics2:inscriber` | Inscriber | `type`、`inscribe` または `press`、省略可、既定値は `press`。`input`、アイテムまたは鉱石名のリスト。`output`、アイテム1つ。`top`、アイテム1つ。`bottom`、アイテム1つ                                                                        |
+| ブリッジ                         | 機械                           | エントリーのキー                                                                                                                                                                                                                                                                                                   |
+| -------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `appliedenergistics2:charger`    | Charger                        | `item`、アイテム1つ。`rate`、数値。Applied Energistics 2 は 16000 で上限を設けます                                                                                                                                                                                                                                 |
+| `appliedenergistics2:grinder`    | Grinder                        | `input`、アイテム1つ。`output`、アイテム1つ。`turns`、整数、既定値は 8。`optional`、アイテム1つ、省略可。`optional_chance`、数値、省略可、既定値は 1.0。`second_optional`、アイテム1つ、省略可。`second_chance`、数値、省略可、既定値は 1.0                                                                        |
+| `appliedenergistics2:inscriber`  | Inscriber                      | `type`、`inscribe` または `press`、省略可、既定値は `press`。`input`、アイテムまたは鉱石名のリスト。`output`、アイテム1つ。`top`、アイテム1つ。`bottom`、アイテム1つ                                                                                                                                               |
+| `appliedenergistics2:attunement` | Attunement（P2P トンネル）     | `item`（アイテム1つまたは `#` で始まる鉱石名）、`mod`（MOD の ID）、`capability`（機能のインターフェースのクラス名。例 `net.minecraftforge.energy.IEnergyStorage`）のうち1つだけ。`tunnel`、`ME`、`IC2_POWER`、`FE_POWER`、`REDSTONE`、`FLUID`、`ITEM`、`LIGHT`、`BUNDLED_REDSTONE`、`COMPUTER_MESSAGE` のいずれか |
+| `appliedenergistics2:cannon`     | Matter Cannon の弾薬           | `item`、アイテム1つ（サイズは無視される）。`weight`、0以上の数値                                                                                                                                                                                                                                                   |
+| `appliedenergistics2:spatial`    | Spatial ストレージの許可リスト | `class`、Spatial ストレージが移動してよいタイルエンティティのクラス名                                                                                                                                                                                                                                              |
 
-Charger の `remove` エントリーは、`input`（アイテム）だけを取ります。Charger は各アイテムの割合しか持たないためです。割合のあるアイテムを追加すると割合が変わり、リロードしても古い割合は戻りません。Grinder と Inscriber の `remove` エントリーは `input` と `output` で一致させ、Inscriber の `input` は `#` で始まる鉱石名も受け付けます。Inscriber の `add` には `top` と `bottom` のどちらか1つ以上が必要です。Grinder は、入力がすでに使われているとき `already has a recipe` をログに記録します。`optional_chance` または `second_chance` を、そのアイテムなしで書くと拒否されます。
+Charger の `remove` エントリーは、`input`（アイテム）だけを取ります。Charger は各アイテムの割合しか持たないためです。割合のあるアイテムを追加すると割合が変わり、リロードしても古い割合は戻りません。Grinder と Inscriber の `remove` エントリーは `input` と `output` で一致させ、Inscriber の `input` は `#` で始まる鉱石名も受け付けます。Inscriber の `add` には `top` と `bottom` のどちらか1つ以上が必要です。Grinder は、入力がすでに使われているとき `already has a recipe` をログに記録します。`optional_chance` または `second_chance` を、そのアイテムなしで書くと拒否されます。Attunement の `remove` エントリーは `input`（アイテム、MOD の ID、または機能のクラス名）を取ります。Matter Cannon の `remove` エントリーは `input`（アイテム）を取ります。Spatial の `remove` エントリーは `input`（クラス名）を取ります。Attunement または Matter Cannon が既に持っているアイテムを追加すると、古い値が置き換わります。Spatial は、タイルエンティティでないクラス、`TileEntity` 自体、既に一覧にあるクラスを拒否します。
 
 取り除いた Inscriber のレシピは、Applied Energistics 2 の受け付ける入力と省略可能なアイテムの一覧に残ります。その API では一覧を消せないためです。レシピ自体は動かなくなります。
 
@@ -850,6 +1055,28 @@ Forestry のブリッジは、Forestry が導入されているときだけ読�
 }
 ```
 
+ミツバチの種族と、ブロックは名前で書きます:
+
+```json
+{
+  "bridge": "forestry:bee_mutation",
+  "remove": [
+    { "input": "forestry.speciesWintry", "output": "forestry.speciesCommon" }
+  ],
+  "add": [
+    {
+      "output": "forestry.speciesDiligent",
+      "first": "forestry.speciesForest",
+      "second": "forestry.speciesValiant",
+      "chance": 0.2,
+      "temperature": "ICY",
+      "maxTemperature": "COLD",
+      "time": "night"
+    }
+  ]
+}
+```
+
 | ブリッジ                       | 機械                       | エントリーのキー                                                                                                                                                                                |
 | ------------------------------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `forestry:carpenter`           | Carpenter                  | `packagingTime`、int、省略可能で既定値は 20。`liquid`、流体1つ、省略可能。`box`、アイテム1つ、省略可能で既定値は `empty`。`product`、アイテム1つ。`materials`、`pattern`                        |
@@ -869,6 +1096,11 @@ Forestry のブリッジは、Forestry が導入されているときだけ読�
 | `forestry:bronze_engine_fuel`  | Bronze Engine fuel         | `fluid`、流体名。`powerPerCycle`、int。`burnDuration`、int。`dissipationMultiplier`、int                                                                                                        |
 | `forestry:copper_engine_fuel`  | Copper Engine fuel         | `fuel`、アイテム1つ。`powerPerCycle`、int。`burnDuration`、int                                                                                                                                  |
 | `forestry:generator_fuel`      | Electrical Engine fuel     | `fuel`、流体1つ。`eu`、int。`rate`、int                                                                                                                                                         |
+| `forestry:bee_product`         | ミツバチの産物             | `species`、ミツバチの種族のuid（例: `forestry.speciesForest`）。`output`、アイテム1つ。`chance`、0より大きく1以下の数。`remove` では種族のuidを `input`、アイテムを `output` と書く             |
+| `forestry:bee_specialty`       | ミツバチの特産品           | `species`、ミツバチの種族のuid。`output`、アイテム1つ。`chance`、0より大きく1以下の数。`remove` では種族のuidを `input`、アイテムを `output` と書く                                             |
+| `forestry:bee_mutation`        | ミツバチの交配             | `output`、`first`、`second`、ミツバチの種族のuid。`chance`、0より大きく1以下の数。省略可能な条件として `secret`、`temperature`、`maxTemperature`、`humidity`、`maxHumidity`、`time`             |
+| `forestry:charcoal_wall`       | 木炭の山の壁               | `block`、ブロック1つ。`amount`、int                                                                                                                                                             |
+| `forestry:charcoal_wall_state` | 木炭の山の壁（状態）       | `state`、ブロックステート1つ。`amount`、int                                                                                                                                                     |
 
 Carpenter と Fabricator は、グリッドを `pattern` で受け取ります。これらのパターンには鏡写しのフラグがなく、Forestry は `|` の代替材料を受け付けないため、代替材料はそれぞれ鉱石辞書名として書きます。Carpenter では `liquid` を省略できます。Squeezer の `resources` はリストで、`["minecraft:sugar"]` のように書きます。単独の文字列はもう使えません。Squeezer の `remnants` と `chance` は組で扱われ、両方を書くか両方とも書かないかのどちらかです。`duration` のない `rain_substrate` エントリーは逆向きのサブストレートで、Rainmaker がそれを既定の散逸チャージとして使います。`bronze_engine_fuel` では流体を `water` のように名前だけで書き、`remove` エントリーも同じように名前で指定します。既定の `generator_fuel` のエントリーは 1 mB のスタックを使うため、パックでは燃料を `"bio.ethanol 1"` と書きます。
 
@@ -877,6 +1109,12 @@ Hygroregulator と、出力を持たない燃料のブリッジには一致さ�
 `remove` は Forestry 自身の取り除きを省くため、Still と Fermenter は取り除いたレシピの流体を受け付ける流体の一覧に残り、タンクはそれでも受け入れます。Forestry の設定で無効にされた機械にはレシピの一覧がなく、そのブリッジはそれを見つけられなかったことをログに記録します。燃料の一覧は Forestry の前初期化の間に埋められるため、ブリッジが変えられるのはその後だけです。
 
 `forestry:fermenter_ore` は `resource` を `#` を付けない鉱石辞書名（例: `treeSapling`）で書き、それ以外のキー、既定値、レシピの一覧は `forestry:fermenter` と同じです。
+
+ミツバチのブリッジは種族を uid（例: `forestry.speciesForest`）で指定し、登録されていない種族のエントリーは飛ばされます。`bee_product` は、その種族のミツバチが養蜂場で作る産物を追加します。`bee_specialty` は、ミツバチが上機嫌（jubilant）で周囲に満足しているときだけ作る特産品を追加します。どちらも `chance` は 0 より大きく 1 以下です。どちらの `remove` も種族の uid を `input`、アイテムを `output` で指定します。産物はアイテムで一致させるため、エントリーの `chance` は比べられず、取り除きは確率にかかわらずその産物を取り除きます。
+
+`forestry:bee_mutation` は、2つの親の種族から1つの結果を生む交配を追加します。`chance` は割合で、Forestry は四捨五入した整数のパーセントとして保存するため、`0.2` は 20 パーセントです。`secret` は true か false で、Forestry 自身の秘密の交配と同じように、その交配を秘密にします。`temperature` と `humidity` は `ICY`、`COLD`、`NORMAL`、`WARM`、`HOT`、`HELLISH`（と `NONE`）、および `ARID`、`NORMAL`、`DAMP` のような名前です。隣に `max` キーがあると範囲になり、`max` キーだけの指定は拒否されます。`time` は `day` か `night` です。交配にはバイオームの種類、日付の範囲、ブロックの条件を付けられません。`remove` は親のどちらかの uid を `input`、結果の uid を `output` で指定します。`output` だけを書くと、その種族を生むすべての交配を取り除きます。
+
+2つの木炭のブリッジは、木炭の山の壁を追加します。`forestry:charcoal_wall` は任意の状態のブロック全体を、`forestry:charcoal_wall_state` は `minecraft:stone[variant=granite]` と書く1つのブロックステートを取ります。`amount` は壁が加える木炭の量で、Forestry の既定の木炭量の場合は -7 から 54 です。Forestry はそれ以外の量を拒否し、RDPL はそのエントリーを失敗として記録します。どちらのブリッジの `remove` もブロック名を `input` で指定し、どちらのブリッジが追加した壁かに関係なく、一致するすべての壁を取り除きます。Forestry 自身の取り除きは最初の1つだけを取るためです。
 
 ### IndustrialCraft 2 の機械
 
@@ -926,11 +1164,11 @@ IndustrialCraft 2 には2つのビルドがあります。実験版の Industria
 | `ic2:recycler_whitelist`     | リサイクラーの許可リスト     | `input`                                                                                         |
 | `ic2:scrapbox_drops`         | スクラップボックスの中身     | `drop`（アイテム1つ）、`weight`（ほかの中身に対する相対的な数値）                               |
 
-Electrolyzer の `outputs` は、`fluidName`、`fluidAmount`、`tankDirection`（側面の名前）を持つオブジェクトです。これは [機械のレシピ](#機械のレシピ) の引数の種類の表にある `objects` の種類です。`remove` のエントリーは、機械の一覧に両方ある場合は `input` と `output` で一致させます。Fermenter、Electrolyzer、流体燃料、熱交換器、リサイクラーの一覧には比較する出力がないため、その `remove` のエントリーは `input` だけを書きます。マスファブリケーターの増幅器も同じです。スクラップボックスの中身は `output`（アイテム）で一致します。マセレーターからリサイクラーの一覧まで、レシピのキャッシュを持つ機械は、上の `refresh` で示したとおり変更後に作り直されるため、削除したレシピはすぐ動かなくなります。表にあるメタデータのキーは必ず書いてください。たとえば `{}` の高炉のレシピは `fluid` と `duration` が0になり、決して動きません。
+Electrolyzer の `outputs` は、`fluidName`、`fluidAmount`、`tankDirection`（側面の名前）を持つオブジェクトです。これは [機械のレシピ](#機械のレシピ) の引数の種類の表にある `objects` の種類です。`remove` のエントリーは、機械の一覧に両方ある場合は `input` と `output` で一致させます。Fermenter と Electrolyzer は、`remove` のエントリーを出力の流体の名前で一致させます。流体燃料、熱交換器、リサイクラーの一覧には比較する出力がないため、その `remove` のエントリーは `input` だけを書きます。マスファブリケーターの増幅器も同じです。スクラップボックスの中身は `output`（アイテム）で一致します。マセレーターからリサイクラーの一覧まで、レシピのキャッシュを持つ機械は、上の `refresh` で示したとおり変更後に作り直されるため、削除したレシピはすぐ動かなくなります。表にあるメタデータのキーは必ず書いてください。たとえば `{}` の高炉のレシピは `fluid` と `duration` が0になり、決して動きません。
 
 IndustrialCraft 2 には、次の4つについてブリッジがありません。リサイクラーのレシピそのもの（上の2つの一覧を使います）、流体の容器を空にしたり満たしたりする機械、かまど（バニラのかまどのレシピを読みます。[かまどのレシピと燃料](#かまどのレシピと燃料) を参照）、そして上級クラフトのレシピ（クラフトテーブルのレシピです）。
 
-スクラップボックスの中身は `ic2_native` アダプターを通り、機械は `scrapbox` です。変更のたび（削除、追加、復元のいずれも）に、ブリッジが中身の累積確率の範囲を組み直すため、残りの中身は重みに応じて確率を分け合います。
+Fermenter と Electrolyzer も `ic2_native` アダプターを通り、機械はそれぞれ `fermenter` と `electrolyzer` です。そのため、どちらかの `remove` のエントリーは出力の流体の名前で一致し、`add` のキーは表にあるものです。スクラップボックスの中身も同じアダプターを通り、機械は `scrapbox` です。変更のたび（削除、追加、復元のいずれも）に、ブリッジが中身の累積確率の範囲を組み直すため、残りの中身は重みに応じて確率を分け合います。
 
 ### IndustrialCraft 2 Classic の機械
 
@@ -957,27 +1195,31 @@ Classic 用のブリッジは IndustrialCraft 2 Classic でだけ読み込まれ
 | `ic2classic:macerator`              | マセレーター                 | `id`、`input`（`stack` と `amount` を持つオブジェクト）、`output`（アイテム1つ）、`xp`（数値、省略可、既定値0）                                                                                             |
 | `ic2classic:compressor`             | 圧縮機                       | `id`、`input`、`output`、`xp`（数値、省略可、既定値0）                                                                                                                                                      |
 | `ic2classic:extractor`              | 抽出機                       | `id`、`input`、`output`、`xp`（数値、省略可、既定値0）                                                                                                                                                      |
-| `ic2classic:sawmill`                | 製材機                       | `id`、`input`、`output`                                                                                                                                                                                     |
+| `ic2classic:sawmill`                | 製材機                       | `id`、`input`、`output`、`xp`（数値、省略可、既定値0）                                                                                                                                                      |
 | `ic2classic:massfab_amplifier`      | マスファブリケーターの増幅器 | `input`（アイテム1つ）、`amplification`（整数）、`id`（省略可）。UUマターの出力は IC2 Classic が追加します                                                                                                  |
 | `ic2classic:recycler`               | リサイクラー                 | `id`、`input`、`output`                                                                                                                                                                                     |
 | `ic2classic:electrolyzer_charge`    | 電解槽（充電）               | `id`、`input`（アイテム1つ）、`output`（アイテム1つ）、`energy`（整数）                                                                                                                                     |
 | `ic2classic:electrolyzer_discharge` | 電解槽（放電）               | `id`、`input`、`output`、`energy`                                                                                                                                                                           |
+| `ic2classic:electrolyzer_both`      | 電解槽（両方向）             | `id`、`input`、`output`、`energy`。充電と放電の両方を行う1つのレシピです                                                                                                                                    |
 | `ic2classic:fluid_generator`        | 流体発電機                   | `fluid`（流体名）、`burnTicks`（整数）、`euPerTick`（数値）                                                                                                                                                 |
 | `ic2classic:rare_earth`             | レアアース抽出機             | `value`（数値）、`items`（アイテムのリスト）                                                                                                                                                                |
 | `ic2classic:scrapbox`               | スクラップボックスの中身     | `drop`（アイテム1つ）、`chance`（数値）                                                                                                                                                                     |
 | `ic2classic:canner`                 | 缶詰機                       | `container`（アイテム1つ）、`input`（アイテムか、`#` で始まる鉱石辞書名）、`output`（アイテム1つ）、`amount`（省略可）                                                                                      |
 | `ic2classic:canner_fuel`            | 缶詰機の燃料                 | `item`（アイテム1つ）、`amount`（必須、1から1000000まで）、`multiplier`（省略可、既定値0）                                                                                                                  |
+| `ic2classic:canner_effect`          | 缶詰機（効果）               | `item`（アイテム1つ）、`effect`（1から1023までの整数）                                                                                                                                                      |
 | `ic2classic:canner_repair`          | 缶詰機（修理）               | `item`（IC2 Classic の耐久値のあるアイテム1つ）、`meta`（0から32767までの整数、省略可、既定値32767）、`input`（アイテムか、`#` で始まる鉱石辞書名）、`amount`（省略可）、`effect`（1から1000000までの整数） |
 
-機械のブリッジでは、`remove` のエントリーは `input` と `output` で一致させます。流体発電機とレアアース抽出機は `input` だけを、スクラップボックスは `output` を使います。リサイクラーの `remove` は、アイテムがリサイクルされるのを止めることはできません。レシピのないアイテムは、機械自体がスクラップに戻すためです。両方向に働く電解槽のレシピは、1つのエントリーとして両方のブリッジに置かれるため、片方のブリッジから削除すると、もう片方の向きは残ります。スクラップボックスの変更後は、ブリッジ自身が中身の確率を計算し直します。
+機械のブリッジでは、`remove` のエントリーは `input` と `output` で一致させます。流体発電機とレアアース抽出機は `input` だけを、スクラップボックスは `output` を使います。リサイクラーの `remove` は、アイテムがリサイクルされるのを止めることはできません。レシピのないアイテムは、機械自体がスクラップに戻すためです。両方向に働く電解槽のレシピは `ic2classic:electrolyzer_both` に1つのエントリーとして置かれ、そこで削除すると両方の向きが消えます。充電か放電のブリッジでの削除は、もう片方の向きを残します。`id` がすでに使われている場合、ブリッジは `id_2`、`id_3` のように99まで付け直して試し、それでもだめなら諦めます。スクラップボックスの変更後は、ブリッジ自身が中身の確率を計算し直します。
 
 `ic2classic:canner_repair` は缶詰機の修理レシピを一覧にするため、`remove` のエントリーは `input` で一致し、ファイル全体の `all` でそれらをすべて消します。
+
+`ic2classic:canner_effect` は、缶詰機がアイテムに与える効果の ID を設定します。`add` はアイテムに効果の ID を与え、`remove` のエントリーは `item` を指定して、その効果の ID を取り除きます。効果そのもの、つまり缶詰にしたときに ID が何をするかは IC2 Classic のコードにあるため、パックにできるのは既存の ID をアイテムに付けることだけです。新しい効果は、[リファレンス](11-reference.md)の「対象外」にあります。
 
 IndustrialCraft 2 Classic には、かまど（バニラのかまどのレシピを読みます）、上級クラフト（クラフトテーブルのレシピです）、鉱石スキャンのレジストリ、テレポーターのレジストリのブリッジがありません。どれも機械のレシピの一覧ではないためです。
 
 ### Extra Utilities 2 の機械
 
-Extra Utilities 2 のブリッジは、Extra Utilities 2 が導入されているときだけ読み込まれます。かまど、粉砕機、エンチャンター、レゾネーターは通常のブリッジです。10種類の発電機は `extrautils2_native` アダプターを通り、各ブリッジファイルは発電機を `machine` として指定します。
+Extra Utilities 2 のブリッジは、Extra Utilities 2 が導入されているときだけ読み込まれます。かまど、粉砕機、エンチャンター、レゾネーター、10種類の発電機はすべて `extrautils2_native` アダプターを通り、各ブリッジファイルは機械または発電機を `machine` として指定します。
 
 ```json
 {
@@ -986,53 +1228,66 @@ Extra Utilities 2 のブリッジは、Extra Utilities 2 が導入されてい�
     { "input": "minecraft:blaze_rod" }
   ],
   "add": [
-    { "input": "minecraft:gold_ingot", "output": "minecraft:gold_nugget 0*9", "secondary": "minecraft:gravel", "chance": 0.25 }
+    { "input": "minecraft:gold_ingot", "output": "minecraft:gold_nugget 0*9", "secondary": "minecraft:gravel", "chance": 0.25, "energy": 6000, "time": 100 }
   ]
 }
 ```
 
-| ブリッジ                           | 機械                 | エントリーのキー                                                                                        |
-| ---------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------- |
-| `extrautils2:furnace`              | かまど               | `input`（アイテム1つ）、`output`（アイテム1つ）                                                         |
-| `extrautils2:crusher`              | 粉砕機               | `input`、`output`、`secondary`（アイテム1つ、省略可）、`chance`（省略可、`secondary` を省くときは不要） |
-| `extrautils2:enchanter`            | エンチャンター       | `input`、`output`、`lapis`（整数）、`energy`（整数）、`gem`（鉱石名）                                   |
-| `extrautils2:resonator`            | レゾネーター         | `input`、`output`、`energy`（整数）、`ownerTag`（`true` か `false`）                                    |
-| `extrautils2:generator_tnt`        | TNT発電機            | `input`（アイテム1つ）、`energy`（合計RF）、`rate`（1ティックあたりのRF、必須）                         |
-| `extrautils2:generator_pink`       | ピンク発電機         | `input`、`energy`、`rate`（必須）                                                                       |
-| `extrautils2:generator_netherstar` | ネザースター発電機   | `input`、`energy`、`rate`（必須）                                                                       |
-| `extrautils2:generator_ender`      | エンダー発電機       | `input`、`energy`、`rate`（必須）                                                                       |
-| `extrautils2:generator_dragon`     | ドラゴン発電機       | `input`、`energy`、`rate`（必須）                                                                       |
-| `extrautils2:generator_ice`        | 氷発電機             | `input`、`energy`、`rate`（必須）                                                                       |
-| `extrautils2:generator_death`      | 死の発電機           | `input`、`energy`、`rate`（必須）                                                                       |
-| `extrautils2:generator_lava`       | 溶岩発電機           | `energy`、`rate`、`fluid`（流体名）、`amount`（ミリバケツ）                                             |
-| `extrautils2:generator_redstone`   | レッドストーン発電機 | `energy`、`rate`、`item`（アイテムか鉱石名）、`count`、`fluid`、`amount`                                |
-| `extrautils2:generator_slime`      | スライム発電機       | `energy`、`rate`、`item`、`count`、`item2`（個数を付けたアイテム）                                      |
+```json
+{
+  "bridge": "extrautils2:resonator",
+  "add": [
+    { "input": "minecraft:diamond", "output": "minecraft:emerald", "energy": 4000, "ownerTag": false, "rainbow": true, "requirementText": "Needs a rainbow" }
+  ]
+}
+```
+
+| ブリッジ                           | 機械                 | エントリーのキー                                                                                                                                     |
+| ---------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `extrautils2:furnace`              | かまど               | `input`（アイテム1つ）、`output`（アイテム1つ）、`energy`（省略可、既定値は 2000）、`time`（省略可、既定値は 200）                                   |
+| `extrautils2:crusher`              | 粉砕機               | `input`、`output`。`secondary` と `chance` は両方を付けるか、両方を省く（省略可）。`energy`（省略可、既定値は 4000）、`time`（省略可、既定値は 200） |
+| `extrautils2:enchanter`            | エンチャンター       | `input`、`output`、`lapis`（整数）、`gem`（鉱石名）、`energy`（必須）、`time`（省略可）                                                              |
+| `extrautils2:resonator`            | レゾネーター         | `input`、`output`、`energy`（整数）、`ownerTag`（`true` か `false`）、`requirementText`（省略可）、`rainbow`（省略可、既定値は `false`）             |
+| `extrautils2:generator_tnt`        | TNT発電機            | `input`（アイテム1つ）、`energy`（合計RF）、`rate`（1ティックあたりのRF、必須）                                                                      |
+| `extrautils2:generator_pink`       | ピンク発電機         | `input`、`energy`、`rate`（必須）                                                                                                                    |
+| `extrautils2:generator_netherstar` | ネザースター発電機   | `input`、`energy`、`rate`（必須）                                                                                                                    |
+| `extrautils2:generator_ender`      | エンダー発電機       | `input`、`energy`、`rate`（必須）                                                                                                                    |
+| `extrautils2:generator_dragon`     | ドラゴン発電機       | `input`、`energy`、`rate`（必須）                                                                                                                    |
+| `extrautils2:generator_ice`        | 氷発電機             | `input`、`energy`、`rate`（必須）                                                                                                                    |
+| `extrautils2:generator_death`      | 死の発電機           | `input`、`energy`、`rate`（必須）                                                                                                                    |
+| `extrautils2:generator_lava`       | 溶岩発電機           | `energy`、`rate`、`fluid`（流体名）、`amount`（ミリバケツ）                                                                                          |
+| `extrautils2:generator_redstone`   | レッドストーン発電機 | `energy`、`rate`、`item`（アイテムか鉱石名）、`count`、`fluid`、`amount`                                                                             |
+| `extrautils2:generator_slime`      | スライム発電機       | `energy`、`rate`、`item`、`count`、`item2`（個数を付けたアイテム）                                                                                   |
+
+かまど、粉砕機、エンチャンターでは、`energy` は1回の製作で使われる RF の合計、`time` は処理時間で、単位は tick（1 から 1000000）です。エンチャンターは `energy` が必須で、`time` を省くと、エンチャンターの既定の速度である 1 tick あたり 40 RF を使います。粉砕機の `secondary` と `chance` は両方を付けるか、両方を省く必要があります。レゾネーターでは、`rainbow` を `true` にすると、同じ周波数の Rainbow Generator が電力を供給している間だけレシピが進み、`requirementText` で別の文を指定しない限り、要件の文言は「[Requires an active Rainbow Generator]」になります。`rainbow` がない場合、`requirementText` は表示される文だけを変えます。レゾネーターの `shouldProgress` のクロージャー（Groovy の関数）はデータの形では書けないため、パックから設定することはできません。`rainbow` が標準の場合を扱います。
 
 最初のグループの発電機は、燃えるアイテムを1つ受け取ります。燃焼時間は `energy` を `rate` で割った値で、`rate` は必須です。氷発電機は燃料の1つとして雪も受け取ります。最後の3つの発電機は、表に示す入力でレシピを受け取り、機械にないキーは拒否されます。`remove` のエントリーはアイテムで一致し、粉砕機だけは `input` と `output` で一致します。かまどの組み込みのレシピはバニラの製錬を映したものなので、`extrautils2:furnace` の `remove` はそれらには決して一致しません。それらはバニラの製錬（[かまどのレシピと燃料](#かまどのレシピと燃料) を参照）で削除し、このブリッジはかまど専用のレシピを追加するときだけ使ってください。既定のピンク発電機のレシピには入力が書かれていないため、`remove` では取り除けません。エンチャンターのブリッジは、Extra Utilities 2 が機械を準備した後でだけ有効になります。発電機とほかの機械は、再読み込みのときに削除したレシピを元の位置に戻します。
 
 ブリッジのない発電機は6種類です。かまど、サバイバリスト、オーバークロックの各発電機はバニラの燃焼時間を使い、その時間は Forge の燃料ハンドラーで変わります。ポーション、エンチャント、料理の各発電機は、スタックから出力を計算するため、一覧になるレシピがありません。
 
-Grid Power のブリッジ（`extrautils2:grid_power`）は、受動的な発電機の出力倍率と拡大率を設定します。各エントリーは `generator` を指定します。これは Extra Utilities 2 の受動発電機の種類の1つで、大文字と小文字は区別されません。`multiplier`、`scaling` のどちらか、または両方を指定します。基本の電力と閉鎖時の電力レベルは変えられません。このブリッジには `remove` がありません。エントリーをファイルから取り除くか、パック全体を取り除いて再読み込みすると、発電機の値は元どおりに戻ります。
+Grid Power のブリッジ（`extrautils2:grid_power`）は、受動的な発電機の出力倍率、拡大率、基本電力を設定します。各エントリーは `generator` を指定します。これは Extra Utilities 2 の受動発電機の種類の1つで、大文字と小文字は区別されません。`multiplier`、`scaling`、`basePower` のいずれか、またはその組み合わせを指定します。`basePower` は発電機の基本電力を GP で表したもので、Extra Utilities 2 の「Base Power Given」に表示される数値です。発電機の出力は、元の基本電力に対する指定値の比で掛けられるため、`basePower` を 3 にした Solar Panel は通常の 3 倍の出力になり、元の値と同じにすると何も変わりません。ツールチップには元の数値が表示されたままです。閉鎖時の電力レベルは変えられません。このブリッジには `remove` がありません。エントリーをファイルから取り除くか、パック全体を取り除いて再読み込みすると、発電機の値は元どおりに戻ります。
 
 ```json
 {
   "bridge": "extrautils2:grid_power",
   "add": [
     { "generator": "dragon", "multiplier": "solar" },
-    { "generator": "netherstar", "scaling": [80, 0.66, 160, 0.5] }
+    { "generator": "netherstar", "scaling": [80, 0.66, 160, 0.5] },
+    { "generator": "wind", "basePower": 3 }
   ]
 }
 ```
 
-| キー         | 必須                                 | 型                 | 既定値             | 意味                                                                                                      |
-| ------------ | ------------------------------------ | ------------------ | ------------------ | --------------------------------------------------------------------------------------------------------- |
-| `generator`  | はい                                 | テキスト           | なし               | 受動発電機の種類。エラーには受け付ける名前の一覧が出ます。                                                |
-| `multiplier` | `multiplier` か `scaling` のどちらか | 数値またはテキスト | パックを読む前の値 | 0から1000000までの数値、または `constant`、`solar`、`lunar`、`wind` のいずれか。                          |
-| `scaling`    | `multiplier` か `scaling` のどちらか | 数値の配列         | パックを読む前の値 | 電力のしきい値（GP、0から1000000000まで、増える順）と係数（0から1まで）の組。例: `[80, 0.66, 160, 0.5]`。 |
+| キー         | 必須                                            | 型                 | 既定値             | 意味                                                                                                          |
+| ------------ | ----------------------------------------------- | ------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `generator`  | はい                                            | テキスト           | なし               | 受動発電機の種類。エラーには受け付ける名前の一覧が出ます。                                                    |
+| `multiplier` | `multiplier`、`scaling`、`basePower` のいずれか | 数値またはテキスト | パックを読む前の値 | 0から1000000までの数値、または `constant`、`solar`、`lunar`、`wind` のいずれか。                              |
+| `scaling`    | `multiplier`、`scaling`、`basePower` のいずれか | 数値の配列         | パックを読む前の値 | 電力のしきい値（GP、0から1000000000まで、増える順）と係数（0から1まで）の組。例: `[80, 0.66, 160, 0.5]`。     |
+| `basePower`  | `multiplier`、`scaling`、`basePower` のいずれか | 数値               | パックを読む前の値 | 0 から 1000000 までの数値。発電機の基本電力（GP）です。出力は元の基本電力に対する、この値の比で掛けられます。 |
 
 ### Botania の機械
 
-Botania のブリッジは、Botania が導入されているときだけ読み込まれます。大半は通常のブリッジで、キーはブリッジファイルに書かれています。特殊な花、Lexicon のエントリー、Lexicon のページは `botania_native` アダプターを通るため、そのブリッジファイルは `class`、`add`、`list` の代わりに `machine` を挙げます。既知の制限は次のとおりです。
+Botania のブリッジは、Botania が導入されているときだけ読み込まれます。大半は通常のブリッジで、キーはブリッジファイルに書かれています。特殊な花、醸造の種類、Lexicon のエントリー、Lexicon のページ、Lexicon のレシピの対応づけは `botania_native` アダプターを通るため、そのブリッジファイルは `class`、`add`、`list` の代わりに `machine` を挙げます。Botania Tweaks のアグロメレーションの構築とページも同じアダプターを通ります（後述の Botania Tweaks を参照）。既知の制限は次のとおりです。
 
 - 出力のアイテムで削除すると、そのアイテムを作るオアディクショナリーのレシピも取り除かれます。
 - 特殊な花の出力（Petal Apothecary）を削除すると、NBT を見ずに出力が一致するため、特殊な花のアポセカリーのレシピがすべて取り除かれます。
@@ -1041,6 +1296,9 @@ Botania のブリッジは、Botania が導入されているときだけ読み�
 - 入力が流体の容器であるレシピは、流体名のセレクターに一致しません。
 - キーを削除した特殊な花は、置かれたままワールドに残り、何もしません。
 - Lexicon のレシピのページ（クラフト、注入、ルーン、花びら、エルフ）は、エントリーのアイテムとメタが一致する最初のレシピを使います。NBT は見ません。クラフトのページは `recipe` のIDか、IDのリストを取り、醸造のページは `brew` と `bottom` のテキストを取ります。`botania:lexicon_entry` で `input` を `#<カテゴリー名>` にした `remove` は、そのカテゴリーのエントリーをすべて取り除き、`botania:lexicon_page` で `input` を `#<エントリー名>` にした `remove` は、そのエントリーのページを取り除きます。
+- Lexicon のレシピの対応づけは、アイテムについて Lexicon がどのエントリーとページを開くかを決めます。取り除くと対応づけだけが消え、ページは残ります。
+- `botania:mana_infusion` で `input` を `#catalyst:<ブロック>` または `#catalyst:<ブロック>:<メタ>` にした `remove` は、共有の一覧のうち、そのカタリストのブロックを使うレシピを取り除きます。例は `#catalyst:botania:alchemycatalyst` です。カタリストのないレシピは一致しません。カタリストの役割を持つのはマナ注入だけです。
+- `mini` を付けて追加した花は、パックの再読み込み時にそのミニの花とともに取り除かれます。Botania 自身の花を取り除いても、そのチビの花は取り除かれず、独自のキーのまま残ります。
 
 ```json
 {
@@ -1054,27 +1312,58 @@ Botania のブリッジは、Botania が導入されているときだけ読み�
 }
 ```
 
-| ブリッジ                   | 機械                               | エントリーのキー                                                                                                                                                                                                                                                                                                                          |
-| -------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `botania:apothecary`       | Petal Apothecary                   | `output`（アイテム1つ）、`inputs`（材料のリスト）                                                                                                                                                                                                                                                                                         |
-| `botania:brew`             | 醸造の種類                         | `brew`（`key`、`name`、`color`、`cost`、`effects` を持つオブジェクト。`color` は省略可で、既定値は 16777215（0xFFFFFF）。各効果は `potion`、`duration`、`amplifier` を持つ）                                                                                                                                                              |
-| `botania:brew_recipe`      | 醸造のレシピ                       | `brew`（醸造の種類のキー）、`inputs`（材料のリスト）                                                                                                                                                                                                                                                                                      |
-| `botania:elven_trade`      | エルフの交易                       | `outputs`（アイテムのリスト）、`inputs`（材料のリスト）                                                                                                                                                                                                                                                                                   |
-| `botania:flower_menu`      | クリエイティブの花のメニュー       | `key`（特殊な花のキー）                                                                                                                                                                                                                                                                                                                   |
-| `botania:flowers`          | 特殊な花（アダプター）             | `key`、`class`（花のクラス）、`mod`（省略可、既定値は `botania`）                                                                                                                                                                                                                                                                         |
-| `botania:knowledge`        | Lexicon の知識の種類               | `id`、`color`（色の名前、省略可、既定値 `RESET`）、`autoUnlock`（`true` か `false`、省略可、既定値 `false`）                                                                                                                                                                                                                              |
-| `botania:lexicon_category` | Lexicon のカテゴリー               | `name`、`icon`（`path` を持つオブジェクト）、`priority`（整数、省略可、既定値5）                                                                                                                                                                                                                                                          |
-| `botania:lexicon_entry`    | Lexicon のエントリー（アダプター） | `name`、`category`、`icon`（省略可）、`priority`（省略可、`true` か `false`）、`knowledge`（省略可、知識の種類のID）、`extra`（省略可、アイテムかリスト）                                                                                                                                                                                 |
-| `botania:lexicon_page`     | Lexicon のページ（アダプター）     | `entry`（Lexicon のエントリー名）、`type`、`name`、`index`（省略可）、画像には `resource`、エンティティのページには `entity` と `size`（`size` は1以上の整数）、クラフトのページには `recipe`（IDか、IDのリスト）、花びら、ルーン、注入、エルフのページには `output`（アイテムか、アイテムのリスト）、醸造のページには `brew` と `bottom` |
-| `botania:magnet_block`     | マナ磁石のブロック除外リスト       | `block`（ブロック名）、`meta`（整数）                                                                                                                                                                                                                                                                                                     |
-| `botania:magnet_item`      | マナ磁石のアイテム除外リスト       | `item`（アイテム1つ）                                                                                                                                                                                                                                                                                                                     |
-| `botania:mana_alchemy`     | マナ錬金                           | `output`（アイテム1つ）、`input`（材料1つ）、`mana`（整数、省略可、既定値100）                                                                                                                                                                                                                                                            |
-| `botania:mana_conjuration` | マナ召喚                           | `output`（アイテム1つ）、`input`（材料1つ）、`mana`（整数、省略可、既定値100）                                                                                                                                                                                                                                                            |
-| `botania:mana_infusion`    | マナ注入                           | `output`（アイテム1つ）、`input`（材料1つ）、`mana`（整数、省略可、既定値100）                                                                                                                                                                                                                                                            |
-| `botania:orechid`          | Orechid                            | `ore`（鉱石名）、`weight`（整数）                                                                                                                                                                                                                                                                                                         |
-| `botania:orechid_ignem`    | Orechid Ignem                      | `ore`（鉱石名）、`weight`（整数）                                                                                                                                                                                                                                                                                                         |
-| `botania:pure_daisy`       | Pure Daisy                         | `input`（ブロックステート）、`output`（ブロックステート）、`time`（省略可、整数）                                                                                                                                                                                                                                                         |
-| `botania:rune_altar`       | ルーンの祭壇                       | `output`（アイテム1つ）、`mana`（整数）、`inputs`（材料のリスト）                                                                                                                                                                                                                                                                         |
+```json
+{
+  "bridge": "botania:mana_infusion",
+  "remove": [
+    { "input": "#catalyst:botania:conjurationcatalyst" }
+  ],
+  "add": [
+    { "output": "minecraft:emerald", "input": "minecraft:bone", "mana": 700, "catalyst": "botania:alchemycatalyst" }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "botania:brew",
+  "add": [
+    {
+      "brew": {
+        "key": "mypack_quick",
+        "name": "mypack.quick",
+        "cost": 1200,
+        "incense": false,
+        "bloodPendant": false,
+        "effects": [{ "potion": "minecraft:speed", "duration": 200, "amplifier": 0 }]
+      }
+    }
+  ]
+}
+```
+
+| ブリッジ                   | 機械                                     | エントリーのキー                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `botania:apothecary`       | Petal Apothecary                         | `output`（アイテム1つ）、`inputs`（材料のリスト）                                                                                                                                                                                                                                                                                                                                                |
+| `botania:brew`             | 醸造の種類                               | `brew`（`key`、`name`、`color`、`cost`、`effects`、`incense`、`bloodPendant` を持つオブジェクト。`color` は省略可で、既定値は 16777215（0xFFFFFF）。各効果は `potion`、`duration`、`amplifier` を持つ。`incense` と `bloodPendant` は省略可で、`true` か `false`、既定値は `true`。`false` にすると、その醸造はお香スティックや血の首飾りに入らない。`remove` は醸造の `key` を `input` で取る） |
+| `botania:brew_recipe`      | 醸造のレシピ                             | `brew`（醸造の種類のキー）、`inputs`（材料のリスト）                                                                                                                                                                                                                                                                                                                                             |
+| `botania:elven_trade`      | エルフの交易                             | `outputs`（アイテムのリスト）、`inputs`（材料のリスト）                                                                                                                                                                                                                                                                                                                                          |
+| `botania:flower_menu`      | クリエイティブの花のメニュー             | `key`（特殊な花のキー）                                                                                                                                                                                                                                                                                                                                                                          |
+| `botania:flowers`          | 特殊な花（アダプター）                   | `key`、`class`（花のクラス）、`mod`（省略可、既定値は `botania`）、`mini`（省略可、ミニの花のクラス。`<key>Chibi` として登録され、そのシグネチャー、ミニの花の表のエントリー、花をそれに変えるマナ注入のレシピも登録される）                                                                                                                                                                     |
+| `botania:knowledge`        | Lexicon の知識の種類                     | `id`、`color`（色の名前、省略可、既定値 `RESET`）、`autoUnlock`（`true` か `false`、省略可、既定値 `false`）                                                                                                                                                                                                                                                                                     |
+| `botania:lexicon_category` | Lexicon のカテゴリー                     | `name`、`icon`（`path` を持つオブジェクト）、`priority`（整数、省略可、既定値5）                                                                                                                                                                                                                                                                                                                 |
+| `botania:lexicon_entry`    | Lexicon のエントリー（アダプター）       | `name`、`category`、`icon`（省略可）、`priority`（省略可、`true` か `false`）、`knowledge`（省略可、知識の種類のID）、`extra`（省略可、アイテムかリスト）                                                                                                                                                                                                                                        |
+| `botania:lexicon_page`     | Lexicon のページ（アダプター）           | `entry`（Lexicon のエントリー名）、`type`、`name`、`index`（省略可）、画像には `resource`、エンティティのページには `entity` と `size`（`size` は1以上の整数）、クラフトのページには `recipe`（IDか、IDのリスト）、花びら、ルーン、注入、エルフのページには `output`（アイテムか、アイテムのリスト）、醸造のページには `brew` と `bottom`                                                        |
+| `botania:lexicon_mapping`  | Lexicon のレシピの対応づけ（アダプター） | `stack`（アイテム1つ）、`entry`（Lexicon のエントリー名）、`page`（整数、0 からそのエントリーの最後のページまで）。対応づけが既にあるアイテム、未知のエントリー、範囲外のページでは追加が拒否される。取り除きは対応づけられたアイテムを `input` で取るか、エントリーのすべての対応づけを `#<エントリー名>` で取る                                                                                |
+| `botania:magnet_block`     | マナ磁石のブロック除外リスト             | `block`（ブロック名）、`meta`（整数）                                                                                                                                                                                                                                                                                                                                                            |
+| `botania:magnet_item`      | マナ磁石のアイテム除外リスト             | `item`（アイテム1つ）                                                                                                                                                                                                                                                                                                                                                                            |
+| `botania:mana_alchemy`     | マナ錬金                                 | `output`（アイテム1つ）、`input`（材料1つ）、`mana`（整数、省略可、既定値100）                                                                                                                                                                                                                                                                                                                   |
+| `botania:mana_conjuration` | マナ召喚                                 | `output`（アイテム1つ）、`input`（材料1つ）、`mana`（整数、省略可、既定値100）                                                                                                                                                                                                                                                                                                                   |
+| `botania:mana_infusion`    | マナ注入                                 | `output`（アイテム1つ）、`input`（材料1つ）、`mana`（整数、省略可、既定値100）、`catalyst`（ブロックステート、省略可。例 `botania:alchemycatalyst`）                                                                                                                                                                                                                                             |
+| `botania:orechid`          | Orechid                                  | `ore`（鉱石名）、`weight`（整数）                                                                                                                                                                                                                                                                                                                                                                |
+| `botania:orechid_ignem`    | Orechid Ignem                            | `ore`（鉱石名）、`weight`（整数）                                                                                                                                                                                                                                                                                                                                                                |
+| `botania:pure_daisy`       | Pure Daisy                               | `input`（ブロックステート）、`output`（ブロックステート）、`time`（省略可、整数）                                                                                                                                                                                                                                                                                                                |
+| `botania:rune_altar`       | ルーンの祭壇                             | `output`（アイテム1つ）、`mana`（整数）、`inputs`（材料のリスト）                                                                                                                                                                                                                                                                                                                                |
 
 input で一致する `remove` は、入力をすべて含むレシピを取り除きます。`exact: true` を付けると、レシピの入力が与えた集合とちょうど同じものだけを取り除きます。
 
@@ -1405,7 +1694,7 @@ electrolyzer の `input` は流体で、量は省略できます（省略する�
 }
 ```
 
-エントリーのキーは `recipe` の1つだけで、`name`（テキスト）、`result`（アイテム）、`ingredients` を持つオブジェクトです。`ingredients` は、それぞれが `stack`（アイテム）を1つ持つオブジェクトのリストです。ブリッジの `refresh` は、リロードで RDPL がリストを戻す前に、`name` でレシピを取り除きます。`name` にコロンがない場合は `arcanearchives` の名前空間になり、名前空間付きの場合はそのまま使われます。同じ名前は拒否されます。`remove` は、材料のスタックに一致する `input` か、`output` で指定します。
+エントリーのキーは `recipe` の1つだけで、`name`（テキスト）、`result`（アイテム）、`ingredients` を持つオブジェクトです。`ingredients` は、それぞれが `stack`（アイテムまたは `#ore` 名。任意で `* 数量` を付けられます。例: `"#gemDiamond * 2"`）を1つ持つオブジェクトのリストです。ブリッジの `refresh` は、リロードで RDPL がリストを戻す前に、`name` でレシピを取り除きます。`name` にコロンがない場合は `arcanearchives` の名前空間になり、名前空間付きの場合はそのまま使われます。同じ名前は拒否されます。`remove` は、材料のスタックに一致する `input` か、`output` で指定します。
 
 ### Arcane World
 
@@ -1620,7 +1909,7 @@ Astral Sorcery のブリッジは、Astral Sorcery が導入されていると�
 | `astralsorcery:altar`                       | 星の祭壇（アダプター）                   | `tier`（`discovery`、`attunement`、`constellation`、`trait` のいずれか）、`id`、`output`、`rows`、`key`、`outer`（省略可）、`starlight`（省略可、既定は1で、段階の上限まで）、`constellation`（省略可）、`attunement_slots`、`constellation_slots`、`trait_slots` |
 | `astralsorcery:chalice_interaction`         | 聖杯の液体の反応                         | `probability`（省略可、整数、既定は1）、`fluid1` と `fluid2`（流体名）、`action`（`chance1` と `chance2` を持つオブジェクト。どちらも省略可で既定は1.0。`result` も持つ）                                                                                         |
 | `astralsorcery:fountain`                    | 噴水                                     | `fluid`（流体名）、`rarity`（整数）、`guaranteedAmount`（整数）、`additionalRandomAmount`（整数）                                                                                                                                                                 |
-| `astralsorcery:grindstone`                  | 砥石                                     | `recipe`（`input`（アイテム1つ）、`output`（アイテム1つ）、`chance`（整数）、`doubleChance`（数値）を持つオブジェクト）                                                                                                                                           |
+| `astralsorcery:grindstone`                  | 砥石                                     | `recipe`（`input`（アイテム1つ）または `inputOre`（`ore` を持つオブジェクト。オアディクショナリーの名前）、`output`（アイテム1つ）、`chance`（整数）、`doubleChance`（数値）を持つオブジェクト）                                                                  |
 | `astralsorcery:infusion`                    | 星の注入                                 | `output`（アイテム1つ）、`input`（アイテム1つ）、`consumptionChance`（省略可、数値、既定は0.05）、`chalices`（省略可、`true` か `false`、既定は `true`）                                                                                                          |
 | `astralsorcery:infusion_low`                | 低消費の注入                             | `output`（アイテム1つ）、`input`（アイテム1つ）、`consumptionChance`（省略可、数値、既定は0.05）、`chalices`（省略可、`true` か `false`、既定は `true`）                                                                                                          |
 | `astralsorcery:light_transmutation`         | 光の変換                                 | `transmutation`（`input`（ブロックステート）、`output`（ブロックステート）、`cost`（数値）を持つオブジェクト）、`constellation`（省略可、主要な星座の名前）                                                                                                       |
@@ -1635,8 +1924,12 @@ Astral Sorcery のブリッジは、Astral Sorcery が導入されていると�
 | `astralsorcery:research`                    | 研究ノード（アダプター）                 | see Astral Sorcery の研究                                                                                                                                                                                                                                         |
 | `astralsorcery:constellation`               | 星座とシグネチャーアイテム（アダプター） | see Astral Sorcery の星座                                                                                                                                                                                                                                         |
 | `astralsorcery:perk_tree`                   | パークツリー（アダプター）               | see Astral Sorcery のパークツリー                                                                                                                                                                                                                                 |
+| `astralsorcery:stage_level_cap`             | ゲームステージによるパークレベルの上限   | `stage`（ゲームステージの名前）、`levelCap`（1から100までの整数）                                                                                                                                                                                                 |
+| `astralsorcery:stage_constellation`         | ゲームステージによる星座の発見           | `stage`（ゲームステージの名前）、`constellation`（星座の完全な名前。例 `astralsorcery.constellation.discidia`）                                                                                                                                                   |
 
 `astralsorcery:light_transmutation_block` はブロック入力の光の変換です。空の表示でブロック入力を与えると MOD が失敗するため、`inputDisplay` は必須です。`astralsorcery:lightwell_nocolor` は光の井戸のキーから `color` を除いたものを取り、GroovyScript と同じく色を登録しません。`astralsorcery:light_transmutation` と同じく、`constellation` は主要な星座だけを受け付けます。
+
+砥石の `recipe` は `input` か `inputOre` のどちらかを取ります。`inputOre` を使うと、そのオアディクショナリーのエントリーのアイテムがすべて挽かれます。`astralsorcery:stage_level_cap` と `astralsorcery:stage_constellation` は、Astral Sorcery、CraftTweaker、Game Stages の3つがそろっているときだけ MOD が読むため、3つ一緒に必要です。レベル上限は、そのステージを持っているあいだ、プレイヤーのパークレベルを制限します。1つ以上のステージが挙げられている星座は、そのステージのどれかを持つプレイヤーだけが発見でき、ステージが1つもない星座は全員に開かれたままです。
 
 ### Astral Sorcery の星座
 
@@ -1878,7 +2171,7 @@ Blood Magic のブリッジは Blood Magic が導入されているときだけ�
 
 ### Botania Tweaks
 
-Botania Tweaks のブリッジは Botania Tweaks が導入されているときだけ読み込まれます。
+Botania Tweaks のブリッジは Botania Tweaks が導入されているときだけ読み込まれます。アグロメレーションの構築とアグロメレーションのページは `botania_native` アダプターを通るため、そのブリッジファイルは `machine` を挙げます。
 
 ```json
 {
@@ -1889,11 +2182,31 @@ Botania Tweaks のブリッジは Botania Tweaks が導入されているとき�
 }
 ```
 
-| ブリッジ                      | キー                                                                                                                                                                                                                                                                         |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `botaniatweaks:agglomeration` | `inputs`（材料のリスト）、`output`（アイテム）、`mana?`、`colorStart?`、`colorEnd?`（整数。`mana` は既定で500000で、1以上。色は既定で0）、`center`、`edge`、`corner`（ブロックステート）、`centerReplacement?`、`edgeReplacement?`、`cornerReplacement?`（ブロックステート） |
+```json
+{
+  "bridge": "botaniatweaks:agglomeration_multiblock",
+  "add": [
+    { "inputs": ["minecraft:flint"], "output": "minecraft:diamond", "mana": 4242, "checker": { "five": "minecraft:stone", "four": "minecraft:cobblestone" }, "allReplacement": "minecraft:air" }
+  ]
+}
+```
 
-3つの `Replacement` キーは、既定では省かれるブロックステートです。`input` での `remove` は、`#center:<block>`、`#edge:<block>`、`#corner:<block>` を取り、それぞれ任意で `:<meta>` を付けられます。`inputs` は、`ingredient` の種類と同じくアイテムか鉱石名を取ります。
+```json
+{
+  "bridge": "botaniatweaks:agglomeration_page",
+  "add": [
+    { "entry": "botania.entry.terrasteel", "name": "mypack.page", "inputs": ["minecraft:flint"], "output": "minecraft:prismarine_shard" }
+  ]
+}
+```
+
+| ブリッジ                                 | キー                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `botaniatweaks:agglomeration`            | `inputs`（材料のリスト）、`output`（アイテム）、`mana?`、`colorStart?`、`colorEnd?`（整数。`mana` は既定で500000で、1以上。色は既定で0）、`center`、`edge`、`corner`（ブロックステート）、`centerReplacement?`、`edgeReplacement?`、`cornerReplacement?`（ブロックステート）                                                                                                                                                                                                                                                                                                                              |
+| `botaniatweaks:agglomeration_multiblock` | `inputs`（アイテムか `#` の鉱石名）、`output`（アイテム1つ）、`mana?`、`colorStart?`、`colorEnd?`（`mana` は既定で500000で、1以上。色は既定で255と65280）。多ブロックの構造は `center`、`edge`、`corner`、`all` で書くか、`checker`（`five` が中心と角、`four` が辺のオブジェクト）で書く。3つの形のどれかで、省くと中心はリビングロック、辺はラピスラズリブロック、角はリビングロック。置き換えは `centerReplacement`、`edgeReplacement`、`cornerReplacement`（いずれも省略可）か `allReplacement`、または `checkerReplacement` で書く。ブロックは `<mod>:<block>` の形で、任意で `:<meta>` を付けられる |
+| `botaniatweaks:agglomeration_page`       | `entry`（Lexicon のエントリー名）、`name`、`index?`（既定では最後のページの後）、および `botaniatweaks:agglomeration_multiblock` と同じレシピのキー                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+
+3つの `Replacement` キーは、既定では省かれるブロックステートです。`input` での `remove` は、`#center:<block>`、`#edge:<block>`、`#corner:<block>` を取り、それぞれ任意で `:<meta>` を付けられます。`inputs` は、`ingredient` の種類と同じくアイテムか鉱石名を取ります。`botaniatweaks:agglomeration` の `remove` は、さらに `#mana:<量>`、`#centerReplacement:<block>`、`#edgeReplacement:<block>`、`#cornerReplacement:<block>` を取り、`"exact": true` を付けると、CraftTweaker の remove と同じくレシピ全体に一致します（色は無視されます）。レシピが終わるときにブロックを消費するには（CraftTweaker の `consumeCenter`）、置き換えに `minecraft:air` を与えます。`botaniatweaks:agglomeration_multiblock` と `botaniatweaks:agglomeration_page` のブリッジは、入力と出力のアイテムで取り除きます。ページのブリッジで `remove` するときは `#<エントリー名>` かページ名を取り、そのアイテムの Lexicon の対応づけも落とします。
 
 ### Botanic Additions
 
@@ -2091,26 +2404,26 @@ Factory Tech のブリッジは Factory Tech が導入されているときだ�
 }
 ```
 
-| ブリッジ                        | キー                                                                                                  |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `factorytech:agitator`          | `input?`（アイテム）、`output?`（アイテム）、`fluidOut?`（液体）、`fluidA`（液体）、`fluidB?`（液体） |
-| `factorytech:centrifuge`        | `input`（アイテム）、`outputs`（アイテムのリスト）、`bad?`（true か false）                           |
-| `factorytech:compressor`        | `input`（アイテム）、`fluidIn?`（液体）、`output`（アイテム）                                         |
-| `factorytech:crucible`          | `input`（アイテム）、`output`（液体）                                                                 |
-| `factorytech:deep_drill`        | `output`（アイテム）、`weight?`（数値。既定は0）                                                      |
-| `factorytech:disassembler`      | `entity`（生きているエンティティーのレジストリー名）、`outputs`（アイテムのリスト）                   |
-| `factorytech:electroplater`     | `input`（アイテム）、`output`（アイテム）、`bad?`（true か false）                                    |
-| `factorytech:grindstone`        | `input`（アイテム）、`output`（アイテム）、`bad?`（true か false）                                    |
-| `factorytech:hightechfurnace`   | `input`（アイテム）、`output`（アイテム）、`bad?`（true か false）                                    |
-| `factorytech:magnet_centrifuge` | `input`（アイテム）、`outputs`（アイテムのリスト）、`bad?`（true か false）                           |
-| `factorytech:magnetizer`        | `input`（アイテム）、`output`（アイテム）、`bad?`（true か false）                                    |
-| `factorytech:metalcutter`       | `input`（アイテム）、`output`（アイテム）、`bad?`（true か false）                                    |
-| `factorytech:oredrill`          | `input`（アイテム）、`output`（アイテム）、`bad?`（true か false）                                    |
-| `factorytech:reclaimer`         | `input`（アイテム）、`output`（アイテム）、`bad?`（true か false）                                    |
-| `factorytech:refrigerator`      | `input`（液体）、`output`（アイテム）                                                                 |
-| `factorytech:river_grate`       | `weight?`（数値。既定は0）、`output`（アイテム）、`bad?`（true か false）                             |
-| `factorytech:saw`               | `input`（アイテム）、`output`（アイテム）、`bad?`（true か false）                                    |
-| `factorytech:temperer`          | `input`（アイテム）、`output`（アイテム）、`time?`（整数。既定は5）                                   |
+| ブリッジ                        | キー                                                                                                                  |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `factorytech:agitator`          | `input?`（アイテムまたは `#ore` 名）、`output?`（アイテム）、`fluidOut?`（液体）、`fluidA`（液体）、`fluidB?`（液体） |
+| `factorytech:centrifuge`        | `input`（アイテムまたは `#ore` 名）、`outputs`（アイテムのリスト）、`bad?`（true か false）                           |
+| `factorytech:compressor`        | `input`（アイテムまたは `#ore` 名）、`fluidIn?`（液体）、`output`（アイテム）                                         |
+| `factorytech:crucible`          | `input`（アイテムまたは `#ore` 名）、`output`（液体）                                                                 |
+| `factorytech:deep_drill`        | `output`（アイテム）、`weight?`（数値。既定は0）                                                                      |
+| `factorytech:disassembler`      | `entity`（生きているエンティティーのレジストリー名）、`outputs`（アイテムのリスト）                                   |
+| `factorytech:electroplater`     | `input`（アイテムまたは `#ore` 名）、`output`（アイテム）、`bad?`（true か false）                                    |
+| `factorytech:grindstone`        | `input`（アイテムまたは `#ore` 名）、`output`（アイテム）、`bad?`（true か false）                                    |
+| `factorytech:hightechfurnace`   | `input`（アイテムまたは `#ore` 名）、`output`（アイテム）、`bad?`（true か false）                                    |
+| `factorytech:magnet_centrifuge` | `input`（アイテムまたは `#ore` 名）、`outputs`（アイテムのリスト）、`bad?`（true か false）                           |
+| `factorytech:magnetizer`        | `input`（アイテムまたは `#ore` 名）、`output`（アイテム）、`bad?`（true か false）                                    |
+| `factorytech:metalcutter`       | `input`（アイテムまたは `#ore` 名）、`output`（アイテム）、`bad?`（true か false）                                    |
+| `factorytech:oredrill`          | `input`（アイテムまたは `#ore` 名）、`output`（アイテム）、`bad?`（true か false）                                    |
+| `factorytech:reclaimer`         | `input`（アイテムまたは `#ore` 名）、`output`（アイテム）、`bad?`（true か false）                                    |
+| `factorytech:refrigerator`      | `input`（液体）、`output`（アイテム）                                                                                 |
+| `factorytech:river_grate`       | `weight?`（数値。既定は0）、`output`（アイテム）、`bad?`（true か false）                                             |
+| `factorytech:saw`               | `input`（アイテムまたは `#ore` 名）、`output`（アイテム）、`bad?`（true か false）                                    |
+| `factorytech:temperer`          | `input`（アイテムまたは `#ore` 名）、`output`（アイテム）、`time?`（整数。既定は5）                                   |
 
 `bad?` のフラグは、省くと false になります。これは、取るすべての機械に当てはまり、遠心分離機も含みます。ドリルと川の格子の `weight` の値は、0 以上の数値で、既定は 0 です。分解機のエントリーは、`minecraft:zombie` のようなエンティティーのIDで一致させて削除し、その `entity` は生きているエンティティーでなければなりません。
 

@@ -231,6 +231,8 @@ public final class BridgePath {
 
         @Nullable public Object holder() { return field != null ? target : null; }
 
+        @Nullable public Class<?> type() { return field == null ? null : field.getType(); }
+
         @Nullable public Object get() {
             try {
                 if (field != null) { return field.get(target); }

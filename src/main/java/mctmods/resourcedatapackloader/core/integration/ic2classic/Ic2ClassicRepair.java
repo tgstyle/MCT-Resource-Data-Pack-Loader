@@ -20,16 +20,15 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.Tuple;
 
 final class Ic2ClassicRepair implements AdapterTarget {
-    private static final String REGISTRY = "ic2.core.block.machine.recipes.managers.CanningMachineRegistry";
     private static final String DAMAGE_ITEM = "ic2.api.item.ICustomDamageItem";
     private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("item", "meta", "input", "amount", "effect"));
     private final AdapterIssued issued = new AdapterIssued();
 
-    private static Map<Object, List<Object>> repairs(Object registry) throws ReflectiveOperationException { return ReflectionUtil.cast(AdapterReflect.access(AdapterReflect.type(REGISTRY), "repairMap").get(registry)); }
+    private static Map<Object, List<Object>> repairs() throws ReflectiveOperationException { return Ic2ClassicNativeAdapter.registryField("repairMap"); }
 
     @Override public List<Object> entries() throws ReflectiveOperationException {
         List<AdapterEntry> fresh = new ArrayList<>();
-        for (Map.Entry<Object, List<Object>> item : repairs(Ic2ClassicNativeAdapter.registry()).entrySet()) {
+        for (Map.Entry<Object, List<Object>> item : repairs().entrySet()) {
             for (Object tuple : item.getValue()) { fresh.add(new AdapterEntry(tuple, item.getKey())); }
         }
         return issued.stable(fresh);
@@ -50,7 +49,7 @@ final class Ic2ClassicRepair implements AdapterTarget {
 
     @Override public int remove(Object entry) throws ReflectiveOperationException {
         AdapterEntry held = (AdapterEntry) entry;
-        Map<Object, List<Object>> map = repairs(Ic2ClassicNativeAdapter.registry());
+        Map<Object, List<Object>> map = repairs();
         List<Object> list = map.get(held.values[0]);
         int index = list == null ? -1 : list.indexOf(held.key);
         if (index < 0) { return -1; }
@@ -61,7 +60,7 @@ final class Ic2ClassicRepair implements AdapterTarget {
 
     @Override public void restore(Object entry, int index) throws ReflectiveOperationException {
         AdapterEntry held = (AdapterEntry) entry;
-        List<Object> list = repairs(Ic2ClassicNativeAdapter.registry()).computeIfAbsent(held.values[0], key -> new ArrayList<>());
+        List<Object> list = repairs().computeIfAbsent(held.values[0], key -> new ArrayList<>());
         list.add(Math.min(index, list.size()), held.key);
     }
 

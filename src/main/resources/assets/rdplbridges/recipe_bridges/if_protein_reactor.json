@@ -1,7 +1,1 @@
-{
-  "id": "industrialforegoing:protein_reactor",
-  "requires": ["industrialforegoing"],
-  "class": "com.buuz135.industrial.api.recipe.ProteinReactorEntry",
-  "add": { "new": "com.buuz135.industrial.api.recipe.ProteinReactorEntry", "args": ["input:stack"] },
-  "list": { "field": "PROTEIN_REACTOR_ENTRIES", "input": ["getStack()"] }
-}
+{ "id": "industrialforegoing:protein_reactor", "requires": ["industrialforegoing"], "adapter": "industrialforegoing_native", "machine": "protein_reactor" }

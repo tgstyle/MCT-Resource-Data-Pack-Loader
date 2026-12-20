@@ -1,0 +1,6 @@
+{
+  "id": "thermalexpansion:food",
+  "requires": ["thermalexpansion"],
+  "adapter": "thermalexpansion_native",
+  "machine": "food"
+}

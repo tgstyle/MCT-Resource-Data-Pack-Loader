@@ -1,10 +1,6 @@
 {
   "id": "extrautils2:furnace",
   "requires": ["extrautils2"],
-  "class": "com.rwtema.extrautils2.api.machine.XUMachineFurnace",
-  "add": {
-    "method": "addRecipe",
-    "args": ["input:stack", "output:stack"]
-  },
-  "list": { "field": "INSTANCE.recipes_registry.recipes", "input": ["inputItemStackMap.SlotItem{input}"], "output": ["outputItemStackMap.SlotItem{output}"] }
+  "adapter": "extrautils2_native",
+  "machine": "furnace"
 }

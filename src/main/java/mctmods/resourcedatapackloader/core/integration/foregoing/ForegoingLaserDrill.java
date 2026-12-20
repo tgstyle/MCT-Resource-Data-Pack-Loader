@@ -26,6 +26,8 @@ final class ForegoingLaserDrill implements AdapterTarget {
     private static final String RARITY = ENTRY + "$OreRarity";
     private static final int LEVELS = 256;
     private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("output", "lens", "weight", "minY", "maxY", "whitelist", "blacklist"));
+    private static final List<String> REMOVE_KEYS = Collections.unmodifiableList(Arrays.asList("lens", "whitelist", "blacklist"));
+    private static final String REMOVE_WHERE = "A laser drill remove entry";
     private final AdapterIssued issued = new AdapterIssued();
 
     private static List<Object> uniques() throws ReflectiveOperationException {
@@ -91,6 +93,28 @@ final class ForegoingLaserDrill implements AdapterTarget {
         rebuild();
     }
 
+    @Override public List<String> removeKeys() { return REMOVE_KEYS; }
+
+    @Override public boolean removeMatches(Object entry, JsonObject remove) throws ReflectiveOperationException {
+        AdapterEntry held = (AdapterEntry) entry;
+        if (remove.has("lens")) {
+            Integer lens = AdapterJson.whole(remove, "lens", REMOVE_WHERE, 0, Short.MAX_VALUE);
+            if (lens == null || lens != number(held.values[0], "getLaserMeta")) { return false; }
+        }
+        return listed(remove, "whitelist", held.key, "getWhitelist") && listed(remove, "blacklist", held.key, "getBlacklist");
+    }
+
+    private static boolean listed(JsonObject remove, String member, Object rarity, String getter) throws ReflectiveOperationException {
+        if (!remove.has(member)) { return true; }
+        List<Object> held = AdapterReflect.copyOf(rarity, getter);
+        List<Biome> wanted = biomes(remove, member, REMOVE_WHERE);
+        if (wanted == null) { return false; }
+        for (Biome biome : wanted) {
+            if (held.contains(biome)) { return true; }
+        }
+        return false;
+    }
+
     private static void rebuild() throws ReflectiveOperationException {
         Class<?> type = AdapterReflect.type(ENTRY);
         List<Object> uniques = uniques();
@@ -125,7 +149,8 @@ final class ForegoingLaserDrill implements AdapterTarget {
 
     @Nullable private static List<Biome> biomes(JsonObject entry, String member, String where) {
         List<Biome> found = new ArrayList<>();
-        for (String id : Json.strings(entry, member)) {
+        String single = Json.text(entry.get(member));
+        for (String id : single != null ? Collections.singletonList(single) : Json.strings(entry, member)) {
             Biome biome = ForgeRegistries.BIOMES.getValue(new ResourceLocation(id.trim()));
             if (biome == null) { return AdapterJson.fail(where, member + " names the unknown biome " + id); }
             found.add(biome);

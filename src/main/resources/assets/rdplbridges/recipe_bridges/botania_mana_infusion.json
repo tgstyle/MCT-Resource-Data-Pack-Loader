@@ -4,7 +4,8 @@
   "class": "vazkii.botania.api.BotaniaAPI",
   "add": {
     "method": "registerManaInfusionRecipe",
-    "args": ["output:stack", "input:ingredient", "mana:int?=100"]
+    "args": ["output:stack", "input:ingredient", "mana:int?=100"],
+    "then": [{ "method": "setCatalyst", "args": ["catalyst:blockstate?"] }]
   },
-  "list": { "field": "manaInfusionRecipes", "input": ["getInput()"], "output": ["getOutput()"] }
+  "list": { "field": "manaInfusionRecipes", "input": ["getInput()"], "output": ["getOutput()"], "roles": { "catalyst": ["getCatalyst()"] } }
 }

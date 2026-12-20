@@ -1,0 +1,6 @@
+{
+  "id": "thermalexpansion:fossil_fuel",
+  "requires": ["thermalexpansion"],
+  "adapter": "thermalexpansion_native",
+  "machine": "fossil_fuel"
+}

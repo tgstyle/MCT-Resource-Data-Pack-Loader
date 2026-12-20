@@ -53,6 +53,8 @@ import zone.rong.mixinbooter.ILateMixinLoader;
         QUEUED.put("customspawner", () -> Loader.isModLoaded("customspawner") && !RDPLMixinPlugin.cubicChunksPresent());
         QUEUED.put("ic2", () -> Loader.isModLoaded("ic2") && !RDPLMixinPlugin.cubicChunksPresent());
         QUEUED.put("horsepower", () -> Loader.isModLoaded("horsepower"));
+        QUEUED.put("extrautils2", () -> Loader.isModLoaded("extrautils2"));
+        QUEUED.put("draconicevolution", () -> Loader.isModLoaded("draconicevolution"));
     }
 
     @Override public List<String> getMixinConfigs() {

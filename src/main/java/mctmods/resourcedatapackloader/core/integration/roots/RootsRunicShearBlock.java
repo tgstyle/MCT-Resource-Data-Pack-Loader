@@ -30,11 +30,11 @@ final class RootsRunicShearBlock extends RootsMapTarget {
     @Override public List<Object> outputs(Object entry) throws ReflectiveOperationException { return AdapterReflect.single(entry, "getDrop"); }
 
     @Override @Nullable Object build(JsonObject entry, ResourceLocation name, String where) throws ReflectiveOperationException {
-        IBlockState state = RootsNames.state(entry, "state", where);
+        if (!entry.has("display") && RootsPredicates.dynamic(entry.get("state"))) { return AdapterJson.fail(where, "display is required when state holds a predicate"); }
+        Object predicate = RootsPredicates.state(entry.get("state"), "state", where);
         IBlockState replacement = RootsNames.state(entry, "replacement", where);
         ItemStack output = AdapterJson.item(entry, "output", where);
-        if (state == null || replacement == null || output == null) { return null; }
-        Object predicate = RootsNames.predicate(state);
+        if (predicate == null || replacement == null || output == null) { return null; }
         ItemStack display = entry.has("display") ? AdapterJson.item(entry, "display", where) : displayOf(predicate, where);
         if (display == null) { return null; }
         return AdapterReflect.create(AdapterReflect.type(RECIPE), name, predicate, replacement, output.copy(), display.copy());

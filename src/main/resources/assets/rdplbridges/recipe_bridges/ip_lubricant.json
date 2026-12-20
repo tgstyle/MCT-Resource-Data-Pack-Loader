@@ -1,0 +1,7 @@
+{
+  "id": "immersivepetroleum:lubricant",
+  "requires": ["immersivepetroleum"],
+  "class": "flaxbeard.immersivepetroleum.api.crafting.LubricantHandler",
+  "add": { "method": "registerLubricant", "args": ["lubricant:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid", "amount:int"] },
+  "list": { "field": "lubricantAmounts", "by": "key", "input": ["this"], "output": [] }
+}

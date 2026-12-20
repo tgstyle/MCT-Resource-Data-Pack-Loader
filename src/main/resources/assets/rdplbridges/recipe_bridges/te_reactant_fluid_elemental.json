@@ -1,0 +1,6 @@
+{
+  "id": "thermalexpansion:reactant_fluid_elemental",
+  "requires": ["thermalexpansion"],
+  "adapter": "thermalexpansion_native",
+  "machine": "reactant_fluid_elemental"
+}

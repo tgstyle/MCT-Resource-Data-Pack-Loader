@@ -64,6 +64,14 @@ public final class GuardedAdapter implements BridgeAdapter {
         catch (ReflectiveOperationException | RuntimeException ex) { failed("add " + where, ex, null); }
     }
 
+    @Override public List<String> removeKeys() { return target.removeKeys(); }
+
+    @Override public boolean removeMatches(Object entry, JsonObject remove) {
+        if (disabled) { return false; }
+        try { return target.removeMatches(entry, remove); }
+        catch (ReflectiveOperationException | RuntimeException ex) { return failed("match a recipe to remove", ex, false); }
+    }
+
     private <T> T failed(String what, Exception ex, @Nullable T fallback) {
         Throwable cause = ex instanceof InvocationTargetException && ex.getCause() != null ? ex.getCause() : ex;
         ContentLog.LOGGER.error("Recipe bridge machine {} ({}): could not {}: {}", machine, adapter, what, cause.toString());

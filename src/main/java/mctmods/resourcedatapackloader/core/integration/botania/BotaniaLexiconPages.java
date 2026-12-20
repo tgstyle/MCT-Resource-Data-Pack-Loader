@@ -22,7 +22,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 
 final class BotaniaLexiconPages implements AdapterTarget {
-    private static final String ENTRY = "vazkii.botania.api.lexicon.LexiconEntry";
     private static final String PAGE = "vazkii.botania.api.lexicon.LexiconPage";
     private static final String MAPPINGS = "vazkii.botania.api.lexicon.LexiconRecipeMappings";
     private static final String PAGES = "vazkii.botania.common.lexicon.page.";
@@ -36,8 +35,6 @@ final class BotaniaLexiconPages implements AdapterTarget {
         RECIPE_PAGES.put("petal", new String[] {"petalRecipes", "PagePetalRecipe"});
         RECIPE_PAGES.put("elven", new String[] {"elvenTradeRecipes", "PageElvenRecipe"});
     }
-
-    private static List<Object> pagesOf(Object entry) throws ReflectiveOperationException { return ReflectionUtil.cast(AdapterReflect.access(AdapterReflect.type(ENTRY), "pages").get(entry)); }
 
     @Nullable private static Object page(String type, String name, JsonObject json, String where) throws ReflectiveOperationException {
         if ("text".equals(type)) { return AdapterReflect.create(AdapterReflect.type(PAGES + "PageText"), name); }
@@ -114,7 +111,7 @@ final class BotaniaLexiconPages implements AdapterTarget {
     @Override public List<Object> entries() throws ReflectiveOperationException {
         List<AdapterEntry> fresh = new ArrayList<>();
         for (Object entry : BotaniaLexiconEntries.all()) {
-            for (Object page : pagesOf(entry)) { fresh.add(new AdapterEntry(page, entry)); }
+            for (Object page : BotaniaNativeAdapter.pagesOf(entry)) { fresh.add(new AdapterEntry(page, entry)); }
         }
         return issued.stable(fresh);
     }
@@ -132,7 +129,7 @@ final class BotaniaLexiconPages implements AdapterTarget {
 
     @Override public int remove(Object entry) throws ReflectiveOperationException {
         AdapterEntry ref = (AdapterEntry) entry;
-        List<Object> pages = pagesOf(ref.values[0]);
+        List<Object> pages = BotaniaNativeAdapter.pagesOf(ref.values[0]);
         int index = pages.indexOf(ref.key);
         if (index < 0) { return -1; }
         pages.remove(index);
@@ -146,7 +143,7 @@ final class BotaniaLexiconPages implements AdapterTarget {
 
     @Override public void restore(Object entry, int index) throws ReflectiveOperationException {
         AdapterEntry ref = (AdapterEntry) entry;
-        List<Object> pages = pagesOf(ref.values[0]);
+        List<Object> pages = BotaniaNativeAdapter.pagesOf(ref.values[0]);
         int at = Math.min(index, pages.size());
         pages.add(at, ref.key);
         mapped(ref.values[0], ref.key, at);
@@ -160,7 +157,7 @@ final class BotaniaLexiconPages implements AdapterTarget {
         if (entryName == null || type == null || name == null) { AdapterJson.fail(where, "entry, type and name must be text"); return; }
         Object lexicon = BotaniaLexiconEntries.named(entryName);
         if (lexicon == null) { AdapterJson.fail(where, "entry " + entryName + " is unknown"); return; }
-        List<Object> pages = pagesOf(lexicon);
+        List<Object> pages = BotaniaNativeAdapter.pagesOf(lexicon);
         Integer index = AdapterJson.wholeOr(entry, "index", where, 0, pages.size(), pages.size());
         if (index == null) { return; }
         Object page = page(type, name, entry, where);

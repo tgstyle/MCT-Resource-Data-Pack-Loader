@@ -1,7 +1,7 @@
 {
   "id": "mekanism:osmium_compressor",
   "requires": ["mekanism"],
-  "class": "mekanism.common.recipe.RecipeHandler",
-  "add": { "method": "addOsmiumCompressorRecipe", "args": ["input:stack", "output:stack"] },
-  "list": { "field": "Recipe.OSMIUM_COMPRESSOR", "get": "get", "input": ["recipeInput.itemStack", "recipeInput.gasType"], "output": "recipeOutput.output" }
+  "class": "mctmods.resourcedatapackloader.core.integration.mekanism.MekanismGasRecipes",
+  "add": { "method": "addOsmiumCompressorRecipe", "args": ["input:stack", "gas:lookup:mekanism.api.gas.GasRegistry.getGas?", "output:stack"] },
+  "list": { "field": "OSMIUM_COMPRESSOR", "get": "get", "input": ["recipeInput.itemStack", "recipeInput.gasType"], "output": "recipeOutput.output" }
 }

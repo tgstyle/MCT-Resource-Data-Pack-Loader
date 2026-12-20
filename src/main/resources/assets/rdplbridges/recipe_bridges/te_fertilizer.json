@@ -1,0 +1,6 @@
+{
+  "id": "thermalexpansion:fertilizer",
+  "requires": ["thermalexpansion"],
+  "adapter": "thermalexpansion_native",
+  "machine": "fertilizer"
+}

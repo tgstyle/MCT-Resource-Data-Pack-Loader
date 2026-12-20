@@ -2,6 +2,6 @@
   "id": "actuallyadditions:empowerer",
   "requires": ["actuallyadditions"],
   "class": "de.ellpeck.actuallyadditions.api.ActuallyAdditionsAPI",
-  "add": { "method": "addEmpowererRecipe", "args": ["input:stack", "output:stack", "modifier1:stack", "modifier2:stack", "modifier3:stack", "modifier4:stack", "energyPerStand:int", "time:int", "particleColor:list:float"] },
+  "add": { "method": "addEmpowererRecipe", "args": ["input:stack", "output:stack", "modifier1:stack", "modifier2:stack", "modifier3:stack", "modifier4:stack", "energyPerStand:int", "time:int", "particleColor:list:float?=[0,0,0]"] },
   "list": { "field": "EMPOWERER_RECIPES", "input": ["input.getMatchingStacks|func_193365_a()"], "output": ["output"] }
 }

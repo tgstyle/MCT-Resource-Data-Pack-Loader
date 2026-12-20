@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.core.integration.arcanearchives;
 
 import mctmods.resourcedatapackloader.core.util.ReflectionUtil;
+import mctmods.resourcedatapackloader.core.util.bridge.AdapterIngredients;
 import mctmods.resourcedatapackloader.core.util.bridge.AdapterJson;
 import mctmods.resourcedatapackloader.core.util.bridge.AdapterReflect;
 import mctmods.resourcedatapackloader.core.util.bridge.AdapterTarget;
@@ -14,7 +15,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import javax.annotation.Nullable;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.util.ResourceLocation;
 
 final class ArcaneArchivesGemCutting implements AdapterTarget {
@@ -27,6 +30,23 @@ final class ArcaneArchivesGemCutting implements AdapterTarget {
     private static final List<String> STACK_KEYS = Collections.singletonList("stack");
 
     private static Object list() throws ReflectiveOperationException { return Objects.requireNonNull(AdapterReflect.field(AdapterReflect.type(LIST), "instance")); }
+
+    @Nullable private static Object ingredient(JsonObject holder, String where) throws ReflectiveOperationException {
+        String text = Json.text(holder.get("stack"));
+        if (text == null) { return AdapterJson.fail(where, "stack must be an item or an #ore name with an optional amount"); }
+        String trimmed = text.trim();
+        if (!trimmed.startsWith("#")) {
+            ItemStack stack = AdapterJson.itemText(trimmed, where);
+            return stack == null ? null : AdapterReflect.create(AdapterReflect.type(INGREDIENT), stack);
+        }
+        int star = trimmed.lastIndexOf('*');
+        int amount;
+        try { amount = star < 0 ? 1 : Integer.parseInt(trimmed.substring(star + 1).trim()); }
+        catch (NumberFormatException ex) { return AdapterJson.fail(where, "stack " + text + " has an amount that is not a number"); }
+        if (amount < 1) { return AdapterJson.fail(where, "stack " + text + " has an amount below 1"); }
+        Ingredient ore = AdapterIngredients.ingredient(star < 0 ? trimmed : trimmed.substring(0, star), where);
+        return ore == null ? null : AdapterReflect.create(AdapterReflect.type(INGREDIENT), ore, amount);
+    }
 
     @Override public List<Object> entries() throws ReflectiveOperationException {
         List<Object> held = ReflectionUtil.cast(Objects.requireNonNull(AdapterReflect.call(list(), "getRecipeList")));
@@ -66,9 +86,9 @@ final class ArcaneArchivesGemCutting implements AdapterTarget {
             if (!each.isJsonObject()) { AdapterJson.fail(where, "each ingredient must be an object with a stack"); return; }
             JsonObject holder = each.getAsJsonObject();
             Json.unknownKeys(holder, where, STACK_KEYS);
-            ItemStack stack = AdapterJson.item(holder, "stack", where);
-            if (stack == null) { return; }
-            ingredients.add(AdapterReflect.create(AdapterReflect.type(INGREDIENT), stack));
+            Object ingredient = ingredient(holder, where);
+            if (ingredient == null) { return; }
+            ingredients.add(ingredient);
         }
         String trimmed = name.trim();
         ResourceLocation id = trimmed.indexOf(':') >= 0 ? new ResourceLocation(trimmed) : new ResourceLocation(DOMAIN, trimmed);

@@ -1,0 +1,1 @@
+{ "id": "botaniatweaks:agglomeration_multiblock", "requires": ["botania_tweaks"], "adapter": "botania_native", "machine": "agglomeration" }

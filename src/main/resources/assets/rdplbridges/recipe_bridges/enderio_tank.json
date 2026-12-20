@@ -1,0 +1,1 @@
+{ "id": "enderio:tank", "requires": ["enderio"], "adapter": "enderio_xml", "machine": "tanking" }

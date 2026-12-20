@@ -1,10 +1,6 @@
 {
   "id": "extrautils2:resonator",
   "requires": ["extrautils2"],
-  "class": "com.rwtema.extrautils2.tile.TileResonator",
-  "add": {
-    "method": "register",
-    "args": ["input:stack", "output:stack", "energy:int", "ownerTag:boolean"]
-  },
-  "list": { "field": "resonatorRecipes", "input": ["input"], "output": ["output"] }
+  "adapter": "extrautils2_native",
+  "machine": "resonator"
 }

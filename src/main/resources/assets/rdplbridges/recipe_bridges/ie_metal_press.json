@@ -4,7 +4,8 @@
   "class": "blusunrize.immersiveengineering.api.crafting.MetalPressRecipe",
   "add": {
     "method": "addRecipe",
-    "args": ["output:stack", "input:ingredient", "mold:stack", "energy:int"]
+    "args": ["output:stack", "input:ingredient", "mold:stack", "energy:int"],
+    "then": [{ "method": "setInputSize", "args": ["inputSize:int?"] }]
   },
   "list": { "field": "recipeList", "input": ["getItemInputs()", "mold.stack"], "output": ["output", "getItemOutputs()", "mold.stack"] }
 }

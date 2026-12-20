@@ -1,0 +1,1 @@
+{ "id": "enderio:vat", "requires": ["enderio"], "adapter": "enderio_xml", "machine": "fermenting" }

@@ -21,21 +21,20 @@ import net.minecraft.util.Tuple;
 import net.minecraftforge.oredict.OreDictionary;
 
 final class Ic2ClassicCanner implements AdapterTarget {
-    private static final String REGISTRY = "ic2.core.block.machine.recipes.managers.CanningMachineRegistry";
     private static final String RECIPES = "ic2.api.recipe.Recipes";
     private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("container", "input", "output", "amount"));
     private final AdapterIssued issued = new AdapterIssued();
 
-    private static Map<Object, List<Object>> canning(Object registry) throws ReflectiveOperationException { return ReflectionUtil.cast(AdapterReflect.access(AdapterReflect.type(REGISTRY), "canning").get(registry)); }
+    private static Map<Object, List<Object>> canning() throws ReflectiveOperationException { return Ic2ClassicNativeAdapter.registryField("canning"); }
 
-    private static void clearVisible(Object registry) throws ReflectiveOperationException {
-        Map<?, ?> visible = ReflectionUtil.cast(AdapterReflect.access(AdapterReflect.type(REGISTRY), "canningVisible").get(registry));
+    private static void clearVisible() throws ReflectiveOperationException {
+        Map<?, ?> visible = Ic2ClassicNativeAdapter.registryField("canningVisible");
         visible.clear();
     }
 
     @Override public List<Object> entries() throws ReflectiveOperationException {
         List<AdapterEntry> fresh = new ArrayList<>();
-        for (Map.Entry<Object, List<Object>> container : canning(Ic2ClassicNativeAdapter.registry()).entrySet()) {
+        for (Map.Entry<Object, List<Object>> container : canning().entrySet()) {
             for (Object tuple : container.getValue()) { fresh.add(new AdapterEntry(tuple, container.getKey())); }
         }
         return issued.stable(fresh);
@@ -56,23 +55,21 @@ final class Ic2ClassicCanner implements AdapterTarget {
 
     @Override public int remove(Object entry) throws ReflectiveOperationException {
         AdapterEntry held = (AdapterEntry) entry;
-        Object registry = Ic2ClassicNativeAdapter.registry();
-        Map<Object, List<Object>> map = canning(registry);
+        Map<Object, List<Object>> map = canning();
         List<Object> list = map.get(held.values[0]);
         int index = list == null ? -1 : list.indexOf(held.key);
         if (index < 0) { return -1; }
         list.remove(index);
         if (list.isEmpty()) { map.remove(held.values[0]); }
-        clearVisible(registry);
+        clearVisible();
         return index;
     }
 
     @Override public void restore(Object entry, int index) throws ReflectiveOperationException {
         AdapterEntry held = (AdapterEntry) entry;
-        Object registry = Ic2ClassicNativeAdapter.registry();
-        List<Object> list = canning(registry).computeIfAbsent(held.values[0], key -> new ArrayList<>());
+        List<Object> list = canning().computeIfAbsent(held.values[0], key -> new ArrayList<>());
         list.add(Math.min(index, list.size()), held.key);
-        clearVisible(registry);
+        clearVisible();
     }
 
     @Override public void add(JsonObject entry, String where) throws ReflectiveOperationException {

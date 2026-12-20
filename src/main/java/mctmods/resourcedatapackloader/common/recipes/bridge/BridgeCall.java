@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.ReflectionUtil;
 
 import com.google.common.collect.Multimap;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
@@ -162,8 +163,22 @@ final class BridgeCall {
         for (CallSpec next : call.then()) {
             if (!next.args().isEmpty() && BridgeArgs.present(next, entry).isEmpty()) { continue; }
             if (result == null) { throw new Failed("there is no object to call " + next.target() + " on"); }
+            if (next.assigns()) {
+                assign(result, next, entry, where);
+                continue;
+            }
             step(result.getClass(), result, next.target(), next, entry, where);
         }
+    }
+
+    private static void assign(Object result, CallSpec set, JsonObject entry, String where) throws Failed {
+        BridgePath.Slot slot = BridgePath.fieldSlot(result, set.target());
+        Class<?> type = slot == null ? null : slot.type();
+        if (type == null) { throw new Failed("there is no field " + set.target() + " on " + result.getClass().getName()); }
+        ArgSpec spec = set.args().get(0);
+        JsonElement given = entry.has(spec.name()) ? entry.get(spec.name()) : spec.fallback();
+        Object value = given == null ? null : BridgeArgs.build(spec, given, type, where);
+        if (value == null || !slot.set(value)) { throw new Failed(null); }
     }
 
     private static Class<?> load(String name) throws Failed {

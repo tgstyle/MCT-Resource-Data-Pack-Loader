@@ -1,10 +1,6 @@
 {
   "id": "extrautils2:enchanter",
   "requires": ["extrautils2"],
-  "class": "com.rwtema.extrautils2.api.machine.XUMachineEnchanter",
-  "add": {
-    "method": "addRecipe",
-    "args": ["input:stack", "output:stack", "lapis:int", "energy:int", "gem:string"]
-  },
-  "list": { "field": "INSTANCE.recipes_registry.recipes", "input": ["inputItemStackMap.SlotItem{input}", "inputItemStackMap.SlotItem{input_lapis}"], "output": ["outputItemStackMap.SlotItem{output}"] }
+  "adapter": "extrautils2_native",
+  "machine": "enchanter"
 }

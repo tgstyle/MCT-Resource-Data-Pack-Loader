@@ -457,7 +457,7 @@ Název souboru si volíš sám, čte se jen složka a více souborů se skládá
 | `remove`   | ne      | seznam objektů | žádný   | Položky vyjmuté ze seznamu stroje. Každý objekt jmenuje `input`, `output`, nebo obojí, spolu s `shape` (`shaped` nebo `shapeless`) a `exact`, nebo je `{ "all": true }`, který seznam vyprázdní. Objekt bez žádného z nich se zaloguje a přeskočí |
 | `requires` | ne      | seznam textů   | žádný   | Id módů, namespace balíčků nebo položky `config:`, které musí být přítomny, jako u každé definice                                                                                                                                                 |
 
-`remove` nepotřebuje žádnou metodu módu: odpovídající položky se prostě vyjmou ze seznamu. `{ "all": true }` vyprázdní celý seznam dřív, než přijdou ostatní odebrání souboru a před jakékoli přidání, takže soubor může stroj vyčistit a přidat jen své vlastní recepty. Reload vrátí všechny odebrané položky zpět. `{ "all": true }` nefunguje na most, který používá adaptér, kde se takový pokyn zaloguje a ignoruje; jednotlivá odebrání fungují. Soubor, který jmenuje most, jehož mód chybí, se přeskočí s jedním informačním řádkem.
+`remove` nepotřebuje žádnou metodu módu: odpovídající položky se prostě vyjmou ze seznamu. `{ "all": true }` vyprázdní celý seznam dřív, než přijdou ostatní odebrání souboru a před jakékoli přidání, takže soubor může stroj vyčistit a přidat jen své vlastní recepty. Reload vrátí všechny odebrané položky zpět. `{ "all": true }` vyprázdní také most, který používá adaptér, například tabulku stroje Thermal Expansion. Soubor, který jmenuje most, jehož mód chybí, se přeskočí s jedním informačním řádkem.
 
 ```json
 {
@@ -484,6 +484,83 @@ Položka `remove` může jmenovat více textů pro `input` nebo `output` a `exac
 
 V `input` a `output` se přijme text nebo seznam textů a každý text v seznamu musí zasáhnout recept. S `exact: true` vedle nich musí každý výběr zasáhnout slot a každý slot receptu musí zasáhnout některý výběr. `shape` omezí shodu na recepty daného tvaru. Plyn se páruje jako `#gas:<name>` nebo holým názvem, tekutina holým názvem a třída entity id jejího registru entit, například `minecraft:zombie`. Tokeny role `#<role>:<id>[:meta]`, například `#catalyst:`, `#additive:` nebo `#no_additive`, a tokeny jména `#<name>` platí tam, kde most vystavuje; sekce každého módu jmenuje své tokeny. `exact` na mostu, jehož položky vystavují tokeny jména nebo role, selže, protože token zabere slot, který žádný výběr položky nezasáhne, proto tam použijte formu se seznamem.
 
+Některé mosty Immersive Engineering berou další argumenty nebo na odebrání odpovídají jinak, což stojí za vysvětlení. Tento soubor přidává recept obloukové pece typu Alloying, recept lisu na kovy, který bere 2 vstupní položky, a minerál rypadla, který funguje jen v Overworldu a Netheru:
+
+```json
+{
+  "bridge": "ie:arc_furnace",
+  "add": [
+    { "output": "minecraft:iron_ingot", "input": "minecraft:iron_ore", "time": 200, "energy": 512, "additives": [], "specialRecipeType": "Alloying" }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "ie:metal_press",
+  "remove": [{ "input": "immersiveengineering:mold:4" }],
+  "add": [
+    { "output": "minecraft:stick 0*4", "input": "minecraft:planks", "mold": "immersiveengineering:mold:2", "energy": 2400, "inputSize": 2 }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "ie:excavator",
+  "add": [
+    { "name": "mypack_gold", "weight": 20, "failChance": 0.1, "ores": ["oreGold"], "chances": [1.0], "whitelist": [0, -1] }
+  ]
+}
+```
+
+`specialRecipeType` je text, který manuál a skripty Immersive Engineering používají pro záložku obloukové pece: `Alloying`, `Ores` nebo `Recycling`. `inputSize` je počet předmětů, které lis bere ze vstupu. U `ie:excavator` jmenuje `whitelist` ID dimenzí, ve kterých se minerál smí generovat, a `blacklist` ty, kde ne; když nejsou ani jeden, platí výchozí černá listina módu. `remove` na `ie:metal_press`, které jmenuje předmět formy, odebere každý recept vyrobený s touto formou, a `remove` na `ie:blueprint`, jehož `input` je jméno kategorie, například `components`, odebere všechny recepty daného plánu. Paliva dieselového generátoru, palivo vrtáku a termoelektrické zdroje tepla jsou samostatné mosty:
+
+```json
+{
+  "bridge": "ie:diesel_fuel",
+  "remove": [{ "input": "biodiesel" }],
+  "add": [{ "fuel": "lava", "burnTime": 100 }]
+}
+```
+
+```json
+{
+  "bridge": "ie:thermoelectric",
+  "add": [{ "source": "blockGold", "kelvin": 900 }]
+}
+```
+
+`ie:diesel_fuel` bere jméno tekutiny a dobu hoření pro 1000 mB, `ie:drill_fuel` jen `fuel`, `ie:thermoelectric` jméno slovníku rud a teplotu v kelvinech, a `ie:thermoelectric_item` zapisuje zdroj jako objekt, například `{ "item": "minecraft:magma" }`. Odebrání jmenuje tekutinu, jméno rudy nebo předmět stejným způsobem.
+
+Immersive Petroleum a Immersive Technology mají ještě několik mostů, které jsou jen tekutina a jedno nebo dvě čísla. Tento soubor přidává nádrž, která se tvoří jen v Netheru a mimo studené biomy, palivo přenosného generátoru, mazivo, palivo motorového člunu a tekutinu, kterou potrubí Immersive Technology berou jako přirozeně natlakovanou:
+
+```json
+{
+  "bridge": "immersivepetroleum:reservoir",
+  "add": [
+    { "name": "mypack_lava", "fluid": "lava", "minSize": 1000, "maxSize": 5000, "replenishRate": 100, "weight": 20, "dimensionWhitelist": [-1], "biomeBlacklist": ["cold"] }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "immersivepetroleum:portable_generator_fuel",
+  "add": [{ "fuel": "lava", "fluxPerTick": 150, "mbPerTick": 2 }]
+}
+```
+
+```json
+{
+  "bridge": "immersivetech:pressurized_fluid",
+  "remove": [{ "input": "fluegas" }],
+  "add": [{ "fluid": "lava" }]
+}
+```
+
+Na `immersivepetroleum:reservoir` jsou `dimensionWhitelist` a `dimensionBlacklist` seznamy ID dimenzí a `biomeWhitelist` a `biomeBlacklist` seznamy jmen typů biomů, například `cold` nebo `hot`; whitelist má přednost před blacklistem stejného druhu, a když nejsou ani jeden, nádrž se tvoří všude. `immersivepetroleum:portable_generator_fuel` bere tekutinu, tok vytvořený za tik a počet mB za tik, `immersivepetroleum:motorboat_fuel` tekutinu (`fuel`) a `mbPerTick`, a `immersivepetroleum:lubricant` tekutinu (`lubricant`) a jeho `amount`, číslo, které pro něj Immersive Petroleum drží. `immersivetech:pressurized_fluid` bere jen `fluid`. Odebrání u těchto čtyř jmenuje tekutinu v `input`; u paliva přenosného generátoru vezme palivo ze seznamu platných paliv.
+
 Most je sám soubor JSON. Tento vymyšlený příklad dosáhne na seznam receptů jednoho módu s mlýnem:
 
 ```json
@@ -501,12 +578,12 @@ Most je sám soubor JSON. Tento vymyšlený příklad dosáhne na seznam recept�
 | `id`           | ano         | text `mod:name`            | žádný   | Id, které jmenují soubory `machine_recipes`. Dva balíčky nemohou definovat stejné id; soubor balíčku se stejným id jako most dodaný s RDPL ten dodaný nahradí                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `requires`     | ne          | seznam textů               | žádný   | Id módů, namespace balíčků nebo položky `config:`, které musí být přítomny. Most se jinak přeskočí                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `class`        | ano         | název třídy                | žádný   | Třída, která drží pole seznamu a volání přidání, plným jménem. Chybějící třída, nebo ta, kterou nelze na této straně použít, se zaloguje a most se přeskočí                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `add`          | ne          | objekt                     | žádný   | Volání, které přidá jeden recept. Má `method` (metodu `class`) nebo `new` (konstruktor), přesně jedno, dále `args`, seznam argumentů, a `then`, volání spuštěná nad objektem, který volání vrátí. Každé volání `then` má `method` a vlastní `args`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `add`          | ne          | objekt                     | žádný   | Volání, které přidá jeden recept. Má `method` (metodu `class`) nebo `new` (konstruktor), přesně jedno, dále `args`, seznam argumentů, a `then`, volání spuštěná nad objektem, který volání vrátí. Každé volání `then` má `method` a vlastní `args`, nebo `set`, který jmenuje veřejné pole toho objektu a bere přesně jeden argument, zapsaný do pole. Volání `then`, jehož volitelné argumenty jsou všechny vynechány, se přeskočí                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `list`         | ano         | objekt                     | žádný   | Kde jsou recepty. `field` je statické pole `class`. `get` je metoda bez argumentů volaná nad tím polem, když seznam leží o krok dál. `input` a `output` jmenují pole každé položky, která drží její vstupy a výstupy, jako text nebo seznam textů. `key` je `input` nebo `field:<name>` a je klíčem úložiště mapy, povinný u `new`. `roles` dává tokeny role ve tvaru `{ "<role>": ["<path>", ...] }`: každá cesta se čte jako `input` a každá hodnota, kam dosáhne, se stane vstupním tokenem `<role>:<id>`, který `remove` vybere jako `#<role>:<id>[:meta]`, takže most v JSON může vystavit díly, které nemají vlastní slot. `by`, `kind` a `sort` jsou popsány pod touto tabulkou                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `refresh`      | ne          | objekt nebo seznam objektů | žádný   | Volání s `method` nebo `new` a `args`, spuštěné poté, co most změní svůj seznam, nebo seznam takových volání spuštěných postupně. Selhání se zaloguje a další volání se přesto spustí. Volání může mít také `each`, popsané pod touto tabulkou                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `refresh_with` | ne          | objekt                     | žádný   | Hodnoty argumentů volání `refresh`, pojmenované jako v položce `machine_recipes`. Vyžaduje `refresh`; bez něj se klíč zaloguje a ignoruje. `{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }` je způsob, jak most dá svému volání refresh logickou hodnotu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `adapter`      | ne          | text                       | žádný   | Vestavěný adaptér podle jména, použitý místo `class`, `add`, `list` a `refresh`. Adaptéry jsou `enderio_xml` (viz Stroje Ender IO níže), `thermalexpansion_native` (stroje Thermal Expansion), `chisel_native`, `draconicevolution_native`, `industrialforegoing_native` (tři oddíly za Thermal Expansion) a `appliedenergistics2_native` (stroje Applied Energistics 2), `ic2classic_native` (stroje IndustrialCraft 2 Classic), `extrautils2_native` (stroje Extra Utilities 2), `botania_native` (stroje Botania), `astralsorcery_native` (stroje Astral Sorcery), `armorplus_native` (pracovní stoly ArmorPlus), `avaritia_native` (Avaritia Extreme Crafting Table), `extendedcrafting_native` (stůl Extended Crafting a Ender Crafter), `betterwithmods_native` (kovadlina Better With Mods), `pyrotech_native` (nastavení Pyrotech), `quarryplus_native` (Quarry Plus), `advancedmortars_native` (Advanced Mortars), `advancedrocketry_native` (Advanced Rocketry) a `alchemistry_native` (elektrolyzér Alchemistry); neznámé jméno, nebo jméno adaptéru, jehož mód není načten, se zaloguje a most se přeskočí |
-| `machine`      | s `adapter` | text                       | žádný   | Stroj, který adaptér krmí. U `enderio_xml` je to `alloying`, `sagmilling`, `enchanting` nebo `slicing`; ostatní adaptéry uvádějí své v dílčí sekci                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `machine`      | s `adapter` | text                       | žádný   | Stroj, který adaptér krmí. U `enderio_xml` je to `alloying`, `sagmilling`, `enchanting`, `slicing`, `fermenting`, `grinding`, `soulbinding`, `tanking`, `fuel` nebo `coolant`; ostatní adaptéry uvádějí své v dílčí sekci                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 Mod, který vedle svého seznamu receptů drží vlastní cache vyhledávání, potřebuje cache přestavět poté, co RDPL seznam upraví, jinak odstraněný recept dál funguje. Seznam `refresh` to zvládne. Volání s `each` pojmenuje cestu, zapsanou tak, jak se zapisuje pole `list`, která dává kolekci, a jeho `method` se spustí jednou pro každý prvek. Každý argument takového volání je `name:each`, který předá samotný prvek, a `then` se u něj nepovoluje. Dodané mosty strojů IC2 vyprázdní obě cache správce a každý zbylý recept přidají zpět:
 
@@ -607,6 +684,26 @@ Název `#ore` zadaný jako zásobník se rozvine v jeden recept pro každý pře
 
 Dodané mosty Mekanism používají `lookup` pro argumenty typu plynu a infuze.
 
+```json
+{
+  "bridge": "mekanism:osmium_compressor",
+  "add": [
+    { "input": "minecraft:glowstone_dust", "output": "minecraft:glowstone" }
+  ]
+}
+```
+
+Některé mosty Mekanism a Tinkers' Construct přijímají klíče, které ostatní mosty jejich modu nemají. Jejich úplné seznamy klíčů jsou v [referenci](11-reference.md).
+
+| Most                                                         | Poznámky                                                                                                                                                                                                                               |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mekanism:smelter`                                           | Energizovaná pec. `input` a `output` jsou zásobníky; fungují `add` i `remove`.                                                                                                                                                         |
+| `mekanism:osmium_compressor`, `mekanism:purification`        | `gas` je volitelné. Bez něj recept používá výchozí plyn stroje.                                                                                                                                                                        |
+| `mekanism:gas_conversion`                                    | Dělá z předmětu nebo názvu rudy plyn. `item` nebo `ore`, jedno z nich; `gas`, název plynu; `amount`, celé číslo. `remove` vyjme položku z mapy přeměny, ale v Mekanismově vlastním seznamu pro zobrazení (`gasToIngredients`) zůstane. |
+| `tconstruct:melting`, `tconstruct:melting_ore`               | `temperature` je volitelné a je to surová teplota Tinkers. Bez něj recept použije výchozí teplotu Tinkers.                                                                                                                             |
+| `tconstruct:entity_melting`, `tconstruct:entity_melting_key` | Oba přidávají stejný recept. `remove` v `entity_melting` se řídí podle `fluid`; `remove` v `entity_melting_key` se řídí podle id `entity`.                                                                                             |
+| `tconstruct:casting_table`, `tconstruct:casting_basin`       | Položka `remove` se páruje podle `cast`.                                                                                                                                                                                               |
+
 ### Stroje Ender IO
 
 Ender IO čte své recepty z XML, takže jeho dodané mosty používají adaptér `enderio_xml` místo `class`, `add` a `list`. RDPL zapisuje každou položku `add` jako recept Ender IO v XML a předává ji vlastnímu načítači Ender IO; položku `remove` odebírá ze živého seznamu stroje.
@@ -618,22 +715,41 @@ Ender IO čte své recepty z XML, takže jeho dodané mosty používají adapté
     { "output": "enderio:item_alloy_ingot 3" }
   ],
   "add": [
-    { "input": ["minecraft:iron_ingot", "#dustRedstone"], "output": "mypack:red_iron", "energy": 3000, "exp": 0.2 }
+    { "input": ["minecraft:iron_ingot", "#dustRedstone"], "output": "mypack:red_iron", "energy": 3000, "exp": 0.2, "level": "advanced" }
   ]
 }
 ```
 
 | Most                       | Stroj               | Klíče položky                                                                                                                                                                                                                                                                                                                                              |
 | -------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enderio:alloysmelter`     | Alloy Smelter       | `input`, jedna až tři položky; `output`, jedna položka; `energy`, nepovinné, výchozí 5000 (hodnota pod 1 použije 5000); `exp`, nepovinné, výchozí 0, na 0 se nastaví, když je pod 0, a zachová se, když je nad 1                                                                                                                                           |
+| `enderio:alloysmelter`     | Alloy Smelter       | `input`, jedna až tři položky; `output`, jedna položka; `energy`, nepovinné, výchozí 5000 (hodnota pod 1 použije 5000); `exp`, nepovinné, výchozí 0, na 0 se nastaví, když je pod 0, a zachová se, když je nad 1; `level`, nepovinné, `any`, `simple`, `normal` nebo `advanced`, stupeň Alloy Smelteru, který recept smí spustit, výchozí `any`            |
 | `enderio:sagmill`          | SAG Mill            | `input`, jedna položka; `output`, jedna až čtyři položky; `energy`, nepovinné, výchozí 5000 (hodnota pod 1 použije 5000); `chance`, číslo od 0 do 1, nebo seznam takových čísel, jedno pro každý výstup v pořadí, výchozí 1; `bonus`, `none`, `multiply_output` nebo `chance_only`, výchozí `none`; `level`, nepovinné, `simple`, `normal` nebo `advanced` |
 | `enderio:sagmill_grinding` | SAG Mill (grinding) | `input`, jedna položka bez počtu; `duration`, celé číslo větší než 0; `chance`, `power` a `grinding`, násobitele větší než 0, každý nepovinný s výchozí hodnotou 1; hodnoty nad 5 se omezí na 5                                                                                                                                                            |
-| `enderio:enchanter`        | Enchanter           | `input`, jedna položka; `enchantment`, id kouzla; `cost` větší než 0, výchozí 1                                                                                                                                                                                                                                                                            |
-| `enderio:slicensplice`     | Slice'n'Splice      | `input`, jedna až šest položek; `output`, jedna položka; `energy`, nepovinné, výchozí 5000 (hodnota pod 1 použije 5000)                                                                                                                                                                                                                                    |
+| `enderio:enchanter`        | Enchanter           | `input`, jedna položka, jejíž počet je množství na úroveň; `enchantment`, id kouzla; `cost` větší než 0, výchozí 1, násobitel ceny                                                                                                                                                                                                                         |
+| `enderio:slicensplice`     | Slice'n'Splice      | `input`, jedna až šest položek; `output`, jedna položka; `energy`, nepovinné, výchozí 5000 (hodnota pod 1 použije 5000); `xp`, nepovinné, zkušenosti, které výstup dá, výchozí 0 (hodnota pod 0 použije 0)                                                                                                                                                 |
+| `enderio:soulbinder`       | Soul Binder         | `input`, jedna položka; `output`, jedna položka; `entity`, id entity nebo seznam takových id, duše, které recept přijímá (neznámé id přeskočí položku); `energy`, nepovinné, výchozí 5000; `levels`, nepovinné, od 1 do 100, výchozí 2, stupně zkušeností, které recept stojí                                                                              |
+| `enderio:tank`             | Tank                | `type`, `fill` nebo `empty`; `input`, jedna položka; `fluid`, text jako `"water 500"`, výchozí množství 1000; `output`, nepovinné, jedna položka                                                                                                                                                                                                           |
+| `enderio:fuel`             | Fuel                | `fluid`, jméno tekutiny; `perTick`, celé číslo větší než 0, množství spálené za každý tik; `ticks`, celé číslo větší než 0, jak dlouho jedna dávka hoří                                                                                                                                                                                                    |
+| `enderio:coolant`          | Coolant             | `fluid`, jméno tekutiny; `amount`, číslo větší než 0, chladicí hodnota tekutiny                                                                                                                                                                                                                                                                            |
+| `enderio:vat`              | Vat                 | `input`, jedna nebo dvě položky, jedna na slot, vždy počet 1; `inputFluid` a `outputFluid`, text jako `"water 500"`, obě množství větší než 0; `energy`, nepovinné, výchozí 5000                                                                                                                                                                           |
 
 Položka se zapisuje jako u `stack`, nebo jako název ore dictionary začínající `#`. Položka se špatným počtem, neznámý předmět nebo kouzlo, nebo název rudy bez předmětů se zaloguje a přeskočí dřív, než ji Ender IO uvidí, protože Ender IO hru v tak pozdní fázi zastaví u receptu, který nedokáže přečíst. Enchanter klíčuje recept podle jeho vstupu, takže přidaný recept, jehož vstup už používá recept Ender IO, ten recept nahradí; po novém načtení se vrátí zpět.
 
 `enderio:sagmill_grinding` bere jednu položku jako `input` bez počtu a položka `remove` se páruje podle `input`.
+
+```json
+{
+  "bridge": "enderio:soulbinder",
+  "remove": [
+    { "input": "enderio:item_soul_vial", "output": "enderio:item_soul_vial" }
+  ],
+  "add": [
+    { "input": "minecraft:emerald", "output": "mypack:soul_gem", "entity": ["minecraft:villager", "minecraft:witch"], "energy": 20000, "levels": 4 }
+  ]
+}
+```
+
+Položka `remove` Soul Binderu se páruje podle stacků předmětů `input` a `output`. Položka `remove` Tanku se páruje podle předmětu spolu s tekutinou, která je u receptu `fill` v `input` a u receptu `empty` v `output`. `enderio:fuel` a `enderio:coolant` se odebírají pomocí `{ "input": "<jméno tekutiny>" }`. Položka `remove` Vatu vypíše v `input` jeden předmět na slot a vstupní tekutinu, v `output` jen výstupní tekutinu; vestavěné recepty Vatu z Ender IO čtou vstupní tekutinu jako 1000 bez ohledu na násobitel předmětu, takže tekutinu pojmenujte bez množství.
 
 ### Stroje Thermal Expansion
 
@@ -651,35 +767,66 @@ Mosty Thermal Expansion se načtou jen tehdy, když je nainstalovaný Thermal Ex
 }
 ```
 
-| Most                                  | Stroj                        | Klíče položky                                                                                                                                                                                                                                                                                                  |
-| ------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `thermalexpansion:pulverizer`         | Pulverizer                   | `energy`, int, nepovinné, výchozí 4000; `input`, jeden předmět; `output`, jeden předmět; `secondary`, jeden předmět, nepovinný, výchozí `empty`; `chance`, int, nepovinné, výchozí 0                                                                                                                           |
-| `thermalexpansion:sawmill`            | Sawmill                      | `energy`, int, nepovinné, výchozí 2000; `input`, jeden předmět; `output`, jeden předmět; `secondary`, jeden předmět, nepovinný, výchozí `empty`; `chance`, int, nepovinné, výchozí 0                                                                                                                           |
-| `thermalexpansion:furnace`            | Redstone Furnace             | `energy`, int, nepovinné, výchozí 2000; `input`, jeden předmět; `output`, jeden předmět                                                                                                                                                                                                                        |
-| `thermalexpansion:furnace_pyrolysis`  | Pyrolyzer                    | `energy`, int, nepovinné, výchozí 2000; `input`, jeden předmět; `output`, jeden předmět; `creosote`, int, nepovinné, výchozí 0                                                                                                                                                                                 |
-| `thermalexpansion:charger`            | Charger                      | `energy`, int, nepovinné, výchozí 8000; `input`, jeden předmět; `output`, jeden předmět                                                                                                                                                                                                                        |
-| `thermalexpansion:smelter`            | Induction Smelter            | `energy`, int, nepovinné, výchozí 4000; `primaryInput`, jeden předmět; `secondaryInput`, jeden předmět; `primaryOutput`, jeden předmět; `secondaryOutput`, jeden předmět, nepovinný, výchozí `empty`; `secondaryChance`, int, nepovinné, výchozí 0                                                             |
-| `thermalexpansion:insolator`          | Phytogenic Insolator         | `energy`, int, nepovinné, výchozí 4800; `primary`, jeden předmět; `secondary`, jeden předmět; `output`, jeden předmět; `water`, int, nepovinné, výchozí 0; `byproduct`, jeden předmět, nepovinný, výchozí `empty`; `chance`, int, nepovinné, výchozí 0, nejméně 0; `type`, enum, nepovinný, výchozí `STANDARD` |
-| `thermalexpansion:crucible`           | Magma Crucible               | `energy`, int, nepovinné, výchozí 8000; `input`, jeden předmět; `output`, jedna tekutina                                                                                                                                                                                                                       |
-| `thermalexpansion:brewer`             | Alchemical Imbuer            | `energy`, int, nepovinné, výchozí 4800; `input`, jeden předmět; `inputFluid`, jedna tekutina; `outputFluid`, jedna tekutina                                                                                                                                                                                    |
-| `thermalexpansion:compactor_plate`    | Compactor (plate)            | `energy`, int, nepovinné, výchozí 4000; `input`, jeden předmět; `output`, jeden předmět; `mode`, enum, nepovinný, výchozí režim souboru (PLATE)                                                                                                                                                                |
-| `thermalexpansion:compactor_coin`     | Compactor (coin)             | `energy`, int, nepovinné, výchozí 4000; `input`, jeden předmět; `output`, jeden předmět; `mode`, enum, nepovinný, výchozí režim souboru (COIN)                                                                                                                                                                 |
-| `thermalexpansion:compactor_gear`     | Compactor (gear)             | `energy`, int, nepovinné, výchozí 4000; `input`, jeden předmět; `output`, jeden předmět; `mode`, enum, nepovinný, výchozí režim souboru (GEAR)                                                                                                                                                                 |
-| `thermalexpansion:transposer_fill`    | Fluid Transposer (fill)      | `energy`, int, nepovinné, výchozí 400; `input`, jeden předmět; `output`, jeden předmět, nepovinný, výchozí `empty`; `fluid`, jedna tekutina; `chance`, int, nepovinné, výchozí 0, od 0 do 100; `reversible`, boolean, nepovinný, výchozí `false`                                                               |
-| `thermalexpansion:transposer_extract` | Fluid Transposer (extract)   | `energy`, int, nepovinné, výchozí 400; `input`, jeden předmět; `output`, jeden předmět, nepovinný, výchozí `empty`; `fluid`, jedna tekutina; `chance`, int, nepovinné, výchozí 0, od 0 do 100; `reversible`, boolean, nepovinný, výchozí `false`                                                               |
-| `thermalexpansion:centrifuge`         | Centrifuge                   | `energy`, int, nepovinné, výchozí 2000; `input`, jeden předmět; `output`, seznam předmětů; `chance`, seznam celých čísel od 0 do 100, nepovinný, výchozí 100 pro každý výstup; `fluid`, jedna tekutina, nepovinná                                                                                              |
-| `thermalexpansion:centrifuge_mobs`    | Centrifuge (mobs)            | `energy`, int, nepovinné, výchozí 2000; `input`, jeden předmět; `output`, seznam předmětů; `chance`, seznam celých čísel, povinný; `fluid`, jedna tekutina, nepovinná                                                                                                                                          |
-| `thermalexpansion:refinery`           | Fractionating Still          | `energy`, int, nepovinné, výchozí 5000; `input`, jedna tekutina; `output`, jedna tekutina; `item`, jeden předmět, nepovinný, výchozí `empty`; `chance`, int, nepovinné, výchozí 0                                                                                                                              |
-| `thermalexpansion:refinery_potion`    | Fractionating Still (potion) | `energy`, int, nepovinné, výchozí 5000; `input`, jedna tekutina; `output`, jedna tekutina; `item`, jeden předmět, nepovinný, výchozí `empty`; `chance`, int, nepovinné, výchozí 0, od 0 do 100                                                                                                                 |
-| `thermalexpansion:enchanter`          | Arcane Ensorcellator         | `energy`, int, nepovinné, výchozí 4000; `primaryInput`, jeden předmět; `secondaryInput`, jeden předmět; `output`, jeden předmět; `experience`, int, nepovinné, výchozí 500; `type`, enum, nepovinný, výchozí `STANDARD`                                                                                        |
-| `thermalexpansion:factorizer`         | Pneumatic Servo              | `input`, jeden předmět; `output`, jeden předmět; `reverse`, boolean, nepovinný, výchozí `false`                                                                                                                                                                                                                |
-| `thermalexpansion:factorizer_reverse` | Pneumatic Servo (reverse)    | `input`, jeden předmět; `output`, jeden předmět; `reverse`, boolean, nepovinný, výchozí `true`                                                                                                                                                                                                                 |
-| `thermalexpansion:reactant`           | Reactant Dynamo              | `reactant`, jeden předmět; `fluid`, jedna tekutina; `energy`, int, nepovinné, výchozí 100000, od 10000 do 200000000                                                                                                                                                                                            |
-| `thermalexpansion:reactant_elemental` | Reactant Dynamo (elemental)  | `reactant`, jeden předmět; `fluid`, jedna tekutina; `energy`, int, od 10000 do 200000000, povinný                                                                                                                                                                                                              |
+Položka pro mob na `thermalexpansion:centrifuge_mobs` jmenuje entitu a most s pevnou sadou, například `thermalexpansion:food`, bere jen `input`.
 
-Položka `remove` se páruje podle `input` a `output`, mosty Reactant odebírají podle `input` (`reactant`) a nic jiného. Klíče označené jako volitelné lze vynechat; každý jiný klíč je povinný. Mosty `transposer_fill`, `insolator` a `refinery_potion` nahradí recept se stejným klíčem místo odmítnutí přidání. Klíče `chance` mostů `transposer_extract`, `transposer_fill` a `refinery_potion` berou 0 až 100 a `chance` mostu `insolator` bere 0 nebo víc.
+```json
+{
+  "bridge": "thermalexpansion:centrifuge_mobs",
+  "remove": [
+    { "input": "minecraft:zombie" }
+  ],
+  "add": [
+    { "entity": "minecraft:cow", "xp": 100, "output": ["minecraft:leather", "minecraft:beef"], "chance": [50, 25] }
+  ]
+}
+```
 
-Adaptér `thermalexpansion_native` dosáhne na stroj Thermal Expansion podle jeho jména, ne podle třídy, takže most místo `class`, `add` a `list` jmenuje `machine`. Tento adaptér používá i 13 mostů, které berou recept podle vlastních argumentů metody: `compactor_plate`, `compactor_coin`, `compactor_gear`, `factorizer`, `factorizer_reverse`, `transposer_fill`, `transposer_extract`, `insolator`, `refinery_potion`, `reactant`, `reactant_elemental`, `centrifuge` a `centrifuge_mobs`. Soubor mostu pro Magmatic Dynamo nastavuje `"id": "thermalexpansion:magmatic"`, `"requires": ["thermalexpansion"]`, `"adapter": "thermalexpansion_native"` a `"machine": "magmatic"`; jeho soubor machine_recipes vypadá takto.
+```json
+{
+  "bridge": "thermalexpansion:fossil_fuel",
+  "add": [
+    { "input": "creosote" }
+  ]
+}
+```
+
+| Most                                        | Stroj                        | Klíče položky                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `thermalexpansion:pulverizer`               | Pulverizer                   | `energy`, int, nepovinné, výchozí 4000; `input`, jeden předmět; `output`, jeden předmět; `secondary`, jeden předmět, nepovinný, výchozí `empty`; `chance`, int, nepovinné, výchozí 0                                                                                                                           |
+| `thermalexpansion:sawmill`                  | Sawmill                      | `energy`, int, nepovinné, výchozí 2000; `input`, jeden předmět; `output`, jeden předmět; `secondary`, jeden předmět, nepovinný, výchozí `empty`; `chance`, int, nepovinné, výchozí 0                                                                                                                           |
+| `thermalexpansion:furnace`                  | Redstone Furnace             | `energy`, int, nepovinné, výchozí 2000; `input`, jeden předmět; `output`, jeden předmět                                                                                                                                                                                                                        |
+| `thermalexpansion:furnace_pyrolysis`        | Pyrolyzer                    | `energy`, int, nepovinné, výchozí 2000; `input`, jeden předmět; `output`, jeden předmět; `creosote`, int, nepovinné, výchozí 0                                                                                                                                                                                 |
+| `thermalexpansion:charger`                  | Charger                      | `energy`, int, nepovinné, výchozí 8000; `input`, jeden předmět; `output`, jeden předmět                                                                                                                                                                                                                        |
+| `thermalexpansion:smelter`                  | Induction Smelter            | `energy`, int, nepovinné, výchozí 4000; `primaryInput`, jeden předmět; `secondaryInput`, jeden předmět; `primaryOutput`, jeden předmět; `secondaryOutput`, jeden předmět, nepovinný, výchozí `empty`; `secondaryChance`, int, nepovinné, výchozí 0                                                             |
+| `thermalexpansion:insolator`                | Phytogenic Insolator         | `energy`, int, nepovinné, výchozí 4800; `primary`, jeden předmět; `secondary`, jeden předmět; `output`, jeden předmět; `water`, int, nepovinné, výchozí 0; `byproduct`, jeden předmět, nepovinný, výchozí `empty`; `chance`, int, nepovinné, výchozí 0, nejméně 0; `type`, enum, nepovinný, výchozí `STANDARD` |
+| `thermalexpansion:crucible`                 | Magma Crucible               | `energy`, int, nepovinné, výchozí 8000; `input`, jeden předmět; `output`, jedna tekutina                                                                                                                                                                                                                       |
+| `thermalexpansion:brewer`                   | Alchemical Imbuer            | `energy`, int, nepovinné, výchozí 4800; `input`, jeden předmět; `inputFluid`, jedna tekutina; `outputFluid`, jedna tekutina                                                                                                                                                                                    |
+| `thermalexpansion:compactor_plate`          | Compactor (plate)            | `energy`, int, nepovinné, výchozí 4000; `input`, jeden předmět; `output`, jeden předmět; `mode`, enum, nepovinný, výchozí režim souboru (PLATE)                                                                                                                                                                |
+| `thermalexpansion:compactor_coin`           | Compactor (coin)             | `energy`, int, nepovinné, výchozí 4000; `input`, jeden předmět; `output`, jeden předmět; `mode`, enum, nepovinný, výchozí režim souboru (COIN)                                                                                                                                                                 |
+| `thermalexpansion:compactor_gear`           | Compactor (gear)             | `energy`, int, nepovinné, výchozí 4000; `input`, jeden předmět; `output`, jeden předmět; `mode`, enum, nepovinný, výchozí režim souboru (GEAR)                                                                                                                                                                 |
+| `thermalexpansion:transposer_fill`          | Fluid Transposer (fill)      | `energy`, int, nepovinné, výchozí 400; `input`, jeden předmět; `output`, jeden předmět, nepovinný, výchozí `empty`; `fluid`, jedna tekutina; `chance`, int, nepovinné, výchozí 0, od 0 do 100; `reversible`, boolean, nepovinný, výchozí `false`                                                               |
+| `thermalexpansion:transposer_extract`       | Fluid Transposer (extract)   | `energy`, int, nepovinné, výchozí 400; `input`, jeden předmět; `output`, jeden předmět, nepovinný, výchozí `empty`; `fluid`, jedna tekutina; `chance`, int, nepovinné, výchozí 0, od 0 do 100; `reversible`, boolean, nepovinný, výchozí `false`                                                               |
+| `thermalexpansion:centrifuge`               | Centrifuge                   | `energy`, int, nepovinné, výchozí 2000; `input`, jeden předmět; `output`, seznam předmětů; `chance`, seznam celých čísel od 0 do 100, nepovinný, výchozí 100 pro každý výstup; `fluid`, jedna tekutina, nepovinná                                                                                              |
+| `thermalexpansion:centrifuge_mobs`          | Centrifuge (mobs)            | Buď `energy`, int, nepovinné, výchozí 2000; `input`, jeden předmět; `output`, seznam předmětů; `chance`, seznam celých čísel, povinný; `fluid`, jedna tekutina, nepovinná. Nebo, s klíčem `entity`, recept morbu jak je uvedený v tabulce níže                                                                 |
+| `thermalexpansion:compactor_all`            | Compactor (všechny módy)     | `energy`, int, nepovinné, výchozí 4000; `input`, jeden předmět; `output`, jeden předmět; `mode`, enum, nepovinný, výchozí režim souboru (ALL)                                                                                                                                                                  |
+| `thermalexpansion:fossil_fuel`              | Fractionating Still (fossil) | `input`, jedna tekutina                                                                                                                                                                                                                                                                                        |
+| `thermalexpansion:bio_fuel`                 | Fractionating Still (bio)    | `input`, jedna tekutina                                                                                                                                                                                                                                                                                        |
+| `thermalexpansion:food`                     | Redstone Furnace (jídlo)     | `input`, jeden předmět                                                                                                                                                                                                                                                                                         |
+| `thermalexpansion:fertilizer`               | Phytogenic Insolator (zámek) | `input`, jeden předmět                                                                                                                                                                                                                                                                                         |
+| `thermalexpansion:flux`                     | Induction Smelter (zámek)    | `input`, jeden předmět                                                                                                                                                                                                                                                                                         |
+| `thermalexpansion:arcana`                   | Arcane Ensorcellator (zámek) | `input`, jeden předmět                                                                                                                                                                                                                                                                                         |
+| `thermalexpansion:reactant_fluid_elemental` | Reactant Dynamo (tekutiny)   | `input`, jedna tekutina                                                                                                                                                                                                                                                                                        |
+| `thermalexpansion:refinery`                 | Fractionating Still          | `energy`, int, nepovinné, výchozí 5000; `input`, jedna tekutina; `output`, jedna tekutina; `item`, jeden předmět, nepovinný, výchozí `empty`; `chance`, int, nepovinné, výchozí 0                                                                                                                              |
+| `thermalexpansion:refinery_potion`          | Fractionating Still (potion) | `energy`, int, nepovinné, výchozí 5000; `input`, jedna tekutina; `output`, jedna tekutina; `item`, jeden předmět, nepovinný, výchozí `empty`; `chance`, int, nepovinné, výchozí 0, od 0 do 100                                                                                                                 |
+| `thermalexpansion:enchanter`                | Arcane Ensorcellator         | `energy`, int, nepovinné, výchozí 4000; `primaryInput`, jeden předmět; `secondaryInput`, jeden předmět; `output`, jeden předmět; `experience`, int, nepovinné, výchozí 500; `type`, enum, nepovinný, výchozí `STANDARD`                                                                                        |
+| `thermalexpansion:factorizer`               | Pneumatic Servo              | `input`, jeden předmět; `output`, jeden předmět; `reverse`, boolean, nepovinný, výchozí `false`                                                                                                                                                                                                                |
+| `thermalexpansion:factorizer_reverse`       | Pneumatic Servo (reverse)    | `input`, jeden předmět; `output`, jeden předmět; `reverse`, boolean, nepovinný, výchozí `true`                                                                                                                                                                                                                 |
+| `thermalexpansion:reactant`                 | Reactant Dynamo              | `reactant`, jeden předmět; `fluid`, jedna tekutina; `energy`, int, nepovinné, výchozí 100000, od 10000 do 200000000                                                                                                                                                                                            |
+| `thermalexpansion:reactant_elemental`       | Reactant Dynamo (elemental)  | `reactant`, jeden předmět; `fluid`, jedna tekutina; `energy`, int, od 10000 do 200000000, povinný                                                                                                                                                                                                              |
+
+Položka `remove` se páruje podle `input` a `output`, mosty Reactant odebírají podle `input` (`reactant`) a nic jiného. Klíče označené jako volitelné lze vynechat; každý jiný klíč je povinný. Položka pro mob na `centrifuge_mobs` bere `entity`, id entity, kterou Thermal Expansion povoluje jako morb; `xp`, int, nepovinné, výchozí 0; `energy`, int, nepovinné, výchozí 4000; `output`, seznam předmětů; `chance`, seznam celých čísel, jedno pro každý výstup; a `fluid`, jedna tekutina, nepovinná. Když `fluid` chybí a `xp` je větší než 0, tekutinou je zkušenost v hodnotě `xp` krát 20. Přidá se standardní recept morbu i znovupoužitelný a položka `remove` na `centrifuge_mobs` může jmenovat id entity jako svůj `input`, aby odebrala oba. Sedm mostů s pevnou sadou (`fossil_fuel`, `bio_fuel`, `food`, `fertilizer`, `flux`, `arcana` a `reactant_fluid_elemental`) přidá nebo odebere jeden `input` v seznamech tekutin a zamčených předmětů, které má Thermal Expansion, a tekutina se píše jménem. `{ "all": true }` vyprázdní kteroukoli z těchto tabulek. Mosty `transposer_fill`, `insolator` a `refinery_potion` nahradí recept se stejným klíčem místo odmítnutí přidání. Klíče `chance` mostů `transposer_extract`, `transposer_fill` a `refinery_potion` berou 0 až 100 a `chance` mostu `insolator` bere 0 nebo víc.
+
+Adaptér `thermalexpansion_native` dosáhne na stroj Thermal Expansion podle jeho jména, ne podle třídy, takže most místo `class`, `add` a `list` jmenuje `machine`. Tento adaptér používá i 21 mostů, které berou recept podle vlastních argumentů metody nebo upravují jeden ze seznamů Thermal Expansion: `compactor_plate`, `compactor_coin`, `compactor_gear`, `compactor_all`, `factorizer`, `factorizer_reverse`, `transposer_fill`, `transposer_extract`, `insolator`, `refinery_potion`, `reactant`, `reactant_elemental`, `reactant_fluid_elemental`, `centrifuge`, `centrifuge_mobs`, `fossil_fuel`, `bio_fuel`, `food`, `fertilizer`, `flux` a `arcana`. Soubor mostu pro Magmatic Dynamo nastavuje `"id": "thermalexpansion:magmatic"`, `"requires": ["thermalexpansion"]`, `"adapter": "thermalexpansion_native"` a `"machine": "magmatic"`; jeho soubor machine_recipes vypadá takto.
 
 ```json
 {
@@ -719,7 +866,7 @@ Položka `remove` se páruje podle `input` (u `fisher` podle `output`, u `tapper
 
 ### Vyřezávání v Chiselu
 
-Adaptér `chisel_native` upravuje skupiny vyřezávání Chiselu, tedy množiny bloků, které se řezáním mění jedna v druhou. Most `chisel:carving` se načte jen tehdy, když je nainstalován Chisel. Jeho položky jsou dvou druhů: jedna za skupinu, která má jméno a žádný výstup, a jedna za variantu, která má výstup a žádné jméno. Položka `remove` tedy jmenuje buď skupinu, nebo variantu. Chisel drží skupiny v několika propojených indexech, takže je RDPL mění jen přes vlastní volání Chiselu.
+Adaptér `chisel_native` upravuje skupiny vyřezávání Chiselu, tedy množiny bloků, které se řezáním mění jedna v druhou. Most `chisel:carving` se načte jen tehdy, když je nainstalován Chisel. Jeho položky jsou tří druhů: jedna za skupinu, která má jméno a žádný výstup, jedna za variantu, která má výstup a žádné jméno, a jedna za zvuk skupiny, která má jméno a žádný výstup. Položka `remove` tedy jmenuje skupinu, variantu, nebo přes jméno skupiny její zvuk. Chisel drží skupiny v několika propojených indexech, takže je RDPL mění jen přes vlastní volání Chiselu.
 
 ```json
 {
@@ -730,24 +877,26 @@ Adaptér `chisel_native` upravuje skupiny vyřezávání Chiselu, tedy množiny 
   ],
   "add": [
     { "group": "mypack_marble", "output": "minecraft:stone:3" },
-    { "group": "cobblestone", "output": "minecraft:glass", "order": 40 }
+    { "group": "cobblestone", "output": "minecraft:glass", "order": 40 },
+    { "group": "cobblestone", "sound": "minecraft:block.glass.break" }
   ]
 }
 ```
 
-| Klíč položky | Kde    | Hodnota               | Co dělá                                                                                                                                             |
-| ------------ | ------ | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `input`      | remove | `#<název skupiny>`    | Odebere celou skupinu i s jejími variantami                                                                                                         |
-| `output`     | remove | předmět               | Odebere tuto variantu ze všech skupin, které ji drží. Když je ve stejné položce `input` nastaven na `#<název skupiny>`, odebere ji jen z té skupiny |
-| `group`      | add    | text, povinné         | Jméno skupiny. Skupina, která neexistuje, se vytvoří                                                                                                |
-| `output`     | add    | předmět, volitelné    | Varianta, která se dá do skupiny. Když se vynechá, položka jen vytvoří prázdnou skupinu                                                             |
-| `order`      | add    | celé číslo, volitelné | Kde se varianta ve skupině řadí. Výchozí je nejvyšší pořadí skupiny plus 1                                                                          |
+| Klíč položky | Kde    | Hodnota                        | Co dělá                                                                                                                                                  |
+| ------------ | ------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`      | remove | `#<název skupiny>`             | Odebere celou skupinu i s jejími variantami                                                                                                              |
+| `output`     | remove | předmět                        | Odebere tuto variantu ze všech skupin, které ji drží. Když je ve stejné položce `input` nastaven na `#<název skupiny>`, odebere ji jen z té skupiny      |
+| `group`      | add    | text, povinné                  | Jméno skupiny. Skupina, která neexistuje, se vytvoří                                                                                                     |
+| `output`     | add    | předmět, volitelné             | Varianta, která se dá do skupiny. Když se vynechá, položka jen vytvoří prázdnou skupinu                                                                  |
+| `order`      | add    | celé číslo, volitelné          | Kde se varianta ve skupině řadí. Výchozí je nejvyšší pořadí skupiny plus 1                                                                               |
+| `sound`      | add    | id zvukové události, volitelné | Zvuk, který přehrává řezačka pro skupinu. Bez `output` nastaví zvuk existující skupině, nebo nejdřív skupinu vytvoří. Neznámá zvuková událost se odmítne |
 
-Přidání se odmítne a zaloguje, když skupina už existuje a není dán `output`, nebo když skupina už ten předmět drží. Chisel neodebírá varianty ze skupiny postavené z názvu ze slovníku rud, takže odebrání z ní zaloguje Chiselovo vlastní odmítnutí. Reload vrátí zpět každé přidání a odebrání.
+Přidání se odmítne a zaloguje, když skupina už existuje a není dán ani `output`, ani `sound`, nebo když skupina už ten předmět drží. Chisel neodebírá varianty ze skupiny postavené z názvu ze slovníku rud, takže odebrání z ní zaloguje Chiselovo vlastní odmítnutí. Reload vrátí zpět každé přidání a odebrání a vrátí i změněný zvuk skupiny na původní.
 
 ### Fúze v Draconic Evolution
 
-Adaptér `draconicevolution_native` upravuje recepty Fusion Crafting. Most `draconicevolution:fusion` se načte jen tehdy, když je nainstalován Draconic Evolution. Každý recept fúze je jedna položka: jeho vstupy jsou katalyzátor a ingredience, výstup je výsledek. Struktura Energy Core do něj nepatří.
+Adaptér `draconicevolution_native` upravuje recepty Fusion Crafting. Most `draconicevolution:fusion` se načte jen tehdy, když je nainstalován Draconic Evolution. Každý recept fúze je jedna položka: jeho vstupy jsou katalyzátor a ingredience, výstup je výsledek. Struktura Energy Core do něj nepatří: její bloky mají vlastní most `draconicevolution:energy_core`, pod následujícím nadpisem.
 
 ```json
 {
@@ -773,6 +922,52 @@ Adaptér `draconicevolution_native` upravuje recepty Fusion Crafting. Most `drac
 
 Draconic Evolution může recept odmítnout i sám, například když má příliš mnoho ingrediencí, a to se zaloguje. Reload vrátí zpět, co se odebralo, a zahodí, co se přidalo.
 
+### Industrial Foregoing bioreaktor a protein reactor
+
+Adaptér `industrialforegoing_native` upravuje položky, které přijímají Bioreaktor a Protein Reactor. Mosty `industrialforegoing:bioreactor` a `industrialforegoing:protein_reactor` se načtou jen tehdy, když je nainstalován Industrial Foregoing. Každá položka je jeden přijímaný předmět a nemá výstup.
+
+```json
+{
+  "bridge": "industrialforegoing:bioreactor",
+  "remove": [
+    { "input": "minecraft:carrot" }
+  ],
+  "add": [
+    { "input": "minecraft:apple" },
+    { "input": "minecraft:golden_apple", "nbt": { "Foo": 1 } }
+  ]
+}
+```
+
+| Klíč položky | Kde    | Hodnota                               | Co dělá                                                                                                                                                                                                         |
+| ------------ | ------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`      | remove | předmět nebo `#<název rudy>`          | Odebere položku, která přijímá ten předmět                                                                                                                                                                      |
+| `input`      | add    | předmět, povinné                      | Předmět, který stroj přijímá                                                                                                                                                                                    |
+| `nbt`        | add    | složený tag nebo text SNBT, volitelné | Stack s NBT se přijme jen tehdy, když jeho tag obsahuje každý zde uvedený klíč a hodnotu. Stack bez NBT se přijme vždy. Když se vynechá, NBT se nekontroluje. Složený tag, který nejde přečíst, odmítne položku |
+
+Reload přidané položky zahodí a odebrané vrátí na jejich místo.
+
+### Energy Core v Draconic Evolution
+
+Adaptér `draconicevolution_native` upravuje také strukturu Energy Core. Most `draconicevolution:energy_core` se načte jen tehdy, když je nainstalován Draconic Evolution. Každá položka nastaví blok, který nahradí jednu vrstvu stupně jádra, vnější nebo vnitřní, u každého energy core tohoto stupně. Vrstvy jsou vanilkové: vnější vrstva drží bloky draconia ve stupních 2 až 7 a bloky draconic ve stupni 8, vnitřní vrstva drží bloky redstonu ve stupních 4 až 7 a bloky draconia ve stupni 8.
+
+```json
+{
+  "bridge": "draconicevolution:energy_core",
+  "add": [
+    { "tier": 5, "inner": "minecraft:gold_block", "outer": "minecraft:iron_block" }
+  ]
+}
+```
+
+| Klíč položky | Kde | Hodnota                               | Co dělá                                                                  |
+| ------------ | --- | ------------------------------------- | ------------------------------------------------------------------------ |
+| `tier`       | add | celé číslo od 1 do 8, povinné         | Stupeň jádra, který se upravuje                                          |
+| `inner`      | add | název registrovaného bloku, volitelné | Nahradí vnitřní vrstvu tohoto stupně. Stupně 1 až 3 nemají vnitřní bloky |
+| `outer`      | add | název registrovaného bloku, volitelné | Nahradí vnější vrstvu tohoto stupně. Stupeň 1 nemá vnější bloky          |
+
+Uveď `inner`, `outer`, nebo oba. Název, který není registrovaný blok, nebo vrstva, kterou stupeň nemá, odmítne celou položku a zaloguje důvod, a druhý klíč této položky se také neuplatní. Reload vrátí zpět každou úpravu a obnoví vanilkové bloky.
+
 ### Laserový vrt Industrial Foregoing
 
 Adaptér `industrialforegoing_native` upravuje, co laserový vrt těží. Most `industrialforegoing:laser_drill` se načte jen tehdy, když je nainstalován Industrial Foregoing. Každá položka je jeden stupeň vzácnosti rudy: výstupem je ruda a žádné vstupy nejsou. Po každé změně RDPL přepočítá tabulky vrtu pro jednotlivé úrovně stejně, jako to dělá Industrial Foregoing.
@@ -781,7 +976,9 @@ Adaptér `industrialforegoing_native` upravuje, co laserový vrt těží. Most `
 {
   "bridge": "industrialforegoing:laser_drill",
   "remove": [
-    { "output": "minecraft:coal_ore" }
+    { "output": "minecraft:coal_ore" },
+    { "lens": 4, "output": "minecraft:glowstone" },
+    { "whitelist": "minecraft:mesa" }
   ],
   "add": [
     { "output": "minecraft:diamond_ore", "lens": 3, "weight": 4, "minY": 5, "maxY": 40, "whitelist": ["minecraft:plains"] }
@@ -789,22 +986,27 @@ Adaptér `industrialforegoing_native` upravuje, co laserový vrt těží. Most `
 }
 ```
 
-| Klíč položky | Kde    | Hodnota                               | Co dělá                                                                                                       |
-| ------------ | ------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `output`     | remove | předmět nebo `#<název rudy>`          | Odebere každý stupeň vzácnosti té rudy                                                                        |
-| `output`     | add    | předmět nebo `#<název rudy>`, povinné | Ruda. Název rudy ze slovníku použije její první položku                                                       |
-| `lens`       | add    | celé číslo od 0 do 32767, povinné     | Čočka podle metadat, která ji těží. Pokud už ruda má položku, Industrial Foregoing zachová čočku této položky |
-| `weight`     | add    | celé číslo, 1 nebo více, povinné      | Jak často se najde oproti ostatním rudám na stejné výšce                                                      |
-| `minY`       | add    | celé číslo od 0 do 255, povinné       | Nejnižší výška, ve které se najde                                                                             |
-| `maxY`       | add    | celé číslo od 0 do 255, povinné       | Nejvyšší výška. `minY` nesmí být nad ní                                                                       |
-| `whitelist`  | add    | seznam id biomů, volitelné            | Biomy, ve kterých se najde. Když se vynechá, kterýkoli biom                                                   |
-| `blacklist`  | add    | seznam id biomů, volitelné            | Biomy, ve kterých se nenajde. Id biomu, které neexistuje, odmítne položku                                     |
+| Klíč položky | Kde    | Hodnota                               | Co dělá                                                                                                        |
+| ------------ | ------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `output`     | remove | předmět nebo `#<název rudy>`          | Odebere každý stupeň vzácnosti té rudy                                                                         |
+| `lens`       | remove | celé číslo od 0 do 32767              | Odebere stupně všech rud, které se těží s touto čočkou, podle její hodnoty metadat                             |
+| `whitelist`  | remove | id biomu nebo seznam id biomů         | Odebere stupně, jejichž whitelist obsahuje kterýkoli z těchto biomů. Id biomu, které neexistuje, neodebere nic |
+| `blacklist`  | remove | id biomu nebo seznam id biomů         | Odebere stupně, jejichž blacklist obsahuje kterýkoli z těchto biomů. Id biomu, které neexistuje, neodebere nic |
+| `output`     | add    | předmět nebo `#<název rudy>`, povinné | Ruda. Název rudy ze slovníku použije její první položku                                                        |
+| `lens`       | add    | celé číslo od 0 do 32767, povinné     | Čočka podle metadat, která ji těží. Pokud už ruda má položku, Industrial Foregoing zachová čočku této položky  |
+| `weight`     | add    | celé číslo, 1 nebo více, povinné      | Jak často se najde oproti ostatním rudám na stejné výšce                                                       |
+| `minY`       | add    | celé číslo od 0 do 255, povinné       | Nejnižší výška, ve které se najde                                                                              |
+| `maxY`       | add    | celé číslo od 0 do 255, povinné       | Nejvyšší výška. `minY` nesmí být nad ní                                                                        |
+| `whitelist`  | add    | seznam id biomů, volitelné            | Biomy, ve kterých se najde. Když se vynechá, kterýkoli biom                                                    |
+| `blacklist`  | add    | seznam id biomů, volitelné            | Biomy, ve kterých se nenajde. Id biomu, které neexistuje, odmítne položku                                      |
+
+Položka `remove` může držet `output`, `input`, `lens`, `whitelist` a `blacklist` najednou a odebere jen stupně, které odpovídají každému uvedenému klíči. Položka jen s `lens`, `whitelist` nebo `blacklist` je platná. Ruda, které nezbyde žádný stupeň, se z vrtu odebere.
 
 Reload vrátí odebrané stupně zpět na jejich místo a přidané zahodí.
 
 ### Stroje Applied Energistics 2
 
-Mosty Applied Energistics 2 se načtou, jen když je Applied Energistics 2 nainstalován. `appliedenergistics2:charger` je prostý most. Grinder a Inscriber jdou přes adaptér `appliedenergistics2_native`, takže jejich soubory mostu jmenují `machine` (`grinder` nebo `inscriber`) místo `class`, `add` a `list`.
+Mosty Applied Energistics 2 se načtou, jen když je Applied Energistics 2 nainstalován. `appliedenergistics2:charger` je prostý most. Grinder, Inscriber, Attunement, Matter Cannon a Spatial jdou přes adaptér `appliedenergistics2_native`, takže jejich soubory mostu jmenují `machine` (`grinder`, `inscriber`, `attunement`, `cannon` nebo `spatial`) místo `class`, `add` a `list`.
 
 ```json
 {
@@ -818,13 +1020,16 @@ Mosty Applied Energistics 2 se načtou, jen když je Applied Energistics 2 nains
 }
 ```
 
-| Most                            | Stroj     | Klíče položky                                                                                                                                                                                                                                                        |
-| ------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appliedenergistics2:charger`   | Charger   | `item`, jeden předmět; `rate`, číslo, které Applied Energistics 2 omezí na 16000                                                                                                                                                                                     |
-| `appliedenergistics2:grinder`   | Grinder   | `input`, jeden předmět; `output`, jeden předmět; `turns`, celé číslo, výchozí 8; `optional`, jeden předmět, volitelný; `optional_chance`, číslo, volitelné, výchozí 1.0; `second_optional`, jeden předmět, volitelný; `second_chance`, číslo, volitelné, výchozí 1.0 |
-| `appliedenergistics2:inscriber` | Inscriber | `type`, `inscribe` nebo `press`, volitelné, výchozí `press`; `input`, seznam předmětů nebo názvů rud; `output`, jeden předmět; `top`, jeden předmět; `bottom`, jeden předmět                                                                                         |
+| Most                             | Stroj                              | Klíče položky                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appliedenergistics2:charger`    | Charger                            | `item`, jeden předmět; `rate`, číslo, které Applied Energistics 2 omezí na 16000                                                                                                                                                                                                                                              |
+| `appliedenergistics2:grinder`    | Grinder                            | `input`, jeden předmět; `output`, jeden předmět; `turns`, celé číslo, výchozí 8; `optional`, jeden předmět, volitelný; `optional_chance`, číslo, volitelné, výchozí 1.0; `second_optional`, jeden předmět, volitelný; `second_chance`, číslo, volitelné, výchozí 1.0                                                          |
+| `appliedenergistics2:inscriber`  | Inscriber                          | `type`, `inscribe` nebo `press`, volitelné, výchozí `press`; `input`, seznam předmětů nebo názvů rud; `output`, jeden předmět; `top`, jeden předmět; `bottom`, jeden předmět                                                                                                                                                  |
+| `appliedenergistics2:attunement` | Attunement (P2P tunely)            | právě jedno z `item` (jeden předmět nebo název rudy začínající `#`), `mod` (id modu) nebo `capability` (název třídy rozhraní capability, například `net.minecraftforge.energy.IEnergyStorage`); `tunnel`, jedno z `ME`, `IC2_POWER`, `FE_POWER`, `REDSTONE`, `FLUID`, `ITEM`, `LIGHT`, `BUNDLED_REDSTONE`, `COMPUTER_MESSAGE` |
+| `appliedenergistics2:cannon`     | Munice Matter Cannonu              | `item`, jeden předmět (jeho velikost se ignoruje); `weight`, číslo nula nebo více                                                                                                                                                                                                                                             |
+| `appliedenergistics2:spatial`    | Bílá listina prostorového úložiště | `class`, název třídy tile entity, kterou prostorové úložiště smí přesouvat                                                                                                                                                                                                                                                    |
 
-Položka `remove` pro Chargera bere `input`, předmět, a nic dalšího, protože nabíječka drží u každého předmětu jen rychlost. Přidání předmětu, který rychlost už má, rychlost změní, a reload staré hodnoty nevrátí. Grinder a Inscriber páruji položku `remove` podle `input` a `output`; `input` Inscriberu přijímá i název rudy začínající `#`. `add` Inscriberu potřebuje alespoň jedno z `top` a `bottom`. Grinder zaloguje `already has a recipe`, když je vstup obsazen. Když je `optional_chance` nebo `second_chance` zadaný bez svého předmětu, odmítne se.
+Položka `remove` pro Chargera bere `input`, předmět, a nic dalšího, protože nabíječka drží u každého předmětu jen rychlost. Přidání předmětu, který rychlost už má, rychlost změní, a reload staré hodnoty nevrátí. Grinder a Inscriber páruji položku `remove` podle `input` a `output`; `input` Inscriberu přijímá i název rudy začínající `#`. `add` Inscriberu potřebuje alespoň jedno z `top` a `bottom`. Grinder zaloguje `already has a recipe`, když je vstup obsazen. Když je `optional_chance` nebo `second_chance` zadaný bez svého předmětu, odmítne se. Položka `remove` pro Attunement bere `input`, předmět, id modu nebo název třídy capability. Položka `remove` pro Matter Cannon bere `input`, předmět. Položka `remove` pro Spatial bere `input`, název třídy. Přidání předmětu, který Attunement nebo Matter Cannon už drží, nahradí jeho starou hodnotu. Spatial odmítne třídu, která není tile entity, samotnou `TileEntity` a třídu, která už na seznamu je.
 
 Odebraný recept Inscriberu zůstane v seznamech přijímaných vstupů a volitelných předmětů v Applied Energistics 2, protože jeho API je nemůže vymazat. Recept sám už neběží.
 
@@ -850,6 +1055,28 @@ Mosty Forestry se načtou, jen když je Forestry nainstalován. Většina bere r
 }
 ```
 
+Včelí a uhlíkové položky pojmenovávají druhy podle uid a bloky podle názvu:
+
+```json
+{
+  "bridge": "forestry:bee_mutation",
+  "remove": [
+    { "input": "forestry.speciesWintry", "output": "forestry.speciesCommon" }
+  ],
+  "add": [
+    {
+      "output": "forestry.speciesDiligent",
+      "first": "forestry.speciesForest",
+      "second": "forestry.speciesValiant",
+      "chance": 0.2,
+      "temperature": "ICY",
+      "maxTemperature": "COLD",
+      "time": "night"
+    }
+  ]
+}
+```
+
 | Most                           | Stroj                      | Klíče položky                                                                                                                                                                                                     |
 | ------------------------------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `forestry:carpenter`           | Carpenter                  | `packagingTime`, int, nepovinné, výchozí 20; `liquid`, jedna tekutina, volitelná; `box`, jeden předmět, nepovinný, výchozí `empty`; `product`, jeden předmět; `materials`, `pattern`                              |
@@ -869,6 +1096,11 @@ Mosty Forestry se načtou, jen když je Forestry nainstalován. Většina bere r
 | `forestry:bronze_engine_fuel`  | Bronze Engine fuel         | `fluid`, název tekutiny; `powerPerCycle`, int; `burnDuration`, int; `dissipationMultiplier`, int                                                                                                                  |
 | `forestry:copper_engine_fuel`  | Copper Engine fuel         | `fuel`, jeden předmět; `powerPerCycle`, int; `burnDuration`, int                                                                                                                                                  |
 | `forestry:generator_fuel`      | Electrical Engine fuel     | `fuel`, jedna tekutina; `eu`, int; `rate`, int                                                                                                                                                                    |
+| `forestry:bee_product`         | Bee products               | `species`, uid druhu včely, například `forestry.speciesForest`; `output`, jeden předmět; `chance`, číslo nad 0 a nejvýše 1. `remove` dává uid druhu jako `input` a předmět jako `output`                          |
+| `forestry:bee_specialty`       | Bee specialty products     | `species`, uid druhu včely; `output`, jeden předmět; `chance`, číslo nad 0 a nejvýše 1. `remove` dává uid druhu jako `input` a předmět jako `output`                                                              |
+| `forestry:bee_mutation`        | Bee mutations              | `output`, `first` a `second`, uidy druhů včel; `chance`, číslo nad 0 a nejvýše 1; volitelné podmínky `secret`, `temperature`, `maxTemperature`, `humidity`, `maxHumidity` a `time`                                |
+| `forestry:charcoal_wall`       | Stěny milíře               | `block`, jeden blok; `amount`, int                                                                                                                                                                                |
+| `forestry:charcoal_wall_state` | Stěny milíře (stav)        | `state`, jeden stav bloku; `amount`, int                                                                                                                                                                          |
 
 Carpenter a Fabricator berou svou mřížku jako `pattern`. Jejich patterny nemají příznak zrcadlení a Forestry odmítá alternativní ingredienci `|`, takže každou alternativu zapište jako název ore dictionary. U Carpenteru lze `liquid` vynechat. `resources` Squeezeru je seznam, psaný jako `["minecraft:sugar"]`; samotný řetězec už nefunguje. `remnants` a `chance` u Squeezeru jdou spolu: zadejte obě, nebo žádnou. Položka `rain_substrate` bez `duration` je zpětný substrát, který Rainmaker bere jako výchozí disipační náboj. U `bronze_engine_fuel` se tekutina píše jen jménem, například `water`, a položka `remove` ji pojmenuje stejně. Výchozí položky `generator_fuel` používají zásobník 1 mB, takže balíček pro své palivo píše `"bio.ethanol 1"`.
 
@@ -877,6 +1109,12 @@ Hygroregulátor a mosty paliv, které nemají produkt, nemají `output`, podle k
 `remove` přeskočí Forestryho vlastní odebrání, takže Still a Fermenter drží tekutinu odebraného receptu v seznamech přijímaných tekutin a nádrž ji stále přijme. Stroj, který konfigurace Forestry vypíná, nemá seznam receptů a jeho most zaloguje, že jej nenašel. Seznamy paliv se plní během pre-inicializace Forestry, takže je most mění až potom.
 
 `forestry:fermenter_ore` bere svůj `resource` jako holý název ore dictionary bez `#`, například `treeSapling`, a jinak má klíče, výchozí hodnoty a seznam receptů jako `forestry:fermenter`.
+
+Včelí mosty pojmenovávají druh podle uid, například `forestry.speciesForest`, a druh, který není zaregistrovaný, položku přeskočí. `bee_product` přidá produkt, který včela daného druhu dělá v úlu, a `bee_specialty` přidá speciální produkt, který včela dělá jen tehdy, když je jubilující, tedy spokojená se svým okolím; každý bere `chance` nad 0 a nejvýše 1. `remove` pro oba dává uid druhu jako `input` a předmět jako `output`. Páruje podle předmětu, takže `chance` v položce se neporovnává a odebrání vezme produkt bez ohledu na jeho šanci.
+
+`forestry:bee_mutation` přidá mutaci dvou rodičovských druhů do jednoho výsledku. `chance` je zlomek a Forestry ho ukládá jako celé procento zaokrouhlené, takže `0.2` je 20 procent. `secret` je true nebo false a označí mutaci jako tajnou, jak to Forestry dělá u svých vlastních tajných mutací. `temperature` a `humidity` jsou názvy, například `ICY`, `COLD`, `NORMAL`, `WARM`, `HOT`, `HELLISH` (a `NONE`) a `ARID`, `NORMAL`, `DAMP`; s klíčem `max` vedle sebe dávají rozsah, a samotný klíč `max` se odmítne. `time` je `day` nebo `night`. Mutaci nelze dát typ biomu, rozsah dat ani požadavek na blok. `remove` bere jako `input` kterýkoli uid rodiče a jako `output` uid výsledku; samotné `output` odebere každou mutaci, která dělá ten druh.
+
+Dva mosty pro uhlíkovou hromadu přidávají stěnu milíře. `forestry:charcoal_wall` bere celý blok v libovolném stavu a `forestry:charcoal_wall_state` jeden stav bloku, zapsaný jako `minecraft:stone[variant=granite]`. `amount` je, kolik dřevěného uhlí stěna přidá, od -7 do 54 při výchozím množství uhlí ve Forestry. Jiné množství Forestry odmítne a RDPL takovou položku zaloguje jako neúspěšnou. `remove` na kterémkoli z nich bere název bloku jako `input` a odebere každou stěnu, která se shoduje, ať ji přidal kterýkoli most, kdežto vlastní odebrání Forestry vezme jen první.
 
 ### Stroje IndustrialCraft 2
 
@@ -926,11 +1164,11 @@ Vstup se zapisuje jako `modid:item@meta*amount`, `OreDict:name*amount` nebo u te
 | `ic2:recycler_whitelist`     | Bílá listina recyklátoru         | `input`                                                                                       |
 | `ic2:scrapbox_drops`         | Výpadky Scrap Boxu               | `drop`, jeden předmět; `weight`, číslo vůči ostatním výpadkům                                 |
 
-Položky `outputs` elektrolyzéru jsou objekty s `fluidName`, `fluidAmount` a `tankDirection`, jménem strany; to je druh `objects` z tabulky druhů argumentů pod [Strojové recepty](#strojové-recepty). Položka `remove` se páruje podle `input` a `output`, pokud seznam stroje drží obě. Fermentor, elektrolyzér, kapalná paliva, výměník tepla a seznamy recyklátoru nemají výstup, podle kterého by se páruje, takže jejich položky `remove` dávají jen `input`, a stejně je tomu u zesilovačů Mass Fabricatoru. Výpadky Scrap Boxu se páruje podle `output`, tedy předmětu. Stroje, které si drží cache receptů, od Macerátoru po seznamy recyklátoru, se po změně přestaví, jak je ukázáno výše u `refresh`, takže odebraný recept přestane fungovat hned. Klíče metadat uvedené v tabulce zadejte: recept Vysoké pece s `{}` má `fluid` a `duration` 0 a nikdy neběží.
+Položky `outputs` elektrolyzéru jsou objekty s `fluidName`, `fluidAmount` a `tankDirection`, jménem strany; to je druh `objects` z tabulky druhů argumentů pod [Strojové recepty](#strojové-recepty). Položka `remove` se páruje podle `input` a `output`, pokud seznam stroje drží obě. Fermentor a elektrolyzér páruje položku `remove` podle názvu výstupní tekutiny. Kapalná paliva, výměník tepla a seznamy recyklátoru nemají výstup, podle kterého by se páruje, takže jejich položky `remove` dávají jen `input`, a stejně je tomu u zesilovačů Mass Fabricatoru. Výpadky Scrap Boxu se páruje podle `output`, tedy předmětu. Stroje, které si drží cache receptů, od Macerátoru po seznamy recyklátoru, se po změně přestaví, jak je ukázáno výše u `refresh`, takže odebraný recept přestane fungovat hned. Klíče metadat uvedené v tabulce zadejte: recept Vysoké pece s `{}` má `fluid` a `duration` 0 a nikdy neběží.
 
 U IndustrialCraft 2 nemá čtyři věci úložiště, které by most mohl změnit, a proto pro ně není most: samotné recepty recyklátoru (použijte dva seznamy výše), stroje, které vyprazdňují a plní nádoby s tekutinou, pec (čte vanilkové recepty pece, viz [Recepty pro pec a paliva](#recepty-pro-pec-a-paliva)), a pokročilé výrobní recepty, které jsou recepty stolu pro výrobu.
 
-Výpadky Scrap Boxu jdou přes adaptér `ic2_native`, se strojem `scrapbox`. Po každé změně, odebrání, přidání nebo obnovení, most přepočítá kumulativní meze šance výpadků, takže zbylé výpadky sdílejí šanci podle svých vah.
+Fermentor a elektrolyzér také běží přes adaptér `ic2_native`, se stroji `fermenter` a `electrolyzer`, takže položka `remove` pro kterýkoli z nich se páruje podle názvu výstupní tekutiny a klíče `add` jsou ty z tabulky. Výpadky Scrap Boxu jdou přes týž adaptér, se strojem `scrapbox`. Po každé změně, odebrání, přidání nebo obnovení, most přepočítá kumulativní meze šance výpadků, takže zbylé výpadky sdílejí šanci podle svých vah.
 
 ### Stroje IndustrialCraft 2 Classic
 
@@ -957,27 +1195,31 @@ Mosty Classic se načtou jen pod IndustrialCraft 2 Classic, který poznají podl
 | `ic2classic:macerator`              | Macerátor                    | `id`; `input`, objekt s `stack` a `amount`; `output`, jeden předmět; `xp`, číslo, volitelné, výchozí 0                                                                                                                 |
 | `ic2classic:compressor`             | Kompresor                    | `id`, `input`, `output`, `xp`, číslo, volitelné, výchozí 0                                                                                                                                                             |
 | `ic2classic:extractor`              | Extraktor                    | `id`, `input`, `output`, `xp`, číslo, volitelné, výchozí 0                                                                                                                                                             |
-| `ic2classic:sawmill`                | Pila                         | `id`, `input`, `output`                                                                                                                                                                                                |
+| `ic2classic:sawmill`                | Pila                         | `id`, `input`, `output`, `xp`, číslo, volitelné, výchozí 0                                                                                                                                                             |
 | `ic2classic:massfab_amplifier`      | Zesilovače Mass Fabricatoru  | `input`, jeden předmět; `amplification`, celé číslo; `id`, volitelné; výstup UU hmoty přidává IC2 Classic                                                                                                              |
 | `ic2classic:recycler`               | Recyklátor                   | `id`, `input`, `output`                                                                                                                                                                                                |
 | `ic2classic:electrolyzer_charge`    | Elektrolyzér (nabíjení)      | `id`; `input`, jeden předmět; `output`, jeden předmět; `energy`, celé číslo                                                                                                                                            |
 | `ic2classic:electrolyzer_discharge` | Elektrolyzér (vybíjení)      | `id`, `input`, `output`, `energy`                                                                                                                                                                                      |
+| `ic2classic:electrolyzer_both`      | Elektrolyzér (oběma směry)   | `id`, `input`, `output`, `energy`; jeden recept, který nabíjí i vybíjí                                                                                                                                                 |
 | `ic2classic:fluid_generator`        | Generátor tekutin            | `fluid`, název tekutiny; `burnTicks`, celé číslo; `euPerTick`, číslo                                                                                                                                                   |
 | `ic2classic:rare_earth`             | Extraktor vzácných zemin     | `value`, číslo; `items`, seznam předmětů                                                                                                                                                                               |
 | `ic2classic:scrapbox`               | Výpadky Scrap Boxu           | `drop`, jeden předmět; `chance`, číslo                                                                                                                                                                                 |
 | `ic2classic:canner`                 | Konzervovací stroj           | `container`, jeden předmět; `input`, předmět nebo jméno rudy začínající `#`; `output`, jeden předmět; `amount`, volitelné                                                                                              |
 | `ic2classic:canner_fuel`            | Palivo konzervovacího stroje | `item`, jeden předmět; `amount`, povinné, od 1 do 1000000; `multiplier`, volitelné, výchozí 0                                                                                                                          |
+| `ic2classic:canner_effect`          | Konzervovací stroj (efekt)   | `item`, jeden předmět; `effect`, celé číslo od 1 do 1023                                                                                                                                                               |
 | `ic2classic:canner_repair`          | Konzervovací stroj (oprava)  | `item`, jeden poškoditelný předmět IC2 Classic; `meta`, celé číslo od 0 do 32767, volitelné, výchozí 32767; `input`, předmět nebo název rudy začínající `#`; `amount`, volitelné; `effect`, celé číslo od 1 do 1000000 |
 
-U strojových mostů se položka `remove` páruje podle `input` a `output`. Generátor tekutin a extraktor vzácných zemin dávají jen `input` a Scrap Box dává `output`. Položka `remove` u recyklátoru nemůže zastavit recyklování předmětu, protože předměty bez receptu se ve stroji samy vrátí na šrot. Recept elektrolyzéru, který funguje oběma směry, je v obou mostech jako jedna položka, takže odebrání z jednoho mostu nechá druhý směr. Po změně Scrap Boxu most přepočítá šance výpadků sám.
+U strojových mostů se položka `remove` páruje podle `input` a `output`. Generátor tekutin a extraktor vzácných zemin dávají jen `input` a Scrap Box dává `output`. Položka `remove` u recyklátoru nemůže zastavit recyklování předmětu, protože předměty bez receptu se ve stroji samy vrátí na šrot. Recept elektrolyzéru, který funguje oběma směry, je jedna položka v `ic2classic:electrolyzer_both`; odebrání z něj vyjme oba směry, kdežto odebrání v nabíjecím nebo vybíjecím mostu nechá druhý směr. Když je `id` už použité, most ho zkusí jako `id_2`, `id_3` a tak dál až do 99, pak to vzdá. Po změně Scrap Boxu most přepočítá šance výpadků sám.
 
 `ic2classic:canner_repair` vypisuje opravné recepty konzervovacího stroje, takže položka `remove` se páruje podle `input` a `all` na úrovni souboru je vymaže.
+
+`ic2classic:canner_effect` nastavuje, které id efektu konzervovací stroj dá předmětu. `add` předmětu přiřadí id efektu a položka `remove` pojmenuje `item` a odebere mu jeho id efektu. Samotný efekt, tedy to, co id dělá, když se předmět konzervuje, je kód v IC2 Classic, takže balíček může jen připojit předmětu existující id; nové efekty jsou v [referenci](11-reference.md) pod Vynechané stroje.
 
 IndustrialCraft 2 Classic nemá most pro pec (čte vanilkové recepty pece), pokročilé výrobní recepty (jsou to recepty stolu pro výrobu), registr skenování rud ani registr teleportérů, z nichž žádný není seznamem strojových receptů.
 
 ### Stroje Extra Utilities 2
 
-Mosty Extra Utilities 2 se načtou jen tehdy, když je Extra Utilities 2 nainstalován. Pec, drtič, začarovač a rezonátor jsou prosté mosty. Deset generátorů jde přes adaptér `extrautils2_native` a každý soubor mostu jmenuje generátor jako `machine`.
+Mosty Extra Utilities 2 se načtou jen tehdy, když je Extra Utilities 2 nainstalován. Pec, drtič, začarovač, rezonátor a deset generátorů jdou přes adaptér `extrautils2_native` a každý soubor mostu jmenuje stroj nebo generátor jako `machine`.
 
 ```json
 {
@@ -986,53 +1228,66 @@ Mosty Extra Utilities 2 se načtou jen tehdy, když je Extra Utilities 2 nainsta
     { "input": "minecraft:blaze_rod" }
   ],
   "add": [
-    { "input": "minecraft:gold_ingot", "output": "minecraft:gold_nugget 0*9", "secondary": "minecraft:gravel", "chance": 0.25 }
+    { "input": "minecraft:gold_ingot", "output": "minecraft:gold_nugget 0*9", "secondary": "minecraft:gravel", "chance": 0.25, "energy": 6000, "time": 100 }
   ]
 }
 ```
 
-| Most                               | Stroj                      | Klíče položky                                                                                            |
-| ---------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `extrautils2:furnace`              | Pec                        | `input`, jeden předmět; `output`, jeden předmět                                                          |
-| `extrautils2:crusher`              | Drtič                      | `input`, `output`; `secondary`, jeden předmět, volitelné; `chance`, volitelné, vynechá se se `secondary` |
-| `extrautils2:enchanter`            | Začarovač                  | `input`, `output`; `lapis`, celé číslo; `energy`, celé číslo; `gem`, jméno rudy                          |
-| `extrautils2:resonator`            | Rezonátor                  | `input`, `output`; `energy`, celé číslo; `ownerTag`, `true` nebo `false`                                 |
-| `extrautils2:generator_tnt`        | Generátor TNT              | `input`, jeden předmět; `energy`, celkové RF; `rate`, RF za tik, povinné                                 |
-| `extrautils2:generator_pink`       | Růžový generátor           | `input`, `energy`, `rate`, povinné                                                                       |
-| `extrautils2:generator_netherstar` | Generátor netherové hvězdy | `input`, `energy`, `rate`, povinné                                                                       |
-| `extrautils2:generator_ender`      | Ender generátor            | `input`, `energy`, `rate`, povinné                                                                       |
-| `extrautils2:generator_dragon`     | Generátor draka            | `input`, `energy`, `rate`, povinné                                                                       |
-| `extrautils2:generator_ice`        | Ledový generátor           | `input`, `energy`, `rate`, povinné                                                                       |
-| `extrautils2:generator_death`      | Generátor smrti            | `input`, `energy`, `rate`, povinné                                                                       |
-| `extrautils2:generator_lava`       | Lávový generátor           | `energy`, `rate`; `fluid`, název tekutiny; `amount`, v mB                                                |
-| `extrautils2:generator_redstone`   | Redstonový generátor       | `energy`, `rate`; `item`, předmět nebo jméno rudy; `count`; `fluid`; `amount`                            |
-| `extrautils2:generator_slime`      | Slizový generátor          | `energy`, `rate`; `item`; `count`; `item2`, předmět s jeho počtem                                        |
+```json
+{
+  "bridge": "extrautils2:resonator",
+  "add": [
+    { "input": "minecraft:diamond", "output": "minecraft:emerald", "energy": 4000, "ownerTag": false, "rainbow": true, "requirementText": "Needs a rainbow" }
+  ]
+}
+```
+
+| Most                               | Stroj                      | Klíče položky                                                                                                                                 |
+| ---------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `extrautils2:furnace`              | Pec                        | `input`, jeden předmět; `output`, jeden předmět; `energy`, nepovinné, výchozí 2000; `time`, nepovinné, výchozí 200                            |
+| `extrautils2:crusher`              | Drtič                      | `input`, `output`; `secondary` a `chance` společně, volitelné; `energy`, nepovinné, výchozí 4000; `time`, nepovinné, výchozí 200              |
+| `extrautils2:enchanter`            | Začarovač                  | `input`, `output`; `lapis`, celé číslo; `gem`, jméno rudy; `energy`, povinné; `time`, nepovinné                                               |
+| `extrautils2:resonator`            | Rezonátor                  | `input`, `output`; `energy`, celé číslo; `ownerTag`, `true` nebo `false`; `requirementText`, nepovinné; `rainbow`, nepovinné, výchozí `false` |
+| `extrautils2:generator_tnt`        | Generátor TNT              | `input`, jeden předmět; `energy`, celkové RF; `rate`, RF za tik, povinné                                                                      |
+| `extrautils2:generator_pink`       | Růžový generátor           | `input`, `energy`, `rate`, povinné                                                                                                            |
+| `extrautils2:generator_netherstar` | Generátor netherové hvězdy | `input`, `energy`, `rate`, povinné                                                                                                            |
+| `extrautils2:generator_ender`      | Ender generátor            | `input`, `energy`, `rate`, povinné                                                                                                            |
+| `extrautils2:generator_dragon`     | Generátor draka            | `input`, `energy`, `rate`, povinné                                                                                                            |
+| `extrautils2:generator_ice`        | Ledový generátor           | `input`, `energy`, `rate`, povinné                                                                                                            |
+| `extrautils2:generator_death`      | Generátor smrti            | `input`, `energy`, `rate`, povinné                                                                                                            |
+| `extrautils2:generator_lava`       | Lávový generátor           | `energy`, `rate`; `fluid`, název tekutiny; `amount`, v mB                                                                                     |
+| `extrautils2:generator_redstone`   | Redstonový generátor       | `energy`, `rate`; `item`, předmět nebo jméno rudy; `count`; `fluid`; `amount`                                                                 |
+| `extrautils2:generator_slime`      | Slizový generátor          | `energy`, `rate`; `item`; `count`; `item2`, předmět s jeho počtem                                                                             |
+
+U pece, drtiče a začarovače je `energy` celkové RF, které výroba spotřebuje, a `time` je doba zpracování v tikách (1 až 1000000). Začarovač vyžaduje `energy`; bez `time` použije rychlost začarovače 40 RF za tik. `secondary` a `chance` u drtiče musí být zadané obě, nebo ani jedno. U rezonátoru `rainbow` nastavené na `true` nechá recept postupovat jen tehdy, když Rainbow Generator na stejné frekvenci dodává energii, a nastaví text požadavku na „[Requires an active Rainbow Generator]“, pokud `requirementText` nedá jiný text. Bez `rainbow` jen `requirementText` mění zobrazený text. Uzavření `shouldProgress` rezonátoru (funkce v Groovy) nemá datovou podobu, takže ji balíček nastavit nemůže; `rainbow` pokrývá základní případ.
 
 První skupina generátorů bere jeden spalitelný předmět. Jeho doba hoření je `energy` dělená `rate`, a `rate` je povinné. Ledový generátor bere i sníh, protože sníh je jedno z jeho paliv. Poslední tři generátory berou recept se zobrazenými vstupy a klíč, který stroj nemá, se odmítne. Položka `remove` páruje předmět, u drtiče `input` a `output`. Vestavěné recepty pece Extra Utilities 2 kopírují vanilkové tavení, takže `remove` na `extrautils2:furnace` je nikdy nezasáhne: odeberte je přes vanilkové tavení (viz [Recepty pro pec a paliva](#recepty-pro-pec-a-paliva)) a most použijte jen k přidání receptů pouze pro pec. Výchozí recept růžového generátoru nemá uvedené vstupy, takže ho `remove` nikdy neodebere. Most začarovače se otevře až poté, co Extra Utilities 2 nastaví své stroje, a generátory i ostatní stroje obnoví odebraný recept na jeho původním místě při znovunačtení.
 
 Šest generátorů nemá most. Generátory pece, survivalist a přetaktování používají vanilkové doby hoření, které se mění přes obsluhu paliv Forge. Generátory lektvarů, začarování a kulinářský počítají výstup z předmětu, takže pro ně neexistuje seznam receptů.
 
-Most Grid Power (`extrautils2:grid_power`) nastavuje násobitel výkonu a škálování pasivního generátoru. Každá položka jmenuje `generator`, jeden z typů pasivních generátorů Extra Utilities 2, porovnaný bez ohledu na velikost písmen. Zadejte `multiplier`, `scaling` nebo obojí. Základní výkon a úroveň výkonu uzavření se měnit nedají. Na tomto mostu není `remove`: vyjměte položku ze souboru, nebo celý balíček, a znovu načtěte, a hodnoty generátoru se vrátí přesně na původní.
+Most Grid Power (`extrautils2:grid_power`) nastavuje násobitel výkonu, škálování a základní výkon pasivního generátoru. Každá položka jmenuje `generator`, jeden z typů pasivních generátorů Extra Utilities 2, porovnaný bez ohledu na velikost písmen. Zadejte `multiplier`, `scaling`, `basePower` nebo kterékoli z nich dohromady. `basePower` je základní výkon generátoru v GP, tedy číslo, které Extra Utilities 2 zobrazuje jako „Base Power Given“: výstup generátoru se násobí vaší hodnotou dělenou původní hodnotou, takže Solární panel s `basePower` 3 dá třikrát tolik než obvykle, a hodnota rovná původní nic nezmění. Popisek dál ukazuje původní číslo. Úroveň výkonu uzavření se měnit nedá. Na tomto mostu není `remove`: vyjměte položku ze souboru, nebo celý balíček, a znovu načtěte, a hodnoty generátoru se vrátí přesně na původní.
 
 ```json
 {
   "bridge": "extrautils2:grid_power",
   "add": [
     { "generator": "dragon", "multiplier": "solar" },
-    { "generator": "netherstar", "scaling": [80, 0.66, 160, 0.5] }
+    { "generator": "netherstar", "scaling": [80, 0.66, 160, 0.5] },
+    { "generator": "wind", "basePower": 3 }
   ]
 }
 ```
 
-| Klíč         | Povinný                             | Typ             | Výchozí               | Význam                                                                                                      |
-| ------------ | ----------------------------------- | --------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `generator`  | Ano                                 | Text            | žádný                 | Typ pasivního generátoru. Chyba vypíše přijímané názvy.                                                     |
-| `multiplier` | Jedno z `multiplier` nebo `scaling` | Číslo nebo text | Hodnota před balíčkem | Číslo od 0 do 1000000, nebo jedno z `constant`, `solar`, `lunar` nebo `wind`.                               |
-| `scaling`    | Jedno z `multiplier` nebo `scaling` | Pole čísel      | Hodnota před balíčkem | Dvojice prahu výkonu (GP, 0 až 1000000000, rostoucí) a činitele (0 až 1), například `[80, 0.66, 160, 0.5]`. |
+| Klíč         | Povinný                                          | Typ             | Výchozí               | Význam                                                                                                                 |
+| ------------ | ------------------------------------------------ | --------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `generator`  | Ano                                              | Text            | žádný                 | Typ pasivního generátoru. Chyba vypíše přijímané názvy.                                                                |
+| `multiplier` | Jedno z `multiplier`, `scaling` nebo `basePower` | Číslo nebo text | Hodnota před balíčkem | Číslo od 0 do 1000000, nebo jedno z `constant`, `solar`, `lunar` nebo `wind`.                                          |
+| `basePower`  | Jedno z `multiplier`, `scaling` nebo `basePower` | Číslo           | Hodnota před balíčkem | Číslo od 0 do 1000000, základní výkon generátoru v GP. Výstup se škáluje podle něj oproti původnímu základnímu výkonu. |
+| `scaling`    | Jedno z `multiplier`, `scaling` nebo `basePower` | Pole čísel      | Hodnota před balíčkem | Dvojice prahu výkonu (GP, 0 až 1000000000, rostoucí) a činitele (0 až 1), například `[80, 0.66, 160, 0.5]`.            |
 
 ### Botania
 
-Mosty Botania se načtou jen tehdy, když je Botania nainstalována. Většina jsou prosté mosty, které své klíče uvádějí v souboru mostu. Speciální květiny, položky Lexikonu a stránky Lexikonu jdou přes adaptér `botania_native`, takže jejich soubory mostu jmenují `machine` místo `class`, `add` a `list`. Toto jsou známá omezení:
+Mosty Botania se načtou jen tehdy, když je Botania nainstalována. Většina jsou prosté mosty, které své klíče uvádějí v souboru mostu. Speciální květiny, typy lektvarů, položky Lexikonu, stránky Lexikonu a mapování Lexikonu jdou přes adaptér `botania_native`, takže jejich soubory mostu jmenují `machine` místo `class`, `add` a `list`. Agregační builder Botania Tweaks a jeho stránky jdou přes stejný adaptér (viz Botania Tweaks níže). Toto jsou známá omezení:
 
 - Odebrání podle výstupu odebere i recepty z rudního slovníku, které ten předmět vyrábějí.
 - Odebrání výstupu speciální květiny (Lékárna z okvětních lístků) odebere každý recept lékárny pro speciální květinu, protože výstupy se porovnávají bez NBT.
@@ -1041,6 +1296,9 @@ Mosty Botania se načtou jen tehdy, když je Botania nainstalována. Většina j
 - Recept, jehož vstupem je nádoba s tekutinou, se nikdy neshoduje s výběrem podle jména tekutiny.
 - Umístěná květina, jejíž klíč byl odebrán, zůstane ve světě a nedělá nic.
 - Stránky receptů Lexikonu (výroba, infuze, runa, okvětní lístek, elfí) berou první recept, jehož výstup odpovídá položce a meta záznamu, bez NBT; stránka výroby bere id `recipe` nebo seznam id; stránka lektvaru bere `brew` a text `bottom`. `remove` na `botania:lexicon_entry` s `input` nastaveným na `#<název kategorie>` odebere každou položku v té kategorii, a na `botania:lexicon_page` s `input` nastaveným na `#<název položky>` odebere stránky dané položky.
+- Mapování receptu Lexikonu určuje, která položka a stránka se pro předmět v Lexikonu otevře. Odebrání mapování zruší jen mapování; stránka zůstane.
+- `remove` na `botania:mana_infusion` s `input` nastaveným na `#catalyst:<blok>` nebo `#catalyst:<blok>:<meta>` odebere recepty sdíleného seznamu, které používají ten katalyzátorový blok, například `#catalyst:botania:alchemycatalyst`; recept bez katalyzátoru na to nikdy nesedí. Jen manová infuze má roli katalyzátoru.
+- Květina přidaná s `mini` se při reloadu balíčku odebere spolu se svou miniaturní květinou; odebrání květiny od Botanie samotné neodebere její Chibi květinu, která zůstává pod vlastním klíčem.
 
 ```json
 {
@@ -1054,27 +1312,58 @@ Mosty Botania se načtou jen tehdy, když je Botania nainstalována. Většina j
 }
 ```
 
-| Most                       | Stroj                                    | Klíče položky                                                                                                                                                                                                                                                                                                              |
-| -------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `botania:apothecary`       | Lékárna z okvětních lístků               | `output`, jeden předmět; `inputs`, seznam ingrediencí                                                                                                                                                                                                                                                                      |
-| `botania:brew`             | Typy lektvarů                            | `brew`, objekt s `key`, `name`, `color`, `cost` a `effects`; `color` je volitelné, výchozí 16777215 (0xFFFFFF); každý efekt má `potion`, `duration` a `amplifier`                                                                                                                                                          |
-| `botania:brew_recipe`      | Recepty lektvarů                         | `brew`, klíč typu lektvaru; `inputs`, seznam ingrediencí                                                                                                                                                                                                                                                                   |
-| `botania:elven_trade`      | Elfský obchod                            | `outputs`, seznam předmětů; `inputs`, seznam ingrediencí                                                                                                                                                                                                                                                                   |
-| `botania:flower_menu`      | Kreativní nabídka květin                 | `key`, klíč speciální květiny                                                                                                                                                                                                                                                                                              |
-| `botania:flowers`          | Speciální květiny (adaptér)              | `key`; `class`, třída květiny; `mod`, volitelné, výchozí `botania`                                                                                                                                                                                                                                                         |
-| `botania:knowledge`        | Typy znalostí Lexikonu                   | `id`; `color`, název barvy, volitelné, výchozí `RESET`; `autoUnlock`, `true` nebo `false`, volitelné, výchozí `false`                                                                                                                                                                                                      |
-| `botania:lexicon_category` | Kategorie Lexikonu                       | `name`; `icon`, objekt s `path`; `priority`, celé číslo, volitelné, výchozí 5                                                                                                                                                                                                                                              |
-| `botania:lexicon_entry`    | Položky Lexikonu (adaptér)               | `name`; `category`; `icon`, volitelné; `priority`, volitelné, `true` nebo `false`; `knowledge`, volitelné, id typu znalosti; `extra`, předmět nebo seznam, volitelné                                                                                                                                                       |
-| `botania:lexicon_page`     | Stránky Lexikonu (adaptér)               | `entry`, název položky Lexikonu; `type`; `name`; `index`, volitelné; `resource` u obrázku; `entity` a `size` u stránky entity, `size` celé číslo od 1; `recipe` u stránky výroby, jedno id nebo seznam; `output` u stránky okvětí, runy, infuze nebo elfí, jeden předmět nebo seznam; `brew` a `bottom` u stránky lektvaru |
-| `botania:magnet_block`     | Černá listina magnetických bloků many    | `block`, jméno bloku; `meta`, celé číslo                                                                                                                                                                                                                                                                                   |
-| `botania:magnet_item`      | Černá listina magnetických předmětů many | `item`, jeden předmět                                                                                                                                                                                                                                                                                                      |
-| `botania:mana_alchemy`     | Manová alchymie                          | `output`, jeden předmět; `input`, jedna ingredience; `mana`, celé číslo, volitelné, výchozí 100                                                                                                                                                                                                                            |
-| `botania:mana_conjuration` | Manová konjurace                         | `output`, jeden předmět; `input`, jedna ingredience; `mana`, celé číslo, volitelné, výchozí 100                                                                                                                                                                                                                            |
-| `botania:mana_infusion`    | Manová infuze                            | `output`, jeden předmět; `input`, jedna ingredience; `mana`, celé číslo, volitelné, výchozí 100                                                                                                                                                                                                                            |
-| `botania:orechid`          | Orechid                                  | `ore`, jméno rudy; `weight`, celé číslo                                                                                                                                                                                                                                                                                    |
-| `botania:orechid_ignem`    | Orechid Ignem                            | `ore`, jméno rudy; `weight`, celé číslo                                                                                                                                                                                                                                                                                    |
-| `botania:pure_daisy`       | Čistá sedmikráska                        | `input`, stav bloku; `output`, stav bloku; `time`, volitelné, celé číslo                                                                                                                                                                                                                                                   |
-| `botania:rune_altar`       | Runový oltář                             | `output`, jeden předmět; `mana`, celé číslo; `inputs`, seznam ingrediencí                                                                                                                                                                                                                                                  |
+```json
+{
+  "bridge": "botania:mana_infusion",
+  "remove": [
+    { "input": "#catalyst:botania:conjurationcatalyst" }
+  ],
+  "add": [
+    { "output": "minecraft:emerald", "input": "minecraft:bone", "mana": 700, "catalyst": "botania:alchemycatalyst" }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "botania:brew",
+  "add": [
+    {
+      "brew": {
+        "key": "mypack_quick",
+        "name": "mypack.quick",
+        "cost": 1200,
+        "incense": false,
+        "bloodPendant": false,
+        "effects": [{ "potion": "minecraft:speed", "duration": 200, "amplifier": 0 }]
+      }
+    }
+  ]
+}
+```
+
+| Most                       | Stroj                                    | Klíče položky                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `botania:apothecary`       | Lékárna z okvětních lístků               | `output`, jeden předmět; `inputs`, seznam ingrediencí                                                                                                                                                                                                                                                                                                                                        |
+| `botania:brew`             | Typy lektvarů                            | `brew`, objekt s `key`, `name`, `color`, `cost`, `effects`, `incense` a `bloodPendant`; `color` je volitelné, výchozí 16777215 (0xFFFFFF); každý efekt má `potion`, `duration` a `amplifier`; `incense` a `bloodPendant` jsou volitelné, `true` nebo `false`, výchozí `true`, a `false` drží lektvar mimo vonné tyčinky nebo krevní přívěsek. Odebrání bere klíč lektvaru `key` jako `input` |
+| `botania:brew_recipe`      | Recepty lektvarů                         | `brew`, klíč typu lektvaru; `inputs`, seznam ingrediencí                                                                                                                                                                                                                                                                                                                                     |
+| `botania:elven_trade`      | Elfský obchod                            | `outputs`, seznam předmětů; `inputs`, seznam ingrediencí                                                                                                                                                                                                                                                                                                                                     |
+| `botania:flower_menu`      | Kreativní nabídka květin                 | `key`, klíč speciální květiny                                                                                                                                                                                                                                                                                                                                                                |
+| `botania:flowers`          | Speciální květiny (adaptér)              | `key`; `class`, třída květiny; `mod`, volitelné, výchozí `botania`; `mini`, volitelné, třída miniaturní květiny, registrovaná jako `<key>Chibi` s jejím podpisem, položkou tabulky miniaturních květin a receptem manové infuze, který z květiny udělá tuto variantu                                                                                                                         |
+| `botania:knowledge`        | Typy znalostí Lexikonu                   | `id`; `color`, název barvy, volitelné, výchozí `RESET`; `autoUnlock`, `true` nebo `false`, volitelné, výchozí `false`                                                                                                                                                                                                                                                                        |
+| `botania:lexicon_category` | Kategorie Lexikonu                       | `name`; `icon`, objekt s `path`; `priority`, celé číslo, volitelné, výchozí 5                                                                                                                                                                                                                                                                                                                |
+| `botania:lexicon_entry`    | Položky Lexikonu (adaptér)               | `name`; `category`; `icon`, volitelné; `priority`, volitelné, `true` nebo `false`; `knowledge`, volitelné, id typu znalosti; `extra`, předmět nebo seznam, volitelné                                                                                                                                                                                                                         |
+| `botania:lexicon_page`     | Stránky Lexikonu (adaptér)               | `entry`, název položky Lexikonu; `type`; `name`; `index`, volitelné; `resource` u obrázku; `entity` a `size` u stránky entity, `size` celé číslo od 1; `recipe` u stránky výroby, jedno id nebo seznam; `output` u stránky okvětí, runy, infuze nebo elfí, jeden předmět nebo seznam; `brew` a `bottom` u stránky lektvaru                                                                   |
+| `botania:lexicon_mapping`  | Mapování receptů Lexikonu (adaptér)      | `stack`, jeden předmět; `entry`, název položky Lexikonu; `page`, celé číslo od 0 do poslední stránky položky. Přidání se odmítne, když předmět už má mapování, položka je neznámá nebo je stránka mimo rozsah. Odebrání bere namapovaný předmět jako `input`, nebo `#<název položky>` pro všechna mapování položky                                                                           |
+| `botania:magnet_block`     | Černá listina magnetických bloků many    | `block`, jméno bloku; `meta`, celé číslo                                                                                                                                                                                                                                                                                                                                                     |
+| `botania:magnet_item`      | Černá listina magnetických předmětů many | `item`, jeden předmět                                                                                                                                                                                                                                                                                                                                                                        |
+| `botania:mana_alchemy`     | Manová alchymie                          | `output`, jeden předmět; `input`, jedna ingredience; `mana`, celé číslo, volitelné, výchozí 100                                                                                                                                                                                                                                                                                              |
+| `botania:mana_conjuration` | Manová konjurace                         | `output`, jeden předmět; `input`, jedna ingredience; `mana`, celé číslo, volitelné, výchozí 100                                                                                                                                                                                                                                                                                              |
+| `botania:mana_infusion`    | Manová infuze                            | `output`, jeden předmět; `input`, jedna ingredience; `mana`, celé číslo, volitelné, výchozí 100; `catalyst`, stav bloku, volitelné, například `botania:alchemycatalyst`                                                                                                                                                                                                                      |
+| `botania:orechid`          | Orechid                                  | `ore`, jméno rudy; `weight`, celé číslo                                                                                                                                                                                                                                                                                                                                                      |
+| `botania:orechid_ignem`    | Orechid Ignem                            | `ore`, jméno rudy; `weight`, celé číslo                                                                                                                                                                                                                                                                                                                                                      |
+| `botania:pure_daisy`       | Čistá sedmikráska                        | `input`, stav bloku; `output`, stav bloku; `time`, volitelné, celé číslo                                                                                                                                                                                                                                                                                                                     |
+| `botania:rune_altar`       | Runový oltář                             | `output`, jeden předmět; `mana`, celé číslo; `inputs`, seznam ingrediencí                                                                                                                                                                                                                                                                                                                    |
 
 Odebrání podle `input` vezme recepty, které mají všechny zadané vstupy; s `exact: true` se musí vstupy receptu shodovat přesně se zadanou množinou.
 
@@ -1405,7 +1694,7 @@ U elektrolyzéru je `input` tekutina s volitelným množstvím (1000, když se v
 }
 ```
 
-Položka má jediný klíč, `recipe`, objekt s `name` (text), `result` (předmět) a `ingredients`, seznamem objektů, z nichž každý drží jeden `stack` (předmět). `refresh` mostu odebere recept podle jeho `name`, než ho RDPL při opětovném načtení vrátí do seznamu. `name` bez dvojtečky dostane jmenný prostor `arcanearchives`, kdežto jmenný prostor zapsaný sám zůstane; duplicitní název se odmítne. `remove` jde podle `input`, který odpovídá zásobníkům surovin, nebo podle `output`.
+Položka má jediný klíč, `recipe`, objekt s `name` (text), `result` (předmět) a `ingredients`, seznamem objektů, z nichž každý drží jeden `stack`: předmět nebo název `#ore` s volitelnou částí `* amount`, například `"#gemDiamond * 2"`. `refresh` mostu odebere recept podle jeho `name`, než ho RDPL při opětovném načtení vrátí do seznamu. `name` bez dvojtečky dostane jmenný prostor `arcanearchives`, kdežto jmenný prostor zapsaný sám zůstane; duplicitní název se odmítne. `remove` jde podle `input`, který odpovídá zásobníkům surovin, nebo podle `output`.
 
 ### Arcane World
 
@@ -1620,7 +1909,7 @@ Mosty Astral Sorcery se načtou jen tehdy, když je Astral Sorcery nainstalován
 | `astralsorcery:altar`                       | Oltář hvězdného světla (adaptér)          | `tier`, jedna z hodnot `discovery`, `attunement`, `constellation` nebo `trait`; `id`; `output`; `rows`; `key`; `outer`, volitelné; `starlight`, volitelné, výchozí 1 a omezené na maximum tieru; `constellation`, volitelné; `attunement_slots`, `constellation_slots` a `trait_slots` |
 | `astralsorcery:chalice_interaction`         | Interakce tekutin v číši                  | `probability`, volitelné, celé číslo, výchozí 1; `fluid1` a `fluid2`, názvy tekutin; `action`, objekt s `chance1` a `chance2`, obojí volitelné, výchozí 1.0, a `result`                                                                                                                |
 | `astralsorcery:fountain`                    | Fontána                                   | `fluid`, název tekutiny; `rarity`, celé číslo; `guaranteedAmount`, celé číslo; `additionalRandomAmount`, celé číslo                                                                                                                                                                    |
-| `astralsorcery:grindstone`                  | Brusný kámen                              | `recipe`, objekt s `input`, jeden předmět; `output`, jeden předmět; `chance`, celé číslo; `doubleChance`, číslo                                                                                                                                                                        |
+| `astralsorcery:grindstone`                  | Brusný kámen                              | `recipe`, objekt s `input`, jeden předmět, nebo `inputOre`, objekt s `ore`, jménem záznamu slovníku rud; `output`, jeden předmět; `chance`, celé číslo; `doubleChance`, číslo                                                                                                          |
 | `astralsorcery:infusion`                    | Infuze hvězdným světlem                   | `output`, jeden předmět; `input`, jeden předmět; `consumptionChance`, volitelné, číslo, výchozí 0.05; `chalices`, volitelné, `true` nebo `false`, výchozí `true`                                                                                                                       |
 | `astralsorcery:infusion_low`                | Infuze s nízkou spotřebou                 | `output`, jeden předmět; `input`, jeden předmět; `consumptionChance`, volitelné, číslo, výchozí 0.05; `chalices`, volitelné, `true` nebo `false`, výchozí `true`                                                                                                                       |
 | `astralsorcery:light_transmutation`         | Světelná transmutace                      | `transmutation`, objekt s `input`, stav bloku; `output`, stav bloku; `cost`, číslo; `constellation`, volitelné, jméno hlavního souhvězdí                                                                                                                                               |
@@ -1635,8 +1924,12 @@ Mosty Astral Sorcery se načtou jen tehdy, když je Astral Sorcery nainstalován
 | `astralsorcery:research`                    | Uzly výzkumu (adaptér)                    | viz Výzkum Astral Sorcery                                                                                                                                                                                                                                                              |
 | `astralsorcery:constellation`               | Souhvězdí a podpisové předměty (adaptér)  | viz Souhvězdí Astral Sorcery                                                                                                                                                                                                                                                           |
 | `astralsorcery:perk_tree`                   | Strom perků (adaptér)                     | viz Strom perků Astral Sorcery                                                                                                                                                                                                                                                         |
+| `astralsorcery:stage_level_cap`             | Strop úrovně perků pro herní fázi         | `stage`, jméno herní fáze; `levelCap`, celé číslo od 1 do 100                                                                                                                                                                                                                          |
+| `astralsorcery:stage_constellation`         | Objevení souhvězdí pro herní fázi         | `stage`, jméno herní fáze; `constellation`, celé jméno souhvězdí, například `astralsorcery.constellation.discidia`                                                                                                                                                                     |
 
 `astralsorcery:light_transmutation_block` je světelná transmutace pro vstup blokem. `inputDisplay` je povinný, protože mod na vstupu blokem s prázdným zobrazením selže. `astralsorcery:lightwell_nocolor` bere klíče světelné studny bez `color` a žádnou barvu nezaregistruje, jako GroovyScript. Stejně jako u `astralsorcery:light_transmutation` přijímá `constellation` jen hlavní souhvězdí.
+
+Brusný kámen bere v `recipe` buď `input`, nebo `inputOre`; s `inputOre` se semele každý předmět z toho záznamu slovníku rud. `astralsorcery:stage_level_cap` a `astralsorcery:stage_constellation` potřebují Astral Sorcery, CraftTweaker a Game Stages zároveň, protože je mod čte jen tehdy. Strop úrovně omezí úroveň perků hráče, dokud drží danou fázi. Souhvězdí, u něhož je uvedena alespoň jedna fáze, může objevit jen hráč, který drží některou z jeho fází, a souhvězdí bez fází zůstává otevřené všem.
 
 ### Souhvězdí Astral Sorcery
 
@@ -1878,7 +2171,7 @@ Každá položka `components` meteoru je objekt s `weight`, celým číslem, a `
 
 ### Botania Tweaks
 
-Mosty Botania Tweaks se načtou jen tehdy, když je Botania Tweaks nainstalován.
+Mosty Botania Tweaks se načtou jen tehdy, když je Botania Tweaks nainstalován. Agregační builder a stránky agregace jdou přes adaptér `botania_native`, takže jejich soubory mostu jmenují `machine`.
 
 ```json
 {
@@ -1889,11 +2182,31 @@ Mosty Botania Tweaks se načtou jen tehdy, když je Botania Tweaks nainstalován
 }
 ```
 
-| Most                          | Klíče                                                                                                                                                                                                                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `botaniatweaks:agglomeration` | `inputs` (seznam ingrediencí), `output` (předmět), `mana?`, `colorStart?`, `colorEnd?` (celá čísla; mana 500000 ve výchozím stavu a nejméně 1, barvy 0), `center`, `edge`, `corner` (stavy bloků), `centerReplacement?`, `edgeReplacement?`, `cornerReplacement?` (stavy bloků) |
+```json
+{
+  "bridge": "botaniatweaks:agglomeration_multiblock",
+  "add": [
+    { "inputs": ["minecraft:flint"], "output": "minecraft:diamond", "mana": 4242, "checker": { "five": "minecraft:stone", "four": "minecraft:cobblestone" }, "allReplacement": "minecraft:air" }
+  ]
+}
+```
 
-Tři klíče `Replacement` jsou stavy bloků, které se ve výchozím stavu vynechávají. Odebrání podle `input` bere `#center:<blok>`, `#edge:<blok>` nebo `#corner:<blok>`, každé s volitelným `:<meta>`. `inputs` bere předměty nebo názvy ore, jako druh `ingredient`.
+```json
+{
+  "bridge": "botaniatweaks:agglomeration_page",
+  "add": [
+    { "entry": "botania.entry.terrasteel", "name": "mypack.page", "inputs": ["minecraft:flint"], "output": "minecraft:prismarine_shard" }
+  ]
+}
+```
+
+| Most                                     | Klíče                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `botaniatweaks:agglomeration`            | `inputs` (seznam ingrediencí), `output` (předmět), `mana?`, `colorStart?`, `colorEnd?` (celá čísla; mana 500000 ve výchozím stavu a nejméně 1, barvy 0), `center`, `edge`, `corner` (stavy bloků), `centerReplacement?`, `edgeReplacement?`, `cornerReplacement?` (stavy bloků)                                                                                                                                                                                                                                                                                                                                          |
+| `botaniatweaks:agglomeration_multiblock` | `inputs` (předměty nebo názvy ore `#`), `output` (předmět), `mana?`, `colorStart?`, `colorEnd?` (mana 500000 a nejméně 1, barvy 255 a 65280 ve výchozím stavu); multiblok jako `center`, `edge`, `corner`, nebo `all`, nebo `checker` (objekt s `five` pro střed a rohy a `four` pro hrany), jedna ze tří forem, která se při vynechání bere jako livingrock uprostřed, lapis block na hranách a livingrock v rozích; náhrada jako `centerReplacement`, `edgeReplacement`, `cornerReplacement` (kterýkoli lze vynechat), nebo `allReplacement`, nebo `checkerReplacement`. Blok je `<mod>:<blok>` s volitelným `:<meta>` |
+| `botaniatweaks:agglomeration_page`       | `entry`, jméno položky Lexikonu; `name`; `index?` (výchozí za poslední stránkou); a tytéž klíče receptu jako `botaniatweaks:agglomeration_multiblock`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+
+Tři klíče `Replacement` jsou stavy bloků, které se ve výchozím stavu vynechávají. Odebrání podle `input` bere `#center:<blok>`, `#edge:<blok>` nebo `#corner:<blok>`, každé s volitelným `:<meta>`. `inputs` bere předměty nebo názvy ore, jako druh `ingredient`. Odebrání na `botaniatweaks:agglomeration` bere také `#mana:<množství>` a `#centerReplacement:<blok>`, `#edgeReplacement:<blok>`, `#cornerReplacement:<blok>`, a s `"exact": true` shodí celý recept, jako to dělá odebrání v CraftTweakeru, které barvy ignoruje. Aby se blok při dokončení receptu spotřeboval (`consumeCenter` v CraftTweakeru), dej náhradě `minecraft:air`. Mosty `agglomeration_multiblock` a `agglomeration_page` odebírají podle vstupního a výstupního předmětu; odebrání na mostu stránky bere `#<název položky>` nebo jméno stránky a zruší také mapování předmětu v Lexikonu.
 
 ### Botanic Additions
 
@@ -2091,26 +2404,26 @@ Mosty Factory Tech se načtou jen tehdy, když je Factory Tech nainstalován. Mo
 }
 ```
 
-| Most                            | Klíče                                                                                                      |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `factorytech:agitator`          | `input?` (předmět), `output?` (předmět), `fluidOut?` (tekutina), `fluidA` (tekutina), `fluidB?` (tekutina) |
-| `factorytech:centrifuge`        | `input` (předmět), `outputs` (seznam předmětů), `bad?` (true nebo false)                                   |
-| `factorytech:compressor`        | `input` (předmět), `fluidIn?` (tekutina), `output` (předmět)                                               |
-| `factorytech:crucible`          | `input` (předmět), `output` (tekutina)                                                                     |
-| `factorytech:deep_drill`        | `output` (předmět), `weight?` (číslo, ve výchozím stavu 0)                                                 |
-| `factorytech:disassembler`      | `entity` (registrační název živé entity), `outputs` (seznam předmětů)                                      |
-| `factorytech:electroplater`     | `input` (předmět), `output` (předmět), `bad?` (true nebo false)                                            |
-| `factorytech:grindstone`        | `input` (předmět), `output` (předmět), `bad?` (true nebo false)                                            |
-| `factorytech:hightechfurnace`   | `input` (předmět), `output` (předmět), `bad?` (true nebo false)                                            |
-| `factorytech:magnet_centrifuge` | `input` (předmět), `outputs` (seznam předmětů), `bad?` (true nebo false)                                   |
-| `factorytech:magnetizer`        | `input` (předmět), `output` (předmět), `bad?` (true nebo false)                                            |
-| `factorytech:metalcutter`       | `input` (předmět), `output` (předmět), `bad?` (true nebo false)                                            |
-| `factorytech:oredrill`          | `input` (předmět), `output` (předmět), `bad?` (true nebo false)                                            |
-| `factorytech:reclaimer`         | `input` (předmět), `output` (předmět), `bad?` (true nebo false)                                            |
-| `factorytech:refrigerator`      | `input` (tekutina), `output` (předmět)                                                                     |
-| `factorytech:river_grate`       | `weight?` (číslo, ve výchozím stavu 0), `output` (předmět), `bad?` (true nebo false)                       |
-| `factorytech:saw`               | `input` (předmět), `output` (předmět), `bad?` (true nebo false)                                            |
-| `factorytech:temperer`          | `input` (předmět), `output` (předmět), `time?` (celé číslo, ve výchozím stavu 5)                           |
+| Most                            | Klíče                                                                                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `factorytech:agitator`          | `input?` (předmět nebo název `#ore`), `output?` (předmět), `fluidOut?` (tekutina), `fluidA` (tekutina), `fluidB?` (tekutina) |
+| `factorytech:centrifuge`        | `input` (předmět nebo název `#ore`), `outputs` (seznam předmětů), `bad?` (true nebo false)                                   |
+| `factorytech:compressor`        | `input` (předmět nebo název `#ore`), `fluidIn?` (tekutina), `output` (předmět)                                               |
+| `factorytech:crucible`          | `input` (předmět nebo název `#ore`), `output` (tekutina)                                                                     |
+| `factorytech:deep_drill`        | `output` (předmět), `weight?` (číslo, ve výchozím stavu 0)                                                                   |
+| `factorytech:disassembler`      | `entity` (registrační název živé entity), `outputs` (seznam předmětů)                                                        |
+| `factorytech:electroplater`     | `input` (předmět nebo název `#ore`), `output` (předmět), `bad?` (true nebo false)                                            |
+| `factorytech:grindstone`        | `input` (předmět nebo název `#ore`), `output` (předmět), `bad?` (true nebo false)                                            |
+| `factorytech:hightechfurnace`   | `input` (předmět nebo název `#ore`), `output` (předmět), `bad?` (true nebo false)                                            |
+| `factorytech:magnet_centrifuge` | `input` (předmět nebo název `#ore`), `outputs` (seznam předmětů), `bad?` (true nebo false)                                   |
+| `factorytech:magnetizer`        | `input` (předmět nebo název `#ore`), `output` (předmět), `bad?` (true nebo false)                                            |
+| `factorytech:metalcutter`       | `input` (předmět nebo název `#ore`), `output` (předmět), `bad?` (true nebo false)                                            |
+| `factorytech:oredrill`          | `input` (předmět nebo název `#ore`), `output` (předmět), `bad?` (true nebo false)                                            |
+| `factorytech:reclaimer`         | `input` (předmět nebo název `#ore`), `output` (předmět), `bad?` (true nebo false)                                            |
+| `factorytech:refrigerator`      | `input` (tekutina), `output` (předmět)                                                                                       |
+| `factorytech:river_grate`       | `weight?` (číslo, ve výchozím stavu 0), `output` (předmět), `bad?` (true nebo false)                                         |
+| `factorytech:saw`               | `input` (předmět nebo název `#ore`), `output` (předmět), `bad?` (true nebo false)                                            |
+| `factorytech:temperer`          | `input` (předmět nebo název `#ore`), `output` (předmět), `time?` (celé číslo, ve výchozím stavu 5)                           |
 
 Příznak `bad?` je při vynechání false u každého stroje, který ho bere, včetně centrifug. Hodnoty `weight` vrtačky a říční mříže jsou čísla od 0 nahoru, ve výchozím stavu 0. Položka rozebírače se páruje a odebírá podle id entity, například `minecraft:zombie`, a její `entity` musí být živá entita.
 

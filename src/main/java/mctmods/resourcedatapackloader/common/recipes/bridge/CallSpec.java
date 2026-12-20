@@ -21,7 +21,12 @@ public final class CallSpec {
     private final List<CallSpec> then;
     @Nullable private final String each;
 
-    private CallSpec(String target, boolean isNew, List<ArgSpec> args, List<CallSpec> then, @Nullable String each) {
+    private final boolean assigns;
+
+    private CallSpec(String target, boolean isNew, List<ArgSpec> args, List<CallSpec> then, @Nullable String each) { this(target, isNew, args, then, each, false); }
+
+    private CallSpec(String target, boolean isNew, List<ArgSpec> args, List<CallSpec> then, @Nullable String each, boolean assigns) {
+        this.assigns = assigns;
         this.each = each;
         this.target = target;
         this.isNew = isNew;
@@ -31,7 +36,20 @@ public final class CallSpec {
 
     static CallSpec constructing(String target, List<ArgSpec> args) { return new CallSpec(target, true, new ArrayList<>(args), new ArrayList<>(), null); }
 
+    @Nullable private static CallSpec readAssign(String owner, JsonObject json) {
+        String name = Json.text(json.get("set"));
+        JsonElement args = json.get("args");
+        if (name == null || name.trim().isEmpty() || json.has("method") || json.has("new") || json.has("then") || json.has("each") || args == null || !args.isJsonArray() || args.getAsJsonArray().size() != 1) {
+            ContentLog.LOGGER.error("{}: a then with set needs a field name and exactly one argument, ignoring the bridge's then", owner);
+            return null;
+        }
+        Json.unknownKeys(json, "then", Arrays.asList("set", "args"));
+        ArgSpec arg = ArgSpec.read(owner, "then", 1, args.getAsJsonArray().get(0));
+        return arg == null ? null : new CallSpec(name.trim(), false, Collections.singletonList(arg), new ArrayList<>(), null, true);
+    }
+
     @Nullable public static CallSpec read(String owner, String part, JsonObject json) {
+        if (json.has("set")) { return "then".equals(part) ? readAssign(owner, json) : null; }
         if (json.has("method") == json.has("new")) {
             ContentLog.LOGGER.error("{}: {} needs exactly one of method and new, ignoring it", owner, part);
             return null;
@@ -63,7 +81,7 @@ public final class CallSpec {
                 return null;
             }
             for (JsonElement entry : json.getAsJsonArray("then")) {
-                if (!entry.isJsonObject() || entry.getAsJsonObject().has("new") || !entry.getAsJsonObject().has("method")) {
+                if (!entry.isJsonObject() || entry.getAsJsonObject().has("new") || !entry.getAsJsonObject().has("method") && !entry.getAsJsonObject().has("set")) {
                     ContentLog.LOGGER.error("{}: then needs a method, ignoring the bridge's {}", owner, part);
                     return null;
                 }
@@ -88,6 +106,8 @@ public final class CallSpec {
         }
         return true;
     }
+
+    public boolean assigns() { return assigns; }
 
     @Nullable public String each() { return each; }
 

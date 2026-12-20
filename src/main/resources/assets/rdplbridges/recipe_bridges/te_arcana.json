@@ -1,0 +1,6 @@
+{
+  "id": "thermalexpansion:arcana",
+  "requires": ["thermalexpansion"],
+  "adapter": "thermalexpansion_native",
+  "machine": "arcana"
+}

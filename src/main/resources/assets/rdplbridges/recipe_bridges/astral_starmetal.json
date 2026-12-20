@@ -1,0 +1,7 @@
+{
+  "id": "astralsorcery:starmetal_replacement",
+  "requires": ["astralsorcery"],
+  "class": "mctmods.resourcedatapackloader.core.integration.astralsorcery.AstralStarmetal",
+  "add": { "method": "set", "args": ["state:blockstate"] },
+  "list": { "field": "STATES", "input": ["getBlock|func_177230_c()"], "output": [] }
+}

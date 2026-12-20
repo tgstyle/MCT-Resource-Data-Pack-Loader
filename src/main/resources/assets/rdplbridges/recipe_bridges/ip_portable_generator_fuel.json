@@ -1,0 +1,7 @@
+{
+  "id": "immersivepetroleum:portable_generator_fuel",
+  "requires": ["immersivepetroleum"],
+  "class": "flaxbeard.immersivepetroleum.api.energy.FuelHandler",
+  "add": { "method": "registerPortableGeneratorFuel", "args": ["fuel:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid", "fluxPerTick:int", "mbPerTick:int"] },
+  "list": { "field": "portableGenAmountTick", "by": "key", "input": ["this"], "output": [] }
+}

@@ -136,6 +136,8 @@ public final class BridgeStore {
         return new IdentityHashMap<>(asMap());
     }
 
+    @Nullable Object valueOf(Object key) { return KEYMAP.equals(kind) ? asMap().get(key) : null; }
+
     public List<BridgeLedger.Removed> removeAll(List<Object> hits) {
         List<Object> remaining = new ArrayList<>(hits);
         if (registry != null) { return registry.removeAll(remaining); }

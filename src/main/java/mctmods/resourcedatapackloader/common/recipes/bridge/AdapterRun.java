@@ -52,11 +52,11 @@ final class AdapterRun {
             drop(handler, ledger, everything);
         }
         for (JsonObject json : file.remove()) {
-            BridgeMatch.Remove remove = BridgeMatch.Remove.read(json, where);
+            BridgeMatch.Remove remove = BridgeMatch.Remove.read(json, where, handler.removeKeys());
             if (remove == null) { continue; }
             List<Object> hits = new ArrayList<>();
             for (Object entry : handler.entries()) {
-                if (entry != null && BridgeMatch.matches(bridge, entry, remove)) { hits.add(entry); }
+                if (entry != null && BridgeMatch.matches(bridge, entry, remove) && handler.removeMatches(entry, json)) { hits.add(entry); }
             }
             drop(handler, ledger, hits);
         }

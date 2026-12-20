@@ -1,0 +1,7 @@
+{
+  "id": "ie:diesel_fuel",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.energy.DieselHandler",
+  "add": { "method": "registerFuel", "args": ["fuel:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid", "burnTime:int"] },
+  "list": { "field": "dieselGenBurnTime", "by": "key", "input": ["this"], "output": [] }
+}

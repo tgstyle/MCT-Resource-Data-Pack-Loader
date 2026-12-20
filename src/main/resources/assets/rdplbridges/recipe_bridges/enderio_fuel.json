@@ -1,0 +1,1 @@
+{ "id": "enderio:fuel", "requires": ["enderio"], "adapter": "enderio_xml", "machine": "fuel" }

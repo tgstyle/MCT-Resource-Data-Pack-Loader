@@ -1,0 +1,7 @@
+{
+  "id": "immersivetech:pressurized_fluid",
+  "requires": ["immersivetech"],
+  "class": "com.immersiveconvergence.api.fluid.ICPipes",
+  "add": { "method": "addNormallyPressurized", "args": ["fluid:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid"] },
+  "list": { "field": "NORMALLY_PRESSURIZED", "input": ["getName()"], "output": [] }
+}

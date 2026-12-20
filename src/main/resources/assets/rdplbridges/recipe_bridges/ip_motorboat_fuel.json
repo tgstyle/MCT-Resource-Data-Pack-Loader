@@ -1,0 +1,7 @@
+{
+  "id": "immersivepetroleum:motorboat_fuel",
+  "requires": ["immersivepetroleum"],
+  "class": "flaxbeard.immersivepetroleum.api.energy.FuelHandler",
+  "add": { "method": "registerMotorboatFuel", "args": ["fuel:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid", "mbPerTick:int"] },
+  "list": { "field": "motorboatAmountTick", "by": "key", "input": ["this"], "output": [] }
+}

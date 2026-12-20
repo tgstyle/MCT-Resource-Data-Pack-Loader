@@ -4,9 +4,6 @@ import mctmods.resourcedatapackloader.core.util.ReflectionUtil;
 import mctmods.resourcedatapackloader.core.util.bridge.AdapterReflect;
 import mctmods.resourcedatapackloader.core.util.bridge.AdapterTarget;
 
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
-import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -16,9 +13,6 @@ import javax.annotation.Nullable;
 import net.minecraft.item.ItemStack;
 
 abstract class Ae2Machine implements AdapterTarget {
-    private static final String ENTRY = "appeng.api.AEApi";
-    private static final String API = "appeng.api.IAppEngApi";
-    private static final String CONTAINER = "appeng.api.features.IRegistryContainer";
     private final String accessor;
     private final String registryType;
 
@@ -27,18 +21,7 @@ abstract class Ae2Machine implements AdapterTarget {
         this.registryType = registryType;
     }
 
-    final Object registry() throws ReflectiveOperationException {
-        try {
-            MethodHandles.Lookup lookup = MethodHandles.publicLookup();
-            Class<?> api = AdapterReflect.type(API);
-            Class<?> container = AdapterReflect.type(CONTAINER);
-            Object held = lookup.findStatic(AdapterReflect.type(ENTRY), "instance", MethodType.methodType(api)).invoke();
-            Object registries = lookup.findVirtual(api, "registries", MethodType.methodType(container)).invoke(held);
-            return lookup.findVirtual(container, accessor, MethodType.methodType(AdapterReflect.type(registryType))).invoke(registries);
-        }
-        catch (ReflectiveOperationException | RuntimeException | Error ex) { throw ex; }
-        catch (Throwable ex) { throw new InvocationTargetException(ex); }
-    }
+    final Object registry() throws ReflectiveOperationException { return Ae2Access.registry(accessor, registryType); }
 
     @Nullable static ItemStack unwrap(@Nullable Object optional) {
         return optional == null ? null : (ItemStack) ((Optional<?>) optional).orElse(null);

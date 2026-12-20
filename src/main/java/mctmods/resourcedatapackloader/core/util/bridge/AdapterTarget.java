@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.core.util.bridge;
 
 import com.google.gson.JsonObject;
+import java.util.Collections;
 import java.util.List;
 
 public interface AdapterTarget {
@@ -15,4 +16,8 @@ public interface AdapterTarget {
     void restore(Object entry, int index) throws ReflectiveOperationException;
 
     void add(JsonObject entry, String where) throws ReflectiveOperationException;
+
+    default List<String> removeKeys() { return Collections.emptyList(); }
+
+    default boolean removeMatches(Object entry, JsonObject remove) throws ReflectiveOperationException { return true; }
 }

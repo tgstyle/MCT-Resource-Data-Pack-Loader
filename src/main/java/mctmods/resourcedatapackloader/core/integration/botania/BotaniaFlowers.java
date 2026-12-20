@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,10 +27,14 @@ final class BotaniaFlowers implements AdapterTarget {
     private static final String SUBTILE = "vazkii.botania.api.subtile.SubTileEntity";
     private static final String MINI = "vazkii.botania.api.recipe.RecipeMiniFlower";
     private static final String SIGNATURE = "vazkii.botania.api.subtile.signature.BasicSignature";
-    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("key", "class", "mod"));
+    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("key", "class", "mod", "mini"));
+    private static final String CHIBI = "Chibi";
+    private static final int MINI_MANA = 2500;
     private static final List<String> RECIPE_LISTS = Collections.unmodifiableList(Arrays.asList("manaInfusionRecipes", "miniFlowerRecipes"));
     private final AdapterIssued issued = new AdapterIssued();
-    private final Map<Object, Removed> removed = new HashMap<>();
+    private final Map<Object, Removed> removed = new IdentityHashMap<>();
+    private final Map<String, String> addedMinis = new HashMap<>();
+    private final Set<Class<?>> added = new HashSet<>();
 
     private static final class Removed {
         private Class<?> type;
@@ -99,7 +105,9 @@ final class BotaniaFlowers implements AdapterTarget {
                 saved.recipes.add(new Object[] {field, i, recipes.remove(i)});
             }
         }
-        removed.put(entry, saved);
+        if (!added.remove(saved.type)) { removed.put(entry, saved); }
+        String chibi = addedMinis.remove(key);
+        if (chibi != null) { dropTile(chibi); }
         ContentLog.LOGGER.warn("Removed Botania flower {}: flowers of that key already placed in a world run as DummySubTile and keep their name until the key is back", key);
         return 0;
     }
@@ -130,11 +138,41 @@ final class BotaniaFlowers implements AdapterTarget {
         Map<String, Class<?>> subTiles = subTiles();
         if (subTiles.containsKey(key)) { AdapterJson.fail(where, "flower " + key + " already exists"); return; }
         if (subTiles.containsValue(type)) { AdapterJson.fail(where, "class " + name + " already belongs to another flower key"); return; }
-        String mod = Json.text(entry.get("mod"));
+        Class<?> mini = null;
+        if (entry.has("mini")) {
+            String miniName = Json.text(entry.get("mini"));
+            if (miniName == null) { AdapterJson.fail(where, "mini must be the class name of the mini flower"); return; }
+            mini = loadType(miniName, where);
+            if (mini == null) { return; }
+            if (mini == type || subTiles.containsValue(mini) || subTiles.containsKey(key + CHIBI)) { AdapterJson.fail(where, "mini " + miniName + " must be a class and a key " + key + CHIBI + " no other flower has"); return; }
+        }
+        String modText = Json.text(entry.get("mod"));
+        String mod = modText == null || modText.trim().isEmpty() ? "botania" : modText.trim();
         subTiles.put(key, type);
-        mods().put(key, mod == null || mod.trim().isEmpty() ? "botania" : mod.trim());
+        added.add(type);
+        mods().put(key, mod);
         signatures().put(type, AdapterReflect.create(AdapterReflect.type(SIGNATURE), key));
         menu().add(key);
+        if (mini != null) { addMini(key, mini, mod); }
+    }
+
+    private void addMini(String key, Class<?> mini, String mod) throws ReflectiveOperationException {
+        String miniKey = key + CHIBI;
+        subTiles().put(miniKey, mini);
+        added.add(mini);
+        mods().put(miniKey, mod);
+        signatures().put(mini, AdapterReflect.create(AdapterReflect.type(SIGNATURE), miniKey));
+        miniFlowers().put(key, miniKey);
+        Object recipe = AdapterReflect.create(AdapterReflect.type(MINI), miniKey, key, MINI_MANA);
+        for (String field : RECIPE_LISTS) { BotaniaNativeAdapter.list(field).add(recipe); }
+        addedMinis.put(key, miniKey);
+    }
+
+    private static void dropTile(String key) throws ReflectiveOperationException {
+        Class<?> type = subTiles().remove(key);
+        if (type != null) { signatures().remove(type); }
+        mods().remove(key);
+        menu().remove(key);
     }
 
     private static Class<?> loadType(String name, String where) throws ReflectiveOperationException {

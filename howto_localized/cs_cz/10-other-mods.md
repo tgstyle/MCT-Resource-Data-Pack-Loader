@@ -157,36 +157,102 @@ Název souboru si volíš sám, čte se jen složka a více souborů se skládá
 ```json
 {
   "requires": ["tconstruct"],
+  "removeMaterials": ["paper"],
   "materials": [
     {
-      "id": "ruby",
+      "id": "rubymetal",
       "color": "#E0115F",
-      "head": { "durability": 300, "speed": 6.0, "attack": 3.0, "level": 2 },
-      "handle": { "modifier": 1.1, "durability": 50 },
-      "extra": { "durability": 80 },
-      "bow": { "drawSpeed": 1.0, "range": 1.0, "damage": 0.0 },
-      "traits": ["dense"],
+      "displayName": "Ruby Metal",
+      "craftable": true,
       "ore": "ingotRuby",
-      "fluid": "ruby"
+      "repair": [{ "ore": "ingotRuby", "needed": 1, "matched": 1 }],
+      "shard": { "item": "minecraft:quartz" },
+      "head": { "durability": 400, "speed": 5.0, "attack": 4.0, "level": 2 },
+      "handle": { "modifier": 1.2, "durability": 30 },
+      "extra": { "durability": 60 },
+      "bowString": { "modifier": 1.3 },
+      "arrowShaft": { "modifier": 0.8, "bonusAmmo": 5 },
+      "fletching": { "accuracy": 0.9, "modifier": 1.1 },
+      "traits": ["dense"]
     }
+  ],
+  "edits": [
+    { "id": "flint", "head": { "durability": 999 } },
+    { "id": "stone", "removeTraits": ["cheap"] }
   ]
 }
 ```
 
-| Klíč       | Povinné | Hodnota            | Výchozí | Co dělá                                                                                                                                         |
-| ---------- | ------- | ------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires` | ne      | seznam textů       | žádný   | Id módů, namespace balíčků nebo položky `config:`, které musí být přítomny                                                                      |
-| `id`       | ano     | text               | žádný   | Id materiálu, malými písmeny bez mezer. Id, které Tinkers už má, se zaloguje a přeskočí                                                         |
-| `color`    | ne      | `#RRGGBB`          | bílá    | Barva materiálu při vykreslování nástrojů                                                                                                       |
-| `head`     | ne      | objekt             | žádný   | Statistiky hlavy: `durability` (výchozí 100), `speed` (1.0), `attack` (1.0) a `level`, úroveň těžby (0). Když se vynechá, materiál hlavu nedělá |
-| `handle`   | ne      | objekt             | žádný   | Statistiky rukojeti: `modifier`, násobitel výdrže (1.0), a `durability` (0). Když se vynechá, materiál rukojeť nedělá                           |
-| `extra`    | ne      | objekt             | žádný   | Statistiky extra dílu: `durability` (0). Když se vynechá, materiál extra díl nedělá                                                             |
-| `bow`      | ne      | objekt             | žádný   | Statistiky luku: `drawSpeed` (1.0), `range` (1.0) a `damage` (0.0). Když se vynechá, materiál díl luku nedělá                                   |
-| `traits`   | ne      | seznam textů       | žádný   | Id vlastností Tinkers, které má materiál ve výchozím stavu. Neznámá vlastnost se zaloguje a přeskočí, ostatní platí dál                         |
-| `ore`      | ne      | název slovníku rud | žádný   | Předmět ingotu materiálu a předmět, který se pro něj ukazuje. Uveď celý název, například `ingotRuby`                                            |
-| `fluid`    | ne      | název tekutiny     | žádný   | Registrovaná tekutina, díky které je materiál odlévatelný. Tekutina, která není registrovaná, přeskočí celý materiál                            |
+Klíče nejvyšší úrovně:
 
-Jméno zobrazené pro materiál je jazykový klíč `material.<id>`, který dá jazykový soubor balíčku. RDPL nepřidává pro ingot žádný recept na tavení v tavírně, díl odlitku si sestaví Tinkers z tekutiny sám. Tekutina musí být registrovaná dřív, než RDPL soubor načte, což platí pro tekutinu z balíčku, ale v běhu to zatím nebylo ověřeno. Při `vanillaClients` nastaveném na `true` se tu nic nezaregistruje, stejně jako u jakéhokoli jiného obsahu, který přidává do hry.
+| Klíč              | Význam                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`        | Id módů, které musí být načtené, jako u každého obsahového souboru                                                              |
+| `removeMaterials` | Id materiálů, které se odeberou z Tinkers. Běží jako první v souboru, takže soubor může materiál odebrat a přidat se stejným id |
+| `materials`       | Nové materiály, níže. Id, které už existuje, se přeskočí s chybou; pro něj použij `edits`                                       |
+| `edits`           | Změny existujících materiálů, níže. Běží až po `materials`                                                                      |
+
+Klíče položky `materials`:
+
+| Klíč            | Význam                                                                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`            | Malými písmeny, bez mezer. Povinné                                                                                                                                                   |
+| `color`         | Barva jako `#RRGGBB`. Výchozí bílá                                                                                                                                                   |
+| `displayName`   | Název zobrazený ve hře. Bez něj Tinkers hledá `material.<id>.name` v jazykovém souboru                                                                                               |
+| `craftable`     | `true` umožní vyrobit materiál v dílně dílů z jeho předmětů. Výchozí `false`                                                                                                         |
+| `fluid`         | Název registrované tekutiny; materiál se stane odlévatelným. Neznámá tekutina přeskočí materiál                                                                                      |
+| `ore`           | Název rudy ve slovníku pro ingot; zároveň reprezentativní předmět                                                                                                                    |
+| `repair`        | Seznam opravných předmětů. Každý má `ore` nebo `item` (s volitelným `meta`), `needed` (spotřebované předměty, výchozí 1) a `matched` (ingoty opravné hodnoty, které dají, výchozí 1) |
+| `shard`         | `{"item": "mod:name", "meta": 0}`, předmět vrácený jako úlomek (má hodnotu půl ingotu)                                                                                               |
+| `traits`        | Id existujících vlastností, přidané jako výchozí vlastnosti                                                                                                                          |
+| Bloky statistik | Vypsané níže                                                                                                                                                                         |
+
+Bloky statistik se používají v `materials` i `edits`. V úpravě pole, které se vynechá, si zachová dosavadní hodnotu materiálu; u nového materiálu dostane výchozí hodnotu.
+
+| Klíč                     | Pole (výchozí)                                                                                                                                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `head`                   | `durability` (100), `speed` (1.0), `attack` (1.0), `level` (0)                                                                                                                                                                               |
+| `handle`                 | `modifier` (1.0), `durability` (0)                                                                                                                                                                                                           |
+| `extra`                  | `durability` (0)                                                                                                                                                                                                                             |
+| `bow`                    | `drawSpeed` (1.0), `range` (1.0), `damage` (0.0)                                                                                                                                                                                             |
+| `bowString`              | `modifier` (1.0)                                                                                                                                                                                                                             |
+| `projectile`             | `{}`; označí materiál jako použitelný pro hroty projektilů. Statistika hlavy to přidá sama                                                                                                                                                   |
+| `arrowShaft`             | `modifier` (1.0), `bonusAmmo` (0)                                                                                                                                                                                                            |
+| `fletching`              | `accuracy` (1.0), `modifier` (1.0)                                                                                                                                                                                                           |
+| `core`, `plates`, `trim` | Statistiky Construct's Armory: `core` má `durability` (1.0) a `defense` (0.0); `plates` má `modifier` (1.0), `durability` (0.0), `toughness` (0.0); `trim` má `durability` (0.0). Když není Construct's Armory načtený, přeskočí se s chybou |
+
+Klíče položky `edits`:
+
+| Klíč            | Význam                                                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `id`            | Existující materiál. Neznámé id přeskočí položku. Povinné                                                              |
+| Bloky statistik | Nahradí ten blok statistik; pole, která se vynechají, zůstanou, jaká jsou. Statistika, kterou materiál neměl, se přidá |
+| `traits`        | Id existujících vlastností, které se přidají jako výchozí vlastnosti                                                   |
+| `removeTraits`  | Id vlastností, které se z materiálu odeberou, ze všech seznamů statistik                                               |
+
+Úpravy běží při inicializaci RDPL. Construct's Armory přidává svoje pancéřové vlastnosti vanilkovým materiálům ve své vlastní inicializaci, takže odebrání jedné z nich nemusí zůstat; statistiky brnění tím nejsou dotčeny.
+
+RDPL nepřidává pro ingot žádný recept na tavení v tavírně, díl odlitku si sestaví Tinkers z tekutiny sám. Při `vanillaClients` nastaveném na `true` se tu nic nezaregistruje, stejně jako u jakéhokoli jiného obsahu, který přidává do hry.
+
+Řádky v logu:
+
+- `Loaded N Tinkers material(s)`, `Loaded N Tinkers material edit(s)` a `Loaded N Tinkers material removal(s)`, když se přečtou všechny soubory.
+- `Tinkers material <id> in <file> cannot be removed, since it does not exist`
+- `Tinkers edit in <file> names the material '<id>', which does not exist, skipping it`
+- `Tinkers material <id> in <file> has no trait <trait> to remove`
+- `Tinkers material <id> in <file> names the unknown trait <trait>, skipping the trait`
+- `Tinkers material <id> in <file> has a repair item with no ore and no registered item '<item>', skipping it`
+- `Tinkers material <id> in <file> names the shard item '<item>', which is not registered, skipping the shard`
+- `Tinkers material <id> in <file> has armor stats, which need Construct's Armory, skipping them`
+
+Vynecháno:
+
+| Položka                               | Proč                                                                                                                              |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Definování nové vlastnosti            | Vlastnost Tinkers je kód v Javě (podtřída `ModifierTrait`), takže nemůže být data. Materiál používá vlastnosti, které už existují |
+| Skryté materiály                      | Tinkers na konci post-initu zahodí skryté materiály, pokud je neukáže integrace Tinkers, a integrace je kód                       |
+| Funkce lokalizéru                     | Skriptová funkce; `displayName` pokryje pevný název                                                                               |
+| Odebrání vlastnosti z celého registru | Data se dají použít jen na odebrání z jednoho materiálu                                                                           |
 
 ## Typy infuzí Mekanism
 
@@ -199,6 +265,7 @@ Název souboru si volíš sám, čte se jen složka a více souborů se skládá
 ```json
 {
   "requires": ["mekanism"],
+  "remove": ["fungi"],
   "types": [
     {
       "name": "sapphire",
@@ -212,11 +279,12 @@ Název souboru si volíš sám, čte se jen složka a více souborů se skládá
 | Klíč       | Povinné | Hodnota              | Výchozí | Co dělá                                                                                                                                                                                              |
 | ---------- | ------- | -------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `requires` | ne      | seznam textů         | žádný   | Id módů, namespace balíčků nebo položky `config:`, které musí být přítomny                                                                                                                           |
+| `remove`   | ne      | seznam textů         | žádný   | Názvy existujících typů infuze k odebrání, napsané přesně tak, jak je Mekanism pojmenovává. Běží před `types`, takže soubor může typ odebrat a přidat jiný se stejným jménem                         |
 | `name`     | ano     | text                 | žádný   | Jméno typu. Jméno, které Mekanism už má, se zaloguje a přeskočí                                                                                                                                      |
 | `texture`  | ano     | identifikátor zdroje | žádný   | Ikona jako cesta pod `textures/`. `mypack:blocks/infuse/sapphire` je `assets/mypack/textures/blocks/infuse/sapphire.png`, obrázek 16 na 16. Potřebuje ji jen klient                                  |
 | `items`    | ne      | seznam objektů       | žádný   | Předměty, které se počítají jako tato infuze. Každý má `item`, zapsaný jako v ostatních složkách balíčku, a `amount` 1 nebo více. Špatný předmět nebo množství se zaloguje a ten předmět se přeskočí |
 
-Jméno typu ve hře je jazykový klíč `infuse.<name>`, který dá jazykový soubor balíčku. Server potřebuje soubor také, protože uložený stroj nebo předmět jmenuje svůj typ a Mekanism při načtení hledá právě toto jméno. Chyba v jednom typu se zaloguje a neruší ostatní.
+Jméno typu ve hře je jazykový klíč `infuse.<name>`, který dá jazykový soubor balíčku. Server potřebuje soubor také, protože uložený stroj nebo předmět jmenuje svůj typ a Mekanism při načtení hledá právě toto jméno. Chyba v jednom typu se zaloguje a neruší ostatní. Jméno v `remove`, které Mekanism nemá, se zaloguje jako `Mekanism infusion type {name} in {key} cannot be removed because no such type exists, skipping it` a odebrání, které selže, jako `Mekanism infusion type {name} in {key}: could not remove it: {cause}`.
 
 ## Módy s hroby
 
@@ -240,21 +308,32 @@ Název souboru si volíš sám, čte se jen složka a více souborů se skládá
   "hide_items": ["minecraft:bedrock", "#ingotCopper"],
   "hide_fluids": ["lava"],
   "subtypes": { "minecraft:diamond_sword": ["tier"] },
-  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ]
+  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ],
+  "remove_catalysts": [ { "category": "minecraft.smelting", "items": ["minecraft:furnace"] } ],
+  "hide_info": ["minecraft:clay"],
+  "category_order": ["minecraft.crafting", "minecraft.smelting"],
+  "add_fluids": ["water"],
+  "hide_ingredients": [ { "type": "mekanism.client.jei.MekanismJEI.TYPE_GAS", "entries": ["tritium"] } ]
 }
 ```
 
-| Klíč           | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                          |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`     | Módy, jmenné prostory nebo volby `config:`, které musí být přítomny, jako u každého souboru balíčku                                                                                                                                                                                                                                                                                                              |
-| `info`         | Každý záznam uvádí `items` a `text`. Text je klíč jazyka, který se při vykreslení stránky přeloží z `assets/<namespace>/lang` balíčku. Předmět zapsaný jako `#name` znamená každý předmět s tímto názvem ze slovníku rud                                                                                                                                                                                         |
-| `hide_recipes` | Klíče výběru receptu (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`) skryjí výrobní recepty podle id; JEI nese id jen u výrobních receptů, takže ostatní recepty se skryjí podle kategorie. `types` uvádí id kategorií JEI, například `minecraft.fuel`, a skryje každou z nich i s recepty. Id, které žádný načtený plugin nezaregistruje, se zaloguje a kategorie se zobrazí jako dřív |
-| `add_items`    | Stacky předmětů přidané do seznamu předmětů, zapsané jako id předmětu s volitelným `{nbt}`, například `minecraft:diamond_sword{tier:2}`. JEI ukazuje jednu položku na předmět, takže stack, který se od prostého předmětu liší jen NBT, se ukáže jen tehdy, když `subtypes` uvádí klíče NBT pro jeho předmět. Neznámý předmět se zaloguje a přeskočí                                                             |
-| `hide_items`   | Předměty skryté v seznamu předmětů. Názvy se píšou jako `names` v souboru zakázaných bloků a předmětů a `#name` bere název ze slovníku rud. Předměty ve hře zůstávají                                                                                                                                                                                                                                            |
-| `hide_fluids`  | Tekutiny skryté v JEI podle názvu tekutiny, například `lava`. Název, který není registrovanou tekutinou, se zaloguje a přeskočí                                                                                                                                                                                                                                                                                  |
-| `subtypes`     | Objekt od id předmětu k seznamu klíčů NBT nejvyšší úrovně. Stacky tohoto předmětu, jejichž uvedené hodnoty se liší, dostanou vlastní položky a vlastní vyhledávání receptů v JEI                                                                                                                                                                                                                                 |
-| `catalysts`    | Každý záznam uvádí id `category` JEI a `items`, které se ukážou jako katalyzátory, takže stránka receptu dané kategorie je ukáže a vyhledání podle nich najde kategorii                                                                                                                                                                                                                                          |
-| `groups`       | JEI nemá API pro skupiny předmětů, takže soubor, který je vypisuje, se zaloguje jednou při každém načtení a skupiny se nezobrazí                                                                                                                                                                                                                                                                                 |
+| Klíč               | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`         | Módy, jmenné prostory nebo volby `config:`, které musí být přítomny, jako u každého souboru balíčku                                                                                                                                                                                                                                                                                                                                                 |
+| `info`             | Každý záznam uvádí `items` a `text`. Text je klíč jazyka, který se při vykreslení stránky přeloží z `assets/<namespace>/lang` balíčku. Předmět zapsaný jako `#name` znamená každý předmět s tímto názvem ze slovníku rud                                                                                                                                                                                                                            |
+| `hide_recipes`     | Klíče výběru receptu (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`) skryjí výrobní recepty podle id; JEI nese id jen u výrobních receptů, takže ostatní recepty se skryjí podle kategorie. `types` uvádí id kategorií JEI, například `minecraft.fuel`, a skryje každou z nich i s recepty. Id, které žádný načtený plugin nezaregistruje, se zaloguje a kategorie se zobrazí jako dřív                                    |
+| `add_items`        | Stacky předmětů přidané do seznamu předmětů, zapsané jako id předmětu s volitelným `{nbt}`, například `minecraft:diamond_sword{tier:2}`. JEI ukazuje jednu položku na předmět, takže stack, který se od prostého předmětu liší jen NBT, se ukáže jen tehdy, když `subtypes` uvádí klíče NBT pro jeho předmět. Neznámý předmět se zaloguje a přeskočí                                                                                                |
+| `hide_items`       | Předměty skryté v seznamu předmětů. Názvy se píšou jako `names` v souboru zakázaných bloků a předmětů a `#name` bere název ze slovníku rud. Předměty ve hře zůstávají                                                                                                                                                                                                                                                                               |
+| `hide_fluids`      | Tekutiny skryté v JEI podle názvu tekutiny, například `lava`. Název, který není registrovanou tekutinou, se zaloguje a přeskočí                                                                                                                                                                                                                                                                                                                     |
+| `subtypes`         | Objekt od id předmětu k seznamu klíčů NBT nejvyšší úrovně. Stacky tohoto předmětu, jejichž uvedené hodnoty se liší, dostanou vlastní položky a vlastní vyhledávání receptů v JEI                                                                                                                                                                                                                                                                    |
+| `catalysts`        | Každý záznam uvádí id `category` JEI a `items`, které se ukážou jako katalyzátory, takže stránka receptu dané kategorie je ukáže a vyhledání podle nich najde kategorii                                                                                                                                                                                                                                                                             |
+| `remove_catalysts` | Každý záznam uvádí id `category` JEI a `items`, které se z jejích katalyzátorů odeberou, ať je přidal kterýkoli mod; kategorie zůstane. Názvy se píšou jako v `hide_items`. Id, které žádný plugin nezaregistruje, neodpovídá ničemu                                                                                                                                                                                                                |
+| `hide_info`        | Předměty zapsané jako v `hide_items`. Skryje se každá stránka popisu v kategorii `jei.information` v JEI, která některý z nich uvádí, ať ji přidal kterýkoli mod                                                                                                                                                                                                                                                                                    |
+| `category_order`   | Id kategorií JEI. Uvedené kategorie jsou první v tomto pořadí a zbylé následují ve svém obvyklém pořadí. Soubory se skládají v pořadí načítání                                                                                                                                                                                                                                                                                                      |
+| `add_fluids`       | Tekutiny přidané do seznamu ingrediencí JEI podle názvu tekutiny, po 1000 mB. Název, který není registrovanou tekutinou, se zaloguje a přeskočí                                                                                                                                                                                                                                                                                                     |
+| `add_ingredients`  | Pro typy ingrediencí jiné než předměty a tekutiny. Každý záznam má `type`, statické pole `IIngredientType` modu zapsané jako `package.Class.FIELD` (například `mezz.jei.api.ingredients.VanillaTypes.ENCHANT`), a `entries`, unikátní id ingrediencí v JEI, s koncovou `*` pro předponu. Vrací zaregistrované ingredience, které byly skryté; ty, které JEI nezaregistrovala, nevytvoří. Typ nebo položka, která se nenajde, se zaloguje a přeskočí |
+| `hide_ingredients` | Stejné položky jako u `add_ingredients`; odpovídající ingredience se skryjí v JEI. Ingredience zůstávají ve hře. Skrývá i tekutiny, s typem `mezz.jei.api.ingredients.VanillaTypes.FLUID` a JEI id každé tekutiny, `fluid:` a jejím názvem, například `fluid:lava`                                                                                                                                                                                  |
+| `groups`           | JEI nemá API pro skupiny předmětů, takže soubor, který je vypisuje, se zaloguje jednou při každém načtení a skupiny se nezobrazí                                                                                                                                                                                                                                                                                                                    |
 
 Soubory znovu načte `/rdpl reload`, protože JEI se restartuje pokaždé, když se načtou zdroje; F3+T dělá totéž.
 

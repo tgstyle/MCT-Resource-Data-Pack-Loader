@@ -6,5 +6,5 @@
     "method": "INSTANCE.valueManager#setTranquility",
     "args": ["state:blockstate", "type:string", "value:float"]
   },
-  "list": { "field": "INSTANCE.valueManager.tranquility", "by": "key", "input": ["getBlock()"], "output": [] }
+  "list": { "field": "INSTANCE.valueManager.tranquility", "by": "key", "input": ["this"], "output": ["value:type"] }
 }

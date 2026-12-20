@@ -13,16 +13,19 @@ import com.google.gson.JsonObject;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 
 public final class ContentInfusionTypes {
-    private static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "types"));
+    private static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "remove", "types"));
     private static final List<String> TYPE_KEYS = Collections.unmodifiableList(Arrays.asList("name", "texture", "items"));
     private static final List<String> ITEM_KEYS = Collections.unmodifiableList(Arrays.asList("item", "amount"));
     private static int registered;
@@ -51,6 +54,13 @@ public final class ContentInfusionTypes {
     private static void read(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "the top level", FILE_KEYS);
         if (!ContentRegistry.available(json, key)) { return; }
+        for (String name : Json.strings(json, "remove")) {
+            try { remove(key, name); }
+            catch (ReflectiveOperationException | RuntimeException ex) {
+                Throwable cause = ex instanceof InvocationTargetException && ex.getCause() != null ? ex.getCause() : ex;
+                ContentLog.LOGGER.error("Mekanism infusion type {} in {}: could not remove it: {}", name, key, cause.toString());
+            }
+        }
         for (JsonObject entry : Json.objectsOrSkip(Json.getJsonArray(json, "types"), "An infusion type in {} is not an object, skipping it", key)) {
             Json.unknownKeys(entry, "types", TYPE_KEYS);
             String name = Json.getString(entry, "name", "");
@@ -64,6 +74,20 @@ public final class ContentInfusionTypes {
                 Throwable cause = ex instanceof InvocationTargetException && ex.getCause() != null ? ex.getCause() : ex;
                 ContentLog.LOGGER.error("Mekanism infusion type {} in {}: could not register it: {}", name, key, cause.toString());
             }
+        }
+    }
+
+    private static void remove(ResourceLocation key, String name) throws ReflectiveOperationException {
+        Map<?, ?> types = (Map<?, ?>) registry.getMethod("getInfuseMap").invoke(null);
+        Object type = types.remove(name);
+        if (type == null) {
+            ContentLog.LOGGER.error("Mekanism infusion type {} in {} cannot be removed because no such type exists, skipping it", name, key);
+            return;
+        }
+        Map<?, ?> objects = (Map<?, ?>) registry.getMethod("getObjectMap").invoke(null);
+        Field typeField = objectClass.getField("type");
+        for (Iterator<?> it = objects.values().iterator(); it.hasNext(); ) {
+            if (typeField.get(it.next()) == type) { it.remove(); }
         }
     }
 

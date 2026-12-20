@@ -1,0 +1,6 @@
+{
+  "id": "thermalexpansion:flux",
+  "requires": ["thermalexpansion"],
+  "adapter": "thermalexpansion_native",
+  "machine": "flux"
+}

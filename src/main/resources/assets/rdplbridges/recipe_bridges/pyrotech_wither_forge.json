@@ -8,9 +8,9 @@
       "output:stack", "input:ingredient", "burnTimeTicks:int?=21600", "experience:float?=0", "failureChance:float?=0.25",
       "bloomYieldMin:int?=12", "bloomYieldMax:int?=15", "slagCount:int", "slagItem:stack",
       { "name": "failureItems", "kind": "objects", "class": "com.codetaylor.mc.pyrotech.modules.tech.bloomery.recipe.BloomeryRecipeBase$FailureItem", "args": ["itemStack:stack", "weight:int"] },
-      "anvilTiers:list:enum", "langKey:string?"
+      "anvilTiers:list:enum", "langKey:string?=null"
     ],
-    "then": [{ "method": "setRegistryName", "args": ["name:string"] }]
+    "then": [{ "set": "outputBloom", "args": ["bloom:stack?"] }, { "method": "setRegistryName", "args": ["name:string"] }]
   },
   "list": { "field": "WITHER_FORGE_RECIPE", "kind": "forge_registry", "input": ["getInput()"], "output": ["getOutput()"] }
 }

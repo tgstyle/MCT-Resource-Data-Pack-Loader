@@ -1,17 +1,24 @@
 package mctmods.resourcedatapackloader.core.integration.thermal;
 
+import mctmods.resourcedatapackloader.core.util.ReflectionUtil;
 import mctmods.resourcedatapackloader.core.util.bridge.AdapterJson;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 
 final class ThermalAdders {
     private static final String BASE = "cofh.thermalexpansion.util.managers.machine.";
     private static final String HELPER = "cofh.core.util.helpers.FluidHelper";
+    private static final String MORB = "cofh.thermalexpansion.item.ItemMorb";
     private static final int MOST = Integer.MAX_VALUE;
 
     private ThermalAdders() {}
@@ -114,6 +121,48 @@ final class ThermalAdders {
             if (energy == null || reactant == null || fluid == null) { return; }
             refused(where, ThermalReflect.invoke(null, ThermalReflect.manager("dynamo.ReactantManager"), elemental ? "addElementalReaction" : "addReaction", reactant, fluid.getFluid(), energy));
         };
+    }
+
+    static ThermalAdd centrifugeMobs() {
+        ThermalAdd listed = centrifuge("addRecipeMob", true);
+        return (entry, where) -> {
+            if (entry.has("entity")) { mob(entry, where); }
+            else { listed.add(entry, where); }
+        };
+    }
+
+    private static void mob(JsonObject entry, String where) throws ReflectiveOperationException {
+        String id = Json.text(entry.get("entity"));
+        Integer energy = AdapterJson.wholeOr(entry, "energy", where, 1, MOST, 4000);
+        Integer xp = AdapterJson.wholeOr(entry, "xp", where, 0, MOST / 20, 0);
+        List<ItemStack> output = ThermalJson.items(entry, where);
+        List<Integer> chance = ThermalJson.chances(entry, where);
+        boolean wet = entry.has("fluid") && !entry.get("fluid").isJsonNull();
+        FluidStack fluid = wet ? ThermalJson.fluid(entry, "fluid", where) : null;
+        if (id == null || energy == null || xp == null || output == null || chance == null || wet && fluid == null) { return; }
+        if (output.size() != chance.size()) {
+            ThermalJson.fail(where, "chance must list one number for each output");
+            return;
+        }
+        Class<?> morb = ThermalReflect.type(MORB);
+        if (!ReflectionUtil.<Set<String>>cast(ThermalReflect.field(morb, "validMobs")).contains(id)) {
+            ThermalJson.fail(where, "entity " + id + " is not a morb entity");
+            return;
+        }
+        if (!wet && xp > 0) { fluid = new FluidStack((Fluid) ThermalReflect.field(ThermalReflect.type("cofh.thermalfoundation.init.TFFluids"), "fluidExperience"), xp * 20); }
+        Class<?> manager = ThermalReflect.manager("machine.CentrifugeManager");
+        addMob(manager, morb, "morbStandard", 25, id, energy, output, chance, fluid, where);
+        addMob(manager, morb, "morbReusable", 100, id, energy, output, chance, fluid, where);
+    }
+
+    private static void addMob(Class<?> manager, Class<?> morb, String container, int back, String id, int energy, List<ItemStack> output, List<Integer> chance, @Nullable FluidStack fluid, String where) throws ReflectiveOperationException {
+        ItemStack base = (ItemStack) ThermalReflect.field(morb, container);
+        List<ItemStack> outputs = new ArrayList<>(output);
+        List<Integer> chances = new ArrayList<>(chance);
+        outputs.add(base.copy());
+        chances.add(back);
+        Object input = ThermalReflect.morbTag(morb, base.copy(), id);
+        refused(where, ThermalReflect.invoke(null, manager, "addRecipeMob", energy, input, outputs, chances, fluid));
     }
 
     static ThermalAdd centrifuge(String method, boolean chanceRequired) {

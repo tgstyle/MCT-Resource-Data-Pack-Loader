@@ -23,6 +23,7 @@ import mctmods.resourcedatapackloader.core.integration.extendedcrafting.Extended
 import mctmods.resourcedatapackloader.core.integration.extrautils2.ExtraUtilitiesNativeAdapter;
 import mctmods.resourcedatapackloader.core.integration.factorytech.FactoryTechNativeAdapter;
 import mctmods.resourcedatapackloader.core.integration.foregoing.ForegoingNativeAdapter;
+import mctmods.resourcedatapackloader.core.integration.forestry.ForestryNativeAdapter;
 import mctmods.resourcedatapackloader.core.integration.ic2.Ic2NativeAdapter;
 import mctmods.resourcedatapackloader.core.integration.ic2classic.Ic2ClassicNativeAdapter;
 import mctmods.resourcedatapackloader.core.integration.inspirations.InspirationsNativeAdapter;
@@ -52,6 +53,7 @@ import mctmods.resourcedatapackloader.core.integration.thermal.ThermalNativeAdap
 import mctmods.resourcedatapackloader.core.integration.woot.WootNativeAdapter;
 
 import com.google.gson.JsonObject;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +67,7 @@ public final class BridgeAdapters {
     private static final String CHISEL_NATIVE = "chisel_native";
     private static final String DRACONIC_NATIVE = "draconicevolution_native";
     private static final String FOREGOING_NATIVE = "industrialforegoing_native";
+    private static final String FORESTRY_NATIVE = "forestry_native";
     private static final String AE2_NATIVE = "appliedenergistics2_native";
     private static final String ARCANEARCHIVES_NATIVE = "arcanearchives_native";
     private static final String EXU2_NATIVE = "extrautils2_native";
@@ -115,6 +118,7 @@ public final class BridgeAdapters {
         if (Loader.isModLoaded("chisel")) { FACTORIES.put(CHISEL_NATIVE, ChiselNativeAdapter::open); }
         if (Loader.isModLoaded("draconicevolution")) { FACTORIES.put(DRACONIC_NATIVE, DraconicNativeAdapter::open); }
         if (Loader.isModLoaded("industrialforegoing")) { FACTORIES.put(FOREGOING_NATIVE, ForegoingNativeAdapter::open); }
+        if (Loader.isModLoaded("forestry")) { FACTORIES.put(FORESTRY_NATIVE, ForestryNativeAdapter::open); }
         if (Loader.isModLoaded("appliedenergistics2")) { FACTORIES.put(AE2_NATIVE, AppliedEnergisticsNativeAdapter::open); }
         if (Loader.isModLoaded("arcanearchives")) { FACTORIES.put(ARCANEARCHIVES_NATIVE, ArcaneArchivesNativeAdapter::open); }
         if (Loader.isModLoaded("extrautils2")) { FACTORIES.put(EXU2_NATIVE, ExtraUtilitiesNativeAdapter::open); }
@@ -179,6 +183,10 @@ public final class BridgeAdapters {
         void restore(Object entry, int index);
 
         void add(JsonObject entry, String where);
+
+        default List<String> removeKeys() { return Collections.emptyList(); }
+
+        default boolean removeMatches(Object entry, JsonObject remove) { return true; }
     }
 
     public static boolean known(String id) { return FACTORIES.containsKey(id); }

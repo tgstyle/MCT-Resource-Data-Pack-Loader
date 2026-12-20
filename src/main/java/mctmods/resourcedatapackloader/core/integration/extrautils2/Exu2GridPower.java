@@ -18,6 +18,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import javax.annotation.Nullable;
 
 final class Exu2GridPower implements AdapterTarget {
@@ -25,7 +26,7 @@ final class Exu2GridPower implements AdapterTarget {
     private static final String TYPE = "com.rwtema.extrautils2.blocks.BlockPassiveGenerator$GeneratorType";
     private static final String MULTIPLIER = "com.rwtema.extrautils2.power.IWorldPowerMultiplier";
     private static final String NAMED = "com.rwtema.extrautils2.power.PowerMultipliers";
-    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("generator", "multiplier", "scaling"));
+    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("generator", "multiplier", "scaling", "basePower"));
     private static final List<String> NAMES = Collections.unmodifiableList(Arrays.asList("constant", "solar", "lunar", "wind"));
     private static final Map<Object, Setting> DEFAULTS = new IdentityHashMap<>();
     private static final Map<Object, Setting> CURRENT = new IdentityHashMap<>();
@@ -57,8 +58,8 @@ final class Exu2GridPower implements AdapterTarget {
         Json.unknownKeys(entry, where, KEYS);
         Object generator = generator(entry, where);
         if (generator == null) { return; }
-        if (!entry.has("multiplier") && !entry.has("scaling")) {
-            AdapterJson.fail(where, "an entry sets multiplier, scaling or both");
+        if (!entry.has("multiplier") && !entry.has("scaling") && !entry.has("basePower")) {
+            AdapterJson.fail(where, "an entry sets multiplier, scaling, basePower or more than one");
             return;
         }
         Setting before = current(generator);
@@ -70,10 +71,18 @@ final class Exu2GridPower implements AdapterTarget {
             if (pairs == null) { return; }
             caps = AdapterReflect.invoke(null, AdapterReflect.type(MULTIPLIER), "createCapsTree", (Object) pairs);
         }
-        write(new Setting(generator, multiplier, caps));
+        float scale = before.scale;
+        if (entry.has("basePower")) {
+            Float base = Json.within(where, "basePower", entry.get("basePower"), false, 0.0F, 1000000.0F);
+            if (base == null) { return; }
+            scale = base / vanillaBase(generator);
+        }
+        write(new Setting(generator, multiplier, caps, scale));
     }
 
     private static List<Object> generators() throws ClassNotFoundException { return Arrays.asList(AdapterReflect.type(TYPE).getEnumConstants()); }
+
+    private static float vanillaBase(Object generator) throws ReflectiveOperationException { return ((Number) Objects.requireNonNull(AdapterReflect.call(generator, "basePowerGen"))).floatValue(); }
 
     private static Setting current(Object generator) throws ReflectiveOperationException {
         Class<?> type = AdapterReflect.type(TYPE);
@@ -81,7 +90,7 @@ final class Exu2GridPower implements AdapterTarget {
         Object caps = AdapterReflect.access(type, "caps").get(generator);
         Setting cached = CURRENT.get(generator);
         if (cached != null && cached.multiplier == multiplier && cached.caps == caps) { return cached; }
-        Setting live = new Setting(generator, multiplier, caps);
+        Setting live = new Setting(generator, multiplier, caps, cached == null ? 1.0F : cached.scale);
         CURRENT.put(generator, live);
         DEFAULTS.putIfAbsent(generator, live);
         return live;
@@ -91,6 +100,7 @@ final class Exu2GridPower implements AdapterTarget {
         Class<?> type = AdapterReflect.type(TYPE);
         AdapterReflect.access(type, "powerMultiplier").set(setting.generator, setting.multiplier);
         AdapterReflect.access(type, "caps").set(setting.generator, setting.caps);
+        Exu2BasePower.set(((Enum<?>) setting.generator).name().toLowerCase(Locale.ROOT), setting.scale);
         CURRENT.put(setting.generator, setting);
     }
 
@@ -140,11 +150,13 @@ final class Exu2GridPower implements AdapterTarget {
         private final Object generator;
         private final Object multiplier;
         @Nullable private final Object caps;
+        private final float scale;
 
-        private Setting(Object generator, Object multiplier, @Nullable Object caps) {
+        private Setting(Object generator, Object multiplier, @Nullable Object caps, float scale) {
             this.generator = generator;
             this.multiplier = multiplier;
             this.caps = caps;
+            this.scale = scale;
         }
     }
 

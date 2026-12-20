@@ -1,0 +1,6 @@
+{
+  "id": "thermalexpansion:bio_fuel",
+  "requires": ["thermalexpansion"],
+  "adapter": "thermalexpansion_native",
+  "machine": "bio_fuel"
+}

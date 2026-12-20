@@ -492,6 +492,7 @@ public class ModSetup {
         VanillaFluidRules.resolve();
         ShieldIndexes.resolve();
         ZoneRules.load();
+        if (Loader.isModLoaded("tconstruct")) { ContentTinkerMaterials.applyLate(); }
     }
 
     public static void beforeServerStart(MinecraftServer server) {

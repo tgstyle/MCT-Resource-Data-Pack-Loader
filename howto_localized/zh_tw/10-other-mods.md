@@ -157,36 +157,102 @@ Blast Plaster（本模組的相依項目）負責處理爆炸後的行為：逐�
 ```json
 {
   "requires": ["tconstruct"],
+  "removeMaterials": ["paper"],
   "materials": [
     {
-      "id": "ruby",
+      "id": "rubymetal",
       "color": "#E0115F",
-      "head": { "durability": 300, "speed": 6.0, "attack": 3.0, "level": 2 },
-      "handle": { "modifier": 1.1, "durability": 50 },
-      "extra": { "durability": 80 },
-      "bow": { "drawSpeed": 1.0, "range": 1.0, "damage": 0.0 },
-      "traits": ["dense"],
+      "displayName": "Ruby Metal",
+      "craftable": true,
       "ore": "ingotRuby",
-      "fluid": "ruby"
+      "repair": [{ "ore": "ingotRuby", "needed": 1, "matched": 1 }],
+      "shard": { "item": "minecraft:quartz" },
+      "head": { "durability": 400, "speed": 5.0, "attack": 4.0, "level": 2 },
+      "handle": { "modifier": 1.2, "durability": 30 },
+      "extra": { "durability": 60 },
+      "bowString": { "modifier": 1.3 },
+      "arrowShaft": { "modifier": 0.8, "bonusAmmo": 5 },
+      "fletching": { "accuracy": 0.9, "modifier": 1.1 },
+      "traits": ["dense"]
     }
+  ],
+  "edits": [
+    { "id": "flint", "head": { "durability": 999 } },
+    { "id": "stone", "removeTraits": ["cheap"] }
   ]
 }
 ```
 
-| 鍵         | 必填 | 值           | 預設 | 作用                                                                                                                       |
-| ---------- | ---- | ------------ | ---- | -------------------------------------------------------------------------------------------------------------------------- |
-| `requires` | 否   | 文字清單     | 無   | 必須存在的模組 id、資料包命名空間或 `config:` 選項                                                                         |
-| `id`       | 是   | 文字         | 無   | 材料的 id，小寫且不含空格。Tinkers 已有的 id 會被記錄並略過                                                                |
-| `color`    | 否   | `#RRGGBB`    | 白色 | 材料在工具渲染中的顏色                                                                                                     |
-| `head`     | 否   | 物件         | 無   | 頭部數值：`durability`（預設 100）、`speed`（1.0）、`attack`（1.0），以及挖掘等級 `level`（0）。省略時，此材料不會製作頭部 |
-| `handle`   | 否   | 物件         | 無   | 柄的數值：`modifier` 為耐久倍率（1.0），以及 `durability`（0）。省略時，此材料不會製作柄                                   |
-| `extra`    | 否   | 物件         | 無   | 額外部件的數值：`durability`（0）。省略時，此材料不會製作額外部件                                                          |
-| `bow`      | 否   | 物件         | 無   | 弓的數值：`drawSpeed`（1.0）、`range`（1.0）與 `damage`（0.0）。省略時，此材料不會製作弓的部件                             |
-| `traits`   | 否   | 文字清單     | 無   | 材料預設具有的 Tinkers 特性 id。未知的特性會被記錄並略過，其餘特性照常套用                                                 |
-| `ore`      | 否   | 礦物字典名稱 | 無   | 材料的錠狀物品，以及為它顯示的物品。請填完整名稱，例如 `ingotRuby`                                                         |
-| `fluid`    | 否   | 流體名稱     | 無   | 已註冊的流體，讓材料可以鑄造。未註冊的流體會略過整個材料                                                                   |
+頂層鍵：
 
-材料顯示的名稱是語言鍵 `material.<id>`，由資料包自己的語言檔提供。RDPL 不會為錠狀物新增熔爐熔化配方；部件的鑄造配方由 Tinkers 直接依流體建立。流體必須在 RDPL 讀取檔案之前註冊，資料包提供的流體符合這點，但這一點尚未在實際執行中確認。`vanillaClients` 設為 `true` 時，這裡的內容都不會註冊，與其他加入遊戲的內容相同。
+| 鍵                | 意義                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| `requires`        | 必須載入的模組 id，與每個內容檔案相同                                                |
+| `removeMaterials` | 要從 Tinkers 移除的材料 id。檔案中最先執行，因此同一檔案可以移除並以相同 id 加入材料 |
+| `materials`       | 新材料，見下方。已存在的 id 會報錯並略過；要修改既有材料請用 `edits`                 |
+| `edits`           | 對既有材料的修改，見下方。在 `materials` 之後執行                                    |
+
+`materials` 項目的鍵：
+
+| 鍵            | 意義                                                                                                                                          |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | 小寫，不含空格。必填                                                                                                                          |
+| `color`       | `#RRGGBB` 格式的顏色。預設白色                                                                                                                |
+| `displayName` | 遊戲中顯示的名稱。未設定時，Tinkers 會查找語言檔中的 `material.<id>.name`                                                                     |
+| `craftable`   | 設為 `true` 時，材料可以用其物品在部件製作台製作。預設 `false`                                                                                |
+| `fluid`       | 已註冊的流體名稱，讓材料可以鑄造。未知的流體會略過該材料                                                                                      |
+| `ore`         | 錠狀物的礦物字典名稱，也是代表物品                                                                                                            |
+| `repair`      | 修復物品清單。每個項目有 `ore` 或 `item`（可加選填的 `meta`）、`needed`（消耗的物品數，預設 1），以及 `matched`（可提供的修復值錠數，預設 1） |
+| `shard`       | `{"item": "mod:name", "meta": 0}`，作為碎片退回的物品（價值為半個錠）                                                                         |
+| `traits`      | 既有特性的 id，會加為預設特性                                                                                                                 |
+| 數值區塊      | 見下方                                                                                                                                        |
+
+數值區塊用於 `materials` 與 `edits`。在 edit 中，省略的欄位會保留材料目前的數值；在新材料中則採用預設值。
+
+| 鍵                       | 欄位（預設值）                                                                                                                                                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `head`                   | `durability`（100）、`speed`（1.0）、`attack`（1.0）、`level`（0）                                                                                                                                                            |
+| `handle`                 | `modifier`（1.0）、`durability`（0）                                                                                                                                                                                          |
+| `extra`                  | `durability`（0）                                                                                                                                                                                                             |
+| `bow`                    | `drawSpeed`（1.0）、`range`（1.0）、`damage`（0.0）                                                                                                                                                                           |
+| `bowString`              | `modifier`（1.0）                                                                                                                                                                                                             |
+| `projectile`             | `{}`；將材料標記為可用於拋射物頭部。加入頭部數值時會自動標記                                                                                                                                                                  |
+| `arrowShaft`             | `modifier`（1.0）、`bonusAmmo`（0）                                                                                                                                                                                           |
+| `fletching`              | `accuracy`（1.0）、`modifier`（1.0）                                                                                                                                                                                          |
+| `core`、`plates`、`trim` | Construct's Armory 的數值：`core` 的 `durability`（1.0）與 `defense`（0.0）；`plates` 的 `modifier`（1.0）、`durability`（0.0）與 `toughness`（0.0）；`trim` 的 `durability`（0.0）。未載入 Construct's Armory 時會報錯並略過 |
+
+`edits` 項目的鍵：
+
+| 鍵             | 意義                                                           |
+| -------------- | -------------------------------------------------------------- |
+| `id`           | 既有的材料。不存在的 id 會略過該項目。必填                     |
+| 數值區塊       | 取代該數值區塊；省略的欄位維持原樣。材料原本沒有的數值會被加入 |
+| `traits`       | 要加為預設特性的既有特性 id                                    |
+| `removeTraits` | 要從材料移除的特性 id，會從所有數值清單中移除                  |
+
+修改會在 RDPL 初始化時執行。Construct's Armory 會在自己的初始化中把護甲特性加入原版材料，因此移除其中一項可能不會生效；護甲數值不受影響。
+
+RDPL 不會為錠狀物新增熔爐熔化配方；部件的鑄造配方由 Tinkers 直接依流體建立。`vanillaClients` 設為 `true` 時，這裡的內容都不會註冊，與其他加入遊戲的內容相同。
+
+記錄行：
+
+- `Loaded N Tinkers material(s)`、`Loaded N Tinkers material edit(s)` 與 `Loaded N Tinkers material removal(s)`，在所有檔案讀取後輸出。
+- `Tinkers material <id> in <file> cannot be removed, since it does not exist`
+- `Tinkers edit in <file> names the material '<id>', which does not exist, skipping it`
+- `Tinkers material <id> in <file> has no trait <trait> to remove`
+- `Tinkers material <id> in <file> names the unknown trait <trait>, skipping the trait`
+- `Tinkers material <id> in <file> has a repair item with no ore and no registered item '<item>', skipping it`
+- `Tinkers material <id> in <file> names the shard item '<item>', which is not registered, skipping the shard`
+- `Tinkers material <id> in <file> has armor stats, which need Construct's Armory, skipping them`
+
+未納入範圍：
+
+| 項目                 | 原因                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| 定義新特性           | Tinkers 的特性是 Java 程式碼（`ModifierTrait` 的子類別），無法以資料定義。材料只能使用既有的特性 |
+| 隱藏材料             | Tinkers 會在後初始化結束時移除隱藏材料，除非 Tinkers 整合模組將其顯示；整合模組是程式碼          |
+| 本地化函式           | 這是腳本函式；`displayName` 涵蓋固定名稱                                                         |
+| 從整個登錄表移除特性 | 資料只能從材料中移除特性                                                                         |
 
 ## Mekanism 注入類型
 
@@ -199,6 +265,7 @@ Blast Plaster（本模組的相依項目）負責處理爆炸後的行為：逐�
 ```json
 {
   "requires": ["mekanism"],
+  "remove": ["fungi"],
   "types": [
     {
       "name": "sapphire",
@@ -212,11 +279,12 @@ Blast Plaster（本模組的相依項目）負責處理爆炸後的行為：逐�
 | 鍵         | 必填 | 值       | 預設 | 作用                                                                                                                                                            |
 | ---------- | ---- | -------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `requires` | 否   | 文字清單 | 無   | 必須存在的模組 id、資料包命名空間或 `config:` 選項                                                                                                              |
+| `remove`   | 否   | 文字清單 | 無   | 要移除的既有注入類型名稱，寫法與 Mekanism 的名稱完全相同。會在 `types` 之前執行，因此同一檔案可以移除並以相同名稱加入類型                                       |
 | `name`     | 是   | 文字     | 無   | 類型的名稱。Mekanism 已有的名稱會被記錄並略過                                                                                                                   |
 | `texture`  | 是   | 資源位置 | 無   | 圖示，即 `textures/` 之下的路徑。`mypack:blocks/infuse/sapphire` 對應 `assets/mypack/textures/blocks/infuse/sapphire.png`，是 16 乘 16 的圖片。只有用戶端需要它 |
 | `items`    | 否   | 物件清單 | 無   | 計為此注入的物品。每個項目都有 `item`（寫法與其他資料包資料夾相同）和 `amount`（1 以上）。錯誤的物品或數量會被記錄，並略過該項                                  |
 
-遊戲中類型的名稱是語言鍵 `infuse.<name>`，由資料包的語言檔提供。伺服器也需要這個檔案，因為儲存的機器或物品會記下類型名稱，Mekanism 載入時會依此名稱查找。單一類型的錯誤會被記錄，不會阻止其他類型。
+遊戲中類型的名稱是語言鍵 `infuse.<name>`，由資料包的語言檔提供。伺服器也需要這個檔案，因為儲存的機器或物品會記下類型名稱，Mekanism 載入時會依此名稱查找。單一類型的錯誤會被記錄，不會阻止其他類型。`remove` 中 Mekanism 沒有的名稱會以 `Mekanism infusion type {name} in {key} cannot be removed because no such type exists, skipping it` 記錄並略過，移除失敗則以 `Mekanism infusion type {name} in {key}: could not remove it: {cause}` 記錄。
 
 ## 墓碑模組
 
@@ -240,21 +308,32 @@ Blast Plaster（本模組的相依項目）負責處理爆炸後的行為：逐�
   "hide_items": ["minecraft:bedrock", "#ingotCopper"],
   "hide_fluids": ["lava"],
   "subtypes": { "minecraft:diamond_sword": ["tier"] },
-  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ]
+  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ],
+  "remove_catalysts": [ { "category": "minecraft.smelting", "items": ["minecraft:furnace"] } ],
+  "hide_info": ["minecraft:clay"],
+  "category_order": ["minecraft.crafting", "minecraft.smelting"],
+  "add_fluids": ["water"],
+  "hide_ingredients": [ { "type": "mekanism.client.jei.MekanismJEI.TYPE_GAS", "entries": ["tritium"] } ]
 }
 ```
 
-| 鍵             | 作用                                                                                                                                                                                                                                                                                                       |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`     | 必須存在的模組、命名空間或 `config:` 選項，與每個資源包檔案一樣                                                                                                                                                                                                                                            |
-| `info`         | 每一項包含 `items` 與 `text`。`text` 是語言鍵，繪製頁面時會由資源包的 `assets/<namespace>/lang` 翻譯。寫成 `#名稱` 的物品，代表該礦物辭典名稱下的所有物品                                                                                                                                                  |
-| `hide_recipes` | 配方選擇器的鍵（`names`、`namespaces`、`regex`、`inputs`、`outputs`、`groups`、`match`）依 id 隱藏合成配方；JEI 只提供合成配方的 id，其他配方則依分類隱藏。`types` 列出要隱藏的 JEI 分類 id，例如 `minecraft.fuel`，會連同該分類的所有配方一併隱藏。沒有任何已載入外掛註冊的 id 會寫入日誌，該分類照常顯示 |
-| `add_items`    | 加入物品清單的物品堆，寫成物品 id，可選擇加上 `{nbt}`，例如 `minecraft:diamond_sword{tier:2}`。JEI 每個物品只顯示一項，因此只有 NBT 不同的物品堆，必須在 `subtypes` 中為該物品列出那些 NBT 鍵才會出現。未知的物品會寫入日誌並略過                                                                          |
-| `hide_items`   | 從物品清單隱藏的物品。名稱的寫法與停用檔的 `names` 相同，`#名稱` 代表礦物辭典名稱。這些物品仍留在遊戲中                                                                                                                                                                                                    |
-| `hide_fluids`  | 從 JEI 隱藏的流體，以流體名稱書寫，例如 `lava`。不是已註冊流體的名稱會寫入日誌並略過                                                                                                                                                                                                                       |
-| `subtypes`     | 物件，將物品 id 對應到頂層 NBT 鍵的清單。同一物品的堆疊只要所列鍵的值不同，就會在 JEI 中各自有獨立的項目與配方查詢                                                                                                                                                                                         |
-| `catalysts`    | 每一項指定一個 JEI `category` id，以及要作為其催化劑顯示的 `items`，讓該分類的配方頁顯示這些物品，查詢這些物品時也會找到該分類                                                                                                                                                                             |
-| `groups`       | JEI 沒有物品群組的 API，因此帶有群組的檔案每次重新載入都會寫入一次日誌，群組不會顯示                                                                                                                                                                                                                       |
+| 鍵                 | 作用                                                                                                                                                                                                                                                                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`         | 必須存在的模組、命名空間或 `config:` 選項，與每個資源包檔案一樣                                                                                                                                                                                                                                                                    |
+| `info`             | 每一項包含 `items` 與 `text`。`text` 是語言鍵，繪製頁面時會由資源包的 `assets/<namespace>/lang` 翻譯。寫成 `#名稱` 的物品，代表該礦物辭典名稱下的所有物品                                                                                                                                                                          |
+| `hide_recipes`     | 配方選擇器的鍵（`names`、`namespaces`、`regex`、`inputs`、`outputs`、`groups`、`match`）依 id 隱藏合成配方；JEI 只提供合成配方的 id，其他配方則依分類隱藏。`types` 列出要隱藏的 JEI 分類 id，例如 `minecraft.fuel`，會連同該分類的所有配方一併隱藏。沒有任何已載入外掛註冊的 id 會寫入日誌，該分類照常顯示                         |
+| `add_items`        | 加入物品清單的物品堆，寫成物品 id，可選擇加上 `{nbt}`，例如 `minecraft:diamond_sword{tier:2}`。JEI 每個物品只顯示一項，因此只有 NBT 不同的物品堆，必須在 `subtypes` 中為該物品列出那些 NBT 鍵才會出現。未知的物品會寫入日誌並略過                                                                                                  |
+| `hide_items`       | 從物品清單隱藏的物品。名稱的寫法與停用檔的 `names` 相同，`#名稱` 代表礦物辭典名稱。這些物品仍留在遊戲中                                                                                                                                                                                                                            |
+| `hide_fluids`      | 從 JEI 隱藏的流體，以流體名稱書寫，例如 `lava`。不是已註冊流體的名稱會寫入日誌並略過                                                                                                                                                                                                                                               |
+| `subtypes`         | 物件，將物品 id 對應到頂層 NBT 鍵的清單。同一物品的堆疊只要所列鍵的值不同，就會在 JEI 中各自有獨立的項目與配方查詢                                                                                                                                                                                                                 |
+| `catalysts`        | 每一項指定一個 JEI `category` id，以及要作為其催化劑顯示的 `items`，讓該分類的配方頁顯示這些物品，查詢這些物品時也會找到該分類                                                                                                                                                                                                     |
+| `remove_catalysts` | 每一項指定一個 JEI `category` id，以及要從其催化劑中移除的 `items`，不論是哪個模組加入的；分類本身保留。名稱的寫法與 `hide_items` 相同。沒有任何外掛註冊的 id 不會符合任何項目                                                                                                                                                     |
+| `hide_info`        | 物品的寫法與 `hide_items` 相同。JEI 的 `jei.information` 分類中，凡列出其中任一物品的說明頁都會隱藏，不論是哪個模組加入的                                                                                                                                                                                                          |
+| `category_order`   | JEI 分類 id。列出的分類依此順序排在最前面，其餘分類依 JEI 原本的順序接在後面。多個檔案依載入順序疊加                                                                                                                                                                                                                               |
+| `add_fluids`       | 加入 JEI 成分清單的流體，以流體名稱書寫，每種 1000 mB。不是已註冊流體的名稱會寫入日誌並略過                                                                                                                                                                                                                                        |
+| `add_ingredients`  | 用於物品與流體以外的成分類型。每一項有 `type`，即某模組 `IIngredientType` 的靜態欄位，寫成 `package.Class.FIELD`（例如 `mezz.jei.api.ingredients.VanillaTypes.ENCHANT`），以及 `entries`，即成分的 JEI 唯一 id，結尾加 `*` 代表前綴。它只會找回已隱藏的已註冊成分，無法建立 JEI 從未註冊的成分。找不到的類型或項目會寫入日誌並略過 |
+| `hide_ingredients` | 與 `add_ingredients` 相同的項目；符合的成分會從 JEI 隱藏，成分仍保留在遊戲中。它也會隱藏流體，類型為 `mezz.jei.api.ingredients.VanillaTypes.FLUID`，每種流體的 JEI id 為 `fluid:` 加其名稱，例如 `fluid:lava`。                                                                                                                    |
+| `groups`           | JEI 沒有物品群組的 API，因此帶有群組的檔案每次重新載入都會寫入一次日誌，群組不會顯示                                                                                                                                                                                                                                               |
 
 檢視檔會由 `/rdpl reload` 重新讀取，因為 JEI 每當資源重新載入時都會自行重新啟動；F3+T 也會做同樣的事。
 

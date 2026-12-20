@@ -13,6 +13,8 @@ public final class ExtraUtilitiesNativeAdapter {
 
     @Nullable public static BridgeAdapter open(String machine) {
         if (Exu2Generators.knows(machine)) { return new GuardedAdapter(ID, machine, new Exu2Generators(machine)); }
+        if (Exu2Machines.knows(machine)) { return new GuardedAdapter(ID, machine, new Exu2Machines(machine)); }
+        if (Exu2Resonator.MACHINE.equals(machine)) { return new GuardedAdapter(ID, machine, new Exu2Resonator()); }
         if (Exu2GridPower.MACHINE.equals(machine)) { return new GuardedAdapter(ID, machine, new Exu2GridPower()); }
         ContentLog.LOGGER.error("The {} adapter has no machine {}", ID, machine);
         return null;

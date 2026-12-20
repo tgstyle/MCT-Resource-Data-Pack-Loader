@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.core.integration.factorytech;
 import mctmods.resourcedatapackloader.core.util.ReflectionUtil;
 import mctmods.resourcedatapackloader.core.util.bridge.AdapterJson;
 import mctmods.resourcedatapackloader.core.util.bridge.AdapterReflect;
+import mctmods.resourcedatapackloader.core.util.bridge.BridgeExpand;
 import mctmods.resourcedatapackloader.core.util.bridge.ListTarget;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -49,10 +50,11 @@ final class FactoryTechArrayRecipes extends ListTarget {
 
     @Override public void add(JsonObject entry, String where) throws ReflectiveOperationException {
         Json.unknownKeys(entry, where, KEYS);
-        ItemStack input = AdapterJson.item(entry, "input", where);
+        String text = Json.text(entry.get("input"));
+        List<ItemStack> inputs = text == null ? AdapterJson.fail(where, "input must be an item or an #ore name") : BridgeExpand.stacks(text, where);
         ItemStack[] outputs = stacks(entry, where);
         Boolean bad = bad(entry, where);
-        if (input == null || outputs == null || bad == null) { return; }
-        live().add(AdapterReflect.create(AdapterReflect.type(FactoryTechNativeAdapter.RECIPE), input.copy(), outputs, bad));
+        if (inputs == null || outputs == null || bad == null) { return; }
+        for (ItemStack input : inputs) { live().add(AdapterReflect.create(AdapterReflect.type(FactoryTechNativeAdapter.RECIPE), input, outputs.clone(), bad)); }
     }
 }

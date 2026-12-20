@@ -157,36 +157,102 @@ O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros a
 ```json
 {
   "requires": ["tconstruct"],
+  "removeMaterials": ["paper"],
   "materials": [
     {
-      "id": "ruby",
+      "id": "rubymetal",
       "color": "#E0115F",
-      "head": { "durability": 300, "speed": 6.0, "attack": 3.0, "level": 2 },
-      "handle": { "modifier": 1.1, "durability": 50 },
-      "extra": { "durability": 80 },
-      "bow": { "drawSpeed": 1.0, "range": 1.0, "damage": 0.0 },
-      "traits": ["dense"],
+      "displayName": "Ruby Metal",
+      "craftable": true,
       "ore": "ingotRuby",
-      "fluid": "ruby"
+      "repair": [{ "ore": "ingotRuby", "needed": 1, "matched": 1 }],
+      "shard": { "item": "minecraft:quartz" },
+      "head": { "durability": 400, "speed": 5.0, "attack": 4.0, "level": 2 },
+      "handle": { "modifier": 1.2, "durability": 30 },
+      "extra": { "durability": 60 },
+      "bowString": { "modifier": 1.3 },
+      "arrowShaft": { "modifier": 0.8, "bonusAmmo": 5 },
+      "fletching": { "accuracy": 0.9, "modifier": 1.1 },
+      "traits": ["dense"]
     }
+  ],
+  "edits": [
+    { "id": "flint", "head": { "durability": 999 } },
+    { "id": "stone", "removeTraits": ["cheap"] }
   ]
 }
 ```
 
-| Chave      | Obrigatório | Valor                          | Predefinição | O que faz                                                                                                                                                            |
-| ---------- | ----------- | ------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires` | não         | lista de textos                | nenhum       | Ids de mods, namespaces de packs ou opções `config:` que têm de estar presentes                                                                                      |
-| `id`       | sim         | texto                          | nenhum       | O id do material, em minúsculas e sem espaços. Um id que o Tinkers já tem é registado e saltado                                                                      |
-| `color`    | não         | `#RRGGBB`                      | branco       | A cor do material no desenho das ferramentas                                                                                                                         |
-| `head`     | não         | objeto                         | nenhum       | Atributos da cabeça: `durability` (predefinição 100), `speed` (1.0), `attack` (1.0) e `level`, o nível de mineração (0). Se ficar de fora, o material não faz cabeça |
-| `handle`   | não         | objeto                         | nenhum       | Atributos do cabo: `modifier`, um multiplicador de durabilidade (1.0), e `durability` (0). Se ficar de fora, o material não faz cabo                                 |
-| `extra`    | não         | objeto                         | nenhum       | Atributos da peça extra: `durability` (0). Se ficar de fora, o material não faz peça extra                                                                           |
-| `bow`      | não         | objeto                         | nenhum       | Atributos do arco: `drawSpeed` (1.0), `range` (1.0) e `damage` (0.0). Se ficar de fora, o material não faz peça de arco                                              |
-| `traits`   | não         | lista de textos                | nenhum       | Ids dos traços do Tinkers que o material tem por predefinição. Um traço desconhecido é registado e saltado, os restantes aplicam-se                                  |
-| `ore`      | não         | nome do dicionário de minérios | nenhum       | O item de lingote do material e o item mostrado para ele. Dê o nome completo, como `ingotRuby`                                                                       |
-| `fluid`    | não         | nome de fluido                 | nenhum       | Um fluido registado que torna o material fundível. Um fluido que não está registado salta o material inteiro                                                         |
+Chaves de nível superior:
 
-O nome mostrado para um material é a chave de lang `material.<id>`, que o ficheiro de idioma do próprio pack dá. O RDPL não acrescenta nenhuma receita de fusão para o lingote; o Tinkers constrói a fundição da peça a partir do próprio fluido. O fluido tem de estar registado antes de o RDPL ler o ficheiro, o que acontece com um fluido vindo de um pack, mas isto não foi verificado numa execução. Com `vanillaClients` definido como `true` nada daqui é registado, como acontece com qualquer outro conteúdo que acrescenta ao jogo.
+| Chave             | O que significa                                                                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`        | Ids de mods que têm de estar carregados, como em todos os ficheiros de conteúdo                                                                     |
+| `removeMaterials` | Ids de materiais a remover do Tinkers. Corre primeiro no ficheiro, por isso um ficheiro pode remover um material e acrescentar outro com o mesmo id |
+| `materials`       | Novos materiais, abaixo. Um id que já existe é saltado com um erro; use `edits` para esse caso                                                      |
+| `edits`           | Alterações a materiais que já existem, abaixo. Corre depois de `materials`                                                                          |
+
+Chaves de uma entrada de `materials`:
+
+| Chave               | O que significa                                                                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                | Em minúsculas, sem espaços. Obrigatório                                                                                                                                                          |
+| `color`             | Cor como `#RRGGBB`. Predefinição branco                                                                                                                                                          |
+| `displayName`       | Nome mostrado no jogo. Sem ele, o Tinkers procura `material.<id>.name` num ficheiro de idioma                                                                                                    |
+| `craftable`         | `true` permite fazer o material na bancada de peças a partir dos seus itens. Predefinição `false`                                                                                                |
+| `fluid`             | Nome de fluido registado; o material torna-se fundível. Um fluido desconhecido salta o material                                                                                                  |
+| `ore`               | Nome do dicionário de minérios do lingote; é também o item representativo                                                                                                                        |
+| `repair`            | Lista de itens de reparação. Cada um tem `ore` ou `item` (com `meta` opcional), `needed` (itens consumidos, predefinição 1) e `matched` (lingotes de valor de reparação que dão, predefinição 1) |
+| `shard`             | `{"item": "mod:name", "meta": 0}`, o item devolvido como fragmento (vale metade de um lingote)                                                                                                   |
+| `traits`            | Ids de traços existentes, acrescentados como traços por predefinição                                                                                                                             |
+| Blocos de atributos | Indicados abaixo                                                                                                                                                                                 |
+
+Os blocos de atributos usam-se em `materials` e em `edits`. Numa alteração, um campo que fica de fora mantém o valor atual do material; num material novo, toma a predefinição.
+
+| Chave                    | Campos (predefinição)                                                                                                                                                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `head`                   | `durability` (100), `speed` (1.0), `attack` (1.0), `level` (0)                                                                                                                                                                                     |
+| `handle`                 | `modifier` (1.0), `durability` (0)                                                                                                                                                                                                                 |
+| `extra`                  | `durability` (0)                                                                                                                                                                                                                                   |
+| `bow`                    | `drawSpeed` (1.0), `range` (1.0), `damage` (0.0)                                                                                                                                                                                                   |
+| `bowString`              | `modifier` (1.0)                                                                                                                                                                                                                                   |
+| `projectile`             | `{}`; marca o material como utilizável para pontas de projétil. Um atributo de cabeça acrescenta-o por si                                                                                                                                          |
+| `arrowShaft`             | `modifier` (1.0), `bonusAmmo` (0)                                                                                                                                                                                                                  |
+| `fletching`              | `accuracy` (1.0), `modifier` (1.0)                                                                                                                                                                                                                 |
+| `core`, `plates`, `trim` | Atributos do Construct's Armory: `core` `durability` (1.0) e `defense` (0.0); `plates` `modifier` (1.0), `durability` (0.0), `toughness` (0.0); `trim` `durability` (0.0). São saltados com um erro quando o Construct's Armory não está carregado |
+
+Chaves de uma entrada de `edits`:
+
+| Chave               | O que significa                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `id`                | Um material existente. Um id desconhecido salta a entrada. Obrigatório                                            |
+| Blocos de atributos | Substituem esse bloco; os campos que ficam de fora mantêm-se. Um atributo que o material não tinha é acrescentado |
+| `traits`            | Ids de traços existentes a acrescentar como traços por predefinição                                               |
+| `removeTraits`      | Ids de traços a remover do material, de todas as listas de atributos                                              |
+
+As alterações correm quando o RDPL inicializa. O Construct's Armory acrescenta os seus traços de armadura aos materiais vanilla na sua própria inicialização, por isso remover um deles pode não ficar; os atributos de armadura não são afetados.
+
+O RDPL não acrescenta nenhuma receita de fusão para o lingote; o Tinkers constrói a fundição da peça a partir do próprio fluido. Com `vanillaClients` definido como `true` nada daqui é registado, como acontece com qualquer outro conteúdo que acrescenta ao jogo.
+
+Linhas de registo:
+
+- `Loaded N Tinkers material(s)`, `Loaded N Tinkers material edit(s)` e `Loaded N Tinkers material removal(s)` quando todos os ficheiros estiverem lidos.
+- `Tinkers material <id> in <file> cannot be removed, since it does not exist`
+- `Tinkers edit in <file> names the material '<id>', which does not exist, skipping it`
+- `Tinkers material <id> in <file> has no trait <trait> to remove`
+- `Tinkers material <id> in <file> names the unknown trait <trait>, skipping the trait`
+- `Tinkers material <id> in <file> has a repair item with no ore and no registered item '<item>', skipping it`
+- `Tinkers material <id> in <file> names the shard item '<item>', which is not registered, skipping the shard`
+- `Tinkers material <id> in <file> has armor stats, which need Construct's Armory, skipping them`
+
+Deixado de fora:
+
+| Item                               | Porquê                                                                                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Definir um traço novo              | Um traço do Tinkers é código Java (uma subclasse de `ModifierTrait`), por isso não pode ser dados. Um material usa os traços que já existem |
+| Materiais ocultos                  | O Tinkers retira os materiais ocultos no fim do post-init, a não ser que uma integração do Tinkers os mostre, e uma integração é código     |
+| Função de localizador              | Uma função de script; `displayName` cobre um nome fixo                                                                                      |
+| Remover um traço de todo o registo | Só a remoção de um material é dados                                                                                                         |
 
 ## Tipos de infusão do Mekanism
 
@@ -199,6 +265,7 @@ O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros a
 ```json
 {
   "requires": ["mekanism"],
+  "remove": ["fungi"],
   "types": [
     {
       "name": "sapphire",
@@ -209,14 +276,15 @@ O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros a
 }
 ```
 
-| Chave      | Obrigatório | Valor                  | Predefinição | O que faz                                                                                                                                                                                         |
-| ---------- | ----------- | ---------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires` | não         | lista de textos        | nenhum       | Ids de mods, namespaces de packs ou opções `config:` que têm de estar presentes                                                                                                                   |
-| `name`     | sim         | texto                  | nenhum       | O nome do tipo. Um nome que o Mekanism já tem é registado e saltado                                                                                                                               |
-| `texture`  | sim         | localização de recurso | nenhum       | O ícone, como o caminho sob `textures/`. `mypack:blocks/infuse/sapphire` é `assets/mypack/textures/blocks/infuse/sapphire.png`, uma imagem de 16 por 16. Só o cliente precisa dela                |
-| `items`    | não         | lista de objetos       | nenhum       | Itens que contam como esta infusão. Cada um tem um `item`, escrito como nas outras pastas do pack, e um `amount` de 1 ou mais. Um item ou quantidade errados são registados e esse item é saltado |
+| Chave      | Obrigatório | Valor                  | Predefinição | O que faz                                                                                                                                                                                             |
+| ---------- | ----------- | ---------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | não         | lista de textos        | nenhum       | Ids de mods, namespaces de packs ou opções `config:` que têm de estar presentes                                                                                                                       |
+| `remove`   | não         | lista de textos        | nenhum       | Nomes de tipos de infusão existentes a remover, escritos exatamente como o Mekanism os nomeia. Corre antes de `types`, por isso um ficheiro pode remover um tipo e acrescentar outro com o mesmo nome |
+| `name`     | sim         | texto                  | nenhum       | O nome do tipo. Um nome que o Mekanism já tem é registado e saltado                                                                                                                                   |
+| `texture`  | sim         | localização de recurso | nenhum       | O ícone, como o caminho sob `textures/`. `mypack:blocks/infuse/sapphire` é `assets/mypack/textures/blocks/infuse/sapphire.png`, uma imagem de 16 por 16. Só o cliente precisa dela                    |
+| `items`    | não         | lista de objetos       | nenhum       | Itens que contam como esta infusão. Cada um tem um `item`, escrito como nas outras pastas do pack, e um `amount` de 1 ou mais. Um item ou quantidade errados são registados e esse item é saltado     |
 
-O nome do tipo no jogo é a chave de lang `infuse.<name>`, que o ficheiro de idioma do pack dá. Um servidor precisa do ficheiro também, já que uma máquina ou um item guardado nomeia o seu tipo e o Mekanism procura esse nome ao carregar. Um erro num tipo é registado e não para os outros.
+O nome do tipo no jogo é a chave de lang `infuse.<name>`, que o ficheiro de idioma do pack dá. Um servidor precisa do ficheiro também, já que uma máquina ou um item guardado nomeia o seu tipo e o Mekanism procura esse nome ao carregar. Um erro num tipo é registado e não para os outros. Um nome em `remove` que o Mekanism não tem é registado como `Mekanism infusion type {name} in {key} cannot be removed because no such type exists, skipping it`, e uma remoção que falha como `Mekanism infusion type {name} in {key}: could not remove it: {cause}`.
 
 ## Mods de túmulos
 
@@ -240,21 +308,32 @@ O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros a
   "hide_items": ["minecraft:bedrock", "#ingotCopper"],
   "hide_fluids": ["lava"],
   "subtypes": { "minecraft:diamond_sword": ["tier"] },
-  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ]
+  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ],
+  "remove_catalysts": [ { "category": "minecraft.smelting", "items": ["minecraft:furnace"] } ],
+  "hide_info": ["minecraft:clay"],
+  "category_order": ["minecraft.crafting", "minecraft.smelting"],
+  "add_fluids": ["water"],
+  "hide_ingredients": [ { "type": "mekanism.client.jei.MekanismJEI.TYPE_GAS", "entries": ["tritium"] } ]
 }
 ```
 
-| Chave          | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`     | Mods, namespaces ou opções `config:` que têm de estar presentes, como em todos os ficheiros de pacote                                                                                                                                                                                                                                                                                                                                                                                               |
-| `info`         | Cada entrada lista `items` e um `text`. O texto é uma chave de idioma, traduzida a partir de `assets/<namespace>/lang` do pacote quando a página é apresentada. Um item escrito como `#nome` representa todos os itens com esse nome do dicionário de minérios                                                                                                                                                                                                                                      |
-| `hide_recipes` | As chaves de um seletor de receitas (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`) escondem receitas de fabrico pelo id; o JEI só fornece o id das receitas de fabrico, por isso as outras receitas são escondidas pela sua categoria. `types` lista ids de categorias do JEI, como `minecraft.fuel`, nesta linha, e esconde cada uma com as suas receitas. Um id que nenhum plugin carregado regista é registado no log e a categoria continua a ser mostrada como antes |
-| `add_items`    | Pilhas de itens acrescentadas à lista de itens, escritas como um id de item com um `{nbt}` opcional, como `minecraft:diamond_sword{tier:2}`. O JEI mostra uma entrada por item, por isso uma pilha que difere do item simples apenas pelo seu NBT só aparece quando `subtypes` indica as chaves NBT desse item. Um item desconhecido é registado no log e ignorado                                                                                                                                  |
-| `hide_items`   | Itens escondidos da lista de itens. Os nomes escrevem-se como no `names` de um ficheiro desativado, e `#nome` aceita um nome do dicionário de minérios. Os itens continuam no jogo                                                                                                                                                                                                                                                                                                                  |
-| `hide_fluids`  | Fluidos escondidos do JEI, pelo nome do fluido, como `lava`. Um nome que não é um fluido registado é registado no log e ignorado                                                                                                                                                                                                                                                                                                                                                                    |
-| `subtypes`     | Um objeto que vai do id do item para uma lista de chaves NBT de topo. As pilhas desse item cujos valores listados diferem ficam com as suas próprias entradas e consultas de receitas no JEI                                                                                                                                                                                                                                                                                                        |
-| `catalysts`    | Cada entrada indica um id de `category` do JEI e os `items` mostrados como catalisadores, para que a página de receitas dessa categoria os mostre e uma pesquisa sobre eles encontre a categoria                                                                                                                                                                                                                                                                                                    |
-| `groups`       | O JEI não tem API para grupos de itens, por isso um ficheiro que os lista é registado no log uma vez e os grupos não são mostrados                                                                                                                                                                                                                                                                                                                                                                  |
+| Chave              | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`         | Mods, namespaces ou opções `config:` que têm de estar presentes, como em todos os ficheiros de pacote                                                                                                                                                                                                                                                                                                                                                                                               |
+| `info`             | Cada entrada lista `items` e um `text`. O texto é uma chave de idioma, traduzida a partir de `assets/<namespace>/lang` do pacote quando a página é apresentada. Um item escrito como `#nome` representa todos os itens com esse nome do dicionário de minérios                                                                                                                                                                                                                                      |
+| `hide_recipes`     | As chaves de um seletor de receitas (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`) escondem receitas de fabrico pelo id; o JEI só fornece o id das receitas de fabrico, por isso as outras receitas são escondidas pela sua categoria. `types` lista ids de categorias do JEI, como `minecraft.fuel`, nesta linha, e esconde cada uma com as suas receitas. Um id que nenhum plugin carregado regista é registado no log e a categoria continua a ser mostrada como antes |
+| `add_items`        | Pilhas de itens acrescentadas à lista de itens, escritas como um id de item com um `{nbt}` opcional, como `minecraft:diamond_sword{tier:2}`. O JEI mostra uma entrada por item, por isso uma pilha que difere do item simples apenas pelo seu NBT só aparece quando `subtypes` indica as chaves NBT desse item. Um item desconhecido é registado no log e ignorado                                                                                                                                  |
+| `hide_items`       | Itens escondidos da lista de itens. Os nomes escrevem-se como no `names` de um ficheiro desativado, e `#nome` aceita um nome do dicionário de minérios. Os itens continuam no jogo                                                                                                                                                                                                                                                                                                                  |
+| `hide_fluids`      | Fluidos escondidos do JEI, pelo nome do fluido, como `lava`. Um nome que não é um fluido registado é registado no log e ignorado                                                                                                                                                                                                                                                                                                                                                                    |
+| `subtypes`         | Um objeto que vai do id do item para uma lista de chaves NBT de topo. As pilhas desse item cujos valores listados diferem ficam com as suas próprias entradas e consultas de receitas no JEI                                                                                                                                                                                                                                                                                                        |
+| `catalysts`        | Cada entrada indica um id de `category` do JEI e os `items` mostrados como catalisadores, para que a página de receitas dessa categoria os mostre e uma pesquisa sobre eles encontre a categoria                                                                                                                                                                                                                                                                                                    |
+| `remove_catalysts` | Cada entrada indica um id de `category` do JEI e os `items` retirados dos seus catalisadores, sejam quais forem os mods que os acrescentaram; a categoria mantém-se. Os nomes escrevem-se como em `hide_items`. Um id que nenhum plugin regista não corresponde a nada                                                                                                                                                                                                                              |
+| `hide_info`        | Itens escritos como em `hide_items`. Cada página de descrição na categoria `jei.information` do JEI que liste um deles fica escondida, seja qual for o mod que a acrescentou                                                                                                                                                                                                                                                                                                                        |
+| `category_order`   | Ids de categorias do JEI. As categorias indicadas vêm primeiro, nessa ordem, e as restantes seguem na sua ordem habitual. Os ficheiros acumulam-se por ordem de carregamento                                                                                                                                                                                                                                                                                                                        |
+| `add_fluids`       | Fluidos acrescentados à lista de ingredientes do JEI, pelo nome do fluido, 1000 mB cada. Um nome que não é um fluido registado é registado no log e ignorado                                                                                                                                                                                                                                                                                                                                        |
+| `add_ingredients`  | Para tipos de ingrediente que não são itens nem fluidos. Cada entrada tem um `type`, o campo estático de um `IIngredientType` do mod escrito `package.Classe.CAMPO` (por exemplo `mezz.jei.api.ingredients.VanillaTypes.ENCHANT`), e `entries`, os ids únicos do JEI dos ingredientes, com um `*` final para um prefixo. Traz de volta ingredientes registados que estavam escondidos; não cria os que o JEI nunca registou. Um tipo ou entrada que não é encontrado é registado no log e ignorado  |
+| `hide_ingredients` | Mesmas entradas que `add_ingredients`; os ingredientes correspondentes ficam escondidos do JEI. Os ingredientes continuam no jogo. Oculta também fluidos, com o tipo `mezz.jei.api.ingredients.VanillaTypes.FLUID` e o id JEI de cada fluido, `fluid:` seguido do nome, como `fluid:lava`                                                                                                                                                                                                           |
+| `groups`           | O JEI não tem API para grupos de itens, por isso um ficheiro que os lista é registado no log uma vez e os grupos não são mostrados                                                                                                                                                                                                                                                                                                                                                                  |
 
 `/rdpl reload` volta a ler os ficheiros, porque o JEI se reinicia sempre que os recursos recarregam; F3+T faz o mesmo.
 

@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.core.integration.enderio;
 import mctmods.resourcedatapackloader.common.recipes.bridge.BridgeText;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.bridge.AdapterJson;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
@@ -11,16 +12,24 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.entity.EntityList;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.oredict.OreDictionary;
 
 final class EnderIoXmlWriter {
     private static final List<String> BONUSES = Collections.unmodifiableList(Arrays.asList("none", "multiply_output", "chance_only"));
     private static final List<String> LEVELS = Collections.unmodifiableList(Arrays.asList("any", "simple", "normal", "advanced"));
+    private static final List<String> TANK_TYPES = Collections.unmodifiableList(Arrays.asList("fill", "empty"));
     private static final int SLICE_INPUTS = 6;
+    private static final int VAT_INPUTS = 2;
+    private static final int DEFAULT_LEVELS = 2;
+    private static final int MAX_LEVELS = 100;
     private static final int DEFAULT_ENERGY = 5000;
 
     private EnderIoXmlWriter() {}
@@ -32,10 +41,17 @@ final class EnderIoXmlWriter {
             case "sagmilling": body = sagmilling(entry, where); break;
             case "enchanting": body = enchanting(entry, where); break;
             case "slicing": body = slicing(entry, where); break;
+            case "soulbinding": body = soulbinding(entry, where); break;
+            case "tanking": body = tanking(entry, where); break;
+            case "fuel": body = fuel(entry, where); break;
+            case "coolant": body = coolant(entry, where); break;
+            case "fermenting": body = fermenting(entry, where); break;
             case "grinding": return grinding(entry, where);
             default: body = null;
         }
-        return body == null ? null : "<recipes><recipe name=\"" + escape("RDPL " + where) + "\" required=\"false\">" + body + "</recipe></recipes>";
+        String level = "alloying".equals(machine) ? level(entry) : null;
+        String levelAttribute = level == null ? "" : " level=\"" + level.toUpperCase(Locale.ROOT) + "\"";
+        return body == null ? null : "<recipes><recipe name=\"" + escape("RDPL " + where) + "\" required=\"false\"" + levelAttribute + ">" + body + "</recipe></recipes>";
     }
 
     @Nullable private static String alloying(JsonObject entry, String where) {
@@ -44,6 +60,7 @@ final class EnderIoXmlWriter {
         Integer energy = energy(entry);
         Double exp = entry.has("exp") ? decimal(entry, "exp") : Double.valueOf(0);
         if (inputs.isEmpty() || inputs.size() > 3 || outputs.size() != 1 || energy == null || exp == null) { return fail(where, "alloying needs input (1 to 3), one output, an optional whole energy and an optional exp"); }
+        if (levelUnknown(entry)) { return fail(where, "level must be any, simple, normal or advanced"); }
         StringBuilder xml = new StringBuilder("<alloying energy=\"" + energy + "\" exp=\"" + Math.min(Math.max(exp, 0), 1) + "\">");
         for (String input : inputs) {
             String item = item(input, where, true);
@@ -70,7 +87,7 @@ final class EnderIoXmlWriter {
         if (inputs.size() != 1 || outputs.isEmpty() || outputs.size() > 4 || energy == null || bonus == null || !BONUSES.contains(bonus.trim().toLowerCase()) || chances.size() > outputs.size()) {
             return fail(where, "sagmilling needs one input, one to four outputs, an optional whole energy, an optional chance per output and bonus none, multiply_output or chance_only");
         }
-        if (entry.has("level") && !LEVELS.contains(String.valueOf(Json.text(entry.get("level"))).trim().toLowerCase())) { return fail(where, "level must be any, simple, normal or advanced"); }
+        if (levelUnknown(entry)) { return fail(where, "level must be any, simple, normal or advanced"); }
         String input = item(inputs.get(0), where, true);
         if (input == null) { return null; }
         StringBuilder xml = new StringBuilder("<sagmilling energy=\"" + energy + "\" bonus=\"" + bonus.trim().toLowerCase() + "\"><input" + input + "/>");
@@ -97,7 +114,7 @@ final class EnderIoXmlWriter {
         List<String> inputs = texts(entry, "input");
         List<String> outputs = texts(entry, "output");
         Integer energy = energy(entry);
-        if (inputs.isEmpty() || inputs.size() > SLICE_INPUTS || outputs.size() != 1 || energy == null) { return fail(where, "slicing needs one to six inputs, one output and an optional whole energy"); }
+        if (inputs.isEmpty() || inputs.size() > SLICE_INPUTS || outputs.size() != 1 || energy == null || entry.has("xp") && decimal(entry, "xp") == null) { return fail(where, "slicing needs one to six inputs, one output, an optional whole energy and an optional xp"); }
         StringBuilder xml = new StringBuilder("<slicing energy=\"" + energy + "\">");
         String first = item(inputs.get(0), where, false);
         if (first == null) { return null; }
@@ -108,6 +125,85 @@ final class EnderIoXmlWriter {
         }
         String output = item(outputs.get(0), where, true);
         return output == null ? null : xml.append("<output").append(output).append("/></slicing>").toString();
+    }
+
+    @Nullable private static String soulbinding(JsonObject entry, String where) {
+        List<String> inputs = texts(entry, "input");
+        List<String> outputs = texts(entry, "output");
+        List<String> souls = texts(entry, "entity");
+        Integer energy = energy(entry);
+        Integer levels = AdapterJson.wholeOr(entry, "levels", where, 1, MAX_LEVELS, DEFAULT_LEVELS);
+        if (inputs.size() != 1 || outputs.size() != 1 || souls.isEmpty() || energy == null || levels == null) {
+            return fail(where, "soulbinding needs one input, one output, entity (one or more entity ids), an optional whole energy and optional levels from 1 to " + MAX_LEVELS);
+        }
+        String input = item(inputs.get(0), where, false);
+        String output = input == null ? null : item(outputs.get(0), where, true);
+        if (output == null) { return null; }
+        StringBuilder xml = new StringBuilder("<soulbinding energy=\"" + energy + "\" levels=\"" + levels + "\"><input" + input + "/><output" + output + "/>");
+        for (String soul : souls) {
+            String name = soul.trim();
+            if (EntityList.getClass(new ResourceLocation(name)) == null) { return fail(where, "entity " + soul + " is unknown"); }
+            xml.append("<soul name=\"").append(escape(name)).append("\"/>");
+        }
+        return xml.append("</soulbinding>").toString();
+    }
+
+    @Nullable private static String tanking(JsonObject entry, String where) {
+        List<String> inputs = texts(entry, "input");
+        List<String> outputs = texts(entry, "output");
+        String type = entry.has("type") ? String.valueOf(Json.text(entry.get("type"))).trim().toLowerCase() : "";
+        if (!TANK_TYPES.contains(type) || inputs.size() != 1 || outputs.size() > 1 || !entry.has("fluid")) { return fail(where, "tanking needs type fill or empty, one input, a fluid and at most one output"); }
+        FluidStack fluid = AdapterJson.fluidText(entry, "fluid", where);
+        if (fluid == null) { return null; }
+        if (fluid.amount < 1) { return fail(where, "fluid amount must be above 0"); }
+        String input = item(inputs.get(0), where, false);
+        if (input == null) { return null; }
+        StringBuilder xml = new StringBuilder("<tanking type=\"" + type + "\"><input" + input + "/><fluid name=\"" + escape(fluid.getFluid().getName()) + "\" amount=\"" + fluid.amount + "\"/>");
+        if (!outputs.isEmpty()) {
+            String output = item(outputs.get(0), where, true);
+            if (output == null) { return null; }
+            xml.append("<output").append(output).append("/>");
+        }
+        return xml.append("</tanking>").toString();
+    }
+
+    @Nullable private static String fuel(JsonObject entry, String where) {
+        Fluid fluid = fluidNamed(entry);
+        Integer perTick = AdapterJson.whole(entry, "perTick", where, 1, Integer.MAX_VALUE);
+        Integer ticks = AdapterJson.whole(entry, "ticks", where, 1, Integer.MAX_VALUE);
+        if (fluid == null || perTick == null || ticks == null) { return fail(where, "fuel needs a known fluid, a whole perTick above 0 and a whole ticks above 0"); }
+        return "<fuel fluid=\"" + escape(fluid.getName()) + "\" pertick=\"" + perTick + "\" ticks=\"" + ticks + "\"/>";
+    }
+
+    @Nullable private static String coolant(JsonObject entry, String where) {
+        Fluid fluid = fluidNamed(entry);
+        Double amount = decimal(entry, "amount");
+        if (fluid == null || amount == null || !(amount > 0)) { return fail(where, "coolant needs a known fluid and an amount above 0"); }
+        return "<coolant fluid=\"" + escape(fluid.getName()) + "\" amount=\"" + amount.floatValue() + "\"/>";
+    }
+
+    @Nullable private static String fermenting(JsonObject entry, String where) {
+        List<String> inputs = texts(entry, "input");
+        Integer energy = energy(entry);
+        if (inputs.isEmpty() || inputs.size() > VAT_INPUTS || energy == null || !entry.has("inputFluid") || !entry.has("outputFluid")) {
+            return fail(where, "fermenting needs one or two inputs, inputFluid and outputFluid (a fluid name and an amount) and an optional whole energy");
+        }
+        FluidStack in = AdapterJson.fluidText(entry, "inputFluid", where);
+        FluidStack out = in == null ? null : AdapterJson.fluidText(entry, "outputFluid", where);
+        if (out == null) { return null; }
+        if (in.amount < 1 || out.amount < 1) { return fail(where, "fluid amounts must be above 0"); }
+        StringBuilder xml = new StringBuilder("<fermenting energy=\"" + energy + "\">");
+        for (int i = 0; i < inputs.size(); i++) {
+            String item = item(inputs.get(i), where, false);
+            if (item == null) { return null; }
+            xml.append("<inputgroup><input").append(item).append(i == 0 ? " multiplier=\"" + in.amount / 1000f + "\"" : "").append("/></inputgroup>");
+        }
+        return xml.append("<inputfluid name=\"").append(escape(in.getFluid().getName())).append("\" multiplier=\"").append(out.amount / (float) in.amount).append("\"/><outputfluid name=\"").append(escape(out.getFluid().getName())).append("\"/></fermenting>").toString();
+    }
+
+    @Nullable private static Fluid fluidNamed(JsonObject entry) {
+        String name = entry.has("fluid") ? Json.text(entry.get("fluid")) : null;
+        return name == null ? null : AdapterJson.fluid(name.trim());
     }
 
     @Nullable private static String grinding(JsonObject entry, String where) {
@@ -135,6 +231,8 @@ final class EnderIoXmlWriter {
         String level = entry.has("level") ? String.valueOf(Json.text(entry.get("level"))).trim().toLowerCase() : "any";
         return "any".equals(level) ? null : level;
     }
+
+    private static boolean levelUnknown(JsonObject entry) { return entry.has("level") && !LEVELS.contains(String.valueOf(Json.text(entry.get("level"))).trim().toLowerCase()); }
 
     static int inputCount(JsonObject entry) { return texts(entry, "input").size(); }
 

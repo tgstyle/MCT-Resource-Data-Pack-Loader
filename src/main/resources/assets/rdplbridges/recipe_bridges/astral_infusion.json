@@ -7,7 +7,9 @@
     "args": ["output:stack", "input:stack"],
     "then": [
       { "method": "setLiquidStarlightConsumptionChance", "args": ["consumptionChance:float?=0.05"] },
-      { "method": "setCanBeSupportedByChalices", "args": ["chalices:boolean?=true"] }
+      { "method": "setCanBeSupportedByChalices", "args": ["chalices:boolean?=true"] },
+      { "method": "rdpl$craftTicks", "args": ["craftTicks:int?=200@1.."] },
+      { "method": "rdpl$consumeMultiple", "args": ["consumeMultiple:boolean?"] }
     ]
   },
   "list": { "field": "recipes", "input": ["getInput().getApplicableItems()"], "output": ["getOutputForMatching()"] },

@@ -1,0 +1,1 @@
+{ "id": "botania:lexicon_mapping", "requires": ["botania"], "adapter": "botania_native", "machine": "mappings" }

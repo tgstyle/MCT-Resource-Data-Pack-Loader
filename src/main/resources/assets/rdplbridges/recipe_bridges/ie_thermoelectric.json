@@ -1,0 +1,7 @@
+{
+  "id": "ie:thermoelectric",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.energy.ThermoelectricHandler",
+  "add": { "method": "registerSourceInKelvin", "args": ["source:string", "kelvin:int"] },
+  "list": { "field": "temperatureMap", "by": "key", "input": ["this"], "output": [] }
+}

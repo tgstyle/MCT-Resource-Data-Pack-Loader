@@ -71,6 +71,7 @@ import net.minecraftforge.oredict.OreDictionary;
                 else { blacklist.addIngredientToBlacklist(new FluidStack(fluid, 1000)); }
             }
         }
+        JEIViewerExtras.capture(registry);
     }
 
     @Override public void onRuntimeAvailable(@Nonnull IJeiRuntime jeiRuntime) {
@@ -86,6 +87,8 @@ import net.minecraftforge.oredict.OreDictionary;
             }
             if (!added.isEmpty()) { ingredients.addIngredientsAtRuntime(VanillaTypes.ITEM, added); }
         }
+        JEIViewerExtras.hideInfo(recipes);
+        JEIViewerExtras.applyIngredients(ingredients);
         if (hidden > 0) { Summary.info("viewer_hidden", "Hid " + hidden + " JEI recipe(s) and category/categories for viewer files"); }
     }
 

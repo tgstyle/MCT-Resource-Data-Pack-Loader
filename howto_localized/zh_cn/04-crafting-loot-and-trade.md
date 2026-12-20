@@ -457,7 +457,7 @@
 | `remove`   | 否   | 对象列表 | 无     | 从机器列表中移除的条目。每个对象指定 `input`、`output` 或两者，并可附带 `shape`（`shaped` 或 `shapeless`）与 `exact`，或为 `{ "all": true }`，它会清空整个列表。两者都没有的对象会记录日志并跳过 |
 | `requires` | 否   | 文本列表 | 无     | 必须存在的模组 ID、整合包命名空间或 `config:` 选项，与任何定义中的写法相同                                                                                                                       |
 
-`remove` 不需要模组提供任何方法：符合条件的条目直接从列表中取出。`{ "all": true }` 会在该文件的其他移除及任何添加之前清空整个列表，因此文件可以先清空机器，再只添加自己的配方。重载时会把所有被移除的条目放回。`{ "all": true }` 不适用于使用适配器的桥，此类情况会记录日志并被忽略；单个移除仍然有效。所属模组缺失的桥会使引用它的文件被跳过，并记录一行信息日志。
+`remove` 不需要模组提供任何方法：符合条件的条目直接从列表中取出。`{ "all": true }` 会在该文件的其他移除及任何添加之前清空整个列表，因此文件可以先清空机器，再只添加自己的配方。重载时会把所有被移除的条目放回。`{ "all": true }` 也会清空使用适配器的桥，例如 Thermal Expansion 的机器表。所属模组缺失的桥会使引用它的文件被跳过，并记录一行信息日志。
 
 ```json
 {
@@ -484,6 +484,83 @@
 
 在 `input` 与 `output` 中，可以写一个文本或一个文本列表，列表中的每个文本都必须命中配方。与 `exact: true` 并列时，每个选择器都必须命中一个槽位，配方的每个槽位也都必须被某个选择器命中。`shape` 将匹配限定为该形式的配方。气体写作 `#gas:<name>` 或其裸名，流体按裸名匹配，实体类则按实体注册 ID 匹配，如 `minecraft:zombie`。角色标记 `#<role>:<id>[:meta]`（如 `#catalyst:`、`#additive:` 或 `#no_additive`）与名称标记 `#<name>` 在桥暴露它们的地方可用，各模组的小节列出其标记。在暴露名称或角色标记的桥上，`exact` 会失败，因为标记会占用任何物品选择器都不会命中的槽位，此类桥请使用列表形式。
 
+部分 Immersive Engineering 桥接受额外参数，或以值得说明的方式响应 `remove`。本文件添加一条 Alloying 类型的电弧炉配方、一条需要 2 个输入物品的金属压模配方，以及一种仅在主世界和下界生成的挖掘机矿物：
+
+```json
+{
+  "bridge": "ie:arc_furnace",
+  "add": [
+    { "output": "minecraft:iron_ingot", "input": "minecraft:iron_ore", "time": 200, "energy": 512, "additives": [], "specialRecipeType": "Alloying" }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "ie:metal_press",
+  "remove": [{ "input": "immersiveengineering:mold:4" }],
+  "add": [
+    { "output": "minecraft:stick 0*4", "input": "minecraft:planks", "mold": "immersiveengineering:mold:2", "energy": 2400, "inputSize": 2 }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "ie:excavator",
+  "add": [
+    { "name": "mypack_gold", "weight": 20, "failChance": 0.1, "ores": ["oreGold"], "chances": [1.0], "whitelist": [0, -1] }
+  ]
+}
+```
+
+`specialRecipeType` 是 Immersive Engineering 手册和脚本中电弧炉标签页所用的文本：`Alloying`、`Ores` 或 `Recycling`。`inputSize` 是压模从输入中取用的物品数量。在 `ie:excavator` 上，`whitelist` 列出该矿物可以生成于其中的维度 ID，`blacklist` 列出不可生成于其中的维度 ID；两者都未给出时，适用模组的默认黑名单。在 `ie:metal_press` 上，若 `remove` 指定某个模具物品，则会移除使用该模具制作的全部配方；在 `ie:blueprint` 上，若 `remove` 的 `input` 是类别名（如 `components`），则会移除该蓝图的全部配方。柴油发电机燃料、钻头燃料与热电热源各自是独立的桥：
+
+```json
+{
+  "bridge": "ie:diesel_fuel",
+  "remove": [{ "input": "biodiesel" }],
+  "add": [{ "fuel": "lava", "burnTime": 100 }]
+}
+```
+
+```json
+{
+  "bridge": "ie:thermoelectric",
+  "add": [{ "source": "blockGold", "kelvin": 900 }]
+}
+```
+
+`ie:diesel_fuel` 接受流体名与 1000 mB 的燃烧时间，`ie:drill_fuel` 只接受 `fuel`，`ie:thermoelectric` 接受矿物词典名与以开尔文计的温度，`ie:thermoelectric_item` 则将热源写成对象，如 `{ "item": "minecraft:magma" }`。`remove` 以同样方式指定流体名、矿物词典名或物品。
+
+Immersive Petroleum 与 Immersive Technology 还有几个只需一种流体和一两个数字的桥。本文件添加一个仅在下界且非寒冷群系生成的储油层、一种便携发电机燃料、一种润滑剂、一种摩托艇燃料，以及一种 Immersive Technology 管道视为天然加压的流体：
+
+```json
+{
+  "bridge": "immersivepetroleum:reservoir",
+  "add": [
+    { "name": "mypack_lava", "fluid": "lava", "minSize": 1000, "maxSize": 5000, "replenishRate": 100, "weight": 20, "dimensionWhitelist": [-1], "biomeBlacklist": ["cold"] }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "immersivepetroleum:portable_generator_fuel",
+  "add": [{ "fuel": "lava", "fluxPerTick": 150, "mbPerTick": 2 }]
+}
+```
+
+```json
+{
+  "bridge": "immersivetech:pressurized_fluid",
+  "remove": [{ "input": "fluegas" }],
+  "add": [{ "fluid": "lava" }]
+}
+```
+
+在 `immersivepetroleum:reservoir` 上，`dimensionWhitelist` 与 `dimensionBlacklist` 为维度 ID 列表，`biomeWhitelist` 与 `biomeBlacklist` 为群系类型名列表，如 `cold` 或 `hot`；同类的白名单优先于黑名单，二者都未给出时，储油层处处生成。`immersivepetroleum:portable_generator_fuel` 接受流体、每 tick 产生的通量与每 tick 消耗的毫桶数，`immersivepetroleum:motorboat_fuel` 接受流体（`fuel`）与 `mbPerTick`，`immersivepetroleum:lubricant` 接受流体（`lubricant`）与其 `amount`，即 Immersive Petroleum 为其保留的数值。`immersivetech:pressurized_fluid` 只接受 `fluid`。对这四个桥的 `remove` 都以 `input` 指定流体；对便携发电机燃料而言，它会将该燃料从有效燃料列表中移除。
+
 桥本身也是一个 JSON 文件。下面这个虚构的例子接入某个磨坊模组的配方列表：
 
 ```json
@@ -501,12 +578,12 @@
 | `id`           | 是                  | `mod:name` 文本 | 无     | `machine_recipes` 文件所指定的 ID。两个资源包不能定义同一个 ID；资源包中的桥与 RDPL 内置的桥 ID 相同时，会替换内置的桥                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `requires`     | 否                  | 文本列表        | 无     | 必须存在的模组 ID、整合包命名空间或 `config:` 选项。否则跳过此桥                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `class`        | 是                  | 类名            | 无     | 持有列表字段和添加调用的类，写完整类名。类不存在，或在当前一侧无法使用时，会记录日志并跳过此桥                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `add`          | 否                  | 对象            | 无     | 添加一个配方的调用。它包含 `method`（`class` 的方法）或 `new`（构造函数），二者只能选其一，另有 `args` 参数列表，以及 `then`，即在调用返回的对象上依次执行的调用。每个 `then` 调用有自己的 `method` 和 `args`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `add`          | 否                  | 对象            | 无     | 添加一个配方的调用。它包含 `method`（`class` 的方法）或 `new`（构造函数），二者只能选其一，另有 `args` 参数列表，以及 `then`，即在调用返回的对象上依次执行的调用。每个 `then` 调用有自己的 `method` 和 `args`，或一个 `set`，它指定该对象的一个公有字段，并接受恰好一个参数，该参数写入此字段。`then` 调用的可选参数全部省略时，该调用会被跳过                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `list`         | 是                  | 对象            | 无     | 配方所在的位置。`field` 是 `class` 的静态字段。`get` 是在该字段上调用的无参方法，用于列表再深一层的情况。`input` 与 `output` 指明每个条目中存放原料和产物的字段，可为文本或文本列表。`key` 为 `input` 或 `field:<name>`，是映射存储的键，与 `new` 一起使用时必需。`roles` 给出角色标记，写作 `{ "<role>": ["<path>", ...] }`：每条路径按 `input` 的方式读取，读到的每个值都成为一个 `<role>:<id>` 原料标记，remove 可用 `#<role>:<id>[:meta]` 选中它，因此 JSON 桥可以暴露本身没有槽位的部件。`by`、`kind` 和 `sort` 见本表之后的说明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `refresh`      | 否                  | 对象或对象列表  | 无     | 桥修改列表后执行的调用，或依次执行的一列此类调用。失败时记录日志，并继续执行下一个调用。调用可以带有 `each`，见本表之后的说明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `refresh_with` | 否                  | 对象            | 无     | 为 `refresh` 调用的参数提供值，参数名与 `machine_recipes` 条目中的相同。需要 `refresh`，没有它时该键会记录日志并被忽略。`{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }` 即桥为其 refresh 调用传入布尔值的方式                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `adapter`      | 否                  | 文本            | 无     | 按名称指定的内置适配器，代替 `class`、`add`、`list` 和 `refresh`。适配器有 `enderio_xml`（见下文的 Ender IO 机器一节）、`thermalexpansion_native`（Thermal Expansion 机器）、`chisel_native`、`draconicevolution_native` 和 `industrialforegoing_native`（见 Thermal Expansion 机器之后的三节），以及 `appliedenergistics2_native`（Applied Energistics 2 机器）、`ic2classic_native`（IndustrialCraft 2 Classic 机器）、`extrautils2_native`（Extra Utilities 2 机器）、`botania_native`（Botania）、`astralsorcery_native`（Astral Sorcery）、`armorplus_native`（ArmorPlus 工作台）、`avaritia_native`（Avaritia 极限合成台）、`extendedcrafting_native`（Extended Crafting 合成台）和 `betterwithmods_native`（Better With Mods 锻造砧）和 `pyrotech_native`（Pyrotech 设置）、`quarryplus_native`（Quarry Plus）、`advancedmortars_native`（Advanced Mortars）、`advancedrocketry_native`（Advanced Rocketry）以及 `alchemistry_native`（Alchemistry 电解器）；适配器名称未知或其模组未加载时，会记录日志并跳过此桥 |
-| `machine`      | 用 `adapter` 时必需 | 文本            | 无     | 适配器供料的机器。对 `enderio_xml` 而言为 `alloying`、`sagmilling`、`enchanting` 或 `slicing`；其他适配器在各自的一节中列出其机器                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `machine`      | 用 `adapter` 时必需 | 文本            | 无     | 适配器供料的机器。对 `enderio_xml` 而言为 `alloying`、`sagmilling`、`enchanting`、`slicing`、`fermenting`、`grinding`、`soulbinding`、`tanking`、`fuel` 或 `coolant`；其他适配器在各自的一节中列出其机器                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 缓存旁存放配方列表的模组，需要在 RDPL 修改列表后重建缓存，否则被移除的配方仍会继续生效。`refresh` 列表可以完成这件事。带 `each` 的调用指定一个路径（写法与 `list` 的字段相同），该路径给出一个集合，其 `method` 会对集合中的每个元素各运行一次。此类调用的每个参数都写成 `name:each`，即把元素本身传入，并且不允许 `then`。内置的 IC2 机器桥会清空管理器的两个缓存，再把其余每个配方重新加入缓存：
 
@@ -607,6 +684,26 @@
 
 内置的 Mekanism 桥对气体和灌注类型参数使用 `lookup`。
 
+```json
+{
+  "bridge": "mekanism:osmium_compressor",
+  "add": [
+    { "input": "minecraft:glowstone_dust", "output": "minecraft:glowstone" }
+  ]
+}
+```
+
+部分 Mekanism 和 Tinkers' Construct 桥接受的键是同一模组其他桥所没有的。它们的完整键列表见 [参考](11-reference.md)。
+
+| 桥                                                           | 说明                                                                                                                                                                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mekanism:smelter`                                           | 能量化冶炼炉。`input` 与 `output` 都是物品堆；`add` 和 `remove` 均可使用。                                                                                                                           |
+| `mekanism:osmium_compressor`、`mekanism:purification`        | `gas` 可选。未给出时，配方使用机器的默认气体。                                                                                                                                                       |
+| `mekanism:gas_conversion`                                    | 使物品或矿物词典名称被视为一种气体。`item` 或 `ore` 二者取其一；`gas` 为气体名称；`amount` 为整数。`remove` 会把该条目从转换映射中移除，但仍保留在 Mekanism 自身的显示列表（`gasToIngredients`）中。 |
+| `tconstruct:melting`、`tconstruct:melting_ore`               | `temperature` 可选，即原始的 Tinkers 温度。未给出时，配方采用 Tinkers 的默认值。                                                                                                                     |
+| `tconstruct:entity_melting`、`tconstruct:entity_melting_key` | 两者添加的是同一种配方。`entity_melting` 中的 `remove` 按 `fluid` 匹配；`entity_melting_key` 中的 `remove` 按 `entity` 的 ID 匹配。                                                                  |
+| `tconstruct:casting_table`、`tconstruct:casting_basin`       | `remove` 条目按 `cast` 匹配。                                                                                                                                                                        |
+
 ### Ender IO 机器
 
 Ender IO 从 XML 读取配方，因此其内置的桥使用 `enderio_xml` 适配器代替 `class`、`add` 和 `list`。RDPL 把每个 `add` 条目写成 Ender IO 的配方 XML，交给 Ender IO 自己的加载器；`remove` 条目则从机器当前的列表中移除配方。
@@ -618,22 +715,41 @@ Ender IO 从 XML 读取配方，因此其内置的桥使用 `enderio_xml` 适配
     { "output": "enderio:item_alloy_ingot 3" }
   ],
   "add": [
-    { "input": ["minecraft:iron_ingot", "#dustRedstone"], "output": "mypack:red_iron", "energy": 3000, "exp": 0.2 }
+    { "input": ["minecraft:iron_ingot", "#dustRedstone"], "output": "mypack:red_iron", "energy": 3000, "exp": 0.2, "level": "advanced" }
   ]
 }
 ```
 
 | 桥                         | 机器                | 条目键                                                                                                                                                                                                                                                                                    |
 | -------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enderio:alloysmelter`     | Alloy Smelter       | `input`，一到三个物品；`output`，一个物品；`energy`，可选，默认 5000（小于 1 的值按 5000 计）；`exp`，可选，默认 0，小于 0 时设为 0，大于 1 时保持原值                                                                                                                                    |
+| `enderio:alloysmelter`     | Alloy Smelter       | `input`，一到三个物品；`output`，一个物品；`energy`，可选，默认 5000（小于 1 的值按 5000 计）；`exp`，可选，默认 0，小于 0 时设为 0，大于 1 时保持原值；`level`，可选，`any`、`simple`、`normal` 或 `advanced`，即可运行该配方的合金炉等级，默认 `any`                                    |
 | `enderio:sagmill`          | SAG Mill            | `input`，一个物品；`output`，一到四个物品；`energy`，可选，默认 5000（小于 1 的值按 5000 计）；`chance`，0 到 1 之间的数字，或与各产物按顺序一一对应的数字列表，默认 1；`bonus`，`none`、`multiply_output` 或 `chance_only`，默认 `none`；`level`，可选，`simple`、`normal` 或 `advanced` |
 | `enderio:sagmill_grinding` | SAG Mill (grinding) | `input`，一个不带数量的物品；`duration`，大于 0 的整数；`chance`、`power` 与 `grinding`，均为大于 0 的乘数，各自可选，默认 1；大于 5 的值上限为 5                                                                                                                                         |
-| `enderio:enchanter`        | Enchanter           | `input`，一个物品；`enchantment`，附魔 ID；`cost` 大于 0，默认 1                                                                                                                                                                                                                          |
-| `enderio:slicensplice`     | Slice'n'Splice      | `input`，一到六个物品；`output`，一个物品；`energy`，可选，默认 5000（小于 1 的值按 5000 计）                                                                                                                                                                                             |
+| `enderio:enchanter`        | Enchanter           | `input`，一个物品，其数量为每级所需的数量；`enchantment`，附魔 ID；`cost` 大于 0，默认 1，即费用倍率                                                                                                                                                                                      |
+| `enderio:slicensplice`     | Slice'n'Splice      | `input`，一到六个物品；`output`，一个物品；`energy`，可选，默认 5000（小于 1 的值按 5000 计）；`xp`，可选，产物给予的经验，默认 0（小于 0 的值按 0 计）                                                                                                                                   |
+| `enderio:soulbinder`       | Soul Binder         | `input`，一个物品；`output`，一个物品；`entity`，实体 ID 或其列表，即配方接受的灵魂（未知 ID 的条目会被跳过）；`energy`，可选，默认 5000；`levels`，可选，1 到 100，默认 2，即配方消耗的经验等级                                                                                          |
+| `enderio:tank`             | Tank                | `type`，`fill` 或 `empty`；`input`，一个物品；`fluid`，如 `"water 500"` 这样的文本，默认量 1000；`output`，可选，一个物品                                                                                                                                                                 |
+| `enderio:fuel`             | Fuel                | `fluid`，流体名；`perTick`，大于 0 的整数，每 tick 燃烧的量；`ticks`，大于 0 的整数，一份燃料燃烧的时长                                                                                                                                                                                   |
+| `enderio:coolant`          | Coolant             | `fluid`，流体名；`amount`，大于 0 的数字，即该流体的冷却值                                                                                                                                                                                                                                |
+| `enderio:vat`              | Vat                 | `input`，一到两个物品，每个槽一个，数量各为 1；`inputFluid` 与 `outputFluid`，如 `"water 500"` 这样的文本，两者的量都须大于 0；`energy`，可选，默认 5000                                                                                                                                  |
 
 物品的写法与 `stack` 相同，或写成以 `#` 开头的矿物词典名称。数量错误、物品或附魔不存在，或矿物词典名称下没有物品的条目，会在 Ender IO 看到之前记录日志并跳过，因为 Ender IO 在这么晚才遇到无法读取的配方时会停止游戏。附魔台以输入为键，因此新增的配方若其输入已被某个 Ender IO 配方使用，就会替换该配方；重新加载后会恢复。
 
 `enderio:sagmill_grinding` 以一个不带数量的物品作为 `input`，`remove` 条目按 `input` 匹配。
+
+```json
+{
+  "bridge": "enderio:soulbinder",
+  "remove": [
+    { "input": "enderio:item_soul_vial", "output": "enderio:item_soul_vial" }
+  ],
+  "add": [
+    { "input": "minecraft:emerald", "output": "mypack:soul_gem", "entity": ["minecraft:villager", "minecraft:witch"], "energy": 20000, "levels": 4 }
+  ]
+}
+```
+
+Soul Binder 的 `remove` 条目按 `input` 与 `output` 的物品堆匹配。Tank 的 `remove` 条目把物品与流体一起匹配，流体在 `fill` 配方中位于 `input`，在 `empty` 配方中位于 `output`。`enderio:fuel` 与 `enderio:coolant` 以 `{ "input": "<流体名>" }` 移除。Vat 的 `remove` 条目在 `input` 中逐槽列出物品与输入流体，在 `output` 中只列输出流体；Ender IO 自带的 Vat 配方无论物品倍数如何都把输入流体读作 1000，因此写流体名时不带数量。
 
 ### Thermal Expansion 机器
 
@@ -651,35 +767,66 @@ Thermal Expansion 的桥只在安装了 Thermal Expansion 时才会加载。它�
 }
 ```
 
-| 桥                                    | 机器                         | 条目键                                                                                                                                                                                                                                                 |
-| ------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `thermalexpansion:pulverizer`         | Pulverizer                   | `energy`，整数，可选，默认 4000；`input`，一个物品；`output`，一个物品；`secondary`，一个物品，可选，默认 `empty`；`chance`，整数，可选，默认 0                                                                                                        |
-| `thermalexpansion:sawmill`            | Sawmill                      | `energy`，整数，可选，默认 2000；`input`，一个物品；`output`，一个物品；`secondary`，一个物品，可选，默认 `empty`；`chance`，整数，可选，默认 0                                                                                                        |
-| `thermalexpansion:furnace`            | Redstone Furnace             | `energy`，整数，可选，默认 2000；`input`，一个物品；`output`，一个物品                                                                                                                                                                                 |
-| `thermalexpansion:furnace_pyrolysis`  | Pyrolyzer                    | `energy`，整数，可选，默认 2000；`input`，一个物品；`output`，一个物品；`creosote`，整数，可选，默认 0                                                                                                                                                 |
-| `thermalexpansion:charger`            | Charger                      | `energy`，整数，可选，默认 8000；`input`，一个物品；`output`，一个物品                                                                                                                                                                                 |
-| `thermalexpansion:smelter`            | Induction Smelter            | `energy`，整数，可选，默认 4000；`primaryInput`，一个物品；`secondaryInput`，一个物品；`primaryOutput`，一个物品；`secondaryOutput`，一个物品，可选，默认 `empty`；`secondaryChance`，整数，可选，默认 0                                               |
-| `thermalexpansion:insolator`          | Phytogenic Insolator         | `energy`，整数，可选，默认 4800；`primary`，一个物品；`secondary`，一个物品；`output`，一个物品；`water`，整数，可选，默认 0；`byproduct`，一个物品，可选，默认 `empty`；`chance`，整数，可选，默认 0，且至少为 0；`type`，枚举，可选，默认 `STANDARD` |
-| `thermalexpansion:crucible`           | Magma Crucible               | `energy`，整数，可选，默认 8000；`input`，一个物品；`output`，一种流体                                                                                                                                                                                 |
-| `thermalexpansion:brewer`             | Alchemical Imbuer            | `energy`，整数，可选，默认 4800；`input`，一个物品；`inputFluid`，一种流体；`outputFluid`，一种流体                                                                                                                                                    |
-| `thermalexpansion:compactor_plate`    | Compactor (plate)            | `energy`，整数，可选，默认 4000；`input`，一个物品；`output`，一个物品；`mode`，枚举，可选，默认为文件自身的模式（PLATE）                                                                                                                              |
-| `thermalexpansion:compactor_coin`     | Compactor (coin)             | `energy`，整数，可选，默认 4000；`input`，一个物品；`output`，一个物品；`mode`，枚举，可选，默认为文件自身的模式（COIN）                                                                                                                               |
-| `thermalexpansion:compactor_gear`     | Compactor (gear)             | `energy`，整数，可选，默认 4000；`input`，一个物品；`output`，一个物品；`mode`，枚举，可选，默认为文件自身的模式（GEAR）                                                                                                                               |
-| `thermalexpansion:transposer_fill`    | Fluid Transposer (fill)      | `energy`，整数，可选，默认 400；`input`，一个物品；`output`，一个物品，可选，默认 `empty`；`fluid`，一种流体；`chance`，整数，可选，默认 0，范围 0 到 100；`reversible`，布尔值，可选，默认 `false`                                                    |
-| `thermalexpansion:transposer_extract` | Fluid Transposer (extract)   | `energy`，整数，可选，默认 400；`input`，一个物品；`output`，一个物品，可选，默认 `empty`；`fluid`，一种流体；`chance`，整数，可选，默认 0，范围 0 到 100；`reversible`，布尔值，可选，默认 `false`                                                    |
-| `thermalexpansion:centrifuge`         | Centrifuge                   | `energy`，整数，可选，默认 2000；`input`，一个物品；`output`，物品列表；`chance`，0 到 100 的整数列表，可选，各产物默认 100；`fluid`，一种流体，可选                                                                                                   |
-| `thermalexpansion:centrifuge_mobs`    | Centrifuge (mobs)            | `energy`，整数，可选，默认 2000；`input`，一个物品；`output`，物品列表；`chance`，整数列表，必填；`fluid`，一种流体，可选                                                                                                                              |
-| `thermalexpansion:refinery`           | Fractionating Still          | `energy`，整数，可选，默认 5000；`input`，一种流体；`output`，一种流体；`item`，一个物品，可选，默认 `empty`；`chance`，整数，可选，默认 0                                                                                                             |
-| `thermalexpansion:refinery_potion`    | Fractionating Still (potion) | `energy`，整数，可选，默认 5000；`input`，一种流体；`output`，一种流体；`item`，一个物品，可选，默认 `empty`；`chance`，整数，可选，默认 0，范围 0 到 100                                                                                              |
-| `thermalexpansion:enchanter`          | Arcane Ensorcellator         | `energy`，整数，可选，默认 4000；`primaryInput`，一个物品；`secondaryInput`，一个物品；`output`，一个物品；`experience`，整数，可选，默认 500；`type`，枚举，可选，默认 `STANDARD`                                                                     |
-| `thermalexpansion:factorizer`         | Pneumatic Servo              | `input`，一个物品；`output`，一个物品；`reverse`，布尔值，可选，默认 `false`                                                                                                                                                                           |
-| `thermalexpansion:factorizer_reverse` | Pneumatic Servo (reverse)    | `input`，一个物品；`output`，一个物品；`reverse`，布尔值，可选，默认 `true`                                                                                                                                                                            |
-| `thermalexpansion:reactant`           | Reactant Dynamo              | `reactant`，一个物品；`fluid`，一种流体；`energy`，整数，可选，默认 100000，范围 10000 到 200000000                                                                                                                                                    |
-| `thermalexpansion:reactant_elemental` | Reactant Dynamo (elemental)  | `reactant`，一个物品；`fluid`，一种流体；`energy`，整数，范围 10000 到 200000000，必填                                                                                                                                                                 |
+在 `thermalexpansion:centrifuge_mobs` 上，怪物条目指定一个实体，而 `thermalexpansion:food` 这类集合桥只接受 `input`。
 
-`remove` 条目按 `input` 和 `output` 匹配，而 Reactant 的桥只按 `input`（即 `reactant`）移除。标明可选的键可以省略，其余键都是必需的。`transposer_fill`、`insolator` 与 `refinery_potion` 的桥会替换具有相同键的已有配方，而不是拒绝添加。`transposer_extract`、`transposer_fill` 与 `refinery_potion` 的 `chance` 键取 0 到 100，`insolator` 的 `chance` 取 0 或更大。
+```json
+{
+  "bridge": "thermalexpansion:centrifuge_mobs",
+  "remove": [
+    { "input": "minecraft:zombie" }
+  ],
+  "add": [
+    { "entity": "minecraft:cow", "xp": 100, "output": ["minecraft:leather", "minecraft:beef"], "chance": [50, 25] }
+  ]
+}
+```
 
-`thermalexpansion_native` 适配器通过名称而不是类来访问 Thermal Expansion 机器，因此桥用 `machine` 代替 `class`、`add` 和 `list`。按机器自身配方方法的参数接收配方的 13 个桥，即 `compactor_plate`、`compactor_coin`、`compactor_gear`、`factorizer`、`factorizer_reverse`、`transposer_fill`、`transposer_extract`、`insolator`、`refinery_potion`、`reactant`、`reactant_elemental`、`centrifuge` 与 `centrifuge_mobs`，同样使用此适配器。Magmatic Dynamo 的桥文件设置了 `"id": "thermalexpansion:magmatic"`、`"requires": ["thermalexpansion"]`、`"adapter": "thermalexpansion_native"` 和 `"machine": "magmatic"`；它的 machine_recipes 文件如下。
+```json
+{
+  "bridge": "thermalexpansion:fossil_fuel",
+  "add": [
+    { "input": "creosote" }
+  ]
+}
+```
+
+| 桥                                          | 机器                         | 条目键                                                                                                                                                                                                                                                 |
+| ------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `thermalexpansion:pulverizer`               | Pulverizer                   | `energy`，整数，可选，默认 4000；`input`，一个物品；`output`，一个物品；`secondary`，一个物品，可选，默认 `empty`；`chance`，整数，可选，默认 0                                                                                                        |
+| `thermalexpansion:sawmill`                  | Sawmill                      | `energy`，整数，可选，默认 2000；`input`，一个物品；`output`，一个物品；`secondary`，一个物品，可选，默认 `empty`；`chance`，整数，可选，默认 0                                                                                                        |
+| `thermalexpansion:furnace`                  | Redstone Furnace             | `energy`，整数，可选，默认 2000；`input`，一个物品；`output`，一个物品                                                                                                                                                                                 |
+| `thermalexpansion:furnace_pyrolysis`        | Pyrolyzer                    | `energy`，整数，可选，默认 2000；`input`，一个物品；`output`，一个物品；`creosote`，整数，可选，默认 0                                                                                                                                                 |
+| `thermalexpansion:charger`                  | Charger                      | `energy`，整数，可选，默认 8000；`input`，一个物品；`output`，一个物品                                                                                                                                                                                 |
+| `thermalexpansion:smelter`                  | Induction Smelter            | `energy`，整数，可选，默认 4000；`primaryInput`，一个物品；`secondaryInput`，一个物品；`primaryOutput`，一个物品；`secondaryOutput`，一个物品，可选，默认 `empty`；`secondaryChance`，整数，可选，默认 0                                               |
+| `thermalexpansion:insolator`                | Phytogenic Insolator         | `energy`，整数，可选，默认 4800；`primary`，一个物品；`secondary`，一个物品；`output`，一个物品；`water`，整数，可选，默认 0；`byproduct`，一个物品，可选，默认 `empty`；`chance`，整数，可选，默认 0，且至少为 0；`type`，枚举，可选，默认 `STANDARD` |
+| `thermalexpansion:crucible`                 | Magma Crucible               | `energy`，整数，可选，默认 8000；`input`，一个物品；`output`，一种流体                                                                                                                                                                                 |
+| `thermalexpansion:brewer`                   | Alchemical Imbuer            | `energy`，整数，可选，默认 4800；`input`，一个物品；`inputFluid`，一种流体；`outputFluid`，一种流体                                                                                                                                                    |
+| `thermalexpansion:compactor_plate`          | Compactor (plate)            | `energy`，整数，可选，默认 4000；`input`，一个物品；`output`，一个物品；`mode`，枚举，可选，默认为文件自身的模式（PLATE）                                                                                                                              |
+| `thermalexpansion:compactor_coin`           | Compactor (coin)             | `energy`，整数，可选，默认 4000；`input`，一个物品；`output`，一个物品；`mode`，枚举，可选，默认为文件自身的模式（COIN）                                                                                                                               |
+| `thermalexpansion:compactor_gear`           | Compactor (gear)             | `energy`，整数，可选，默认 4000；`input`，一个物品；`output`，一个物品；`mode`，枚举，可选，默认为文件自身的模式（GEAR）                                                                                                                               |
+| `thermalexpansion:transposer_fill`          | Fluid Transposer (fill)      | `energy`，整数，可选，默认 400；`input`，一个物品；`output`，一个物品，可选，默认 `empty`；`fluid`，一种流体；`chance`，整数，可选，默认 0，范围 0 到 100；`reversible`，布尔值，可选，默认 `false`                                                    |
+| `thermalexpansion:transposer_extract`       | Fluid Transposer (extract)   | `energy`，整数，可选，默认 400；`input`，一个物品；`output`，一个物品，可选，默认 `empty`；`fluid`，一种流体；`chance`，整数，可选，默认 0，范围 0 到 100；`reversible`，布尔值，可选，默认 `false`                                                    |
+| `thermalexpansion:centrifuge`               | Centrifuge                   | `energy`，整数，可选，默认 2000；`input`，一个物品；`output`，物品列表；`chance`，0 到 100 的整数列表，可选，各产物默认 100；`fluid`，一种流体，可选                                                                                                   |
+| `thermalexpansion:centrifuge_mobs`          | Centrifuge (mobs)            | 二选一：`energy`，整数，可选，默认 2000；`input`，一个物品；`output`，物品列表；`chance`，整数列表，必填；`fluid`，一种流体，可选。或者带 `entity` 键的 morb 配方，见下表                                                                              |
+| `thermalexpansion:compactor_all`            | Compactor (all modes)        | `energy`，整数，可选，默认 4000；`input`，一个物品；`output`，一个物品；`mode`，枚举，可选，默认为文件自身的模式（ALL）                                                                                                                                |
+| `thermalexpansion:fossil_fuel`              | Fractionating Still (fossil) | `input`，一种流体                                                                                                                                                                                                                                      |
+| `thermalexpansion:bio_fuel`                 | Fractionating Still (bio)    | `input`，一种流体                                                                                                                                                                                                                                      |
+| `thermalexpansion:food`                     | Redstone Furnace (food)      | `input`，一个物品                                                                                                                                                                                                                                      |
+| `thermalexpansion:fertilizer`               | Phytogenic Insolator (lock)  | `input`，一个物品                                                                                                                                                                                                                                      |
+| `thermalexpansion:flux`                     | Induction Smelter (lock)     | `input`，一个物品                                                                                                                                                                                                                                      |
+| `thermalexpansion:arcana`                   | Arcane Ensorcellator (lock)  | `input`，一个物品                                                                                                                                                                                                                                      |
+| `thermalexpansion:reactant_fluid_elemental` | Reactant Dynamo (fluids)     | `input`，一种流体                                                                                                                                                                                                                                      |
+| `thermalexpansion:refinery`                 | Fractionating Still          | `energy`，整数，可选，默认 5000；`input`，一种流体；`output`，一种流体；`item`，一个物品，可选，默认 `empty`；`chance`，整数，可选，默认 0                                                                                                             |
+| `thermalexpansion:refinery_potion`          | Fractionating Still (potion) | `energy`，整数，可选，默认 5000；`input`，一种流体；`output`，一种流体；`item`，一个物品，可选，默认 `empty`；`chance`，整数，可选，默认 0，范围 0 到 100                                                                                              |
+| `thermalexpansion:enchanter`                | Arcane Ensorcellator         | `energy`，整数，可选，默认 4000；`primaryInput`，一个物品；`secondaryInput`，一个物品；`output`，一个物品；`experience`，整数，可选，默认 500；`type`，枚举，可选，默认 `STANDARD`                                                                     |
+| `thermalexpansion:factorizer`               | Pneumatic Servo              | `input`，一个物品；`output`，一个物品；`reverse`，布尔值，可选，默认 `false`                                                                                                                                                                           |
+| `thermalexpansion:factorizer_reverse`       | Pneumatic Servo (reverse)    | `input`，一个物品；`output`，一个物品；`reverse`，布尔值，可选，默认 `true`                                                                                                                                                                            |
+| `thermalexpansion:reactant`                 | Reactant Dynamo              | `reactant`，一个物品；`fluid`，一种流体；`energy`，整数，可选，默认 100000，范围 10000 到 200000000                                                                                                                                                    |
+| `thermalexpansion:reactant_elemental`       | Reactant Dynamo (elemental)  | `reactant`，一个物品；`fluid`，一种流体；`energy`，整数，范围 10000 到 200000000，必填                                                                                                                                                                 |
+
+`remove` 条目按 `input` 和 `output` 匹配，而 Reactant 的桥只按 `input`（即 `reactant`）移除。标明可选的键可以省略，其余键都是必需的。`centrifuge_mobs` 上的怪物条目使用 `entity`，即 Thermal Expansion 允许作为 morb 的实体 ID；`xp`，整数，可选，默认 0；`energy`，整数，可选，默认 4000；`output`，物品列表；`chance`，整数列表，每个产物一个；`fluid`，一种流体，可选。省略 `fluid` 且 `xp` 大于 0 时，流体为经验，量为 `xp` 乘以 20。它会同时添加标准 morb 配方和可重复使用的配方，`centrifuge_mobs` 上的 `remove` 条目可以把实体 ID 写在 `input` 中，以同时移除两者。`fossil_fuel`、`bio_fuel`、`food`、`fertilizer`、`flux`、`arcana` 与 `reactant_fluid_elemental` 这七个集合桥，在 Thermal Expansion 自己的有效流体与锁定物品列表中添加或移除一个 `input`，流体以名称书写。`{ "all": true }` 可清空其中任一表。`transposer_fill`、`insolator` 与 `refinery_potion` 的桥会替换具有相同键的已有配方，而不是拒绝添加。`transposer_extract`、`transposer_fill` 与 `refinery_potion` 的 `chance` 键取 0 到 100，`insolator` 的 `chance` 取 0 或更大。
+
+`thermalexpansion_native` 适配器通过名称而不是类来访问 Thermal Expansion 机器，因此桥用 `machine` 代替 `class`、`add` 和 `list`。按机器自身配方方法的参数接收配方，或编辑 Thermal Expansion 列表的 21 个桥，即 `compactor_plate`、`compactor_coin`、`compactor_gear`、`compactor_all`、`factorizer`、`factorizer_reverse`、`transposer_fill`、`transposer_extract`、`insolator`、`refinery_potion`、`reactant`、`reactant_elemental`、`reactant_fluid_elemental`、`centrifuge`、`centrifuge_mobs`、`fossil_fuel`、`bio_fuel`、`food`、`fertilizer`、`flux` 与 `arcana`，同样使用此适配器。Magmatic Dynamo 的桥文件设置了 `"id": "thermalexpansion:magmatic"`、`"requires": ["thermalexpansion"]`、`"adapter": "thermalexpansion_native"` 和 `"machine": "magmatic"`；它的 machine_recipes 文件如下。
 
 ```json
 {
@@ -719,7 +866,7 @@ Thermal Expansion 的桥只在安装了 Thermal Expansion 时才会加载。它�
 
 ### Chisel 雕刻
 
-`chisel_native` 适配器编辑 Chisel 的雕刻群组，即 Chisel 用来把方块彼此转换的一组方块。桥 `chisel:carving` 只在安装了 Chisel 时加载。其条目分两类：每个群组一条，有名称而没有产物；每个变体一条，有产物而没有名称。因此 `remove` 条目要么指定群组，要么指定变体。Chisel 把群组保存在几个相互关联的索引中，所以 RDPL 只通过 Chisel 自己的调用来修改它们。
+`chisel_native` 适配器编辑 Chisel 的雕刻群组，即 Chisel 用来把方块彼此转换的一组方块。桥 `chisel:carving` 只在安装了 Chisel 时加载。其条目分三类：每个群组一条，有名称而没有产物；每个变体一条，有产物而没有名称；每个群组声音一条，有名称而没有产物。因此 `remove` 条目指定群组、变体，或通过群组名称指定其声音。Chisel 把群组保存在几个相互关联的索引中，所以 RDPL 只通过 Chisel 自己的调用来修改它们。
 
 ```json
 {
@@ -730,24 +877,26 @@ Thermal Expansion 的桥只在安装了 Thermal Expansion 时才会加载。它�
   ],
   "add": [
     { "group": "mypack_marble", "output": "minecraft:stone:3" },
-    { "group": "cobblestone", "output": "minecraft:glass", "order": 40 }
+    { "group": "cobblestone", "output": "minecraft:glass", "order": 40 },
+    { "group": "cobblestone", "sound": "minecraft:block.glass.break" }
   ]
 }
 ```
 
-| 条目键   | 用于   | 值            | 作用                                                                                           |
-| -------- | ------ | ------------- | ---------------------------------------------------------------------------------------------- |
-| `input`  | remove | `#<群组名称>` | 移除整个群组及其变体                                                                           |
-| `output` | remove | 物品          | 从每个包含它的群组中移除该变体。同一条目中 `input` 设为 `#<群组名>` 时，只从该群组中移除该变体 |
-| `group`  | add    | 文本，必需    | 群组的名称。群组不存在时会创建                                                                 |
-| `output` | add    | 物品，可选    | 放入群组的变体。省略时，该条目只创建一个空群组                                                 |
-| `order`  | add    | 整数，可选    | 变体在群组中的排序位置。默认为群组最高排序加 1                                                 |
+| 条目键   | 用于   | 值                | 作用                                                                                                         |
+| -------- | ------ | ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| `input`  | remove | `#<群组名称>`     | 移除整个群组及其变体                                                                                         |
+| `output` | remove | 物品              | 从每个包含它的群组中移除该变体。同一条目中 `input` 设为 `#<群组名>` 时，只从该群组中移除该变体               |
+| `group`  | add    | 文本，必需        | 群组的名称。群组不存在时会创建                                                                               |
+| `output` | add    | 物品，可选        | 放入群组的变体。省略时，该条目只创建一个空群组                                                               |
+| `order`  | add    | 整数，可选        | 变体在群组中的排序位置。默认为群组最高排序加 1                                                               |
+| `sound`  | add    | 声音事件 ID，可选 | 群组的变体被雕刻时播放的声音。没有 `output` 时，它为已有群组设置声音，或先创建该群组。未知的声音事件会被拒绝 |
 
-当群组已存在且未给出 `output`，或群组已经包含该物品时，添加会被拒绝并记录日志。Chisel 不会从由矿物词典名称构成的群组中移除变体，因此对这种群组的移除会记录 Chisel 自己的拒绝信息。重新加载会撤销所有添加和移除。
+当群组已存在且既未给出 `output` 也未给出 `sound`，或群组已经包含该物品时，添加会被拒绝并记录日志。Chisel 不会从由矿物词典名称构成的群组中移除变体，因此对这种群组的移除会记录 Chisel 自己的拒绝信息。重新加载会撤销所有添加和移除，并把被改动的群组声音恢复为原来的声音。
 
 ### Draconic Evolution 聚变合成
 
-`draconicevolution_native` 适配器编辑聚变合成（Fusion Crafting）配方。桥 `draconicevolution:fusion` 只在安装了 Draconic Evolution 时加载。每个聚变配方是一个条目：其原料为催化剂和配料，产物为其结果。能量核心结构不属于其中。
+`draconicevolution_native` 适配器编辑聚变合成（Fusion Crafting）配方。桥 `draconicevolution:fusion` 只在安装了 Draconic Evolution 时加载。每个聚变配方是一个条目：其原料为催化剂和配料，产物为其结果。能量核心结构不属于其中：它的方块有自己的桥 `draconicevolution:energy_core`，位于下一节。
 
 ```json
 {
@@ -773,6 +922,52 @@ Thermal Expansion 的桥只在安装了 Thermal Expansion 时才会加载。它�
 
 Draconic Evolution 自己的检查仍可能拒绝某个配方，例如它的配料过多，此时拒绝会被记录。重新加载会放回被移除的内容，并删除添加的内容。
 
+### Industrial Foregoing 生物反应器与蛋白反应器
+
+`industrialforegoing_native` 适配器编辑生物反应器和蛋白反应器接受的物品。桥 `industrialforegoing:bioreactor` 与 `industrialforegoing:protein_reactor` 只在安装了 Industrial Foregoing 时加载。每个条目是一个被接受的物品，没有产物。
+
+```json
+{
+  "bridge": "industrialforegoing:bioreactor",
+  "remove": [
+    { "input": "minecraft:carrot" }
+  ],
+  "add": [
+    { "input": "minecraft:apple" },
+    { "input": "minecraft:golden_apple", "nbt": { "Foo": 1 } }
+  ]
+}
+```
+
+| 条目键  | 用于   | 值                         | 作用                                                                                                                                             |
+| ------- | ------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `input` | remove | 物品或 `#<矿物词典名称>`   | 移除接受该物品的条目                                                                                                                             |
+| `input` | add    | 物品，必需                 | 机器接受的物品                                                                                                                                   |
+| `nbt`   | add    | 复合标签或 SNBT 文本，可选 | 带有 NBT 的堆叠只有在其标签包含此处给出的每个键和值时才会被接受。无 NBT 的堆叠总是被接受。省略时从不检查 NBT。无法解析的复合标签会使该条目被拒绝 |
+
+重新加载会删除添加的条目，并把被移除的条目放回原处。
+
+### Draconic Evolution 能量核心
+
+`draconicevolution_native` 适配器同时编辑能量核心结构。桥 `draconicevolution:energy_core` 只在安装了 Draconic Evolution 时加载。每个条目设定某一等级能量核心的一层方块，即外层或内层，替换该等级每个能量核心中的对应方块。各层采用原版设定：外层在 2 到 7 级为龙金属块，在 8 级为龙晶块；内层在 4 到 7 级为红石块，在 8 级为龙金属块。
+
+```json
+{
+  "bridge": "draconicevolution:energy_core",
+  "add": [
+    { "tier": 5, "inner": "minecraft:gold_block", "outer": "minecraft:iron_block" }
+  ]
+}
+```
+
+| 条目键  | 用于 | 值                     | 作用                                    |
+| ------- | ---- | ---------------------- | --------------------------------------- |
+| `tier`  | add  | 1 到 8 的整数，必需    | 要编辑的能量核心等级                    |
+| `inner` | add  | 已注册的方块名称，可选 | 替换该等级的内层。1 到 3 级没有内层方块 |
+| `outer` | add  | 已注册的方块名称，可选 | 替换该等级的外层。1 级没有外层方块      |
+
+`inner` 和 `outer` 至少给出一个。名称不是已注册方块，或该等级没有对应的层，都会拒绝整个条目并记录原因，该条目的另一个键也不会生效。重新加载会撤销所有修改，并把原版方块放回去。
+
 ### Industrial Foregoing 激光钻
 
 `industrialforegoing_native` 适配器编辑激光钻开采的内容。桥 `industrialforegoing:laser_drill` 只在安装了 Industrial Foregoing 时加载。每个条目是矿石的一个稀有度：产物为矿石，没有原料。每次修改后，RDPL 都会像 Industrial Foregoing 那样重建钻机的各层级表。
@@ -781,7 +976,9 @@ Draconic Evolution 自己的检查仍可能拒绝某个配方，例如它的配�
 {
   "bridge": "industrialforegoing:laser_drill",
   "remove": [
-    { "output": "minecraft:coal_ore" }
+    { "output": "minecraft:coal_ore" },
+    { "lens": 4, "output": "minecraft:glowstone" },
+    { "whitelist": "minecraft:mesa" }
   ],
   "add": [
     { "output": "minecraft:diamond_ore", "lens": 3, "weight": 4, "minY": 5, "maxY": 40, "whitelist": ["minecraft:plains"] }
@@ -792,6 +989,9 @@ Draconic Evolution 自己的检查仍可能拒绝某个配方，例如它的配�
 | 条目键      | 用于   | 值                             | 作用                                                                                  |
 | ----------- | ------ | ------------------------------ | ------------------------------------------------------------------------------------- |
 | `output`    | remove | 物品或 `#<矿物词典名称>`       | 移除该矿石的每一种稀有度                                                              |
+| `lens`      | remove | 0 到 32767 的整数              | 移除所有以该透镜开采的矿石的稀有度，透镜以其元数据值表示                              |
+| `whitelist` | remove | 生物群系 ID 或其列表           | 移除其白名单包含其中任一生物群系的稀有度。不存在的生物群系 ID 不移除任何内容          |
+| `blacklist` | remove | 生物群系 ID 或其列表           | 移除其黑名单包含其中任一生物群系的稀有度。不存在的生物群系 ID 不移除任何内容          |
 | `output`    | add    | 物品或 `#<矿物词典名称>`，必需 | 矿石。矿物词典名称使用其第一个条目                                                    |
 | `lens`      | add    | 0 到 32767 的整数，必需        | 开采它的透镜，以其元数据值表示。若矿石已有条目，Industrial Foregoing 保留该条目的透镜 |
 | `weight`    | add    | 1 或更大的整数，必需           | 在同一高度与其他矿石相比出现的可能性                                                  |
@@ -800,11 +1000,13 @@ Draconic Evolution 自己的检查仍可能拒绝某个配方，例如它的配�
 | `whitelist` | add    | 生物群系 ID 列表，可选         | 它出现的生物群系。省略时为任意生物群系                                                |
 | `blacklist` | add    | 生物群系 ID 列表，可选         | 它不出现的生物群系。不存在的生物群系 ID 会使该条目被拒绝                              |
 
+一个 remove 条目可以同时包含 `output`、`input`、`lens`、`whitelist` 和 `blacklist`，且只移除符合其中所有键的稀有度。只含 `lens`、`whitelist` 或 `blacklist` 的条目同样有效。若某矿石因此没有任何稀有度，则会从钻机中删除。
+
 重新加载会把被移除的稀有度放回原来的位置，并删除添加的稀有度。
 
 ### Applied Energistics 2 机器
 
-Applied Energistics 2 的桥仅在安装了 Applied Energistics 2 时加载。`appliedenergistics2:charger` 是普通桥。Grinder 和 Inscriber 通过 `appliedenergistics2_native` 适配器运行，因此它们的桥文件用 `machine`（`grinder` 或 `inscriber`）代替 `class`、`add` 和 `list`。
+Applied Energistics 2 的桥仅在安装了 Applied Energistics 2 时加载。`appliedenergistics2:charger` 是普通桥。Grinder、Inscriber、调谐器（Attunement）、物质炮（Matter Cannon）和空间存储（Spatial）通过 `appliedenergistics2_native` 适配器运行，因此它们的桥文件用 `machine`（`grinder`、`inscriber`、`attunement`、`cannon` 或 `spatial`）代替 `class`、`add` 和 `list`。
 
 ```json
 {
@@ -818,13 +1020,16 @@ Applied Energistics 2 的桥仅在安装了 Applied Energistics 2 时加载。`a
 }
 ```
 
-| 桥                              | 机器      | 条目键                                                                                                                                                                                                      |
-| ------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appliedenergistics2:charger`   | Charger   | `item`，一个物品；`rate`，一个数字，Applied Energistics 2 上限为 16000                                                                                                                                      |
-| `appliedenergistics2:grinder`   | Grinder   | `input`，一个物品；`output`，一个物品；`turns`，整数，默认 8；`optional`，一个物品，可选；`optional_chance`，数字，可选，默认 1.0；`second_optional`，一个物品，可选；`second_chance`，数字，可选，默认 1.0 |
-| `appliedenergistics2:inscriber` | Inscriber | `type`，`inscribe` 或 `press`，可选，默认 `press`；`input`，物品或矿物词典名称的列表；`output`，一个物品；`top`，一个物品；`bottom`，一个物品                                                               |
+| 桥                               | 机器                   | 条目键                                                                                                                                                                                                                                                                                        |
+| -------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appliedenergistics2:charger`    | Charger                | `item`，一个物品；`rate`，一个数字，Applied Energistics 2 上限为 16000                                                                                                                                                                                                                        |
+| `appliedenergistics2:grinder`    | Grinder                | `input`，一个物品；`output`，一个物品；`turns`，整数，默认 8；`optional`，一个物品，可选；`optional_chance`，数字，可选，默认 1.0；`second_optional`，一个物品，可选；`second_chance`，数字，可选，默认 1.0                                                                                   |
+| `appliedenergistics2:inscriber`  | Inscriber              | `type`，`inscribe` 或 `press`，可选，默认 `press`；`input`，物品或矿物词典名称的列表；`output`，一个物品；`top`，一个物品；`bottom`，一个物品                                                                                                                                                 |
+| `appliedenergistics2:attunement` | Attunement（P2P 隧道） | `item`（一个物品或以 `#` 开头的矿物词典名称）、`mod`（模组 ID）或 `capability`（能力接口的类名，如 `net.minecraftforge.energy.IEnergyStorage`）三者中恰好给出一个；`tunnel`，`ME`、`IC2_POWER`、`FE_POWER`、`REDSTONE`、`FLUID`、`ITEM`、`LIGHT`、`BUNDLED_REDSTONE`、`COMPUTER_MESSAGE` 之一 |
+| `appliedenergistics2:cannon`     | Matter Cannon 弹药     | `item`，一个物品（其大小被忽略）；`weight`，零或更大的数字                                                                                                                                                                                                                                    |
+| `appliedenergistics2:spatial`    | 空间存储白名单         | `class`，空间存储可以移动的方块实体的类名                                                                                                                                                                                                                                                     |
 
-Charger 的 `remove` 条目只接受 `input`（物品），不接受其他内容，因为充能器只为每个物品保存一个速率。为已有速率的物品添加配方会改变该速率，重新加载也不会恢复旧速率。Grinder 和 Inscriber 按 `input` 与 `output` 匹配 `remove` 条目，Inscriber 的 `input` 还接受以 `#` 开头的矿物词典名称。Inscriber 的 `add` 至少需要 `top` 和 `bottom` 之一。输入已被占用时，Grinder 会记录 `already has a recipe`。缺少对应物品却给出 `optional_chance` 或 `second_chance` 的，会被拒绝。
+Charger 的 `remove` 条目只接受 `input`（物品），不接受其他内容，因为充能器只为每个物品保存一个速率。为已有速率的物品添加配方会改变该速率，重新加载也不会恢复旧速率。Grinder 和 Inscriber 按 `input` 与 `output` 匹配 `remove` 条目，Inscriber 的 `input` 还接受以 `#` 开头的矿物词典名称。Inscriber 的 `add` 至少需要 `top` 和 `bottom` 之一。输入已被占用时，Grinder 会记录 `already has a recipe`。缺少对应物品却给出 `optional_chance` 或 `second_chance` 的，会被拒绝。调谐器的 `remove` 条目接受 `input`、模组 ID 或能力类名。物质炮的 `remove` 条目接受 `input`（物品）。空间存储的 `remove` 条目接受 `input`（类名）。为调谐器或物质炮已有的物品再次添加，会替换其旧值。空间存储会拒绝不是方块实体的类、`TileEntity` 本身，以及已在列表中的类。
 
 被移除的 Inscriber 配方仍保留在 Applied Energistics 2 的可接受输入和可选物品列表中，因为其 API 无法清除这些列表。配方本身已不再运行。
 
@@ -850,25 +1055,52 @@ Forestry 的桥仅在安装了 Forestry 时加载。大多数桥把机器的配�
 }
 ```
 
-| 桥                             | 机器                       | 条目键                                                                                                                                                          |
-| ------------------------------ | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `forestry:carpenter`           | Carpenter                  | `packagingTime`，int，可选，默认 20；`liquid`，一种流体，可选；`box`，一个物品，可选，默认 `empty`；`product`，一个物品；`materials`，一个 `pattern`            |
-| `forestry:centrifuge`          | Centrifuge                 | `timePerItem`，int，可选，默认 20；`resource`，一个物品；`products`，一个 `map:stack:float`，即物品到概率的映射；省略的概率为 1.0                               |
-| `forestry:fabricator`          | Thermionic Fabricator      | `plan`，一个物品，可选，默认 `empty`；`molten`，一种流体；`result`，一个物品；`pattern`，一个 `pattern`                                                         |
-| `forestry:fabricator_smelting` | Thermionic Fabricator melt | `resource`，一个物品；`molten`，一种流体；`meltingPoint`，int                                                                                                   |
-| `forestry:fermenter`           | Fermenter                  | `resource`，一个物品；`fermentationValue`，int，可选，默认 100；`modifier`，float，可选，默认 1.0；`output`，一种流体；`liquid`，一种流体，可选                 |
-| `forestry:fermenter_ore`       | Fermenter (ore)            | `resource`，矿物词典名称；`fermentationValue`，int，可选，默认 100；`modifier`，float，可选，默认 1.0；`output`，一种流体；`liquid`，一种流体，可选             |
-| `forestry:moistener`           | Moistener                  | `resource`，一个物品；`product`，一个物品；`timePerItem`，int，可选，默认 20                                                                                    |
-| `forestry:squeezer`            | Squeezer                   | `timePerItem`，int，可选，默认 20；`resources`，一到九个物品的列表；`liquid`，一种流体；`remnants`，一个物品，可选，默认 `empty`；`chance`，int，可选，默认 100 |
-| `forestry:still`               | Still                      | `timePerUnit`，int，可选，默认 100；`input`，一种流体；`output`，一种流体                                                                                       |
-| `forestry:hygroregulator`      | Hygroregulator             | `resource`，一种流体；`transferTime`，int；`tempChange`，float；`humidChange`，float                                                                            |
-| `forestry:squeezer_container`  | Squeezer（容器）           | `container`，一个物品；`time`，int；`remnants`，一个物品；`chance`，float                                                                                       |
-| `forestry:fermenter_fuel`      | Fermenter 燃料             | `item`，一个物品；`fermentPerCycle`，int；`burnDuration`，int                                                                                                   |
-| `forestry:moistener_resource`  | Moistener 资源             | `item`，一个物品；`product`，一个物品；`stage`，int；`moistenerValue`，int                                                                                      |
-| `forestry:rain_substrate`      | Rainmaker 基质             | `item`，一个物品；`duration`，int，可选；`speed`，float                                                                                                         |
-| `forestry:bronze_engine_fuel`  | Bronze Engine 燃料         | `fluid`，流体名称；`powerPerCycle`，int；`burnDuration`，int；`dissipationMultiplier`，int                                                                      |
-| `forestry:copper_engine_fuel`  | Copper Engine 燃料         | `fuel`，一个物品；`powerPerCycle`，int；`burnDuration`，int                                                                                                     |
-| `forestry:generator_fuel`      | Electrical Engine 燃料     | `fuel`，一种流体；`eu`，int；`rate`，int                                                                                                                        |
+蜂箱与木炭条目用 uid 指定蜂种，用名称指定方块：
+
+```json
+{
+  "bridge": "forestry:bee_mutation",
+  "remove": [
+    { "input": "forestry.speciesWintry", "output": "forestry.speciesCommon" }
+  ],
+  "add": [
+    {
+      "output": "forestry.speciesDiligent",
+      "first": "forestry.speciesForest",
+      "second": "forestry.speciesValiant",
+      "chance": 0.2,
+      "temperature": "ICY",
+      "maxTemperature": "COLD",
+      "time": "night"
+    }
+  ]
+}
+```
+
+| 桥                             | 机器                       | 条目键                                                                                                                                                               |
+| ------------------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `forestry:carpenter`           | Carpenter                  | `packagingTime`，int，可选，默认 20；`liquid`，一种流体，可选；`box`，一个物品，可选，默认 `empty`；`product`，一个物品；`materials`，一个 `pattern`                 |
+| `forestry:centrifuge`          | Centrifuge                 | `timePerItem`，int，可选，默认 20；`resource`，一个物品；`products`，一个 `map:stack:float`，即物品到概率的映射；省略的概率为 1.0                                    |
+| `forestry:fabricator`          | Thermionic Fabricator      | `plan`，一个物品，可选，默认 `empty`；`molten`，一种流体；`result`，一个物品；`pattern`，一个 `pattern`                                                              |
+| `forestry:fabricator_smelting` | Thermionic Fabricator melt | `resource`，一个物品；`molten`，一种流体；`meltingPoint`，int                                                                                                        |
+| `forestry:fermenter`           | Fermenter                  | `resource`，一个物品；`fermentationValue`，int，可选，默认 100；`modifier`，float，可选，默认 1.0；`output`，一种流体；`liquid`，一种流体，可选                      |
+| `forestry:fermenter_ore`       | Fermenter (ore)            | `resource`，矿物词典名称；`fermentationValue`，int，可选，默认 100；`modifier`，float，可选，默认 1.0；`output`，一种流体；`liquid`，一种流体，可选                  |
+| `forestry:moistener`           | Moistener                  | `resource`，一个物品；`product`，一个物品；`timePerItem`，int，可选，默认 20                                                                                         |
+| `forestry:squeezer`            | Squeezer                   | `timePerItem`，int，可选，默认 20；`resources`，一到九个物品的列表；`liquid`，一种流体；`remnants`，一个物品，可选，默认 `empty`；`chance`，int，可选，默认 100      |
+| `forestry:still`               | Still                      | `timePerUnit`，int，可选，默认 100；`input`，一种流体；`output`，一种流体                                                                                            |
+| `forestry:hygroregulator`      | Hygroregulator             | `resource`，一种流体；`transferTime`，int；`tempChange`，float；`humidChange`，float                                                                                 |
+| `forestry:squeezer_container`  | Squeezer（容器）           | `container`，一个物品；`time`，int；`remnants`，一个物品；`chance`，float                                                                                            |
+| `forestry:fermenter_fuel`      | Fermenter 燃料             | `item`，一个物品；`fermentPerCycle`，int；`burnDuration`，int                                                                                                        |
+| `forestry:moistener_resource`  | Moistener 资源             | `item`，一个物品；`product`，一个物品；`stage`，int；`moistenerValue`，int                                                                                           |
+| `forestry:rain_substrate`      | Rainmaker 基质             | `item`，一个物品；`duration`，int，可选；`speed`，float                                                                                                              |
+| `forestry:bronze_engine_fuel`  | Bronze Engine 燃料         | `fluid`，流体名称；`powerPerCycle`，int；`burnDuration`，int；`dissipationMultiplier`，int                                                                           |
+| `forestry:copper_engine_fuel`  | Copper Engine 燃料         | `fuel`，一个物品；`powerPerCycle`，int；`burnDuration`，int                                                                                                          |
+| `forestry:generator_fuel`      | Electrical Engine 燃料     | `fuel`，一种流体；`eu`，int；`rate`，int                                                                                                                             |
+| `forestry:bee_product`         | 蜂产物                     | `species`，蜂种 uid，如 `forestry.speciesForest`；`output`，一个物品；`chance`，大于 0 且至多为 1 的数字。`remove` 以蜂种 uid 作为 `input`、物品作为 `output`        |
+| `forestry:bee_specialty`       | 蜂特产                     | `species`，蜂种 uid；`output`，一个物品；`chance`，大于 0 且至多为 1 的数字。`remove` 以蜂种 uid 作为 `input`、物品作为 `output`                                     |
+| `forestry:bee_mutation`        | 蜂变异                     | `output`、`first` 和 `second`，蜂种 uid；`chance`，大于 0 且至多为 1 的数字；可选条件 `secret`、`temperature`、`maxTemperature`、`humidity`、`maxHumidity` 和 `time` |
+| `forestry:charcoal_wall`       | 木炭堆墙                   | `block`，一个方块；`amount`，int                                                                                                                                     |
+| `forestry:charcoal_wall_state` | 木炭堆墙（状态）           | `state`，一个方块状态；`amount`，int                                                                                                                                 |
 
 Carpenter 和 Fabricator 用 `pattern` 表示其合成网格。它们的 pattern 不接受镜像标志，Forestry 也拒绝 `|` 备选原料，因此每个备选项都要写成矿物词典名称。Carpenter 中可以省略 `liquid`。Squeezer 的 `resources` 为列表，写作 `["minecraft:sugar"]`，单个字符串已不再有效。Squeezer 的 `remnants` 与 `chance` 必须成对给出，或都不给。不带 `duration` 的 `rain_substrate` 条目是反向基质，Rainmaker 将其作为默认耗散电荷使用。在 `bronze_engine_fuel` 中，流体只写其名称，如 `water`，`remove` 条目也以同样方式写。默认的 `generator_fuel` 条目使用 1 mB 的堆叠，因此整合包应写 `"bio.ethanol 1"` 作为其燃料。
 
@@ -877,6 +1109,12 @@ Hygroregulator 以及没有产物的燃料桥没有可匹配的 `output`，因�
 `remove` 会跳过 Forestry 自身的移除，因此 Still 和 Fermenter 会在其可接受流体列表中保留被移除配方的流体，储罐仍会接受该流体。Forestry 配置禁用的机器没有配方列表，其桥会记录无法找到该列表。燃料列表在 Forestry 的预初始化阶段填充，因此桥只能在那之后修改它们。
 
 `forestry:fermenter_ore` 的 `resource` 写作不带 `#` 的裸矿物词典名称，如 `treeSapling`，其余的键、默认值与配方列表与 `forestry:fermenter` 相同。
+
+蜂类桥以其 uid 指定蜂种，如 `forestry.speciesForest`，未注册的蜂种会跳过该条目。`bee_product` 添加该蜂种的蜜蜂在蜂场中产出的产物，`bee_specialty` 添加特产，蜜蜂只有处于欣喜状态（jubilant，即对周围环境满意）时才会产出特产；两者的 `chance` 都须大于 0 且至多为 1。两者的 `remove` 都以蜂种 uid 作为 `input`、物品作为 `output`。移除按物品匹配产物，因此不比较条目中的 `chance`，无论其概率为多少都会移除该产物。
+
+`forestry:bee_mutation` 添加由两个亲本蜂种杂交出一个结果的变异。`chance` 为小数，Forestry 以四舍五入后的整数百分比保存，因此 `0.2` 即 20%。`secret` 为 true 或 false，将该变异标为秘密变异，与 Forestry 自身的秘密变异一致。`temperature` 与 `humidity` 为 `ICY`、`COLD`、`NORMAL`、`WARM`、`HOT`、`HELLISH`（以及 `NONE`）和 `ARID`、`NORMAL`、`DAMP` 等名称；旁边带 `max` 键时表示一个范围，单独的 `max` 键会被拒绝。`time` 为 `day` 或 `night`。变异不能指定生物群系类型、日期范围或方块要求。`remove` 以任一亲本 uid 作为 `input`、结果 uid 作为 `output`；只给 `output` 则移除所有能产生该蜂种的变异。
+
+两个木炭桥为木炭堆添加墙。`forestry:charcoal_wall` 接受任意状态的整个方块，`forestry:charcoal_wall_state` 接受一个方块状态，写作 `minecraft:stone[variant=granite]`。`amount` 为该墙增加的木炭量，在 Forestry 默认木炭量下范围为 -7 到 54。Forestry 会拒绝其他数量，RDPL 会将该条目记为失败。任一桥的 `remove` 都以方块名称作为 `input`，并移除所有与之匹配的墙，无论由哪座桥添加；而 Forestry 自身的移除只移除第一个。
 
 ### IndustrialCraft 2 机器
 
@@ -926,11 +1164,11 @@ IndustrialCraft 2 有两个版本，它们共用模组 ID `ic2`：实验版，�
 | `ic2:recycler_whitelist`     | Recycler whitelist              | `input`                                                                         |
 | `ic2:scrapbox_drops`         | Scrap Box drops                 | `drop`，一个物品；`weight`，相对于其他掉落的数字                                |
 
-电解机的 `outputs` 是带有 `fluidName`、`fluidAmount` 和 `tankDirection`（一个方向名）的对象，这正是 [机器配方](#机器配方) 下参数类型表中的 `objects` 类型。`remove` 条目在机器的列表同时持有 `input` 与 `output` 时，按二者匹配。发酵罐、电解机、流体燃料、热交换器和回收机的列表没有可匹配的产物，因此它们的 `remove` 条目只给 `input`；质量放大器同样如此。废料箱的掉落按 `output`，即物品来匹配。从磨粉机到回收机列表的各机器都保存着配方缓存，修改后会刷新，如上文 `refresh` 所述，因此被移除的配方会立即停止生效。列出的元数据键都要给出：一个 `{}` 的高炉配方，其 `fluid` 和 `duration` 为 0，永远不会运行。
+电解机的 `outputs` 是带有 `fluidName`、`fluidAmount` 和 `tankDirection`（一个方向名）的对象，这正是 [机器配方](#机器配方) 下参数类型表中的 `objects` 类型。`remove` 条目在机器的列表同时持有 `input` 与 `output` 时，按二者匹配。发酵罐和电解机的 `remove` 条目按输出流体的名称匹配。流体燃料、热交换器和回收机的列表没有可匹配的产物，因此它们的 `remove` 条目只给 `input`；质量放大器同样如此。废料箱的掉落按 `output`，即物品来匹配。从磨粉机到回收机列表的各机器都保存着配方缓存，修改后会刷新，如上文 `refresh` 所述，因此被移除的配方会立即停止生效。列出的元数据键都要给出：一个 `{}` 的高炉配方，其 `fluid` 和 `duration` 为 0，永远不会运行。
 
 IndustrialCraft 2 有四类内容没有桥，因为它们不存在可供桥修改的存储：回收机的配方本身（使用上面的两个列表）、清空和填充流体容器的机器、熔炉（它读取原版熔炉配方，见 [熔炉配方与燃料](#熔炉配方与燃料)），以及高级合成配方，它们是工作台配方。
 
-废料箱掉落通过 `ic2_native` 适配器接入，机器为 `scrapbox`。任何改动（移除、添加或恢复）之后，桥都会重新计算掉落的累计概率范围，因此剩余的掉落按权重分享概率。
+发酵罐和电解机同样通过 `ic2_native` 适配器接入，机器分别为 `fermenter` 与 `electrolyzer`，因此它们的 `remove` 条目按输出流体名称匹配，`add` 的键即表中所列。废料箱掉落同样通过该适配器接入，机器为 `scrapbox`。任何改动（移除、添加或恢复）之后，桥都会重新计算掉落的累计概率范围，因此剩余的掉落按权重分享概率。
 
 ### IndustrialCraft 2 Classic 机器
 
@@ -957,27 +1195,31 @@ Classic 的桥只在 IndustrialCraft 2 Classic 下加载，它们通过 `require
 | `ic2classic:macerator`              | Macerator                  | `id`；`input`，带 `stack` 和 `amount` 的对象；`output`，一个物品；`xp`，数字，可选，默认 0                                                                                    |
 | `ic2classic:compressor`             | Compressor                 | `id`、`input`、`output`、`xp`，数字，可选，默认 0                                                                                                                             |
 | `ic2classic:extractor`              | Extractor                  | `id`、`input`、`output`、`xp`，数字，可选，默认 0                                                                                                                             |
-| `ic2classic:sawmill`                | Sawmill                    | `id`、`input`、`output`                                                                                                                                                       |
+| `ic2classic:sawmill`                | Sawmill                    | `id`、`input`、`output`、`xp`，数字，可选，默认 0                                                                                                                             |
 | `ic2classic:massfab_amplifier`      | Mass Fabricator amplifiers | `input`，一个物品；`amplification`，整数；`id`，可选；UU 物质产物由 IC2 Classic 自行添加                                                                                      |
 | `ic2classic:recycler`               | Recycler                   | `id`、`input`、`output`                                                                                                                                                       |
 | `ic2classic:electrolyzer_charge`    | Electrolyzer (charging)    | `id`；`input`，一个物品；`output`，一个物品；`energy`，整数                                                                                                                   |
 | `ic2classic:electrolyzer_discharge` | Electrolyzer (discharging) | `id`、`input`、`output`、`energy`                                                                                                                                             |
+| `ic2classic:electrolyzer_both`      | Electrolyzer (both ways)   | `id`、`input`、`output`、`energy`；一条配方同时完成充电与放电                                                                                                                 |
 | `ic2classic:fluid_generator`        | Fluid Generator            | `fluid`，流体名；`burnTicks`，整数；`euPerTick`，数字                                                                                                                         |
 | `ic2classic:rare_earth`             | Rare Earth Extractor       | `value`，数字；`items`，物品列表                                                                                                                                              |
 | `ic2classic:scrapbox`               | Scrap Box drops            | `drop`，一个物品；`chance`，数字                                                                                                                                              |
 | `ic2classic:canner`                 | Canning Machine            | `container`，一个物品；`input`，一个物品或以 `#` 开头的矿物词典名称；`output`，一个物品；`amount`，可选                                                                       |
 | `ic2classic:canner_fuel`            | Canning Machine fuel       | `item`，一个物品；`amount`，必填，1 到 1000000；`multiplier`，可选，默认 0                                                                                                    |
+| `ic2classic:canner_effect`          | Canning Machine (effect)   | `item`，一个物品；`effect`，1 到 1023 的整数                                                                                                                                  |
 | `ic2classic:canner_repair`          | Canning Machine (repair)   | `item`，一个 IC2 Classic 可损耗物品；`meta`，0 到 32767 的整数，可选，默认 32767；`input`，一个物品或以 `#` 开头的矿物词典名称；`amount`，可选；`effect`，1 到 1000000 的整数 |
 
-在机器桥中，`remove` 条目按 `input` 与 `output` 匹配。流体发电机和稀土提取机只给 `input`，废料箱只给 `output`。回收机的 `remove` 无法阻止物品被回收，因为没有配方的物品会在机器内部退回为废料。能双向工作的电解机配方在两个桥中以同一个条目存在，因此从其中一个桥移除它时，另一个方向依然保留。废料箱改动后，桥会自行重新计算掉落概率。
+在机器桥中，`remove` 条目按 `input` 与 `output` 匹配。流体发电机和稀土提取机只给 `input`，废料箱只给 `output`。回收机的 `remove` 无法阻止物品被回收，因为没有配方的物品会在机器内部退回为废料。能双向工作的电解机配方是 `ic2classic:electrolyzer_both` 中的一个条目；在该桥中移除它会同时去掉两个方向，而在充电或放电桥中移除则只留下另一个方向。若某个 `id` 已被占用，桥会依次尝试 `id_2`、`id_3`，直到 99 为止，之后放弃。废料箱改动后，桥会自行重新计算掉落概率。
 
 `ic2classic:canner_repair` 列出罐头机的修复配方，因此 `remove` 条目按 `input` 匹配，文件级的 `all` 会将其全部清除。
+
+`ic2classic:canner_effect` 设定罐头机赋予某个物品的效果 ID。`add` 为物品赋予一个效果 ID；`remove` 条目指定 `item` 并取消其效果 ID。效果本身，即该 ID 在罐装时产生的作用，是 IC2 Classic 中的代码，因此资源包只能把已存在的 ID 赋给物品；新效果见 [参考](11-reference.md) 中的「未提供桥的机器」一节。
 
 IndustrialCraft 2 Classic 没有熔炉桥（它读取原版熔炉配方）、高级合成配方（它们是工作台配方）、矿石扫描注册表和传送器注册表，这些都不是机器配方列表。
 
 ### Extra Utilities 2 机器
 
-Extra Utilities 2 的桥只在安装了 Extra Utilities 2 时加载。熔炉、粉碎机、附魔台和共振器是普通的桥。十个发电机通过 `extrautils2_native` 适配器接入，每个桥文件都用 `machine` 指明它所对应的发电机。
+Extra Utilities 2 的桥只在安装了 Extra Utilities 2 时加载。熔炉、粉碎机、附魔台、共振器和十个发电机都通过 `extrautils2_native` 适配器接入，每个桥文件都用 `machine` 指明它所对应的机器或发电机。
 
 ```json
 {
@@ -986,53 +1228,66 @@ Extra Utilities 2 的桥只在安装了 Extra Utilities 2 时加载。熔炉、�
     { "input": "minecraft:blaze_rod" }
   ],
   "add": [
-    { "input": "minecraft:gold_ingot", "output": "minecraft:gold_nugget 0*9", "secondary": "minecraft:gravel", "chance": 0.25 }
+    { "input": "minecraft:gold_ingot", "output": "minecraft:gold_nugget 0*9", "secondary": "minecraft:gravel", "chance": 0.25, "energy": 6000, "time": 100 }
   ]
 }
 ```
 
-| 桥                                 | 机器                  | 条目键                                                                                |
-| ---------------------------------- | --------------------- | ------------------------------------------------------------------------------------- |
-| `extrautils2:furnace`              | Furnace               | `input`，一个物品；`output`，一个物品                                                 |
-| `extrautils2:crusher`              | Crusher               | `input`、`output`；`secondary`，一个物品，可选；`chance`，可选，有 `secondary` 时省略 |
-| `extrautils2:enchanter`            | Enchanter             | `input`、`output`；`lapis`，整数；`energy`，整数；`gem`，一个矿物词典名称             |
-| `extrautils2:resonator`            | Resonator             | `input`、`output`；`energy`，整数；`ownerTag`，`true` 或 `false`                      |
-| `extrautils2:generator_tnt`        | TNT Generator         | `input`，一个物品；`energy`，总 RF；`rate`，每 tick 的 RF，必填                       |
-| `extrautils2:generator_pink`       | Pink Generator        | `input`、`energy`、`rate`，必填                                                       |
-| `extrautils2:generator_netherstar` | Nether Star Generator | `input`、`energy`、`rate`，必填                                                       |
-| `extrautils2:generator_ender`      | Ender Generator       | `input`、`energy`、`rate`，必填                                                       |
-| `extrautils2:generator_dragon`     | Dragon Generator      | `input`、`energy`、`rate`，必填                                                       |
-| `extrautils2:generator_ice`        | Ice Generator         | `input`、`energy`、`rate`，必填                                                       |
-| `extrautils2:generator_death`      | Death Generator       | `input`、`energy`、`rate`，必填                                                       |
-| `extrautils2:generator_lava`       | Lava Generator        | `energy`、`rate`；`fluid`，流体名；`amount`，以毫桶计                                 |
-| `extrautils2:generator_redstone`   | Redstone Generator    | `energy`、`rate`；`item`，一个物品或矿物词典名称；`count`；`fluid`；`amount`          |
-| `extrautils2:generator_slime`      | Slime Generator       | `energy`、`rate`；`item`；`count`；`item2`，一个带数量的物品                          |
+```json
+{
+  "bridge": "extrautils2:resonator",
+  "add": [
+    { "input": "minecraft:diamond", "output": "minecraft:emerald", "energy": 4000, "ownerTag": false, "rainbow": true, "requirementText": "Needs a rainbow" }
+  ]
+}
+```
+
+| 桥                                 | 机器                  | 条目键                                                                                                                   |
+| ---------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `extrautils2:furnace`              | Furnace               | `input`，一个物品；`output`，一个物品；`energy`，可选，默认 2000；`time`，可选，默认 200                                 |
+| `extrautils2:crusher`              | Crusher               | `input`、`output`；`secondary` 与 `chance` 同时给出或同时省略；`energy`，可选，默认 4000；`time`，可选，默认 200         |
+| `extrautils2:enchanter`            | Enchanter             | `input`、`output`；`lapis`，整数；`gem`，一个矿物词典名；`energy`，必填；`time`，可选称                                  |
+| `extrautils2:resonator`            | Resonator             | `input`、`output`；`energy`，整数；`ownerTag`，`true` 或 `false`；`requirementText`，可选；`rainbow`，可选，默认 `false` |
+| `extrautils2:generator_tnt`        | TNT Generator         | `input`，一个物品；`energy`，总 RF；`rate`，每 tick 的 RF，必填                                                          |
+| `extrautils2:generator_pink`       | Pink Generator        | `input`、`energy`、`rate`，必填                                                                                          |
+| `extrautils2:generator_netherstar` | Nether Star Generator | `input`、`energy`、`rate`，必填                                                                                          |
+| `extrautils2:generator_ender`      | Ender Generator       | `input`、`energy`、`rate`，必填                                                                                          |
+| `extrautils2:generator_dragon`     | Dragon Generator      | `input`、`energy`、`rate`，必填                                                                                          |
+| `extrautils2:generator_ice`        | Ice Generator         | `input`、`energy`、`rate`，必填                                                                                          |
+| `extrautils2:generator_death`      | Death Generator       | `input`、`energy`、`rate`，必填                                                                                          |
+| `extrautils2:generator_lava`       | Lava Generator        | `energy`、`rate`；`fluid`，流体名；`amount`，以毫桶计                                                                    |
+| `extrautils2:generator_redstone`   | Redstone Generator    | `energy`、`rate`；`item`，一个物品或矿物词典名称；`count`；`fluid`；`amount`                                             |
+| `extrautils2:generator_slime`      | Slime Generator       | `energy`、`rate`；`item`；`count`；`item2`，一个带数量的物品                                                             |
+
+对于熔炉、粉碎机和附魔台，`energy` 是一次合成消耗的总 RF，`time` 是加工时间（以 tick 计，1 到 1000000）。附魔台必须给出 `energy`；不给 `time` 时使用附魔台的速率，即每 tick 40 RF。粉碎机的 `secondary` 与 `chance` 必须同时给出，或同时省略。共振器上，`rainbow` 设为 `true` 时，配方只在同一频率的彩虹发电机提供能量时推进，并把需求文本设为 "[Requires an active Rainbow Generator]"，除非 `requirementText` 给出了其他文本。不设 `rainbow` 时，`requirementText` 只改变显示的文本。共振器的 `shouldProgress` 闭包（一个 Groovy 函数）没有数据形式，资源包无法设置它；`rainbow` 涵盖常见情况。
 
 前一组发电机接受一种可燃物品，其燃烧时间为 `energy` 除以 `rate`，且必须填写 `rate`。冰发电机还接受雪，因为雪是它的燃料之一。后三种发电机接受所示输入的配方，机器没有的键会被拒绝。`remove` 条目按物品匹配，粉碎机则按 `input` 与 `output` 匹配。熔炉的内置配方与原版冶炼一致，因此对 `extrautils2:furnace` 的 `remove` 永远不会匹配它们：请通过原版冶炼移除（见 [熔炉配方与燃料](#熔炉配方与燃料)），只用该桥添加仅限熔炉的配方。默认的粉红发电机配方没有列出输入，因此 `remove` 永远不会将其移除。附魔台桥要等 Extra Utilities 2 设置好其机器后才会开放；发电机和其他机器在重新加载时，会把被移除的配方恢复到原来的位置。
 
 有六种发电机没有桥。熔炉、生存和超频发电机使用原版燃烧时间，该时间可以由 Forge 燃料处理器改变。药水、附魔和烹饪发电机则根据物品堆计算产出，因此不存在配方列表。
 
-Grid Power 桥（`extrautils2:grid_power`）设置被动发电机的功率倍率与缩放。每个条目指定一个 `generator`，即 Extra Utilities 2 的一种被动发电机类型，匹配时不区分大小写。给出 `multiplier`、`scaling` 或二者。基础功率和闭合功率等级不可更改。此桥没有 `remove`：把该条目从文件中删去，或删去整个资源包后重新加载，发电机的数值就会恢复原样。
+Grid Power 桥（`extrautils2:grid_power`）设置被动发电机的功率倍率与缩放。每个条目指定一个 `generator`，即 Extra Utilities 2 的一种被动发电机类型，匹配时不区分大小写。给出 `multiplier`、`scaling`、`basePower` 或其中几项。`basePower` 是发电机的基础功率（以 GP 计，即 Extra Utilities 2 显示为 "Base Power Given" 的数字）：发电机的输出乘以你给出的值再除以原基础功率，因此 `basePower` 为 3 的太阳能板输出为正常的三倍，与原值相同则不改变任何东西。工具提示仍显示原来的数字。闭合功率等级不可更改。此桥没有 `remove`：把该条目从文件中删去，或删去整个资源包后重新加载，发电机的数值就会恢复原样。
 
 ```json
 {
   "bridge": "extrautils2:grid_power",
   "add": [
     { "generator": "dragon", "multiplier": "solar" },
-    { "generator": "netherstar", "scaling": [80, 0.66, 160, 0.5] }
+    { "generator": "netherstar", "scaling": [80, 0.66, 160, 0.5] },
+    { "generator": "wind", "basePower": 3 }
   ]
 }
 ```
 
-| 键           | 必需                             | 类型       | 默认值         | 含义                                                                                     |
-| ------------ | -------------------------------- | ---------- | -------------- | ---------------------------------------------------------------------------------------- |
-| `generator`  | 是                               | 文本       | 无             | 被动发电机类型。错误信息会列出可接受的名称。                                             |
-| `multiplier` | `multiplier` 与 `scaling` 二选一 | 数字或文本 | 资源包之前的值 | 从 0 到 1000000 的数字，或 `constant`、`solar`、`lunar`、`wind` 之一。                   |
-| `scaling`    | `multiplier` 与 `scaling` 二选一 | 数字数组   | 资源包之前的值 | 成对的功率阈值（GP，0 到 1000000000，递增）和系数（0 到 1），如 `[80, 0.66, 160, 0.5]`。 |
+| 键           | 必需                                            | 类型       | 默认值         | 含义                                                                                     |
+| ------------ | ----------------------------------------------- | ---------- | -------------- | ---------------------------------------------------------------------------------------- |
+| `generator`  | 是                                              | 文本       | 无             | 被动发电机类型。错误信息会列出可接受的名称。                                             |
+| `multiplier` | `multiplier`、`scaling` 与 `basePower` 三者之一 | 数字或文本 | 资源包之前的值 | 从 0 到 1000000 的数字，或 `constant`、`solar`、`lunar`、`wind` 之一。                   |
+| `scaling`    | `multiplier`、`scaling` 与 `basePower` 三者之一 | 数字数组   | 资源包之前的值 | 成对的功率阈值（GP，0 到 1000000000，递增）和系数（0 到 1），如 `[80, 0.66, 160, 0.5]`。 |
+| `basePower`  | `multiplier`、`scaling` 与 `basePower` 三者之一 | 数字       | 资源包之前的值 | 从 0 到 1000000 的数字，即发电机的基础功率（GP），输出按此值除以原基础功率缩放。         |
 
 ### Botania 机器
 
-Botania 的桥只在安装了 Botania 时才会加载。大多数是普通的桥，在桥文件中声明其键。特殊花、Lexicon 条目和 Lexicon 页面通过 `botania_native` 适配器接入，因此其桥文件用 `machine` 代替 `class`、`add` 和 `list`。已知限制如下：
+Botania 的桥只在安装了 Botania 时才会加载。大多数是普通的桥，在桥文件中声明其键。特殊花、药剂类型、Lexicon 条目、Lexicon 页面和 Lexicon 配方映射通过 `botania_native` 适配器接入，因此其桥文件用 `machine` 代替 `class`、`add` 和 `list`。Botania Tweaks 的集合体构建器和集合体页面也通过同一适配器接入（见下文 Botania Tweaks）。已知限制如下：
 
 - 按物品产出移除，也会移除能产出该物品的矿物词典配方。
 - 移除特殊花的产出（Petal Apothecary）会移除该特殊花的所有花瓣台配方，因为产出匹配时不看 NBT。
@@ -1041,6 +1296,9 @@ Botania 的桥只在安装了 Botania 时才会加载。大多数是普通的桥
 - 输入为流体容器的配方，永远不会匹配流体名称的选择器。
 - 已放置的花，若其键被移除，会留在世界中且不起作用。
 - Lexicon 配方页面（合成、注入、符文、花瓣、精灵）取第一个产出与该条目的物品和元数据相符的配方，匹配时不看 NBT；合成页面接受一个 `recipe` 配方 ID 或一个 ID 列表；酿造页面接受 `brew` 和 `bottom` 文本。在 `botania:lexicon_entry` 上，若 `input` 设为 `#<分类名>`，`remove` 会移除该分类中的所有条目；在 `botania:lexicon_page` 上，若 `input` 设为 `#<条目名>`，`remove` 会移除该条目的页面。
+- Lexicon 配方映射决定物品在 Lexicon 中打开哪个条目和页面。移除只删除映射，页面保留。
+- 在 `botania:mana_infusion` 上，若 `input` 设为 `#catalyst:<方块>` 或 `#catalyst:<方块>:<元数据>`，`remove` 会移除共享列表中使用该催化方块的配方，例如 `#catalyst:botania:alchemycatalyst`；没有催化剂的配方永远不会匹配。只有魔力注入有催化剂这一角色。
+- 用 `mini` 添加的花，在资源包重新加载时会与其迷你花一起被移除；移除 Botania 自带的花不会移除其 Chibi 花，它仍保留在自己的键下。
 
 ```json
 {
@@ -1054,27 +1312,58 @@ Botania 的桥只在安装了 Botania 时才会加载。大多数是普通的桥
 }
 ```
 
-| 桥                         | 机器                   | 条目键                                                                                                                                                                                                                                                                             |
-| -------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `botania:apothecary`       | Petal Apothecary       | `output`，一个物品；`inputs`，一个原料列表                                                                                                                                                                                                                                         |
-| `botania:brew`             | 药剂类型               | `brew`，一个对象，含 `key`、`name`、`color`、`cost` 和 `effects`；`color` 可选，默认 16777215（0xFFFFFF）；每个效果含 `potion`、`duration` 和 `amplifier`                                                                                                                          |
-| `botania:brew_recipe`      | 药剂配方               | `brew`，一个药剂类型的键；`inputs`，一个原料列表                                                                                                                                                                                                                                   |
-| `botania:elven_trade`      | Elven Trade            | `outputs`，一个物品列表；`inputs`，一个原料列表                                                                                                                                                                                                                                    |
-| `botania:flower_menu`      | 创造模式花朵菜单       | `key`，一种特殊花的键                                                                                                                                                                                                                                                              |
-| `botania:flowers`          | 特殊花（适配器）       | `key`；`class`，该花的类；`mod`，可选，默认 `botania`                                                                                                                                                                                                                              |
-| `botania:knowledge`        | Lexicon 知识类型       | `id`；`color`，颜色名称，可选，默认 `RESET`；`autoUnlock`，`true` 或 `false`，可选，默认 `false`                                                                                                                                                                                   |
-| `botania:lexicon_category` | Lexicon 分类           | `name`；`icon`，含 `path` 的对象；`priority`，整数，可选，默认 5                                                                                                                                                                                                                   |
-| `botania:lexicon_entry`    | Lexicon 条目（适配器） | `name`；`category`；`icon`，可选；`priority`，可选，`true` 或 `false`；`knowledge`，可选，一个知识类型 ID；`extra`，一个物品或列表，可选                                                                                                                                           |
-| `botania:lexicon_page`     | Lexicon 页面（适配器） | `entry`，Lexicon 条目名；`type`；`name`；`index`，可选；`resource`，用于图片；`entity` 和 `size`，用于实体页面，`size` 为从 1 起的整数；`recipe`，用于合成页面，一个 ID 或一个列表；`output`，用于花瓣、符文、注入或精灵页面，一个物品或一个列表；`brew` 和 `bottom`，用于酿造页面 |
-| `botania:magnet_block`     | 魔力磁铁方块黑名单     | `block`，方块名；`meta`，整数                                                                                                                                                                                                                                                      |
-| `botania:magnet_item`      | 魔力磁铁物品黑名单     | `item`，一个物品                                                                                                                                                                                                                                                                   |
-| `botania:mana_alchemy`     | 魔力炼金               | `output`，一个物品；`input`，一个原料；`mana`，整数，可选，默认 100                                                                                                                                                                                                                |
-| `botania:mana_conjuration` | 魔力咒化               | `output`，一个物品；`input`，一个原料；`mana`，整数，可选，默认 100                                                                                                                                                                                                                |
-| `botania:mana_infusion`    | 魔力注入               | `output`，一个物品；`input`，一个原料；`mana`，整数，可选，默认 100                                                                                                                                                                                                                |
-| `botania:orechid`          | Orechid                | `ore`，矿石名；`weight`，整数                                                                                                                                                                                                                                                      |
-| `botania:orechid_ignem`    | Orechid Ignem          | `ore`，矿石名；`weight`，整数                                                                                                                                                                                                                                                      |
-| `botania:pure_daisy`       | Pure Daisy             | `input`，方块状态；`output`，方块状态；`time`，可选，整数                                                                                                                                                                                                                          |
-| `botania:rune_altar`       | 符文祭坛               | `output`，一个物品；`mana`，整数；`inputs`，一个原料列表                                                                                                                                                                                                                           |
+```json
+{
+  "bridge": "botania:mana_infusion",
+  "remove": [
+    { "input": "#catalyst:botania:conjurationcatalyst" }
+  ],
+  "add": [
+    { "output": "minecraft:emerald", "input": "minecraft:bone", "mana": 700, "catalyst": "botania:alchemycatalyst" }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "botania:brew",
+  "add": [
+    {
+      "brew": {
+        "key": "mypack_quick",
+        "name": "mypack.quick",
+        "cost": 1200,
+        "incense": false,
+        "bloodPendant": false,
+        "effects": [{ "potion": "minecraft:speed", "duration": 200, "amplifier": 0 }]
+      }
+    }
+  ]
+}
+```
+
+| 桥                         | 机器                       | 条目键                                                                                                                                                                                                                                                                                                                             |
+| -------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `botania:apothecary`       | Petal Apothecary           | `output`，一个物品；`inputs`，一个原料列表                                                                                                                                                                                                                                                                                         |
+| `botania:brew`             | 药剂类型                   | `brew`，一个对象，含 `key`、`name`、`color`、`cost`、`effects`、`incense` 和 `bloodPendant`；`color` 可选，默认 16777215（0xFFFFFF）；每个效果含 `potion`、`duration` 和 `amplifier`；`incense` 和 `bloodPendant` 可选，`true` 或 `false`，默认 `true`，设为 `false` 时该药剂不会进入香棒或血坠。移除时以药剂的 `key` 作为 `input` |
+| `botania:brew_recipe`      | 药剂配方                   | `brew`，一个药剂类型的键；`inputs`，一个原料列表                                                                                                                                                                                                                                                                                   |
+| `botania:elven_trade`      | Elven Trade                | `outputs`，一个物品列表；`inputs`，一个原料列表                                                                                                                                                                                                                                                                                    |
+| `botania:flower_menu`      | 创造模式花朵菜单           | `key`，一种特殊花的键                                                                                                                                                                                                                                                                                                              |
+| `botania:flowers`          | 特殊花（适配器）           | `key`；`class`，该花的类；`mod`，可选，默认 `botania`；`mini`，可选，迷你花的类，注册为 `<key>Chibi`，并附带其签名、迷你花表条目，以及把该花转换为迷你花的魔力注入配方                                                                                                                                                             |
+| `botania:knowledge`        | Lexicon 知识类型           | `id`；`color`，颜色名称，可选，默认 `RESET`；`autoUnlock`，`true` 或 `false`，可选，默认 `false`                                                                                                                                                                                                                                   |
+| `botania:lexicon_category` | Lexicon 分类               | `name`；`icon`，含 `path` 的对象；`priority`，整数，可选，默认 5                                                                                                                                                                                                                                                                   |
+| `botania:lexicon_entry`    | Lexicon 条目（适配器）     | `name`；`category`；`icon`，可选；`priority`，可选，`true` 或 `false`；`knowledge`，可选，一个知识类型 ID；`extra`，一个物品或列表，可选                                                                                                                                                                                           |
+| `botania:lexicon_page`     | Lexicon 页面（适配器）     | `entry`，Lexicon 条目名；`type`；`name`；`index`，可选；`resource`，用于图片；`entity` 和 `size`，用于实体页面，`size` 为从 1 起的整数；`recipe`，用于合成页面，一个 ID 或一个列表；`output`，用于花瓣、符文、注入或精灵页面，一个物品或一个列表；`brew` 和 `bottom`，用于酿造页面                                                 |
+| `botania:lexicon_mapping`  | Lexicon 配方映射（适配器） | `stack`，一个物品；`entry`，Lexicon 条目名；`page`，从 0 到该条目最后一页的整数。物品已有映射、条目未知或页码超出范围时，添加会被拒绝。移除时以映射的物品作为 `input`，或以 `#<条目名>` 移除该条目的全部映射                                                                                                                       |
+| `botania:magnet_block`     | 魔力磁铁方块黑名单         | `block`，方块名；`meta`，整数                                                                                                                                                                                                                                                                                                      |
+| `botania:magnet_item`      | 魔力磁铁物品黑名单         | `item`，一个物品                                                                                                                                                                                                                                                                                                                   |
+| `botania:mana_alchemy`     | 魔力炼金                   | `output`，一个物品；`input`，一个原料；`mana`，整数，可选，默认 100                                                                                                                                                                                                                                                                |
+| `botania:mana_conjuration` | 魔力咒化                   | `output`，一个物品；`input`，一个原料；`mana`，整数，可选，默认 100                                                                                                                                                                                                                                                                |
+| `botania:mana_infusion`    | 魔力注入                   | `output`，一个物品；`input`，一个原料；`mana`，整数，可选，默认 100；`catalyst`，方块状态，可选，如 `botania:alchemycatalyst`                                                                                                                                                                                                      |
+| `botania:orechid`          | Orechid                    | `ore`，矿石名；`weight`，整数                                                                                                                                                                                                                                                                                                      |
+| `botania:orechid_ignem`    | Orechid Ignem              | `ore`，矿石名；`weight`，整数                                                                                                                                                                                                                                                                                                      |
+| `botania:pure_daisy`       | Pure Daisy                 | `input`，方块状态；`output`，方块状态；`time`，可选，整数                                                                                                                                                                                                                                                                          |
+| `botania:rune_altar`       | 符文祭坛                   | `output`，一个物品；`mana`，整数；`inputs`，一个原料列表                                                                                                                                                                                                                                                                           |
 
 按 `input` 的 `remove` 会移除含有所有给定输入的配方；设置 `exact: true` 时，配方的输入必须恰好是给定的集合。
 
@@ -1405,7 +1694,7 @@ Alchemistry 的各个桥只在安装了 Alchemistry 时加载。五个是普通�
 }
 ```
 
-条目只有一个键 `recipe`，它是一个对象，含 `name`（文本）、`result`（物品）和 `ingredients`，后者是对象列表，每个对象含一个 `stack`（物品）。桥的 `refresh` 会按 `name` 移除配方，然后 RDPL 在重新加载时把列表放回。没有冒号的 `name` 使用 `arcanearchives` 命名空间，带命名空间的则保留自己的；重复的名称会被拒绝。`remove` 按 `input` 进行，它匹配配方的原料 stack，也可按 `output`。
+条目只有一个键 `recipe`，它是一个对象，含 `name`（文本）、`result`（物品）和 `ingredients`，后者是对象列表，每个对象含一个 `stack`（物品或 `#ore` 名称，可选加 `* 数量`，例如 `"#gemDiamond * 2"`）。桥的 `refresh` 会按 `name` 移除配方，然后 RDPL 在重新加载时把列表放回。没有冒号的 `name` 使用 `arcanearchives` 命名空间，带命名空间的则保留自己的；重复的名称会被拒绝。`remove` 按 `input` 进行，它匹配配方的原料 stack，也可按 `output`。
 
 ### Arcane World
 
@@ -1620,7 +1909,7 @@ Astral Sorcery 的桥只在安装了 Astral Sorcery 时才会加载。大多数�
 | `astralsorcery:altar`                       | 星光祭坛（适配器）         | `tier`，可选值为 `discovery`、`attunement`、`constellation` 或 `trait` 之一；`id`；`output`；`rows`；`key`；`outer`，可选；`starlight`，可选，默认 1，并限制在该层级的最大值之内；`constellation`，可选；`attunement_slots`、`constellation_slots` 和 `trait_slots` |
 | `astralsorcery:chalice_interaction`         | 圣杯液体互动               | `probability`，可选，整数，默认 1；`fluid1` 和 `fluid2`，流体名；`action`，含 `chance1` 与 `chance2`（均可选，默认 1.0）和 `result` 的对象                                                                                                                          |
 | `astralsorcery:fountain`                    | 泉                         | `fluid`，流体名；`rarity`，整数；`guaranteedAmount`，整数；`additionalRandomAmount`，整数                                                                                                                                                                           |
-| `astralsorcery:grindstone`                  | 磨石                       | `recipe`，含 `input`（一个物品）、`output`（一个物品）、`chance`（整数）和 `doubleChance`（数字）的对象                                                                                                                                                             |
+| `astralsorcery:grindstone`                  | 磨石                       | `recipe`，含 `input`（一个物品）或 `inputOre`（含 `ore` 的对象，`ore` 为矿物词典名称）、`output`（一个物品）、`chance`（整数）和 `doubleChance`（数字）的对象                                                                                                       |
 | `astralsorcery:infusion`                    | 星光注入                   | `output`，一个物品；`input`，一个物品；`consumptionChance`，可选，数字，默认 0.05；`chalices`，可选，`true` 或 `false`，默认 `true`                                                                                                                                 |
 | `astralsorcery:infusion_low`                | 低消耗注入                 | `output`，一个物品；`input`，一个物品；`consumptionChance`，可选，数字，默认 0.05；`chalices`，可选，`true` 或 `false`，默认 `true`                                                                                                                                 |
 | `astralsorcery:light_transmutation`         | 光之转化                   | `transmutation`，含 `input`（方块状态）、`output`（方块状态）和 `cost`（数字）的对象；`constellation`，可选，一个主要星座名称                                                                                                                                       |
@@ -1635,8 +1924,12 @@ Astral Sorcery 的桥只在安装了 Astral Sorcery 时才会加载。大多数�
 | `astralsorcery:research`                    | 研究节点（适配器）         | 参见 Astral Sorcery 研究                                                                                                                                                                                                                                            |
 | `astralsorcery:constellation`               | 星座与标志物品（适配器）   | 参见 Astral Sorcery 星座                                                                                                                                                                                                                                            |
 | `astralsorcery:perk_tree`                   | 天赋树（适配器）           | 参见 Astral Sorcery 天赋树                                                                                                                                                                                                                                          |
+| `astralsorcery:stage_level_cap`             | 游戏阶段天赋等级上限       | `stage`，游戏阶段名称；`levelCap`，从 1 到 100 的整数                                                                                                                                                                                                               |
+| `astralsorcery:stage_constellation`         | 游戏阶段星座发现           | `stage`，游戏阶段名称；`constellation`，完整星座名，例如 `astralsorcery.constellation.discidia`                                                                                                                                                                     |
 
 `astralsorcery:light_transmutation_block` 是方块输入的光之转化。由于模组在输入为方块而显示为空时会失败，`inputDisplay` 为必需。`astralsorcery:lightwell_nocolor` 取 `astralsorcery:lightwell` 的键，去掉 `color`，且不注册颜色，与 GroovyScript 一致。与 `astralsorcery:light_transmutation` 相同，`constellation` 只接受主要星座。
+
+磨石的 `recipe` 可以用 `input` 或 `inputOre` 二选一；使用 `inputOre` 时，该矿物词典条目中的每个物品都会被研磨。`astralsorcery:stage_level_cap` 和 `astralsorcery:stage_constellation` 需要同时安装 Astral Sorcery、CraftTweaker 和 Game Stages，模组只在此时读取它们。天赋等级上限会限制玩家持有该阶段时的天赋等级。至少列出一个阶段的星座，只有持有其中某个阶段的玩家才能发现；一个阶段都没有列出的星座，对所有人开放。
 
 ### Astral Sorcery 星座
 
@@ -1878,7 +2171,7 @@ Blood Magic 的各个桥只在安装了 Blood Magic 时加载。
 
 ### Botania Tweaks
 
-Botania Tweaks 的各个桥只在安装了 Botania Tweaks 时加载。
+Botania Tweaks 的各个桥只在安装了 Botania Tweaks 时加载。集合体构建器和集合体页面通过 `botania_native` 适配器接入，因此其桥文件用 `machine` 命名。
 
 ```json
 {
@@ -1889,11 +2182,31 @@ Botania Tweaks 的各个桥只在安装了 Botania Tweaks 时加载。
 }
 ```
 
-| 桥                            | 键                                                                                                                                                                                                                                               |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `botaniatweaks:agglomeration` | `inputs`（原料列表）、`output`（物品）、`mana?`、`colorStart?`、`colorEnd?`（整数；mana 默认 500000 且至少为 1，颜色默认 0）、`center`、`edge`、`corner`（方块状态）、`centerReplacement?`、`edgeReplacement?`、`cornerReplacement?`（方块状态） |
+```json
+{
+  "bridge": "botaniatweaks:agglomeration_multiblock",
+  "add": [
+    { "inputs": ["minecraft:flint"], "output": "minecraft:diamond", "mana": 4242, "checker": { "five": "minecraft:stone", "four": "minecraft:cobblestone" }, "allReplacement": "minecraft:air" }
+  ]
+}
+```
 
-三个 `Replacement` 键都是方块状态，默认省略。按 `input` 移除时可写 `#center:<方块>`、`#edge:<方块>` 或 `#corner:<方块>`，各可带可选的 `:<meta>`。`inputs` 接受物品或矿物词典名称，与 `ingredient` 类型相同。
+```json
+{
+  "bridge": "botaniatweaks:agglomeration_page",
+  "add": [
+    { "entry": "botania.entry.terrasteel", "name": "mypack.page", "inputs": ["minecraft:flint"], "output": "minecraft:prismarine_shard" }
+  ]
+}
+```
+
+| 桥                                       | 键                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `botaniatweaks:agglomeration`            | `inputs`（原料列表）、`output`（物品）、`mana?`、`colorStart?`、`colorEnd?`（整数；mana 默认 500000 且至少为 1，颜色默认 0）、`center`、`edge`、`corner`（方块状态）、`centerReplacement?`、`edgeReplacement?`、`cornerReplacement?`（方块状态）                                                                                                                                                                                                                                                                                                        |
+| `botaniatweaks:agglomeration_multiblock` | `inputs`（物品或以 `#` 开头的矿物词典名称）、`output`（一个物品）、`mana?`、`colorStart?`、`colorEnd?`（mana 默认 500000 且至少为 1，颜色默认 255 和 65280）；多方块结构可写作 `center`、`edge` 和 `corner`，或 `all`，或 `checker`（含 `five` 与 `four` 的对象，`five` 为中心与角，`four` 为边），三种形式选其一；都省略时，中心为活石，边为青金石块，角为活石。替换方块可写作 `centerReplacement`、`edgeReplacement` 和 `cornerReplacement`（任选省略），或 `allReplacement`，或 `checkerReplacement`。方块写作 `<模组>:<方块>`，可带可选的 `:<meta>` |
+| `botaniatweaks:agglomeration_page`       | `entry`，Lexicon 条目名；`name`；`index?`（默认排在最后一页之后），以及与 `botaniatweaks:agglomeration_multiblock` 相同的配方键                                                                                                                                                                                                                                                                                                                                                                                                                         |
+
+三个 `Replacement` 键都是方块状态，默认省略。按 `input` 移除时可写 `#center:<方块>`、`#edge:<方块>` 或 `#corner:<方块>`，各可带可选的 `:<meta>`。`inputs` 接受物品或矿物词典名称，与 `ingredient` 类型相同。在 `botaniatweaks:agglomeration` 上，`remove` 还接受 `#mana:<数量>`，以及 `#centerReplacement:<方块>`、`#edgeReplacement:<方块>`、`#cornerReplacement:<方块>`；设置 `"exact": true` 时，它会匹配整个配方，与 CraftTweaker 的 remove 一致，且忽略颜色。若要在配方完成时消耗某个方块（即 CraftTweaker 的 `consumeCenter`），把对应替换设为 `minecraft:air`。`botaniatweaks:agglomeration_multiblock` 和 `botaniatweaks:agglomeration_page` 桥按其输入和输出物品移除；在页面桥上，`remove` 接受 `#<条目名>` 或页面名，并同时删除该物品的 Lexicon 映射。
 
 ### Botanic Additions
 
@@ -2091,26 +2404,26 @@ Factory Tech 的各个桥只在安装了 Factory Tech 时加载。离心机、�
 }
 ```
 
-| 桥                              | 键                                                                                            |
-| ------------------------------- | --------------------------------------------------------------------------------------------- |
-| `factorytech:agitator`          | `input?`（物品）、`output?`（物品）、`fluidOut?`（流体）、`fluidA`（流体）、`fluidB?`（流体） |
-| `factorytech:centrifuge`        | `input`（物品）、`outputs`（物品列表）、`bad?`（true 或 false）                               |
-| `factorytech:compressor`        | `input`（物品）、`fluidIn?`（流体）、`output`（物品）                                         |
-| `factorytech:crucible`          | `input`（物品）、`output`（流体）                                                             |
-| `factorytech:deep_drill`        | `output`（物品）、`weight?`（数字，默认 0）                                                   |
-| `factorytech:disassembler`      | `entity`（生物实体的注册名）、`outputs`（物品列表）                                           |
-| `factorytech:electroplater`     | `input`（物品）、`output`（物品）、`bad?`（true 或 false）                                    |
-| `factorytech:grindstone`        | `input`（物品）、`output`（物品）、`bad?`（true 或 false）                                    |
-| `factorytech:hightechfurnace`   | `input`（物品）、`output`（物品）、`bad?`（true 或 false）                                    |
-| `factorytech:magnet_centrifuge` | `input`（物品）、`outputs`（物品列表）、`bad?`（true 或 false）                               |
-| `factorytech:magnetizer`        | `input`（物品）、`output`（物品）、`bad?`（true 或 false）                                    |
-| `factorytech:metalcutter`       | `input`（物品）、`output`（物品）、`bad?`（true 或 false）                                    |
-| `factorytech:oredrill`          | `input`（物品）、`output`（物品）、`bad?`（true 或 false）                                    |
-| `factorytech:reclaimer`         | `input`（物品）、`output`（物品）、`bad?`（true 或 false）                                    |
-| `factorytech:refrigerator`      | `input`（流体）、`output`（物品）                                                             |
-| `factorytech:river_grate`       | `weight?`（数字，默认 0）、`output`（物品）、`bad?`（true 或 false）                          |
-| `factorytech:saw`               | `input`（物品）、`output`（物品）、`bad?`（true 或 false）                                    |
-| `factorytech:temperer`          | `input`（物品）、`output`（物品）、`time?`（整数，默认 5）                                    |
+| 桥                              | 键                                                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `factorytech:agitator`          | `input?`（物品或 `#ore` 名称）、`output?`（物品）、`fluidOut?`（流体）、`fluidA`（流体）、`fluidB?`（流体） |
+| `factorytech:centrifuge`        | `input`（物品或 `#ore` 名称）、`outputs`（物品列表）、`bad?`（true 或 false）                               |
+| `factorytech:compressor`        | `input`（物品或 `#ore` 名称）、`fluidIn?`（流体）、`output`（物品）                                         |
+| `factorytech:crucible`          | `input`（物品或 `#ore` 名称）、`output`（流体）                                                             |
+| `factorytech:deep_drill`        | `output`（物品）、`weight?`（数字，默认 0）                                                                 |
+| `factorytech:disassembler`      | `entity`（生物实体的注册名）、`outputs`（物品列表）                                                         |
+| `factorytech:electroplater`     | `input`（物品或 `#ore` 名称）、`output`（物品）、`bad?`（true 或 false）                                    |
+| `factorytech:grindstone`        | `input`（物品或 `#ore` 名称）、`output`（物品）、`bad?`（true 或 false）                                    |
+| `factorytech:hightechfurnace`   | `input`（物品或 `#ore` 名称）、`output`（物品）、`bad?`（true 或 false）                                    |
+| `factorytech:magnet_centrifuge` | `input`（物品或 `#ore` 名称）、`outputs`（物品列表）、`bad?`（true 或 false）                               |
+| `factorytech:magnetizer`        | `input`（物品或 `#ore` 名称）、`output`（物品）、`bad?`（true 或 false）                                    |
+| `factorytech:metalcutter`       | `input`（物品或 `#ore` 名称）、`output`（物品）、`bad?`（true 或 false）                                    |
+| `factorytech:oredrill`          | `input`（物品或 `#ore` 名称）、`output`（物品）、`bad?`（true 或 false）                                    |
+| `factorytech:reclaimer`         | `input`（物品或 `#ore` 名称）、`output`（物品）、`bad?`（true 或 false）                                    |
+| `factorytech:refrigerator`      | `input`（流体）、`output`（物品）                                                                           |
+| `factorytech:river_grate`       | `weight?`（数字，默认 0）、`output`（物品）、`bad?`（true 或 false）                                        |
+| `factorytech:saw`               | `input`（物品或 `#ore` 名称）、`output`（物品）、`bad?`（true 或 false）                                    |
+| `factorytech:temperer`          | `input`（物品或 `#ore` 名称）、`output`（物品）、`time?`（整数，默认 5）                                    |
 
 省略 `bad?` 时其值为 false，适用于所有接受它的机器，包括离心机。深钻和河流格栅的 `weight` 为 0 起的数字，默认 0。拆解机条目按实体 ID 匹配和移除，如 `minecraft:zombie`，其 `entity` 必须是生物实体。
 

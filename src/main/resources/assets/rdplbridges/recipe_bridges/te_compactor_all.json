@@ -1,0 +1,6 @@
+{
+  "id": "thermalexpansion:compactor_all",
+  "requires": ["thermalexpansion"],
+  "adapter": "thermalexpansion_native",
+  "machine": "compactor_all"
+}

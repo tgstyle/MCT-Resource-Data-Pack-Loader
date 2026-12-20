@@ -19,11 +19,15 @@ public final class JEIPluginOrder {
     public static void reset() {
         PROVIDERS.clear();
         current = null;
+        JEIViewerExtras.reset();
     }
 
     public static void begin(IModPlugin plugin) { current = plugin; }
 
-    public static void end() { current = null; }
+    public static void end() {
+        current = null;
+        JEIViewerExtras.afterPlugin();
+    }
 
     public static void markProvider() { if (current != null) { PROVIDERS.add(current); } }
 

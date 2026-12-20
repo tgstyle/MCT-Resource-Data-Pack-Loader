@@ -457,7 +457,7 @@ Der Dateiname ist deine Wahl, gelesen wird nur der Ordner, und mehrere Dateien a
 | `remove`   | nein    | Liste von Objekten | keiner   | Einträge, die aus der Liste der Maschine entfernt werden. Jedes Objekt nennt `input`, `output` oder beides, mit `shape` (`shaped` oder `shapeless`) und `exact` daneben, oder ist `{ "all": true }`, was die Liste leert. Ein Objekt mit keinem davon wird protokolliert und übersprungen |
 | `requires` | nein    | Liste von Text     | keine    | Mod-IDs, Pack-Namespaces oder `config:`-Optionen, die vorhanden sein müssen, wie bei jeder Definition                                                                                                                                                                                     |
 
-Ein `remove` braucht keine Methode des Mods: passende Einträge werden aus der Liste genommen. `{ "all": true }` leert die ganze Liste, bevor die übrigen `remove`-Einträge der Datei und vor jedem `add` laufen, damit eine Datei eine Maschine leeren und dann nur ihre eigenen Rezepte hinzufügen kann. Ein Neuladen setzt jeden entfernten Eintrag wieder ein. Bei einer Brücke mit Adapter funktioniert `{ "all": true }` nicht; es wird protokolliert und ignoriert, einzelne `remove`-Einträge funktionieren dort dagegen. Eine Datei, die eine Brücke nennt, deren Mod fehlt, wird mit einer Infozeile übersprungen.
+Ein `remove` braucht keine Methode des Mods: passende Einträge werden aus der Liste genommen. `{ "all": true }` leert die ganze Liste, bevor die übrigen `remove`-Einträge der Datei und vor jedem `add` laufen, damit eine Datei eine Maschine leeren und dann nur ihre eigenen Rezepte hinzufügen kann. Ein Neuladen setzt jeden entfernten Eintrag wieder ein. Auch bei einer Brücke mit Adapter leert `{ "all": true }` die Liste, etwa die Tabelle einer Maschine von Thermal Expansion. Eine Datei, die eine Brücke nennt, deren Mod fehlt, wird mit einer Infozeile übersprungen.
 
 ```json
 {
@@ -484,6 +484,83 @@ Ein `remove`-Eintrag kann mehrere Texte für `input` oder `output` nennen, und `
 
 In `input` und `output` ist ein Text oder eine Liste von Texten erlaubt, und jeder Text einer Liste muss das Rezept treffen. Steht `exact: true` daneben, muss jeder Selektor einen Slot treffen und jeder Slot des Rezepts von einem Selektor getroffen werden. `shape` beschränkt den Treffer auf Rezepte dieser Form. Ein Gas wird als `#gas:<Name>` oder über seinen bloßen Namen getroffen, eine Flüssigkeit über ihren bloßen Namen und eine Entity-Klasse über ihre Entity-Registry-ID, etwa `minecraft:zombie`. Rollen-Token `#<Rolle>:<ID>[:meta]` wie `#catalyst:`, `#additive:` oder `#no_additive` und Namens-Token `#<Name>` greifen dort, wo eine Brücke sie anbietet; der Abschnitt jedes Mods nennt seine Token. `exact` schlägt bei einer Brücke fehl, deren Einträge Namens- oder Rollen-Token anbieten, da ein Token einen Slot belegt, den kein Item-Selektor trifft; nimm dort die Listenform.
 
+Einige Immersive-Engineering-Brücken nehmen zusätzliche Argumente oder beantworten ein `remove` auf eine Weise, die es wert ist, ausgeschrieben zu werden. Diese Datei fügt ein Rezept des Lichtbogenofens vom Typ `Alloying` hinzu, ein Rezept der Metallpresse, das 2 Eingabe-Items braucht, und ein Mineral des Baggers, das nur in der Oberwelt und im Nether funktioniert:
+
+```json
+{
+  "bridge": "ie:arc_furnace",
+  "add": [
+    { "output": "minecraft:iron_ingot", "input": "minecraft:iron_ore", "time": 200, "energy": 512, "additives": [], "specialRecipeType": "Alloying" }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "ie:metal_press",
+  "remove": [{ "input": "immersiveengineering:mold:4" }],
+  "add": [
+    { "output": "minecraft:stick 0*4", "input": "minecraft:planks", "mold": "immersiveengineering:mold:2", "energy": 2400, "inputSize": 2 }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "ie:excavator",
+  "add": [
+    { "name": "mypack_gold", "weight": 20, "failChance": 0.1, "ores": ["oreGold"], "chances": [1.0], "whitelist": [0, -1] }
+  ]
+}
+```
+
+`specialRecipeType` ist der Text, den das Handbuch und die Skripte von Immersive Engineering für den Reiter des Lichtbogenofens nutzen: `Alloying`, `Ores` oder `Recycling`. `inputSize` ist die Anzahl der Items, die die Presse aus der Eingabe nimmt. Bei `ie:excavator` listet `whitelist` die Dimensions-IDs auf, in denen das Mineral entstehen darf, und `blacklist` die, in denen es nicht darf; ohne beides gilt die Standard-Blacklist des Mods. Ein `remove` auf `ie:metal_press`, das ein Form-Item nennt, entfernt jedes Rezept, das mit dieser Form gemacht wird, und ein `remove` auf `ie:blueprint`, dessen `input` ein Kategoriename wie `components` ist, entfernt jedes Rezept dieses Blueprints. Die Brennstoffe der Dieselgeneratoren, die Bohrer-Brennstoffe und die thermoelektrischen Wärmequellen sind eigene Brücken:
+
+```json
+{
+  "bridge": "ie:diesel_fuel",
+  "remove": [{ "input": "biodiesel" }],
+  "add": [{ "fuel": "lava", "burnTime": 100 }]
+}
+```
+
+```json
+{
+  "bridge": "ie:thermoelectric",
+  "add": [{ "source": "blockGold", "kelvin": 900 }]
+}
+```
+
+`ie:diesel_fuel` nimmt den Flüssigkeitsnamen und die Brenndauer für 1000 mB, `ie:drill_fuel` nur `fuel`, `ie:thermoelectric` einen Namen aus dem Ore Dictionary und eine Temperatur in Kelvin, und `ie:thermoelectric_item` schreibt die Quelle als Objekt, etwa `{ "item": "minecraft:magma" }`. Ein `remove` nennt den Flüssigkeitsnamen, den Erznamen oder das Item auf dieselbe Weise.
+
+Immersive Petroleum und Immersive Technology haben ein paar weitere Brücken, die nur aus einer Flüssigkeit und einer oder zwei Zahlen bestehen. Diese Datei fügt ein Reservoir hinzu, das nur im Nether und außerhalb der kalten Biome entsteht, einen Brennstoff für tragbare Generatoren, ein Schmiermittel, einen Motorboot-Brennstoff und eine Flüssigkeit, die die Rohre von Immersive Technology als natürlich unter Druck stehend behandeln:
+
+```json
+{
+  "bridge": "immersivepetroleum:reservoir",
+  "add": [
+    { "name": "mypack_lava", "fluid": "lava", "minSize": 1000, "maxSize": 5000, "replenishRate": 100, "weight": 20, "dimensionWhitelist": [-1], "biomeBlacklist": ["cold"] }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "immersivepetroleum:portable_generator_fuel",
+  "add": [{ "fuel": "lava", "fluxPerTick": 150, "mbPerTick": 2 }]
+}
+```
+
+```json
+{
+  "bridge": "immersivetech:pressurized_fluid",
+  "remove": [{ "input": "fluegas" }],
+  "add": [{ "fluid": "lava" }]
+}
+```
+
+Bei `immersivepetroleum:reservoir` sind `dimensionWhitelist` und `dimensionBlacklist` Listen von Dimensions-IDs und `biomeWhitelist` und `biomeBlacklist` Listen von Biom-Typnamen wie `cold` oder `hot`; eine Whitelist gewinnt über die Blacklist derselben Art, und ohne eine davon entsteht das Reservoir überall. `immersivepetroleum:portable_generator_fuel` nimmt die Flüssigkeit, den pro Tick erzeugten Flux und die pro Tick verbrauchten Millibuckets, `immersivepetroleum:motorboat_fuel` die Flüssigkeit (`fuel`) und `mbPerTick`, und `immersivepetroleum:lubricant` die Flüssigkeit (`lubricant`) und seine `amount`, die Zahl, die Immersive Petroleum dafür behält. `immersivetech:pressurized_fluid` nimmt nur `fluid`. Ein `remove` auf diesen vier nennt die Flüssigkeit in `input`; bei einem Brennstoff für tragbare Generatoren entfernt es den Brennstoff aus der Liste der gültigen Brennstoffe.
+
 Eine Brücke ist selbst eine JSON-Datei. Dieses erfundene Beispiel erreicht die Rezeptliste eines Mühlen-Mods:
 
 ```json
@@ -501,12 +578,12 @@ Eine Brücke ist selbst eine JSON-Datei. Dieses erfundene Beispiel erreicht die 
 | `id`           | ja            | `mod:name`-Text                | keiner   | Die ID, die `machine_recipes`-Dateien nennen. Zwei Packs dürfen keine ID doppelt definieren; eine Pack-Datei mit der ID einer in RDPL mitgelieferten Brücke ersetzt die mitgelieferte                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `requires`     | nein          | Liste von Text                 | keiner   | Mod-IDs, Pack-Namespaces oder `config:`-Optionen, die vorhanden sein müssen. Die Brücke wird sonst übersprungen                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `class`        | ja            | Klassenname                    | keiner   | Die Klasse, die das Listenfeld und den Add-Aufruf hält, mit vollem Namen. Fehlt die Klasse oder kann sie auf dieser Seite nicht genutzt werden, wird sie protokolliert und die Brücke übersprungen                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `add`          | nein          | Objekt                         | keiner   | Der Aufruf, der ein Rezept hinzufügt. Er hat `method` (eine Methode von `class`) oder `new` (ein Konstruktor), genau eins, dazu `args`, die Argumentliste, und `then`, Aufrufe, die auf dem Objekt laufen, das der Aufruf zurückgibt. Jeder `then`-Aufruf hat eine `method` und seine eigenen `args`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `add`          | nein          | Objekt                         | keiner   | Der Aufruf, der ein Rezept hinzufügt. Er hat `method` (eine Methode von `class`) oder `new` (ein Konstruktor), genau eins, dazu `args`, die Argumentliste, und `then`, Aufrufe, die auf dem Objekt laufen, das der Aufruf zurückgibt. Jeder `then`-Aufruf hat eine `method` und seine eigenen `args`, oder ein `set`, das ein öffentliches Feld dieses Objekts nennt und genau ein Argument nimmt, das in das Feld geschrieben wird. Ein `then`-Aufruf, dessen optionale Argumente alle fehlen, wird übersprungen                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `list`         | ja            | Objekt                         | keiner   | Wo die Rezepte liegen. `field` ist ein statisches Feld von `class`. `get` ist eine Methode ohne Argumente, die auf diesem Feld aufgerufen wird, wenn die Liste einen Schritt weiter liegt. `input` und `output` nennen die Felder jedes Eintrags, die seine Zutaten und Ergebnisse halten, als Text oder Liste von Text. `key` ist `input` oder `field:<name>` und ist der Schlüssel eines Map-Speichers, bei `new` nötig. `roles` gibt Rollen-Token an, als `{ "<role>": ["<path>", ...] }`: jeder Pfad wird wie `input` gelesen, und jeder Wert, den er erreicht, wird zu einem `<role>:<id>`-Eingabe-Token, das ein `remove` als `#<role>:<id>[:meta]` auswählt, sodass eine JSON-Brücke Teile zeigen kann, die keinen eigenen Slot haben. `by`, `kind` und `sort` werden unter dieser Tabelle beschrieben                                                                                                                                                                                                                                                                                                                                                                                      |
 | `refresh`      | nein          | Objekt oder Liste von Objekten | keiner   | Ein Aufruf mit `method` oder `new` und `args`, der nach einer Änderung der Liste durch die Brücke läuft, oder eine Liste solcher Aufrufe, die der Reihe nach laufen. Ein Fehler wird protokolliert, und der nächste Aufruf läuft trotzdem. Ein Aufruf kann auch `each` haben, das unter dieser Tabelle beschrieben wird                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `refresh_with` | nein          | Objekt                         | keiner   | Werte für die Argumente des `refresh`-Aufrufs, genannt wie in einem Eintrag von `machine_recipes`. Braucht `refresh`; ohne es wird der Schlüssel protokolliert und ignoriert. `{ "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] }, "refresh_with": { "mute": false } }` ist die Art, wie eine Brücke ihrem Refresh-Aufruf einen Boolean gibt                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `adapter`      | nein          | Text                           | keiner   | Ein eingebauter Adapter nach Name, an Stelle von `class`, `add`, `list` und `refresh`. Die Adapter sind `enderio_xml` (siehe Abschnitt Ender-IO-Maschinen unten), `thermalexpansion_native` (Maschinen von Thermal Expansion), `chisel_native`, `draconicevolution_native` und `industrialforegoing_native` (die drei Abschnitte nach Thermal Expansion), `appliedenergistics2_native` (Maschinen von Applied Energistics 2), `ic2classic_native` (Maschinen von IndustrialCraft 2 Classic), `extrautils2_native` (Maschinen von Extra Utilities 2), `botania_native` (Botania), `astralsorcery_native` (Astral Sorcery), `armorplus_native` (ArmorPlus-Werkbänke), `avaritia_native` (Avaritia Extreme Crafting Table), `extendedcrafting_native` (Extended-Crafting-Tische und Ender Crafter), `betterwithmods_native` (Better-With-Mods-Amboss), `pyrotech_native` (Pyrotech-Einstellungen), `quarryplus_native` (Quarry Plus), `advancedmortars_native` (Advanced Mortars), `advancedrocketry_native` (Advanced Rocketry) und `alchemistry_native` (Alchemistry-Elektrolyseur); ein unbekannter Name, oder einer, dessen Mod nicht geladen ist, wird protokolliert und die Brücke übersprungen |
-| `machine`      | mit `adapter` | Text                           | keiner   | Die Maschine, die der Adapter speist. Bei `enderio_xml` sind es `alloying`, `sagmilling`, `enchanting` oder `slicing`; die anderen Adapter nennen ihre Maschinen in ihrem eigenen Abschnitt                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `machine`      | mit `adapter` | Text                           | keiner   | Die Maschine, die der Adapter speist. Bei `enderio_xml` sind es `alloying`, `sagmilling`, `enchanting`, `slicing`, `fermenting`, `grinding`, `soulbinding`, `tanking`, `fuel` oder `coolant`; die anderen Adapter nennen ihre Maschinen in ihrem eigenen Abschnitt                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 Ein Mod, der neben seiner Rezeptliste einen Suchcache führt, braucht den Cache neu aufgebaut, nachdem RDPL die Liste geändert hat, sonst funktioniert ein entferntes Rezept weiter. Eine `refresh`-Liste kann das leisten. Ein Aufruf mit `each` nennt einen Pfad, so geschrieben wie ein `list`-Feld, der eine Sammlung liefert, und seine `method` läuft einmal für jedes Element davon. Jedes Argument eines solchen Aufrufs ist `name:each`, was das Element selbst übergibt, und `then` ist dabei nicht erlaubt. Die mitgelieferten IC2-Maschinenbrücken leeren die beiden Caches des Managers und fügen danach jedes übrige Rezept wieder hinzu:
 
@@ -607,6 +684,26 @@ Ein `#ore`-Name, der als Stapel gegeben wird, klappt in ein Rezept für jedes It
 
 Die mitgelieferten Mekanism-Brücken nutzen `lookup` für ihre Gas- und Infusionstyp-Argumente.
 
+```json
+{
+  "bridge": "mekanism:osmium_compressor",
+  "add": [
+    { "input": "minecraft:glowstone_dust", "output": "minecraft:glowstone" }
+  ]
+}
+```
+
+Manche Mekanism- und Tinkers'-Construct-Brücken nehmen Schlüssel, die die übrigen Brücken ihrer Mod nicht haben. Ihre vollständigen Schlüssellisten stehen in der [Referenz](11-reference.md).
+
+| Brücke                                                       | Hinweis                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mekanism:smelter`                                           | Der Energized Smelter. `input` und `output` sind Stapel; `add` und `remove` funktionieren beide.                                                                                                                                                                                |
+| `mekanism:osmium_compressor`, `mekanism:purification`        | `gas` ist optional. Ohne es nutzt das Rezept das Standardgas der Maschine.                                                                                                                                                                                                      |
+| `mekanism:gas_conversion`                                    | Lässt ein Item oder einen Erznamen als Gas zählen. `item` oder `ore`, eines von beiden; `gas`, ein Gasname; `amount`, eine ganze Zahl. Ein `remove` nimmt den Eintrag aus der Umwandlungstabelle, lässt ihn aber in Mekanisms eigener Anzeigeliste (`gasToIngredients`) stehen. |
+| `tconstruct:melting`, `tconstruct:melting_ore`               | `temperature` ist optional und ist die rohe Tinkers-Temperatur. Ohne sie nimmt das Rezept Tinkers' Standardwert.                                                                                                                                                                |
+| `tconstruct:entity_melting`, `tconstruct:entity_melting_key` | Beide ergänzen dasselbe Rezept. Ein `remove` in `entity_melting` geht über das `fluid`; ein `remove` in `entity_melting_key` geht über die `entity`-ID.                                                                                                                         |
+| `tconstruct:casting_table`, `tconstruct:casting_basin`       | Ein `remove`-Eintrag passt auf `cast`.                                                                                                                                                                                                                                          |
+
 ### Ender-IO-Maschinen
 
 Ender IO liest seine Rezepte aus XML, daher nutzen seine mitgelieferten Brücken den Adapter `enderio_xml` anstelle von `class`, `add` und `list`. RDPL schreibt jeden `add`-Eintrag als Ender-IO-Rezept-XML und übergibt ihn an den eigenen Lader von Ender IO, und nimmt einen `remove`-Eintrag aus der Live-Liste der Maschine heraus.
@@ -618,22 +715,41 @@ Ender IO liest seine Rezepte aus XML, daher nutzen seine mitgelieferten Brücken
     { "output": "enderio:item_alloy_ingot 3" }
   ],
   "add": [
-    { "input": ["minecraft:iron_ingot", "#dustRedstone"], "output": "mypack:red_iron", "energy": 3000, "exp": 0.2 }
+    { "input": ["minecraft:iron_ingot", "#dustRedstone"], "output": "mypack:red_iron", "energy": 3000, "exp": 0.2, "level": "advanced" }
   ]
 }
 ```
 
-| Brücke                     | Maschine            | Eintragsschlüssel                                                                                                                                                                                                                                                                                                                                   |
-| -------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enderio:alloysmelter`     | Alloy Smelter       | `input`, ein bis drei Items; `output`, ein Item; `energy`, optional, Standard 5000 (ein Wert unter 1 nimmt 5000); `exp`, optional, Standard 0, wird auf 0 gesetzt, wenn er unter 0 liegt, und bleibt, wenn er über 1 liegt                                                                                                                          |
-| `enderio:sagmill`          | SAG Mill            | `input`, ein Item; `output`, ein bis vier Items; `energy`, optional, Standard 5000 (ein Wert unter 1 nimmt 5000); `chance`, eine Zahl von 0 bis 1 oder eine Liste davon, eine pro Ausgabe in Reihenfolge, Standard 1; `bonus`, `none`, `multiply_output` oder `chance_only`, Standard `none`; `level`, optional, `simple`, `normal` oder `advanced` |
-| `enderio:sagmill_grinding` | SAG Mill (grinding) | `input`, ein Item ohne Anzahl; `duration`, ganze Zahl über 0; `chance`, `power` und `grinding`, Multiplikatoren über 0, jeweils optional mit Standard 1; Werte über 5 werden auf 5 begrenzt                                                                                                                                                         |
-| `enderio:enchanter`        | Enchanter           | `input`, ein Item; `enchantment`, eine Verzauberungs-ID; `cost` über 0, Standard 1                                                                                                                                                                                                                                                                  |
-| `enderio:slicensplice`     | Slice'n'Splice      | `input`, ein bis sechs Items; `output`, ein Item; `energy`, optional, Standard 5000 (ein Wert unter 1 nimmt 5000)                                                                                                                                                                                                                                   |
+| Brücke                     | Maschine            | Eintragsschlüssel                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `enderio:alloysmelter`     | Alloy Smelter       | `input`, ein bis drei Items; `output`, ein Item; `energy`, optional, Standard 5000 (ein Wert unter 1 nimmt 5000); `exp`, optional, Standard 0, wird auf 0 gesetzt, wenn er unter 0 liegt, und bleibt, wenn er über 1 liegt; `level`, optional, `any`, `simple`, `normal` oder `advanced`, die Stufe des Alloy Smelter, die es ausführen darf, Standard `any` |
+| `enderio:sagmill`          | SAG Mill            | `input`, ein Item; `output`, ein bis vier Items; `energy`, optional, Standard 5000 (ein Wert unter 1 nimmt 5000); `chance`, eine Zahl von 0 bis 1 oder eine Liste davon, eine pro Ausgabe in Reihenfolge, Standard 1; `bonus`, `none`, `multiply_output` oder `chance_only`, Standard `none`; `level`, optional, `simple`, `normal` oder `advanced`          |
+| `enderio:sagmill_grinding` | SAG Mill (grinding) | `input`, ein Item ohne Anzahl; `duration`, ganze Zahl über 0; `chance`, `power` und `grinding`, Multiplikatoren über 0, jeweils optional mit Standard 1; Werte über 5 werden auf 5 begrenzt                                                                                                                                                                  |
+| `enderio:enchanter`        | Enchanter           | `input`, ein Item, dessen Anzahl die Menge pro Stufe ist; `enchantment`, eine Verzauberungs-ID; `cost` über 0, Standard 1, der Kostenmultiplikator                                                                                                                                                                                                           |
+| `enderio:slicensplice`     | Slice'n'Splice      | `input`, ein bis sechs Items; `output`, ein Item; `energy`, optional, Standard 5000 (ein Wert unter 1 nimmt 5000); `xp`, optional, die Erfahrung, die das Ergebnis gibt, Standard 0 (ein Wert unter 0 nimmt 0)                                                                                                                                               |
+| `enderio:soulbinder`       | Soul Binder         | `input`, ein Item; `output`, ein Item; `entity`, eine Entitäts-ID oder eine Liste davon, die Seelen, die das Rezept annimmt (eine unbekannte ID überspringt den Eintrag); `energy`, optional, Standard 5000; `levels`, optional, von 1 bis 100, Standard 2, die Erfahrungsstufen, die das Rezept kostet                                                      |
+| `enderio:tank`             | Tank                | `type`, `fill` oder `empty`; `input`, ein Item; `fluid`, Text wie `"water 500"`, Standardmenge 1000; `output`, optional, ein Item                                                                                                                                                                                                                            |
+| `enderio:fuel`             | Fuel                | `fluid`, ein Flüssigkeitsname; `perTick`, ganze Zahl über 0, die Menge, die pro Tick verbrannt wird; `ticks`, ganze Zahl über 0, wie lange eine Portion brennt                                                                                                                                                                                               |
+| `enderio:coolant`          | Coolant             | `fluid`, ein Flüssigkeitsname; `amount`, eine Zahl über 0, der Kühlwert der Flüssigkeit                                                                                                                                                                                                                                                                      |
+| `enderio:vat`              | Vat                 | `input`, ein oder zwei Items, eines pro Slot, jeweils Anzahl 1; `inputFluid` und `outputFluid`, Text wie `"water 500"`, beide Mengen über 0; `energy`, optional, Standard 5000                                                                                                                                                                               |
 
 Ein Item wird wie bei `stack` geschrieben, oder als Ore-Dictionary-Name mit `#` am Anfang. Ein Eintrag mit falscher Anzahl, einem unbekannten Item oder einer unbekannten Verzauberung, oder einem Ore-Namen ohne Items wird protokolliert und übersprungen, bevor Ender IO ihn sieht, weil Ender IO das Spiel bei einem so spät nicht lesbaren Rezept abbricht. Der Enchanter schlüsselt ein Rezept nach seiner Eingabe, daher ersetzt ein hinzugefügtes Rezept, dessen Eingabe bereits ein Ender-IO-Rezept nutzt, dieses Rezept; ein Neuladen stellt es wieder her.
 
 `enderio:sagmill_grinding` nimmt ein Item als `input` ohne Anzahl, und ein `remove`-Eintrag trifft auf `input` zu.
+
+```json
+{
+  "bridge": "enderio:soulbinder",
+  "remove": [
+    { "input": "enderio:item_soul_vial", "output": "enderio:item_soul_vial" }
+  ],
+  "add": [
+    { "input": "minecraft:emerald", "output": "mypack:soul_gem", "entity": ["minecraft:villager", "minecraft:witch"], "energy": 20000, "levels": 4 }
+  ]
+}
+```
+
+Der `remove`-Eintrag des Soul Binder trifft auf die Item-Stacks `input` und `output` zu. Der `remove`-Eintrag des Tank trifft auf das Item zusammen mit der Flüssigkeit, die bei einem `fill`-Rezept in `input` und bei einem `empty`-Rezept in `output` steht. `enderio:fuel` und `enderio:coolant` entfernen mit `{ "input": "<Flüssigkeitsname>" }`. Der `remove`-Eintrag des Vat nennt in `input` je ein Item pro Slot und die Eingabeflüssigkeit, in `output` nur die Ausgabeflüssigkeit. Die mitgelieferten Vat-Rezepte von Ender IO lesen die Eingabeflüssigkeit als 1000, unabhängig vom Item-Multiplikator, daher nenne die Flüssigkeit ohne Menge.
 
 ### Maschinen von Thermal Expansion
 
@@ -651,35 +767,66 @@ Die Brücken für Thermal Expansion laden nur, wenn Thermal Expansion installier
 }
 ```
 
-| Brücke                                | Maschine                     | Eintragsschlüssel                                                                                                                                                                                                                          |
-| ------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `thermalexpansion:pulverizer`         | Pulverizer                   | `energy`, int, optional, Standard 4000; `input`, ein Item; `output`, ein Item; `secondary`, ein Item, optional, Standard `empty`; `chance`, int, optional, Standard 0                                                                      |
-| `thermalexpansion:sawmill`            | Sawmill                      | `energy`, int, optional, Standard 2000; `input`, ein Item; `output`, ein Item; `secondary`, ein Item, optional, Standard `empty`; `chance`, int, optional, Standard 0                                                                      |
-| `thermalexpansion:furnace`            | Redstone Furnace             | `energy`, int, optional, Standard 2000; `input`, ein Item; `output`, ein Item                                                                                                                                                              |
-| `thermalexpansion:furnace_pyrolysis`  | Pyrolyzer                    | `energy`, int, optional, Standard 2000; `input`, ein Item; `output`, ein Item; `creosote`, int, optional, Standard 0                                                                                                                       |
-| `thermalexpansion:charger`            | Charger                      | `energy`, int, optional, Standard 8000; `input`, ein Item; `output`, ein Item                                                                                                                                                              |
-| `thermalexpansion:smelter`            | Induction Smelter            | `energy`, int, optional, Standard 4000; `primaryInput`, ein Item; `secondaryInput`, ein Item; `primaryOutput`, ein Item; `secondaryOutput`, ein Item, optional, Standard `empty`; `secondaryChance`, int, optional, Standard 0             |
-| `thermalexpansion:insolator`          | Phytogenic Insolator         | `energy`, int; `primary`, ein Item; `secondary`, ein Item; `output`, ein Item; `water`, int, optional; `byproduct`, ein Item, optional; `chance`, int, optional; `type`, enum, optional                                                    |
-| `thermalexpansion:crucible`           | Magma Crucible               | `energy`, int, optional, Standard 8000; `input`, ein Item; `output`, eine Flüssigkeit                                                                                                                                                      |
-| `thermalexpansion:brewer`             | Alchemical Imbuer            | `energy`, int, optional, Standard 4800; `input`, ein Item; `inputFluid`, eine Flüssigkeit; `outputFluid`, eine Flüssigkeit                                                                                                                 |
-| `thermalexpansion:compactor_plate`    | Compactor (Platte)           | `energy`, int, optional, Standard 4000; `input`, ein Item; `output`, ein Item; `mode`, enum, optional, Standard der eigene Modus der Datei (PLATE)                                                                                         |
-| `thermalexpansion:compactor_coin`     | Compactor (Münze)            | `energy`, int, optional, Standard 4000; `input`, ein Item; `output`, ein Item; `mode`, enum, optional, Standard der eigene Modus der Datei (COIN)                                                                                          |
-| `thermalexpansion:compactor_gear`     | Compactor (Zahnrad)          | `energy`, int, optional, Standard 4000; `input`, ein Item; `output`, ein Item; `mode`, enum, optional, Standard der eigene Modus der Datei (GEAR)                                                                                          |
-| `thermalexpansion:transposer_fill`    | Fluid Transposer (Füllen)    | `energy`, int, optional, Standard 400; `input`, ein Item; `output`, ein Item, optional, Standard `empty`; `fluid`, eine Flüssigkeit; `chance`, int, optional, Standard 0, von 0 bis 100; `reversible`, boolean, optional, Standard `false` |
-| `thermalexpansion:transposer_extract` | Fluid Transposer (Entnehmen) | `energy`, int, optional, Standard 400; `input`, ein Item; `output`, ein Item, optional, Standard `empty`; `fluid`, eine Flüssigkeit; `chance`, int, optional, Standard 0, von 0 bis 100; `reversible`, boolean, optional, Standard `false` |
-| `thermalexpansion:centrifuge`         | Centrifuge                   | `energy`, int, optional, Standard 2000; `input`, ein Item; `output`, eine Liste von Items; `chance`, eine Liste von int von 0 bis 100, optional, Standard 100 für jede Ausgabe; `fluid`, eine Flüssigkeit, optional                        |
-| `thermalexpansion:centrifuge_mobs`    | Centrifuge (Mobs)            | `energy`, int, optional, Standard 2000; `input`, ein Item; `output`, eine Liste von Items; `chance`, eine Liste von int, erforderlich; `fluid`, eine Flüssigkeit, optional                                                                 |
-| `thermalexpansion:refinery`           | Fractionating Still          | `energy`, int, optional, Standard 5000; `input`, eine Flüssigkeit; `output`, eine Flüssigkeit; `item`, ein Item, optional, Standard `empty`; `chance`, int, optional, Standard 0                                                           |
-| `thermalexpansion:refinery_potion`    | Fractionating Still (Trank)  | `energy`, int, optional, Standard 5000; `input`, eine Flüssigkeit; `output`, eine Flüssigkeit; `item`, ein Item, optional, Standard `empty`; `chance`, int, optional, Standard 0, von 0 bis 100                                            |
-| `thermalexpansion:enchanter`          | Arcane Ensorcellator         | `energy`, int, optional, Standard 4000; `primaryInput`, ein Item; `secondaryInput`, ein Item; `output`, ein Item; `experience`, int, optional, Standard 500; `type`, enum, optional, Standard `STANDARD`                                   |
-| `thermalexpansion:factorizer`         | Pneumatic Servo              | `input`, ein Item; `output`, ein Item; `reverse`, boolean, optional, Standard `false`                                                                                                                                                      |
-| `thermalexpansion:factorizer_reverse` | Pneumatic Servo (umgekehrt)  | `input`, ein Item; `output`, ein Item; `reverse`, boolean, optional, Standard `true`                                                                                                                                                       |
-| `thermalexpansion:reactant`           | Reactant Dynamo              | `reactant`, ein Item; `fluid`, eine Flüssigkeit; `energy`, int, optional, Standard 100000, von 10000 bis 200000000                                                                                                                         |
-| `thermalexpansion:reactant_elemental` | Reactant Dynamo (elementar)  | `reactant`, ein Item; `fluid`, eine Flüssigkeit; `energy`, int, von 10000 bis 200000000, erforderlich                                                                                                                                      |
+Ein Mob-Eintrag auf `thermalexpansion:centrifuge_mobs` nennt eine Entität, und eine feste Brücke wie `thermalexpansion:food` nimmt nur ein `input`.
 
-Ein `remove`-Eintrag passt auf `input` und `output`, und die Reactant-Brücken entfernen nur über `input` (`reactant`). Schlüssel, die als optional markiert sind, dürfen fehlen; alle anderen sind Pflicht. Die Brücken `transposer_fill`, `insolator` und `refinery_potion` ersetzen ein Rezept mit demselben Schlüssel, statt das Hinzufügen abzulehnen. Die `chance`-Schlüssel von `transposer_extract`, `transposer_fill` und `refinery_potion` nehmen 0 bis 100, und die `chance` von `insolator` nimmt 0 oder mehr.
+```json
+{
+  "bridge": "thermalexpansion:centrifuge_mobs",
+  "remove": [
+    { "input": "minecraft:zombie" }
+  ],
+  "add": [
+    { "entity": "minecraft:cow", "xp": 100, "output": ["minecraft:leather", "minecraft:beef"], "chance": [50, 25] }
+  ]
+}
+```
 
-Der Adapter `thermalexpansion_native` erreicht eine Maschine von Thermal Expansion über ihren Namen statt über eine Klasse; daher nennt die Brücke eine `machine` anstelle von `class`, `add` und `list`. Die 13 Brücken, die ein Rezept über ihre eigenen Methodenargumente nehmen, `compactor_plate`, `compactor_coin`, `compactor_gear`, `factorizer`, `factorizer_reverse`, `transposer_fill`, `transposer_extract`, `insolator`, `refinery_potion`, `reactant`, `reactant_elemental`, `centrifuge` und `centrifuge_mobs`, nutzen diesen Adapter ebenfalls. Die Brückendatei für den Magmatic Dynamo setzt `"id": "thermalexpansion:magmatic"`, `"requires": ["thermalexpansion"]`, `"adapter": "thermalexpansion_native"` und `"machine": "magmatic"`; ihre machine_recipes-Datei sieht so aus.
+```json
+{
+  "bridge": "thermalexpansion:fossil_fuel",
+  "add": [
+    { "input": "creosote" }
+  ]
+}
+```
+
+| Brücke                                      | Maschine                          | Eintragsschlüssel                                                                                                                                                                                                                                             |
+| ------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `thermalexpansion:pulverizer`               | Pulverizer                        | `energy`, int, optional, Standard 4000; `input`, ein Item; `output`, ein Item; `secondary`, ein Item, optional, Standard `empty`; `chance`, int, optional, Standard 0                                                                                         |
+| `thermalexpansion:sawmill`                  | Sawmill                           | `energy`, int, optional, Standard 2000; `input`, ein Item; `output`, ein Item; `secondary`, ein Item, optional, Standard `empty`; `chance`, int, optional, Standard 0                                                                                         |
+| `thermalexpansion:furnace`                  | Redstone Furnace                  | `energy`, int, optional, Standard 2000; `input`, ein Item; `output`, ein Item                                                                                                                                                                                 |
+| `thermalexpansion:furnace_pyrolysis`        | Pyrolyzer                         | `energy`, int, optional, Standard 2000; `input`, ein Item; `output`, ein Item; `creosote`, int, optional, Standard 0                                                                                                                                          |
+| `thermalexpansion:charger`                  | Charger                           | `energy`, int, optional, Standard 8000; `input`, ein Item; `output`, ein Item                                                                                                                                                                                 |
+| `thermalexpansion:smelter`                  | Induction Smelter                 | `energy`, int, optional, Standard 4000; `primaryInput`, ein Item; `secondaryInput`, ein Item; `primaryOutput`, ein Item; `secondaryOutput`, ein Item, optional, Standard `empty`; `secondaryChance`, int, optional, Standard 0                                |
+| `thermalexpansion:insolator`                | Phytogenic Insolator              | `energy`, int; `primary`, ein Item; `secondary`, ein Item; `output`, ein Item; `water`, int, optional; `byproduct`, ein Item, optional; `chance`, int, optional; `type`, enum, optional                                                                       |
+| `thermalexpansion:crucible`                 | Magma Crucible                    | `energy`, int, optional, Standard 8000; `input`, ein Item; `output`, eine Flüssigkeit                                                                                                                                                                         |
+| `thermalexpansion:brewer`                   | Alchemical Imbuer                 | `energy`, int, optional, Standard 4800; `input`, ein Item; `inputFluid`, eine Flüssigkeit; `outputFluid`, eine Flüssigkeit                                                                                                                                    |
+| `thermalexpansion:compactor_plate`          | Compactor (Platte)                | `energy`, int, optional, Standard 4000; `input`, ein Item; `output`, ein Item; `mode`, enum, optional, Standard der eigene Modus der Datei (PLATE)                                                                                                            |
+| `thermalexpansion:compactor_coin`           | Compactor (Münze)                 | `energy`, int, optional, Standard 4000; `input`, ein Item; `output`, ein Item; `mode`, enum, optional, Standard der eigene Modus der Datei (COIN)                                                                                                             |
+| `thermalexpansion:compactor_gear`           | Compactor (Zahnrad)               | `energy`, int, optional, Standard 4000; `input`, ein Item; `output`, ein Item; `mode`, enum, optional, Standard der eigene Modus der Datei (GEAR)                                                                                                             |
+| `thermalexpansion:transposer_fill`          | Fluid Transposer (Füllen)         | `energy`, int, optional, Standard 400; `input`, ein Item; `output`, ein Item, optional, Standard `empty`; `fluid`, eine Flüssigkeit; `chance`, int, optional, Standard 0, von 0 bis 100; `reversible`, boolean, optional, Standard `false`                    |
+| `thermalexpansion:transposer_extract`       | Fluid Transposer (Entnehmen)      | `energy`, int, optional, Standard 400; `input`, ein Item; `output`, ein Item, optional, Standard `empty`; `fluid`, eine Flüssigkeit; `chance`, int, optional, Standard 0, von 0 bis 100; `reversible`, boolean, optional, Standard `false`                    |
+| `thermalexpansion:centrifuge`               | Centrifuge                        | `energy`, int, optional, Standard 2000; `input`, ein Item; `output`, eine Liste von Items; `chance`, eine Liste von int von 0 bis 100, optional, Standard 100 für jede Ausgabe; `fluid`, eine Flüssigkeit, optional                                           |
+| `thermalexpansion:centrifuge_mobs`          | Centrifuge (Mobs)                 | Entweder `energy`, int, optional, Standard 2000; `input`, ein Item; `output`, eine Liste von Items; `chance`, eine Liste von int, erforderlich; `fluid`, eine Flüssigkeit, optional. Oder mit dem Schlüssel `entity` ein Morb-Rezept wie in der Tabelle unten |
+| `thermalexpansion:compactor_all`            | Compactor (alle Modi)             | `energy`, int, optional, Standard 4000; `input`, ein Item; `output`, ein Item; `mode`, enum, optional, Standard der eigene Modus der Datei (ALL)                                                                                                              |
+| `thermalexpansion:fossil_fuel`              | Fractionating Still (fossil)      | `input`, eine Flüssigkeit                                                                                                                                                                                                                                     |
+| `thermalexpansion:bio_fuel`                 | Fractionating Still (Bio)         | `input`, eine Flüssigkeit                                                                                                                                                                                                                                     |
+| `thermalexpansion:food`                     | Redstone Furnace (Nahrung)        | `input`, ein Item                                                                                                                                                                                                                                             |
+| `thermalexpansion:fertilizer`               | Phytogenic Insolator (Sperrliste) | `input`, ein Item                                                                                                                                                                                                                                             |
+| `thermalexpansion:flux`                     | Induction Smelter (Sperrliste)    | `input`, ein Item                                                                                                                                                                                                                                             |
+| `thermalexpansion:arcana`                   | Arcane Ensorcellator (Sperrliste) | `input`, ein Item                                                                                                                                                                                                                                             |
+| `thermalexpansion:reactant_fluid_elemental` | Reactant Dynamo (Flüssigkeiten)   | `input`, eine Flüssigkeit                                                                                                                                                                                                                                     |
+| `thermalexpansion:refinery`                 | Fractionating Still               | `energy`, int, optional, Standard 5000; `input`, eine Flüssigkeit; `output`, eine Flüssigkeit; `item`, ein Item, optional, Standard `empty`; `chance`, int, optional, Standard 0                                                                              |
+| `thermalexpansion:refinery_potion`          | Fractionating Still (Trank)       | `energy`, int, optional, Standard 5000; `input`, eine Flüssigkeit; `output`, eine Flüssigkeit; `item`, ein Item, optional, Standard `empty`; `chance`, int, optional, Standard 0, von 0 bis 100                                                               |
+| `thermalexpansion:enchanter`                | Arcane Ensorcellator              | `energy`, int, optional, Standard 4000; `primaryInput`, ein Item; `secondaryInput`, ein Item; `output`, ein Item; `experience`, int, optional, Standard 500; `type`, enum, optional, Standard `STANDARD`                                                      |
+| `thermalexpansion:factorizer`               | Pneumatic Servo                   | `input`, ein Item; `output`, ein Item; `reverse`, boolean, optional, Standard `false`                                                                                                                                                                         |
+| `thermalexpansion:factorizer_reverse`       | Pneumatic Servo (umgekehrt)       | `input`, ein Item; `output`, ein Item; `reverse`, boolean, optional, Standard `true`                                                                                                                                                                          |
+| `thermalexpansion:reactant`                 | Reactant Dynamo                   | `reactant`, ein Item; `fluid`, eine Flüssigkeit; `energy`, int, optional, Standard 100000, von 10000 bis 200000000                                                                                                                                            |
+| `thermalexpansion:reactant_elemental`       | Reactant Dynamo (elementar)       | `reactant`, ein Item; `fluid`, eine Flüssigkeit; `energy`, int, von 10000 bis 200000000, erforderlich                                                                                                                                                         |
+
+Ein `remove`-Eintrag passt auf `input` und `output`, und die Reactant-Brücken entfernen nur über `input` (`reactant`). Schlüssel, die als optional markiert sind, dürfen fehlen; alle anderen sind Pflicht. Ein Mob-Eintrag auf `centrifuge_mobs` nimmt `entity`, eine Entitäts-ID, die Thermal Expansion als Morb zulässt; `xp`, int, optional, Standard 0; `energy`, int, optional, Standard 4000; `output`, eine Liste von Items; `chance`, eine Liste von int, ein Wert für jede Ausgabe; und `fluid`, eine Flüssigkeit, optional. Lässt man `fluid` weg und ist `xp` über 0, ist die Flüssigkeit Erfahrung mit `xp` mal 20. Er fügt sowohl das normale Morb-Rezept als auch das wiederverwendbare hinzu, und ein `remove`-Eintrag auf `centrifuge_mobs` darf die Entitäts-ID als `input` nennen, um beide zu entfernen. Die sieben Brücken mit festen Listen (`fossil_fuel`, `bio_fuel`, `food`, `fertilizer`, `flux`, `arcana` und `reactant_fluid_elemental`) fügen ein `input` in die eigenen Listen von Thermal Expansion für gültige Flüssigkeiten und gesperrte Items ein oder entfernen es; eine Flüssigkeit wird mit ihrem Namen geschrieben. `{ "all": true }` leert jede dieser Tabellen. Die Brücken `transposer_fill`, `insolator` und `refinery_potion` ersetzen ein Rezept mit demselben Schlüssel, statt das Hinzufügen abzulehnen. Die `chance`-Schlüssel von `transposer_extract`, `transposer_fill` und `refinery_potion` nehmen 0 bis 100, und die `chance` von `insolator` nimmt 0 oder mehr.
+
+Der Adapter `thermalexpansion_native` erreicht eine Maschine von Thermal Expansion über ihren Namen statt über eine Klasse; daher nennt die Brücke eine `machine` anstelle von `class`, `add` und `list`. Die 21 Brücken, die ein Rezept über ihre eigenen Methodenargumente nehmen oder eine der Listen von Thermal Expansion bearbeiten, `compactor_plate`, `compactor_coin`, `compactor_gear`, `compactor_all`, `factorizer`, `factorizer_reverse`, `transposer_fill`, `transposer_extract`, `insolator`, `refinery_potion`, `reactant`, `reactant_elemental`, `reactant_fluid_elemental`, `centrifuge`, `centrifuge_mobs`, `fossil_fuel`, `bio_fuel`, `food`, `fertilizer`, `flux` und `arcana`, nutzen diesen Adapter ebenfalls. Die Brückendatei für den Magmatic Dynamo setzt `"id": "thermalexpansion:magmatic"`, `"requires": ["thermalexpansion"]`, `"adapter": "thermalexpansion_native"` und `"machine": "magmatic"`; ihre machine_recipes-Datei sieht so aus.
 
 ```json
 {
@@ -719,7 +866,7 @@ Ein `remove`-Eintrag passt auf `input` (bei `fisher` auf `output`, bei `tapper_t
 
 ### Chisel-Meißeln
 
-Der Adapter `chisel_native` bearbeitet die Meißelgruppen von Chisel, also die Mengen von Blöcken, die der Meißel ineinander verwandelt. Die Brücke `chisel:carving` lädt nur, wenn Chisel installiert ist. Ihre Einträge sind von zweierlei Art: einer pro Gruppe, der einen Namen und keine Ausgabe hat, und einer pro Variante, der eine Ausgabe und keinen Namen hat. Ein `remove`-Eintrag nennt deshalb entweder eine Gruppe oder eine Variante. Chisel hält seine Gruppen in mehreren verknüpften Indizes, daher ändert RDPL sie nur über die eigenen Aufrufe von Chisel.
+Der Adapter `chisel_native` bearbeitet die Meißelgruppen von Chisel, also die Mengen von Blöcken, die der Meißel ineinander verwandelt. Die Brücke `chisel:carving` lädt nur, wenn Chisel installiert ist. Ihre Einträge sind von dreierlei Art: einer pro Gruppe, der einen Namen und keine Ausgabe hat, einer pro Variante, der eine Ausgabe und keinen Namen hat, und einer pro Gruppenklang, der einen Namen und keine Ausgabe hat. Ein `remove`-Eintrag nennt deshalb eine Gruppe, eine Variante oder über den Namen der Gruppe deren Klang. Chisel hält seine Gruppen in mehreren verknüpften Indizes, daher ändert RDPL sie nur über die eigenen Aufrufe von Chisel.
 
 ```json
 {
@@ -730,24 +877,26 @@ Der Adapter `chisel_native` bearbeitet die Meißelgruppen von Chisel, also die M
   ],
   "add": [
     { "group": "mypack_marble", "output": "minecraft:stone:3" },
-    { "group": "cobblestone", "output": "minecraft:glass", "order": 40 }
+    { "group": "cobblestone", "output": "minecraft:glass", "order": 40 },
+    { "group": "cobblestone", "sound": "minecraft:block.glass.break" }
   ]
 }
 ```
 
-| Eintragsschlüssel | Wo     | Wert                 | Was er macht                                                                                                                                              |
-| ----------------- | ------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `input`           | remove | `#<Gruppenname>`     | Entfernt die ganze Gruppe mit ihren Varianten                                                                                                             |
-| `output`          | remove | Item                 | Entfernt diese Variante aus jeder Gruppe, die sie hält. Mit `input` auf `#<group name>` im selben Eintrag entfernt sie die Variante nur aus dieser Gruppe |
-| `group`           | add    | Text, Pflicht        | Der Name der Gruppe. Eine Gruppe, die nicht existiert, wird angelegt                                                                                      |
-| `output`          | add    | Item, optional       | Die Variante, die in die Gruppe kommt. Fehlt sie, legt der Eintrag nur eine leere Gruppe an                                                               |
-| `order`           | add    | ganze Zahl, optional | Wo die Variante in der Gruppe einsortiert wird. Standard ist die höchste Reihenfolge der Gruppe plus 1                                                    |
+| Eintragsschlüssel | Wo     | Wert                 | Was er macht                                                                                                                                                                       |
+| ----------------- | ------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`           | remove | `#<Gruppenname>`     | Entfernt die ganze Gruppe mit ihren Varianten                                                                                                                                      |
+| `output`          | remove | Item                 | Entfernt diese Variante aus jeder Gruppe, die sie hält. Mit `input` auf `#<group name>` im selben Eintrag entfernt sie die Variante nur aus dieser Gruppe                          |
+| `group`           | add    | Text, Pflicht        | Der Name der Gruppe. Eine Gruppe, die nicht existiert, wird angelegt                                                                                                               |
+| `output`          | add    | Item, optional       | Die Variante, die in die Gruppe kommt. Fehlt sie, legt der Eintrag nur eine leere Gruppe an                                                                                        |
+| `order`           | add    | ganze Zahl, optional | Wo die Variante in der Gruppe einsortiert wird. Standard ist die höchste Reihenfolge der Gruppe plus 1                                                                             |
+| `sound`           | add    | Klang-ID, optional   | Der Klang, den der Meißel für die Gruppe abspielt. Ohne `output` setzt er den Klang einer bestehenden Gruppe oder legt die Gruppe erst an. Eine unbekannte Klang-ID wird abgelehnt |
 
-Ein Hinzufügen wird abgelehnt und protokolliert, wenn die Gruppe schon existiert und kein `output` angegeben ist, oder wenn die Gruppe das Item schon hält. Chisel nimmt keine Varianten aus einer Gruppe, die aus einem Ore-Dictionary-Namen gebaut ist; ein Entfernen aus einer solchen Gruppe protokolliert daher die eigene Ablehnung von Chisel. Ein Neuladen macht jedes Hinzufügen und Entfernen rückgängig.
+Ein Hinzufügen wird abgelehnt und protokolliert, wenn die Gruppe schon existiert und weder `output` noch `sound` angegeben ist, oder wenn die Gruppe das Item schon hält. Chisel nimmt keine Varianten aus einer Gruppe, die aus einem Ore-Dictionary-Namen gebaut ist; ein Entfernen aus einer solchen Gruppe protokolliert daher die eigene Ablehnung von Chisel. Ein Neuladen macht jedes Hinzufügen und Entfernen rückgängig und setzt einen geänderten Gruppenklang auf den vorherigen zurück.
 
 ### Draconic-Evolution-Fusion
 
-Der Adapter `draconicevolution_native` bearbeitet die Fusion-Crafting-Rezepte. Die Brücke `draconicevolution:fusion` lädt nur, wenn Draconic Evolution installiert ist. Jedes Fusionsrezept ist ein Eintrag: seine Eingaben sind der Katalysator und die Zutaten, seine Ausgabe ist das Ergebnis. Die Struktur des Energiekerns gehört nicht dazu.
+Der Adapter `draconicevolution_native` bearbeitet die Fusion-Crafting-Rezepte. Die Brücke `draconicevolution:fusion` lädt nur, wenn Draconic Evolution installiert ist. Jedes Fusionsrezept ist ein Eintrag: seine Eingaben sind der Katalysator und die Zutaten, seine Ausgabe ist das Ergebnis. Die Struktur des Energiekerns gehört nicht dazu: ihre Blöcke haben eine eigene Brücke, `draconicevolution:energy_core`, unter der nächsten Überschrift.
 
 ```json
 {
@@ -773,6 +922,52 @@ Der Adapter `draconicevolution_native` bearbeitet die Fusion-Crafting-Rezepte. D
 
 Die eigene Prüfung von Draconic Evolution kann ein Rezept weiterhin ablehnen, etwa wenn es zu viele Zutaten hat; die Ablehnung wird protokolliert. Ein Neuladen setzt Entferntes zurück und verwirft Hinzugefügtes.
 
+### Industrial-Foregoing-Bioreaktor und Proteinreaktor
+
+Der Adapter `industrialforegoing_native` bearbeitet die Items, die der Bioreaktor und der Proteinreaktor annehmen. Die Brücken `industrialforegoing:bioreactor` und `industrialforegoing:protein_reactor` laden nur, wenn Industrial Foregoing installiert ist. Jeder Eintrag ist ein angenommenes Item und hat keine Ausgabe.
+
+```json
+{
+  "bridge": "industrialforegoing:bioreactor",
+  "remove": [
+    { "input": "minecraft:carrot" }
+  ],
+  "add": [
+    { "input": "minecraft:apple" },
+    { "input": "minecraft:golden_apple", "nbt": { "Foo": 1 } }
+  ]
+}
+```
+
+| Eintragsschlüssel | Wo     | Wert                              | Was er macht                                                                                                                                                                                                                                               |
+| ----------------- | ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`           | remove | Item oder `#<Ore-Name>`           | Entfernt den Eintrag, der dieses Item annimmt                                                                                                                                                                                                              |
+| `input`           | add    | Item, Pflicht                     | Das Item, das die Maschine annimmt                                                                                                                                                                                                                         |
+| `nbt`             | add    | Compound oder SNBT-Text, optional | Ein Stack mit NBT wird nur angenommen, wenn sein Tag jeden hier angegebenen Schlüssel und Wert hat. Ein Stack ohne NBT wird immer angenommen. Fehlt der Eintrag, wird das NBT nie geprüft. Ein Compound, das sich nicht parsen lässt, lehnt den Eintrag ab |
+
+Ein Neuladen entfernt die hinzugefügten Einträge und setzt die entfernten an ihren Platz zurück.
+
+### Draconic-Evolution-Energiekern
+
+Der Adapter `draconicevolution_native` bearbeitet außerdem die Struktur des Energiekerns. Die Brücke `draconicevolution:energy_core` lädt nur, wenn Draconic Evolution installiert ist. Jeder Eintrag legt den Block fest, der eine Schicht einer Kernstufe ersetzt, die äußere oder die innere, und zwar in jedem Energiekern dieser Stufe. Die Schichten sind die vanillaren: die äußere Schicht enthält Draconium-Blöcke in den Stufen 2 bis 7 und Draconic-Blöcke in Stufe 8, die innere Schicht Redstone-Blöcke in den Stufen 4 bis 7 und Draconium-Blöcke in Stufe 8.
+
+```json
+{
+  "bridge": "draconicevolution:energy_core",
+  "add": [
+    { "tier": 5, "inner": "minecraft:gold_block", "outer": "minecraft:iron_block" }
+  ]
+}
+```
+
+| Eintragsschlüssel | Wo  | Wert                              | Was er macht                                                                           |
+| ----------------- | --- | --------------------------------- | -------------------------------------------------------------------------------------- |
+| `tier`            | add | ganze Zahl von 1 bis 8, Pflicht   | Die Kernstufe, die bearbeitet wird                                                     |
+| `inner`           | add | registrierter Blockname, optional | Ersetzt die innere Schicht dieser Stufe. Die Stufen 1 bis 3 haben keine inneren Blöcke |
+| `outer`           | add | registrierter Blockname, optional | Ersetzt die äußere Schicht dieser Stufe. Stufe 1 hat keine äußeren Blöcke              |
+
+Angegeben werden `inner`, `outer` oder beide. Ein Name, der kein registrierter Block ist, oder eine Schicht, die die Stufe nicht hat, lehnt den ganzen Eintrag ab und protokolliert den Grund; der andere Schlüssel desselben Eintrags wird dann ebenfalls nicht angewendet. Ein Neuladen macht jede Änderung rückgängig und setzt die vanillaren Blöcke wieder ein.
+
 ### Industrial-Foregoing-Laserbohrer
 
 Der Adapter `industrialforegoing_native` bearbeitet, was der Laserbohrer abbaut. Die Brücke `industrialforegoing:laser_drill` lädt nur, wenn Industrial Foregoing installiert ist. Jeder Eintrag ist eine Seltenheit eines Erzes: die Ausgabe ist das Erz, Eingaben gibt es keine. Nach jeder Änderung baut RDPL die Tabellen des Bohrers pro Ebene so neu, wie Industrial Foregoing es tut.
@@ -781,7 +976,9 @@ Der Adapter `industrialforegoing_native` bearbeitet, was der Laserbohrer abbaut.
 {
   "bridge": "industrialforegoing:laser_drill",
   "remove": [
-    { "output": "minecraft:coal_ore" }
+    { "output": "minecraft:coal_ore" },
+    { "lens": 4, "output": "minecraft:glowstone" },
+    { "whitelist": "minecraft:mesa" }
   ],
   "add": [
     { "output": "minecraft:diamond_ore", "lens": 3, "weight": 4, "minY": 5, "maxY": 40, "whitelist": ["minecraft:plains"] }
@@ -792,6 +989,9 @@ Der Adapter `industrialforegoing_native` bearbeitet, was der Laserbohrer abbaut.
 | Eintragsschlüssel | Wo     | Wert                                | Was er macht                                                                                                                  |
 | ----------------- | ------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `output`          | remove | Item oder `#<Ore-Name>`             | Entfernt jede Seltenheit dieses Erzes                                                                                         |
+| `lens`            | remove | ganze Zahl von 0 bis 32767          | Entfernt die Seltenheiten aller Erze, die mit dieser Linse abgebaut werden, nach ihrem Metadatenwert                          |
+| `whitelist`       | remove | Biom-ID oder Liste von Biom-IDs     | Entfernt die Seltenheiten, deren Whitelist eines dieser Biome enthält. Eine nicht vorhandene Biom-ID entfernt nichts          |
+| `blacklist`       | remove | Biom-ID oder Liste von Biom-IDs     | Entfernt die Seltenheiten, deren Blacklist eines dieser Biome enthält. Eine nicht vorhandene Biom-ID entfernt nichts          |
 | `output`          | add    | Item oder `#<Ore-Name>`, Pflicht    | Das Erz. Ein Ore-Dictionary-Name nimmt dessen ersten Eintrag                                                                  |
 | `lens`            | add    | ganze Zahl von 0 bis 32767, Pflicht | Die Linse, nach ihrem Metadatenwert, die es abbaut. Hat das Erz schon einen Eintrag, behält Industrial Foregoing dessen Linse |
 | `weight`          | add    | ganze Zahl, 1 oder mehr, Pflicht    | Wie wahrscheinlich es gegenüber den anderen Erzen auf derselben Höhe ist                                                      |
@@ -800,11 +1000,13 @@ Der Adapter `industrialforegoing_native` bearbeitet, was der Laserbohrer abbaut.
 | `whitelist`       | add    | Liste von Biom-IDs, optional        | Die Biome, in denen es gefunden wird. Fehlt sie, jedes Biom                                                                   |
 | `blacklist`       | add    | Liste von Biom-IDs, optional        | Die Biome, in denen es nicht gefunden wird. Eine nicht vorhandene Biom-ID lehnt den Eintrag ab                                |
 
+Ein `remove`-Eintrag darf `output`, `input`, `lens`, `whitelist` und `blacklist` zusammen enthalten und entfernt nur die Seltenheiten, die auf jeden genannten Schlüssel passen. Ein Eintrag mit nur `lens`, `whitelist` oder `blacklist` ist gültig. Ein Erz ohne verbleibende Seltenheit wird aus dem Bohrer entfernt.
+
 Ein Neuladen setzt entfernte Seltenheiten an ihrem Platz zurück und verwirft die hinzugefügten.
 
 ### Maschinen von Applied Energistics 2
 
-Die Brücken von Applied Energistics 2 laden nur, wenn Applied Energistics 2 installiert ist. `appliedenergistics2:charger` ist eine einfache Brücke. Der Grinder und der Inscriber gehen über den Adapter `appliedenergistics2_native`, daher nennen ihre Brückendateien eine `machine` (`grinder` oder `inscriber`) an Stelle von `class`, `add` und `list`.
+Die Brücken von Applied Energistics 2 laden nur, wenn Applied Energistics 2 installiert ist. `appliedenergistics2:charger` ist eine einfache Brücke. Der Grinder, der Inscriber, Attunement, die Materiekanone und Spatial gehen über den Adapter `appliedenergistics2_native`, daher nennen ihre Brückendateien eine `machine` (`grinder`, `inscriber`, `attunement`, `cannon` oder `spatial`) an Stelle von `class`, `add` und `list`.
 
 ```json
 {
@@ -818,13 +1020,16 @@ Die Brücken von Applied Energistics 2 laden nur, wenn Applied Energistics 2 ins
 }
 ```
 
-| Brücke                          | Maschine  | Eintragsschlüssel                                                                                                                                                                                                                             |
-| ------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appliedenergistics2:charger`   | Charger   | `item`, ein Item; `rate`, eine Zahl, die Applied Energistics 2 bei 16000 begrenzt                                                                                                                                                             |
-| `appliedenergistics2:grinder`   | Grinder   | `input`, ein Item; `output`, ein Item; `turns`, ganze Zahl, Standard 8; `optional`, ein Item, optional; `optional_chance`, Zahl, optional, Standard 1.0; `second_optional`, ein Item, optional; `second_chance`, Zahl, optional, Standard 1.0 |
-| `appliedenergistics2:inscriber` | Inscriber | `type`, `inscribe` oder `press`, optional, Standard `press`; `input`, eine Liste von Items oder Ore-Namen; `output`, ein Item; `top`, ein Item; `bottom`, ein Item                                                                            |
+| Brücke                           | Maschine                   | Eintragsschlüssel                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appliedenergistics2:charger`    | Charger                    | `item`, ein Item; `rate`, eine Zahl, die Applied Energistics 2 bei 16000 begrenzt                                                                                                                                                                                                                                                               |
+| `appliedenergistics2:grinder`    | Grinder                    | `input`, ein Item; `output`, ein Item; `turns`, ganze Zahl, Standard 8; `optional`, ein Item, optional; `optional_chance`, Zahl, optional, Standard 1.0; `second_optional`, ein Item, optional; `second_chance`, Zahl, optional, Standard 1.0                                                                                                   |
+| `appliedenergistics2:inscriber`  | Inscriber                  | `type`, `inscribe` oder `press`, optional, Standard `press`; `input`, eine Liste von Items oder Ore-Namen; `output`, ein Item; `top`, ein Item; `bottom`, ein Item                                                                                                                                                                              |
+| `appliedenergistics2:attunement` | Attunement (P2P-Tunnel)    | genau eines von `item` (ein Item oder ein Ore-Name, der mit `#` beginnt), `mod` (eine Mod-ID) oder `capability` (der Klassenname der Capability-Schnittstelle, etwa `net.minecraftforge.energy.IEnergyStorage`); `tunnel`, eine von `ME`, `IC2_POWER`, `FE_POWER`, `REDSTONE`, `FLUID`, `ITEM`, `LIGHT`, `BUNDLED_REDSTONE`, `COMPUTER_MESSAGE` |
+| `appliedenergistics2:cannon`     | Materiekanone-Munition     | `item`, ein Item (seine Größe wird ignoriert); `weight`, eine Zahl von null oder mehr                                                                                                                                                                                                                                                           |
+| `appliedenergistics2:spatial`    | Spatial-Speicher-Whitelist | `class`, der Klassenname einer Tile Entity, die Spatial-Speicher verschieben darf                                                                                                                                                                                                                                                               |
 
-Ein `remove`-Eintrag für den Charger nimmt `input`, das Item, und nichts weiter, da der Charger nur eine Rate für jedes Item hält. Ein Item, das schon eine Rate hat, bekommt durch ein Hinzufügen eine neue Rate, und ein Neuladen setzt die alte Rate nicht zurück. Der Grinder und der Inscriber gleichen einen `remove`-Eintrag über `input` und `output` ab, und der `input` des Inscriber nimmt auch einen Ore-Namen an, der mit `#` beginnt. Ein `add` des Inscriber braucht mindestens eines von `top` und `bottom`. Der Grinder protokolliert `already has a recipe`, wenn der Input belegt ist. Ein `optional_chance` oder `second_chance` ohne sein Item wird abgelehnt.
+Ein `remove`-Eintrag für den Charger nimmt `input`, das Item, und nichts weiter, da der Charger nur eine Rate für jedes Item hält. Ein Item, das schon eine Rate hat, bekommt durch ein Hinzufügen eine neue Rate, und ein Neuladen setzt die alte Rate nicht zurück. Der Grinder und der Inscriber gleichen einen `remove`-Eintrag über `input` und `output` ab, und der `input` des Inscriber nimmt auch einen Ore-Namen an, der mit `#` beginnt. Ein `add` des Inscriber braucht mindestens eines von `top` und `bottom`. Der Grinder protokolliert `already has a recipe`, wenn der Input belegt ist. Ein `optional_chance` oder `second_chance` ohne sein Item wird abgelehnt. Ein `remove`-Eintrag für Attunement nimmt `input`, das Item, die Mod-ID oder den Klassennamen der Capability. Ein `remove`-Eintrag für die Materiekanone nimmt `input`, das Item. Ein `remove`-Eintrag für Spatial nimmt `input`, den Klassennamen. Ein Item, das Attunement oder die Materiekanone schon hält, ersetzt beim Hinzufügen seinen alten Wert. Spatial lehnt eine Klasse ab, die keine Tile Entity ist, ebenso `TileEntity` selbst und eine Klasse, die schon auf der Liste steht.
 
 Ein entferntes Rezept des Inscriber bleibt in den Listen von Applied Energistics 2 mit den akzeptierten Inputs und optionalen Items, weil dessen API sie nicht leeren kann. Das Rezept selbst läuft nicht mehr.
 
@@ -850,6 +1055,28 @@ Die Brücken von Forestry laden nur, wenn Forestry installiert ist. Die meisten 
 }
 ```
 
+Bienen- und Holzkohle-Einträge nennen Arten über ihre uid und Blöcke über ihren Namen:
+
+```json
+{
+  "bridge": "forestry:bee_mutation",
+  "remove": [
+    { "input": "forestry.speciesWintry", "output": "forestry.speciesCommon" }
+  ],
+  "add": [
+    {
+      "output": "forestry.speciesDiligent",
+      "first": "forestry.speciesForest",
+      "second": "forestry.speciesValiant",
+      "chance": 0.2,
+      "temperature": "ICY",
+      "maxTemperature": "COLD",
+      "time": "night"
+    }
+  ]
+}
+```
+
 | Brücke                         | Maschine                      | Eintragsschlüssel                                                                                                                                                                                                              |
 | ------------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `forestry:carpenter`           | Carpenter                     | `packagingTime`, ganze Zahl, optional, Standard 20; `liquid`, eine Flüssigkeit, optional; `box`, ein Item, optional, Standard `empty`; `product`, ein Item; `materials`, ein `pattern`                                         |
@@ -869,6 +1096,11 @@ Die Brücken von Forestry laden nur, wenn Forestry installiert ist. Die meisten 
 | `forestry:bronze_engine_fuel`  | Bronze-Engine-Brennstoff      | `fluid`, ein Flüssigkeitsname; `powerPerCycle`, ganze Zahl; `burnDuration`, ganze Zahl; `dissipationMultiplier`, ganze Zahl                                                                                                    |
 | `forestry:copper_engine_fuel`  | Kupfer-Engine-Brennstoff      | `fuel`, ein Item; `powerPerCycle`, ganze Zahl; `burnDuration`, ganze Zahl                                                                                                                                                      |
 | `forestry:generator_fuel`      | Elektrische-Engine-Brennstoff | `fuel`, eine Flüssigkeit; `eu`, ganze Zahl; `rate`, ganze Zahl                                                                                                                                                                 |
+| `forestry:bee_product`         | Bienenprodukte                | `species`, eine Bienenart-uid wie `forestry.speciesForest`; `output`, ein Item; `chance`, eine Zahl über 0 und bis 1. Ein `remove` nennt die Arten-uid als `input` und das Item als `output`                                   |
+| `forestry:bee_specialty`       | Bienen-Spezialprodukte        | `species`, eine Bienenart-uid; `output`, ein Item; `chance`, eine Zahl über 0 und bis 1. Ein `remove` nennt die Arten-uid als `input` und das Item als `output`                                                                |
+| `forestry:bee_mutation`        | Bienenmutationen              | `output`, `first` und `second`, Bienenart-uids; `chance`, eine Zahl über 0 und bis 1; optionale Bedingungen `secret`, `temperature`, `maxTemperature`, `humidity`, `maxHumidity` und `time`                                    |
+| `forestry:charcoal_wall`       | Holzkohle-Wände               | `block`, ein Block; `amount`, ganze Zahl                                                                                                                                                                                       |
+| `forestry:charcoal_wall_state` | Holzkohle-Wände (Zustand)     | `state`, ein Blockzustand; `amount`, ganze Zahl                                                                                                                                                                                |
 
 Der Carpenter und der Fabricator nehmen ihr Raster als `pattern`. Deren Muster kennen kein Flag für Spiegelung, und Forestry lehnt eine `|`-Alternativzutat ab, daher schreibe jede Alternative als Ore-Dictionary-Namen. Beim Carpenter darf `liquid` wegfallen. Die `resources` des Squeezer sind eine Liste, geschrieben als `["minecraft:sugar"]`; ein einzelner Text funktioniert nicht mehr. `remnants` und `chance` des Squeezer gehören zusammen: entweder beide angeben oder keines. Ein `rain_substrate`-Eintrag ohne `duration` ist ein umgekehrtes Substrat, das der Rainmaker als Standard-Dissipationsladung nimmt. Bei `bronze_engine_fuel` wird die Flüssigkeit nur mit ihrem Namen geschrieben, etwa `water`, und ein `remove`-Eintrag nennt sie genauso. Die Standardeinträge von `generator_fuel` nutzen einen Stack von 1 mB, daher schreibt ein Pack für seinen Brennstoff `"bio.ethanol 1"`.
 
@@ -877,6 +1109,12 @@ Der Hygroregulator und die Brennstoffbrücken ohne Produkt haben keinen `output`
 Ein `remove` überspringt Forestrys eigene Entfernung, daher behalten die Still und der Fermenter die Flüssigkeit eines entfernten Rezepts in ihren Listen akzeptierter Flüssigkeiten, und der Tank nimmt sie weiterhin an. Eine Maschine, die Forestrys Config abschaltet, hat keine Rezeptliste, und ihre Brücke protokolliert, dass sie sie nicht finden kann. Die Brennstofflisten werden während der Vorinitialisierung von Forestry gefüllt, daher ändert eine Brücke sie erst danach.
 
 `forestry:fermenter_ore` nimmt als `resource` einen nackten Ore-Dictionary-Namen ohne `#`, etwa `treeSapling`, und hat sonst die Schlüssel, Standards und die Rezeptliste von `forestry:fermenter`.
+
+Die Bienenbrücken nennen eine Art über ihre uid, etwa `forestry.speciesForest`, und eine Art, die nicht registriert ist, überspringt den Eintrag. `bee_product` fügt ein Produkt hinzu, das eine Biene dieser Art im Bienenstock erzeugt, und `bee_specialty` eine Spezialität, die eine Biene nur erzeugt, solange sie zufrieden mit ihrer Umgebung ist; jede nimmt eine `chance` über 0 und bis 1. Ein `remove` für beide nennt die Arten-uid als `input` und das Item als `output`. Es passt das Produkt über das Item, daher wird die `chance` im Eintrag nicht verglichen, und das Entfernen nimmt das Produkt unabhängig von seiner Chance.
+
+`forestry:bee_mutation` fügt eine Mutation aus zwei Elternarten zu einem Ergebnis hinzu. `chance` ist ein Bruchteil, und Forestry speichert ihn gerundet als ganze Prozentzahl, also sind `0.2` 20 Prozent. `secret` ist true oder false und markiert die Mutation als geheim, wie Forestry es bei seinen eigenen geheimen Mutationen tut. `temperature` und `humidity` sind Namen wie `ICY`, `COLD`, `NORMAL`, `WARM`, `HOT`, `HELLISH` (und `NONE`) bzw. `ARID`, `NORMAL`, `DAMP`; mit einem `max`-Schlüssel daneben ergeben sie einen Bereich, und ein `max`-Schlüssel allein wird abgelehnt. `time` ist `day` oder `night`. Eine Mutation kann keinen Biomtyp, keinen Datumsbereich und keine Blockanforderung bekommen. Ein `remove` nimmt eine Eltern-uid als `input` und die Ergebnis-uid als `output`; `output` allein entfernt jede Mutation, die diese Art erzeugt.
+
+Die beiden Holzkohle-Brücken fügen eine Wand für den Holzkohlehaufen hinzu. `forestry:charcoal_wall` nimmt einen ganzen Block in jedem Zustand, `forestry:charcoal_wall_state` einen Blockzustand, geschrieben als `minecraft:stone[variant=granite]`. `amount` ist, wie viel Holzkohle die Wand hinzufügt, von -7 bis 54 bei Forestrys Standardmenge an Holzkohle. Forestry lehnt jeden anderen Betrag ab, und RDPL protokolliert diesen Eintrag als fehlgeschlagen. Ein `remove` auf einer der beiden Brücken nennt den Blocknamen als `input` und nimmt jede passende Wand heraus, welche Brücke sie auch hinzugefügt hat, während Forestrys eigenes Entfernen nur die erste nimmt.
 
 ### Maschinen von IndustrialCraft 2
 
@@ -926,11 +1164,11 @@ Ein `input` wird als `modid:item@meta*amount`, `OreDict:name*amount` oder bei ei
 | `ic2:recycler_whitelist`     | Recycler-Erlaubnisliste              | `input`                                                                                                      |
 | `ic2:scrapbox_drops`         | Schrottkisten-Drops                  | `drop`, ein Item; `weight`, eine Zahl relativ zu den anderen Drops                                           |
 
-Die `outputs` des Elektrolyseurs sind Objekte mit `fluidName`, `fluidAmount` und `tankDirection`, einem Seitennamen; das ist die Art `objects` aus der Tabelle der Argumentarten unter [Maschinenrezepte](#maschinenrezepte). Ein `remove`-Eintrag passt auf `input` und `output`, wo die Liste der Maschine beides hält. Der Fermenter, der Elektrolyseur, die Flüssigbrennstoffe, der Wärmetauscher und die Recycler-Listen haben keinen Output, auf den man passen könnte, daher nennen ihre `remove`-Einträge nur `input`, und die Verstärker des Massenfabrikators funktionieren ebenso. Die Schrottkisten-Drops passen auf `output`, das Item. Die Maschinen mit einem Rezept-Cache, vom Macerator bis zu den Recycler-Listen, werden nach einer Änderung aktualisiert, wie unter `refresh` oben gezeigt, sodass ein entferntes Rezept sofort aufhört zu funktionieren. Gib die Metadaten-Schlüssel an, die die Tabelle nennt: ein Hochofen-Rezept mit `{}` hat ein `fluid` und `duration` von 0 und läuft nie.
+Die `outputs` des Elektrolyseurs sind Objekte mit `fluidName`, `fluidAmount` und `tankDirection`, einem Seitennamen; das ist die Art `objects` aus der Tabelle der Argumentarten unter [Maschinenrezepte](#maschinenrezepte). Ein `remove`-Eintrag passt auf `input` und `output`, wo die Liste der Maschine beides hält. Der Fermenter und der Elektrolyseur passen einen `remove`-Eintrag auf den Namen der Output-Flüssigkeit. Die Flüssigbrennstoffe, der Wärmetauscher und die Recycler-Listen haben keinen Output, auf den man passen könnte, daher nennen ihre `remove`-Einträge nur `input`, und die Verstärker des Massenfabrikators funktionieren ebenso. Die Schrottkisten-Drops passen auf `output`, das Item. Die Maschinen mit einem Rezept-Cache, vom Macerator bis zu den Recycler-Listen, werden nach einer Änderung aktualisiert, wie unter `refresh` oben gezeigt, sodass ein entferntes Rezept sofort aufhört zu funktionieren. Gib die Metadaten-Schlüssel an, die die Tabelle nennt: ein Hochofen-Rezept mit `{}` hat ein `fluid` und `duration` von 0 und läuft nie.
 
 IndustrialCraft 2 hat für vier Dinge keinen Speicher, den eine Brücke ändern könnte, daher gibt es dafür keine Brücke: die Recycler-Rezepte selbst (die beiden Listen oben nutzen), die Maschinen, die Flüssigkeitsbehälter leeren und füllen, den Ofen (er liest die Vanilla-Ofenrezepte, siehe [Ofenrezepte und Brennstoffe](#ofenrezepte-und-brennstoffe)) und die erweiterten Werkbankrezepte, die Crafting-Table-Rezepte sind.
 
-Die Schrottkisten-Drops laufen über den Adapter `ic2_native`, mit der Maschine `scrapbox`. Nach jeder Änderung, einer Entfernung, einer Ergänzung oder einer Wiederherstellung, baut die Brücke die kumulativen Chance-Grenzen der Drops neu auf, sodass sich die übrigen Drops die Chance nach ihren Gewichten teilen.
+Der Fermenter und der Elektrolyseur laufen ebenfalls über den Adapter `ic2_native`, mit den Maschinen `fermenter` und `electrolyzer`, daher passt ein `remove`-Eintrag für eine der beiden auf den Namen der Output-Flüssigkeit, und die `add`-Schlüssel sind die aus der Tabelle. Die Schrottkisten-Drops laufen über denselben Adapter, mit der Maschine `scrapbox`. Nach jeder Änderung, einer Entfernung, einer Ergänzung oder einer Wiederherstellung, baut die Brücke die kumulativen Chance-Grenzen der Drops neu auf, sodass sich die übrigen Drops die Chance nach ihren Gewichten teilen.
 
 ### Maschinen von IndustrialCraft 2 Classic
 
@@ -952,32 +1190,36 @@ Die Classic-Brücken laden nur unter IndustrialCraft 2 Classic, was sie am `clas
 }
 ```
 
-| Brücke                              | Maschine                    | Eintragsschlüssel                                                                                                                                                                                                                  |
-| ----------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ic2classic:macerator`              | Macerator                   | `id`; `input`, ein Objekt mit `stack` und `amount`; `output`, ein Item; `xp`, Zahl, optional, Standard 0                                                                                                                           |
-| `ic2classic:compressor`             | Kompressor                  | `id`, `input`, `output`, `xp`, Zahl, optional, Standard 0                                                                                                                                                                          |
-| `ic2classic:extractor`              | Extraktor                   | `id`, `input`, `output`, `xp`, Zahl, optional, Standard 0                                                                                                                                                                          |
-| `ic2classic:sawmill`                | Sägewerk                    | `id`, `input`, `output`                                                                                                                                                                                                            |
-| `ic2classic:massfab_amplifier`      | Massenfabrikator-Verstärker | `input`, ein Item; `amplification`, ganze Zahl; `id`, optional; den UU-Materie-Output fügt IC2 Classic selbst hinzu                                                                                                                |
-| `ic2classic:recycler`               | Recycler                    | `id`, `input`, `output`                                                                                                                                                                                                            |
-| `ic2classic:electrolyzer_charge`    | Elektrolyseur (Laden)       | `id`; `input`, ein Item; `output`, ein Item; `energy`, ganze Zahl                                                                                                                                                                  |
-| `ic2classic:electrolyzer_discharge` | Elektrolyseur (Entladen)    | `id`, `input`, `output`, `energy`                                                                                                                                                                                                  |
-| `ic2classic:fluid_generator`        | Flüssigkeitsgenerator       | `fluid`, ein Flüssigkeitsname; `burnTicks`, ganze Zahl; `euPerTick`, eine Zahl                                                                                                                                                     |
-| `ic2classic:rare_earth`             | Seltenerd-Extraktor         | `value`, eine Zahl; `items`, eine Liste von Items                                                                                                                                                                                  |
-| `ic2classic:scrapbox`               | Schrottkisten-Drops         | `drop`, ein Item; `chance`, eine Zahl                                                                                                                                                                                              |
-| `ic2classic:canner`                 | Konservierer                | `container`, ein Item; `input`, ein Item oder ein Erzname, der mit `#` beginnt; `output`, ein Item; `amount`, optional                                                                                                             |
-| `ic2classic:canner_fuel`            | Konservierer-Brennstoff     | `item`, ein Item; `amount`, Pflicht, von 1 bis 1000000; `multiplier`, optional, Standard 0                                                                                                                                         |
-| `ic2classic:canner_repair`          | Konservierer (Reparatur)    | `item`, ein beschädigbares Item von IC2 Classic; `meta`, ganze Zahl von 0 bis 32767, optional, Standard 32767; `input`, ein Item oder ein Erzname, der mit `#` beginnt; `amount`, optional; `effect`, ganze Zahl von 1 bis 1000000 |
+| Brücke                              | Maschine                            | Eintragsschlüssel                                                                                                                                                                                                                  |
+| ----------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ic2classic:macerator`              | Macerator                           | `id`; `input`, ein Objekt mit `stack` und `amount`; `output`, ein Item; `xp`, Zahl, optional, Standard 0                                                                                                                           |
+| `ic2classic:compressor`             | Kompressor                          | `id`, `input`, `output`, `xp`, Zahl, optional, Standard 0                                                                                                                                                                          |
+| `ic2classic:extractor`              | Extraktor                           | `id`, `input`, `output`, `xp`, Zahl, optional, Standard 0                                                                                                                                                                          |
+| `ic2classic:sawmill`                | Sägewerk                            | `id`, `input`, `output`, `xp`, Zahl, optional, Standard 0                                                                                                                                                                          |
+| `ic2classic:massfab_amplifier`      | Massenfabrikator-Verstärker         | `input`, ein Item; `amplification`, ganze Zahl; `id`, optional; den UU-Materie-Output fügt IC2 Classic selbst hinzu                                                                                                                |
+| `ic2classic:recycler`               | Recycler                            | `id`, `input`, `output`                                                                                                                                                                                                            |
+| `ic2classic:electrolyzer_charge`    | Elektrolyseur (Laden)               | `id`; `input`, ein Item; `output`, ein Item; `energy`, ganze Zahl                                                                                                                                                                  |
+| `ic2classic:electrolyzer_discharge` | Elektrolyseur (Entladen)            | `id`, `input`, `output`, `energy`                                                                                                                                                                                                  |
+| `ic2classic:electrolyzer_both`      | Elektrolyseur (in beide Richtungen) | `id`, `input`, `output`, `energy`; ein Rezept, das lädt und entlädt                                                                                                                                                                |
+| `ic2classic:fluid_generator`        | Flüssigkeitsgenerator               | `fluid`, ein Flüssigkeitsname; `burnTicks`, ganze Zahl; `euPerTick`, eine Zahl                                                                                                                                                     |
+| `ic2classic:rare_earth`             | Seltenerd-Extraktor                 | `value`, eine Zahl; `items`, eine Liste von Items                                                                                                                                                                                  |
+| `ic2classic:scrapbox`               | Schrottkisten-Drops                 | `drop`, ein Item; `chance`, eine Zahl                                                                                                                                                                                              |
+| `ic2classic:canner`                 | Konservierer                        | `container`, ein Item; `input`, ein Item oder ein Erzname, der mit `#` beginnt; `output`, ein Item; `amount`, optional                                                                                                             |
+| `ic2classic:canner_fuel`            | Konservierer-Brennstoff             | `item`, ein Item; `amount`, Pflicht, von 1 bis 1000000; `multiplier`, optional, Standard 0                                                                                                                                         |
+| `ic2classic:canner_effect`          | Konservierer (Effekt)               | `item`, ein Item; `effect`, ganze Zahl von 1 bis 1023                                                                                                                                                                              |
+| `ic2classic:canner_repair`          | Konservierer (Reparatur)            | `item`, ein beschädigbares Item von IC2 Classic; `meta`, ganze Zahl von 0 bis 32767, optional, Standard 32767; `input`, ein Item oder ein Erzname, der mit `#` beginnt; `amount`, optional; `effect`, ganze Zahl von 1 bis 1000000 |
 
-Bei den Maschinenbrücken passt ein `remove`-Eintrag auf `input` und `output`. Der Flüssigkeitsgenerator und der Seltenerd-Extraktor nennen nur `input`, und die Schrottkiste nennt `output`. Ein Recycler-`remove` kann nicht verhindern, dass ein Item recycelt wird, weil Items ohne Rezept in der Maschine selbst auf Schrott zurückfallen. Ein Elektrolyseur-Rezept, das in beide Richtungen funktioniert, steht in beiden Brücken als ein Eintrag, daher lässt das Entfernen aus einer Brücke die andere Richtung bestehen. Nach einer Änderung an der Schrottkiste berechnet die Brücke die Drop-Chancen selbst neu.
+Bei den Maschinenbrücken passt ein `remove`-Eintrag auf `input` und `output`. Der Flüssigkeitsgenerator und der Seltenerd-Extraktor nennen nur `input`, und die Schrottkiste nennt `output`. Ein Recycler-`remove` kann nicht verhindern, dass ein Item recycelt wird, weil Items ohne Rezept in der Maschine selbst auf Schrott zurückfallen. Ein Elektrolyseur-Rezept, das in beide Richtungen funktioniert, ist ein Eintrag in `ic2classic:electrolyzer_both`; das Entfernen dort nimmt beide Richtungen heraus, während ein Entfernen in der Lade- oder Entladebrücke die andere Richtung bestehen lässt. Ist eine `id` schon belegt, probiert die Brücke `id_2`, `id_3` und so weiter bis 99, bevor sie aufgibt. Nach einer Änderung an der Schrottkiste berechnet die Brücke die Drop-Chancen selbst neu.
 
 `ic2classic:canner_repair` listet die Reparaturrezepte des Konservierers, daher passt ein `remove`-Eintrag auf `input`, und ein `all` auf Dateiebene leert sie.
+
+`ic2classic:canner_effect` legt fest, welche Effekt-ID der Konservierer einem Item gibt. Ein `add` gibt dem Item eine Effekt-ID, und ein `remove`-Eintrag nennt das `item` und nimmt seine Effekt-ID weg. Der Effekt selbst, also was die ID beim Konservieren bewirkt, ist Code in IC2 Classic, daher kann ein Pack nur eine vorhandene ID einem Item zuweisen; einen neuen Effekt findest du unter [Nicht berücksichtigt](11-reference.md#nicht-berücksichtigt) in der Referenz.
 
 IndustrialCraft 2 Classic hat keine Brücke für den Ofen (er liest die Vanilla-Ofenrezepte), die erweiterten Werkbankrezepte (sie sind Crafting-Table-Rezepte), die Erz-Scanregistry und die Teleporter-Registry, und keines davon ist eine Liste von Maschinenrezepten.
 
 ### Maschinen von Extra Utilities 2
 
-Die Brücken von Extra Utilities 2 laden nur, wenn Extra Utilities 2 installiert ist. Ofen, Zerkleinerer, Verzauberer und Resonator sind einfache Brücken. Die zehn Generatoren laufen über den Adapter `extrautils2_native`, und jede Brückendatei nennt den Generator als ihr `machine`.
+Die Brücken von Extra Utilities 2 laden nur, wenn Extra Utilities 2 installiert ist. Ofen, Zerkleinerer, Verzauberer, Resonator und die zehn Generatoren laufen alle über den Adapter `extrautils2_native`, und jede Brückendatei nennt die Maschine oder den Generator als ihr `machine`.
 
 ```json
 {
@@ -986,53 +1228,66 @@ Die Brücken von Extra Utilities 2 laden nur, wenn Extra Utilities 2 installiert
     { "input": "minecraft:blaze_rod" }
   ],
   "add": [
-    { "input": "minecraft:gold_ingot", "output": "minecraft:gold_nugget 0*9", "secondary": "minecraft:gravel", "chance": 0.25 }
+    { "input": "minecraft:gold_ingot", "output": "minecraft:gold_nugget 0*9", "secondary": "minecraft:gravel", "chance": 0.25, "energy": 6000, "time": 100 }
   ]
 }
 ```
 
-| Brücke                             | Maschine               | Eintragsschlüssel                                                                                         |
-| ---------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
-| `extrautils2:furnace`              | Ofen                   | `input`, ein Item; `output`, ein Item                                                                     |
-| `extrautils2:crusher`              | Zerkleinerer           | `input`, `output`; `secondary`, ein Item, optional; `chance`, optional, entfällt zusammen mit `secondary` |
-| `extrautils2:enchanter`            | Verzauberer            | `input`, `output`; `lapis`, ganze Zahl; `energy`, ganze Zahl; `gem`, ein Erzname                          |
-| `extrautils2:resonator`            | Resonator              | `input`, `output`; `energy`, ganze Zahl; `ownerTag`, `true` oder `false`                                  |
-| `extrautils2:generator_tnt`        | TNT-Generator          | `input`, ein Item; `energy`, gesamte RF; `rate`, RF pro Tick, Pflicht                                     |
-| `extrautils2:generator_pink`       | Pinker Generator       | `input`, `energy`, `rate`, Pflicht                                                                        |
-| `extrautils2:generator_netherstar` | Nether-Stern-Generator | `input`, `energy`, `rate`, Pflicht                                                                        |
-| `extrautils2:generator_ender`      | Ender-Generator        | `input`, `energy`, `rate`, Pflicht                                                                        |
-| `extrautils2:generator_dragon`     | Drachen-Generator      | `input`, `energy`, `rate`, Pflicht                                                                        |
-| `extrautils2:generator_ice`        | Eis-Generator          | `input`, `energy`, `rate`, Pflicht                                                                        |
-| `extrautils2:generator_death`      | Todes-Generator        | `input`, `energy`, `rate`, Pflicht                                                                        |
-| `extrautils2:generator_lava`       | Lava-Generator         | `energy`, `rate`; `fluid`, ein Flüssigkeitsname; `amount`, in Millibuckets                                |
-| `extrautils2:generator_redstone`   | Redstone-Generator     | `energy`, `rate`; `item`, ein Item oder ein Erzname; `count`; `fluid`; `amount`                           |
-| `extrautils2:generator_slime`      | Schleim-Generator      | `energy`, `rate`; `item`; `count`; `item2`, ein Item mit seiner Anzahl                                    |
+```json
+{
+  "bridge": "extrautils2:resonator",
+  "add": [
+    { "input": "minecraft:diamond", "output": "minecraft:emerald", "energy": 4000, "ownerTag": false, "rainbow": true, "requirementText": "Needs a rainbow" }
+  ]
+}
+```
+
+| Brücke                             | Maschine               | Eintragsschlüssel                                                                                                                            |
+| ---------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `extrautils2:furnace`              | Ofen                   | `input`, ein Item; `output`, ein Item; `energy`, optional, Standard 2000; `time`, optional, Standard 200                                     |
+| `extrautils2:crusher`              | Zerkleinerer           | `input`, `output`; `secondary` und `chance` zusammen, optional; `energy`, optional, Standard 4000; `time`, optional, Standard 200            |
+| `extrautils2:enchanter`            | Verzauberer            | `input`, `output`; `lapis`, ganze Zahl; `gem`, ein Erzname; `energy`, Pflicht; `time`, optional                                              |
+| `extrautils2:resonator`            | Resonator              | `input`, `output`; `energy`, ganze Zahl; `ownerTag`, `true` oder `false`; `requirementText`, optional; `rainbow`, optional, Standard `false` |
+| `extrautils2:generator_tnt`        | TNT-Generator          | `input`, ein Item; `energy`, gesamte RF; `rate`, RF pro Tick, Pflicht                                                                        |
+| `extrautils2:generator_pink`       | Pinker Generator       | `input`, `energy`, `rate`, Pflicht                                                                                                           |
+| `extrautils2:generator_netherstar` | Nether-Stern-Generator | `input`, `energy`, `rate`, Pflicht                                                                                                           |
+| `extrautils2:generator_ender`      | Ender-Generator        | `input`, `energy`, `rate`, Pflicht                                                                                                           |
+| `extrautils2:generator_dragon`     | Drachen-Generator      | `input`, `energy`, `rate`, Pflicht                                                                                                           |
+| `extrautils2:generator_ice`        | Eis-Generator          | `input`, `energy`, `rate`, Pflicht                                                                                                           |
+| `extrautils2:generator_death`      | Todes-Generator        | `input`, `energy`, `rate`, Pflicht                                                                                                           |
+| `extrautils2:generator_lava`       | Lava-Generator         | `energy`, `rate`; `fluid`, ein Flüssigkeitsname; `amount`, in Millibuckets                                                                   |
+| `extrautils2:generator_redstone`   | Redstone-Generator     | `energy`, `rate`; `item`, ein Item oder ein Erzname; `count`; `fluid`; `amount`                                                              |
+| `extrautils2:generator_slime`      | Schleim-Generator      | `energy`, `rate`; `item`; `count`; `item2`, ein Item mit seiner Anzahl                                                                       |
+
+Bei Ofen, Zerkleinerer und Verzauberer ist `energy` die gesamte RF, die ein Crafting verbraucht, und `time` die Verarbeitungszeit in Ticks (1 bis 1000000). Der Verzauberer verlangt `energy`; ohne `time` nutzt er die Rate des Verzauberers von 40 RF pro Tick. `secondary` und `chance` müssen beide angegeben oder beide weggelassen werden. Beim Resonator lässt `rainbow` auf `true` das Rezept nur fortschreiten, solange ein Regenbogengenerator auf derselben Frequenz Strom liefert, und setzt den Anforderungstext auf "[Requires an active Rainbow Generator]", sofern `requirementText` keinen anderen Text gibt. Ohne `rainbow` ändert `requirementText` nur den angezeigten Text. Eine `shouldProgress`-Closure des Resonators (eine Groovy-Funktion) hat keine Datenform, daher kann ein Pack sie nicht setzen; `rainbow` deckt den Standardfall ab.
 
 Die erste Gruppe der Generatoren nimmt einen brennbaren Gegenstand. Seine Brenndauer ist `energy` geteilt durch `rate`, und `rate` ist Pflicht. Der Eis-Generator nimmt auch Schnee, da Schnee einer seiner Brennstoffe ist. Die letzten drei Generatoren nehmen ein Rezept mit den gezeigten Eingaben, und ein Schlüssel, den die Maschine nicht hat, wird abgelehnt. Ein `remove`-Eintrag passt auf das Item, beim Zerkleinerer auf `input` und `output`. Die eingebauten Rezepte des Ofens von Extra Utilities 2 spiegeln das Vanilla-Schmelzen, daher passt ein `remove` auf `extrautils2:furnace` nie darauf: entferne sie über das Vanilla-Schmelzen (siehe [Ofenrezepte und Brennstoffe](#ofenrezepte-und-brennstoffe)) und nutze die Brücke nur, um reine Ofenrezepte hinzuzufügen. Das Standardrezept des Pinken Generators hat keine aufgeführten Eingaben, daher nimmt ein `remove` es nie heraus. Die Verzauberer-Brücke öffnet sich erst, wenn Extra Utilities 2 seine Maschinen eingerichtet hat, und die Generatoren und die anderen Maschinen stellen ein entferntes Rezept beim Neuladen an seiner alten Stelle wieder her.
 
 Sechs Generatoren haben keine Brücke. Der Ofen-, der Überlebens- und der Overclock-Generator nutzen die Vanilla-Brennzeiten, die sich über einen Forge-Brennstoff-Handler ändern. Der Trank-, der Verzauberungs- und der Kulinarik-Generator berechnen ihre Ausgabe aus dem Stack, daher gibt es für sie keine Rezeptliste.
 
-Die Grid-Power-Brücke (`extrautils2:grid_power`) setzt den Leistungsmultiplikator und die Skalierung eines passiven Generators. Jeder Eintrag nennt einen `generator`, einen der passiven Generatortypen von Extra Utilities 2, ohne Beachtung der Groß- und Kleinschreibung. Gib einen `multiplier`, eine `scaling` oder beides an. Die Grundleistung und die Abschluss-Leistungsstufe sind nicht änderbar. Es gibt kein `remove` auf dieser Brücke: nimm den Eintrag aus der Datei oder das ganze Pack heraus und lade neu, dann gehen die Werte des Generators genau auf ihren früheren Stand zurück.
+Die Grid-Power-Brücke (`extrautils2:grid_power`) setzt den Leistungsmultiplikator, die Skalierung und die Grundleistung eines passiven Generators. Jeder Eintrag nennt einen `generator`, einen der passiven Generatortypen von Extra Utilities 2, ohne Beachtung der Groß- und Kleinschreibung. Gib einen `multiplier`, eine `scaling`, ein `basePower` oder mehrere davon zusammen an. `basePower` ist die Grundleistung des Generators in GP, die Zahl, die Extra Utilities 2 als "Base Power Given" anzeigt: die Ausgabe des Generators wird mit deinem Wert geteilt durch den ursprünglichen Wert multipliziert, daher gibt der Solar-Generator mit `basePower` 3 das Dreifache seiner normalen Ausgabe, und ein Wert gleich dem Original ändert nichts. Der Tooltip zeigt weiter die ursprüngliche Zahl. Die Abschluss-Leistungsstufe ist nicht änderbar. Es gibt kein `remove` auf dieser Brücke: nimm den Eintrag aus der Datei oder das ganze Pack heraus und lade neu, dann gehen die Werte des Generators genau auf ihren früheren Stand zurück.
 
 ```json
 {
   "bridge": "extrautils2:grid_power",
   "add": [
     { "generator": "dragon", "multiplier": "solar" },
-    { "generator": "netherstar", "scaling": [80, 0.66, 160, 0.5] }
+    { "generator": "netherstar", "scaling": [80, 0.66, 160, 0.5] },
+    { "generator": "wind", "basePower": 3 }
   ]
 }
 ```
 
-| Schlüssel    | Pflicht                               | Wert             | Standard              | Was er macht                                                                                                                |
-| ------------ | ------------------------------------- | ---------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `generator`  | ja                                    | Text             | keiner                | Der passive Generatortyp. Der Fehler nennt die akzeptierten Namen.                                                          |
-| `multiplier` | eines von `multiplier` oder `scaling` | Zahl oder Text   | der Wert vor dem Pack | Eine Zahl von 0 bis 1000000 oder eines von `constant`, `solar`, `lunar` oder `wind`.                                        |
-| `scaling`    | eines von `multiplier` oder `scaling` | Array von Zahlen | der Wert vor dem Pack | Paare aus einer Leistungsschwelle (GP, 0 bis 1000000000, steigend) und einem Faktor (0 bis 1), etwa `[80, 0.66, 160, 0.5]`. |
+| Schlüssel    | Pflicht                                            | Wert             | Standard              | Was er macht                                                                                                                                                 |
+| ------------ | -------------------------------------------------- | ---------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `generator`  | ja                                                 | Text             | keiner                | Der passive Generatortyp. Der Fehler nennt die akzeptierten Namen.                                                                                           |
+| `multiplier` | eines von `multiplier`, `scaling` oder `basePower` | Zahl oder Text   | der Wert vor dem Pack | Eine Zahl von 0 bis 1000000 oder eines von `constant`, `solar`, `lunar` oder `wind`.                                                                         |
+| `scaling`    | eines von `multiplier`, `scaling` oder `basePower` | Array von Zahlen | der Wert vor dem Pack | Paare aus einer Leistungsschwelle (GP, 0 bis 1000000000, steigend) und einem Faktor (0 bis 1), etwa `[80, 0.66, 160, 0.5]`.                                  |
+| `basePower`  | eines von `multiplier`, `scaling` oder `basePower` | Zahl             | der Wert vor dem Pack | Eine Zahl von 0 bis 1000000, die Grundleistung des Generators in GP. Die Ausgabe wird mit diesem Wert geteilt durch die ursprüngliche Grundleistung skaliert |
 
 ### Botania
 
-Die Brücken von Botania laden nur, wenn Botania installiert ist. Die meisten sind einfache Brücken, die ihre Schlüssel in der Brückendatei nennen. Die Sonderblumen, die Lexikon-Einträge und die Lexikon-Seiten laufen über den Adapter `botania_native`, daher nennen ihre Brückendateien eine `machine` anstelle von `class`, `add` und `list`. Dies sind die bekannten Grenzen:
+Die Brücken von Botania laden nur, wenn Botania installiert ist. Die meisten sind einfache Brücken, die ihre Schlüssel in der Brückendatei nennen. Die Sonderblumen, die Trankarten, die Lexikon-Einträge, die Lexikon-Seiten und die Lexikon-Rezeptzuordnungen laufen über den Adapter `botania_native`, daher nennen ihre Brückendateien eine `machine` anstelle von `class`, `add` und `list`. Der Agglomerations-Multiblock und die Agglomerationsseiten von Botania Tweaks laufen über denselben Adapter (siehe unten bei Botania Tweaks). Dies sind die bekannten Grenzen:
 
 - Ein Entfernen über eine Item-Ausgabe entfernt auch die Ore-Dictionary-Rezepte, die dieses Item herstellen.
 - Das Entfernen einer Sonderblumen-Ausgabe (Blütenblatttiegel) entfernt jedes Blütenblatttiegel-Rezept für eine Sonderblume, da Ausgaben ohne NBT passen.
@@ -1041,6 +1296,9 @@ Die Brücken von Botania laden nur, wenn Botania installiert ist. Die meisten si
 - Ein Rezept, dessen Eingabe ein Flüssigkeitsbehälter ist, passt nie auf eine Auswahl nach Flüssigkeitsname.
 - Eine gesetzte Blume, deren Schlüssel entfernt wurde, bleibt in der Welt und tut nichts.
 - Lexikon-Rezeptseiten (Handwerk, Infusion, Rune, Blüte, Elfen) nehmen das erste Rezept, dessen Ausgabe Item und Meta des Eintrags trifft, ohne NBT; eine Handwerksseite nimmt eine `recipe`-ID oder eine Liste von IDs, eine Brauseite nimmt die Texte `brew` und `bottom`. Ein `remove` auf `botania:lexicon_entry` mit `input` auf `#<Kategoriename>` entfernt jeden Eintrag dieser Kategorie, und auf `botania:lexicon_page` mit `input` auf `#<Eintragsname>` entfernt die Seiten dieses Eintrags.
+- Eine Lexikon-Rezeptzuordnung bestimmt, welcher Eintrag und welche Seite das Lexikon für ein Item öffnet. Ein Entfernen nimmt nur die Zuordnung weg; die Seite bleibt.
+- Ein `remove` auf `botania:mana_infusion` mit `input` auf `#catalyst:<Block>` oder `#catalyst:<Block>:<Meta>` entfernt die Rezepte der gemeinsamen Liste, die diesen Katalysatorblock nutzen, etwa `#catalyst:botania:alchemycatalyst`; ein Rezept ohne Katalysator trifft das nie. Nur die Manainfusion hat die Katalysatorrolle.
+- Eine mit `mini` hinzugefügte Blume wird beim Neuladen zusammen mit ihrer Mini-Blume entfernt; das Entfernen einer Blume von Botania selbst entfernt ihre Chibi-Blume nicht, die unter ihrem eigenen Schlüssel bleibt.
 
 ```json
 {
@@ -1054,27 +1312,58 @@ Die Brücken von Botania laden nur, wenn Botania installiert ist. Die meisten si
 }
 ```
 
-| Brücke                     | Maschine                            | Eintragsschlüssel                                                                                                                                                                                                                                                                                                                                                       |
-| -------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `botania:apothecary`       | Blütenblatttiegel                   | `output`, ein Item; `inputs`, eine Liste von Zutaten                                                                                                                                                                                                                                                                                                                    |
-| `botania:brew`             | Trankarten                          | `brew`, ein Objekt mit `key`, `name`, `color`, `cost` und `effects`; `color` ist optional, Standard 16777215 (0xFFFFFF); jeder Effekt hat `potion`, `duration` und `amplifier`                                                                                                                                                                                          |
-| `botania:brew_recipe`      | Trankrezepte                        | `brew`, der Schlüssel einer Trankart; `inputs`, eine Liste von Zutaten                                                                                                                                                                                                                                                                                                  |
-| `botania:elven_trade`      | Elfenhandel                         | `outputs`, eine Liste von Items; `inputs`, eine Liste von Zutaten                                                                                                                                                                                                                                                                                                       |
-| `botania:flower_menu`      | Kreativ-Blumenmenü                  | `key`, der Schlüssel einer Sonderblume                                                                                                                                                                                                                                                                                                                                  |
-| `botania:flowers`          | Sonderblumen (Adapter)              | `key`; `class`, die Klasse der Blume; `mod`, optional, Standard `botania`                                                                                                                                                                                                                                                                                               |
-| `botania:knowledge`        | Lexikon-Wissensarten                | `id`; `color`, ein Farbname, optional, Standard `RESET`; `autoUnlock`, `true` oder `false`, optional, Standard `false`                                                                                                                                                                                                                                                  |
-| `botania:lexicon_category` | Lexikon-Kategorien                  | `name`; `icon`, ein Objekt mit `path`; `priority`, eine ganze Zahl, optional, Standard 5                                                                                                                                                                                                                                                                                |
-| `botania:lexicon_entry`    | Lexikon-Einträge (Adapter)          | `name`; `category`; `icon`, optional; `priority`, optional, `true` oder `false`; `knowledge`, optional, eine ID einer Wissensart; `extra`, ein Item oder eine Liste, optional                                                                                                                                                                                           |
-| `botania:lexicon_page`     | Lexikon-Seiten (Adapter)            | `entry`, der Name des Lexikon-Eintrags; `type`; `name`; `index`, optional; `resource` für ein Bild; `entity` und `size` für eine Entitätsseite, `size` eine ganze Zahl ab 1; `recipe` für eine Handwerksseite, eine ID oder eine Liste; `output` für eine Blüten-, Runen-, Infusions- oder Elfenseite, ein Item oder eine Liste; `brew` und `bottom` für eine Brauseite |
-| `botania:magnet_block`     | Schwarze Liste Mana-Magnet (Blöcke) | `block`, ein Blockname; `meta`, eine ganze Zahl                                                                                                                                                                                                                                                                                                                         |
-| `botania:magnet_item`      | Schwarze Liste Mana-Magnet (Items)  | `item`, ein Item                                                                                                                                                                                                                                                                                                                                                        |
-| `botania:mana_alchemy`     | Mana-Alchemie                       | `output`, ein Item; `input`, eine Zutat; `mana`, ganze Zahl, optional, Standard 100                                                                                                                                                                                                                                                                                     |
-| `botania:mana_conjuration` | Mana-Beschwörung                    | `output`, ein Item; `input`, eine Zutat; `mana`, ganze Zahl, optional, Standard 100                                                                                                                                                                                                                                                                                     |
-| `botania:mana_infusion`    | Manainfusion                        | `output`, ein Item; `input`, eine Zutat; `mana`, ganze Zahl, optional, Standard 100                                                                                                                                                                                                                                                                                     |
-| `botania:orechid`          | Orechid                             | `ore`, ein Erzname; `weight`, eine ganze Zahl                                                                                                                                                                                                                                                                                                                           |
-| `botania:orechid_ignem`    | Orechid Ignem                       | `ore`, ein Erzname; `weight`, eine ganze Zahl                                                                                                                                                                                                                                                                                                                           |
-| `botania:pure_daisy`       | Reines Gänseblümchen                | `input`, ein Blockzustand; `output`, ein Blockzustand; `time`, optional, eine ganze Zahl                                                                                                                                                                                                                                                                                |
-| `botania:rune_altar`       | Runenaltar                          | `output`, ein Item; `mana`, eine ganze Zahl; `inputs`, eine Liste von Zutaten                                                                                                                                                                                                                                                                                           |
+```json
+{
+  "bridge": "botania:mana_infusion",
+  "remove": [
+    { "input": "#catalyst:botania:conjurationcatalyst" }
+  ],
+  "add": [
+    { "output": "minecraft:emerald", "input": "minecraft:bone", "mana": 700, "catalyst": "botania:alchemycatalyst" }
+  ]
+}
+```
+
+```json
+{
+  "bridge": "botania:brew",
+  "add": [
+    {
+      "brew": {
+        "key": "mypack_quick",
+        "name": "mypack.quick",
+        "cost": 1200,
+        "incense": false,
+        "bloodPendant": false,
+        "effects": [{ "potion": "minecraft:speed", "duration": 200, "amplifier": 0 }]
+      }
+    }
+  ]
+}
+```
+
+| Brücke                     | Maschine                            | Eintragsschlüssel                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `botania:apothecary`       | Blütenblatttiegel                   | `output`, ein Item; `inputs`, eine Liste von Zutaten                                                                                                                                                                                                                                                                                                                                                                                    |
+| `botania:brew`             | Trankarten                          | `brew`, ein Objekt mit `key`, `name`, `color`, `cost`, `effects`, `incense` und `bloodPendant`; `color` ist optional, Standard 16777215 (0xFFFFFF); jeder Effekt hat `potion`, `duration` und `amplifier`; `incense` und `bloodPendant` sind optional, `true` oder `false`, Standard `true`; `false` hält die Trankart aus Räucherstäbchen bzw. aus dem Blutanhänger heraus. Ein Entfernen nimmt den Schlüssel der Trankart als `input` |
+| `botania:brew_recipe`      | Trankrezepte                        | `brew`, der Schlüssel einer Trankart; `inputs`, eine Liste von Zutaten                                                                                                                                                                                                                                                                                                                                                                  |
+| `botania:elven_trade`      | Elfenhandel                         | `outputs`, eine Liste von Items; `inputs`, eine Liste von Zutaten                                                                                                                                                                                                                                                                                                                                                                       |
+| `botania:flower_menu`      | Kreativ-Blumenmenü                  | `key`, der Schlüssel einer Sonderblume                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `botania:flowers`          | Sonderblumen (Adapter)              | `key`; `class`, die Klasse der Blume; `mod`, optional, Standard `botania`; `mini`, optional, die Klasse einer Mini-Blume, registriert als `<key>Chibi` mit ihrer Signatur, ihrem Eintrag in der Mini-Blumen-Tabelle und dem Manainfusionsrezept, das die Blume in sie verwandelt                                                                                                                                                        |
+| `botania:knowledge`        | Lexikon-Wissensarten                | `id`; `color`, ein Farbname, optional, Standard `RESET`; `autoUnlock`, `true` oder `false`, optional, Standard `false`                                                                                                                                                                                                                                                                                                                  |
+| `botania:lexicon_category` | Lexikon-Kategorien                  | `name`; `icon`, ein Objekt mit `path`; `priority`, eine ganze Zahl, optional, Standard 5                                                                                                                                                                                                                                                                                                                                                |
+| `botania:lexicon_entry`    | Lexikon-Einträge (Adapter)          | `name`; `category`; `icon`, optional; `priority`, optional, `true` oder `false`; `knowledge`, optional, eine ID einer Wissensart; `extra`, ein Item oder eine Liste, optional                                                                                                                                                                                                                                                           |
+| `botania:lexicon_page`     | Lexikon-Seiten (Adapter)            | `entry`, der Name des Lexikon-Eintrags; `type`; `name`; `index`, optional; `resource` für ein Bild; `entity` und `size` für eine Entitätsseite, `size` eine ganze Zahl ab 1; `recipe` für eine Handwerksseite, eine ID oder eine Liste; `output` für eine Blüten-, Runen-, Infusions- oder Elfenseite, ein Item oder eine Liste; `brew` und `bottom` für eine Brauseite                                                                 |
+| `botania:lexicon_mapping`  | Lexikon-Rezeptzuordnungen (Adapter) | `stack`, ein Item; `entry`, der Name des Lexikon-Eintrags; `page`, eine ganze Zahl von 0 bis zur letzten Seite des Eintrags. Ein Hinzufügen wird abgelehnt, wenn der Stack schon eine Zuordnung hat, der Eintrag unbekannt ist oder die Seite außerhalb liegt. Ein Entfernen nimmt das zugeordnete Item als `input`, oder `#<Eintragsname>` für alle Zuordnungen eines Eintrags                                                         |
+| `botania:magnet_block`     | Schwarze Liste Mana-Magnet (Blöcke) | `block`, ein Blockname; `meta`, eine ganze Zahl                                                                                                                                                                                                                                                                                                                                                                                         |
+| `botania:magnet_item`      | Schwarze Liste Mana-Magnet (Items)  | `item`, ein Item                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `botania:mana_alchemy`     | Mana-Alchemie                       | `output`, ein Item; `input`, eine Zutat; `mana`, ganze Zahl, optional, Standard 100                                                                                                                                                                                                                                                                                                                                                     |
+| `botania:mana_conjuration` | Mana-Beschwörung                    | `output`, ein Item; `input`, eine Zutat; `mana`, ganze Zahl, optional, Standard 100                                                                                                                                                                                                                                                                                                                                                     |
+| `botania:mana_infusion`    | Manainfusion                        | `output`, ein Item; `input`, eine Zutat; `mana`, ganze Zahl, optional, Standard 100; `catalyst`, ein Blockzustand, optional, etwa `botania:alchemycatalyst`                                                                                                                                                                                                                                                                             |
+| `botania:orechid`          | Orechid                             | `ore`, ein Erzname; `weight`, eine ganze Zahl                                                                                                                                                                                                                                                                                                                                                                                           |
+| `botania:orechid_ignem`    | Orechid Ignem                       | `ore`, ein Erzname; `weight`, eine ganze Zahl                                                                                                                                                                                                                                                                                                                                                                                           |
+| `botania:pure_daisy`       | Reines Gänseblümchen                | `input`, ein Blockzustand; `output`, ein Blockzustand; `time`, optional, eine ganze Zahl                                                                                                                                                                                                                                                                                                                                                |
+| `botania:rune_altar`       | Runenaltar                          | `output`, ein Item; `mana`, eine ganze Zahl; `inputs`, eine Liste von Zutaten                                                                                                                                                                                                                                                                                                                                                           |
 
 Ein `remove` über `input` nimmt Rezepte, die jede angegebene Eingabe enthalten; mit `exact: true` müssen die Eingaben des Rezepts genau der angegebenen Menge entsprechen.
 
@@ -1405,7 +1694,7 @@ Beim Elektrolyseur ist `input` eine Flüssigkeit mit optionaler Menge (1000, wen
 }
 ```
 
-Der Eintrag hat einen Schlüssel, `recipe`, ein Objekt mit `name` (ein Text), `result` (ein Item) und `ingredients`, einer Liste von Objekten, die je ein `stack` (ein Item) enthalten. Das `refresh` der Brücke entfernt ein Rezept über seinen `name`, bevor RDPL die Liste beim Neuladen wieder einsetzt. Ein `name` ohne Doppelpunkt bekommt den Namensraum `arcanearchives`, ein Name mit Namensraum behält seinen eigenen; ein doppelter Name wird abgelehnt. Ein `remove` geht über `input`, das auf die Stapel der Zutaten trifft, oder über `output`.
+Der Eintrag hat einen Schlüssel, `recipe`, ein Objekt mit `name` (ein Text), `result` (ein Item) und `ingredients`, einer Liste von Objekten, die je ein `stack`: ein Item oder ein Name `#ore` mit optionalem `* amount`, etwa `"#gemDiamond * 2"` enthalten. Das `refresh` der Brücke entfernt ein Rezept über seinen `name`, bevor RDPL die Liste beim Neuladen wieder einsetzt. Ein `name` ohne Doppelpunkt bekommt den Namensraum `arcanearchives`, ein Name mit Namensraum behält seinen eigenen; ein doppelter Name wird abgelehnt. Ein `remove` geht über `input`, das auf die Stapel der Zutaten trifft, oder über `output`.
 
 ### Arcane World
 
@@ -1620,7 +1909,7 @@ Die Brücken von Astral Sorcery laden nur, wenn Astral Sorcery installiert ist. 
 | `astralsorcery:altar`                       | Sternenlichtaltar (Adapter)                       | `tier`, eine von `discovery`, `attunement`, `constellation` oder `trait`; `id`; `output`; `rows`; `key`; `outer`, optional; `starlight`, optional, standardmäßig 1 und auf das Maximum der Stufe begrenzt; `constellation`, optional; `attunement_slots`, `constellation_slots` und `trait_slots` |
 | `astralsorcery:chalice_interaction`         | Kelch-Flüssigkeitsinteraktion                     | `probability`, optional, eine ganze Zahl, standardmäßig 1; `fluid1` und `fluid2`, Flüssigkeitsnamen; `action`, ein Objekt mit `chance1` und `chance2`, beide optional, standardmäßig 1.0, und `result`                                                                                            |
 | `astralsorcery:fountain`                    | Brunnen                                           | `fluid`, ein Flüssigkeitsname; `rarity`, eine ganze Zahl; `guaranteedAmount`, eine ganze Zahl; `additionalRandomAmount`, eine ganze Zahl                                                                                                                                                          |
-| `astralsorcery:grindstone`                  | Schleifstein                                      | `recipe`, ein Objekt mit `input`, ein Item; `output`, ein Item; `chance`, eine ganze Zahl; `doubleChance`, eine Zahl                                                                                                                                                                              |
+| `astralsorcery:grindstone`                  | Schleifstein                                      | `recipe`, ein Objekt mit `input`, ein Item, oder `inputOre`, ein Objekt mit `ore`, einem Ore-Dictionary-Namen; `output`, ein Item; `chance`, eine ganze Zahl; `doubleChance`, eine Zahl                                                                                                           |
 | `astralsorcery:infusion`                    | Sternenlicht-Infusion                             | `output`, ein Item; `input`, ein Item; `consumptionChance`, optional, eine Zahl, standardmäßig 0.05; `chalices`, optional, `true` oder `false`, standardmäßig `true`                                                                                                                              |
 | `astralsorcery:infusion_low`                | Infusion mit geringem Verbrauch                   | `output`, ein Item; `input`, ein Item; `consumptionChance`, optional, eine Zahl, standardmäßig 0.05; `chalices`, optional, `true` oder `false`, standardmäßig `true`                                                                                                                              |
 | `astralsorcery:light_transmutation`         | Lichttransmutation                                | `transmutation`, ein Objekt mit `input`, ein Blockzustand; `output`, ein Blockzustand; `cost`, eine Zahl; `constellation`, optional, der Name einer Hauptkonstellation                                                                                                                            |
@@ -1635,8 +1924,12 @@ Die Brücken von Astral Sorcery laden nur, wenn Astral Sorcery installiert ist. 
 | `astralsorcery:research`                    | Forschungsknoten (Adapter)                        | siehe Astral Sorcery Forschungen                                                                                                                                                                                                                                                                  |
 | `astralsorcery:constellation`               | Konstellationen und Signaturgegenstände (Adapter) | siehe Astral Sorcery Konstellationen                                                                                                                                                                                                                                                              |
 | `astralsorcery:perk_tree`                   | Perk-Baum (Adapter)                               | siehe Astral Sorcery Perk-Baum                                                                                                                                                                                                                                                                    |
+| `astralsorcery:stage_level_cap`             | Perk-Stufenlimit pro Game Stage                   | `stage`, ein Game-Stage-Name; `levelCap`, eine ganze Zahl von 1 bis 100                                                                                                                                                                                                                           |
+| `astralsorcery:stage_constellation`         | Konstellationsentdeckung pro Game Stage           | `stage`, ein Game-Stage-Name; `constellation`, der volle Konstellationsname, etwa `astralsorcery.constellation.discidia`                                                                                                                                                                          |
 
 `astralsorcery:light_transmutation_block` ist die Lichttransmutation für eine Block-Eingabe. `inputDisplay` ist Pflicht, da die Mod bei einer Block-Eingabe mit leerer Anzeige fehlschlägt. `astralsorcery:lightwell_nocolor` nimmt die Schlüssel des Lichtbrunnens ohne `color` und registriert keine Farbe, wie GroovyScript es tut. Wie bei `astralsorcery:light_transmutation` akzeptiert `constellation` nur Hauptkonstellationen.
+
+Der Schleifstein nimmt in seinem `recipe` entweder `input` oder `inputOre`; bei `inputOre` wird jedes Item dieses Ore-Dictionary-Eintrags gemahlen. `astralsorcery:stage_level_cap` und `astralsorcery:stage_constellation` brauchen Astral Sorcery, CraftTweaker und Game Stages zusammen, da die Mod sie nur dann liest. Ein Stufenlimit begrenzt die Perk-Stufe eines Spielers, solange er die Stage hält. Eine Konstellation mit mindestens einer aufgeführten Stage kann nur von einem Spieler entdeckt werden, der eine ihrer Stages hält; eine ohne Stage bleibt für alle offen.
 
 ### Astral Sorcery Konstellationen
 
@@ -1878,7 +2171,7 @@ Jeder Eintrag von `components` bei einem Meteor ist ein Objekt mit `weight`, ein
 
 ### Botania Tweaks
 
-Die Botania-Tweaks-Brücken laden nur, wenn Botania Tweaks installiert ist.
+Die Botania-Tweaks-Brücken laden nur, wenn Botania Tweaks installiert ist. Der Agglomerations-Multiblock und die Agglomerationsseiten gehen über den Adapter `botania_native`, daher nennen ihre Brückendateien eine `machine`.
 
 ```json
 {
@@ -1889,11 +2182,31 @@ Die Botania-Tweaks-Brücken laden nur, wenn Botania Tweaks installiert ist.
 }
 ```
 
-| Brücke                        | Schlüssel                                                                                                                                                                                                                                                                                          |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `botaniatweaks:agglomeration` | `inputs` (eine Liste von Zutaten), `output` (ein Stapel), `mana?`, `colorStart?`, `colorEnd?` (ganze Zahlen; mana standardmäßig 500000 und mindestens 1, die Farben 0), `center`, `edge`, `corner` (Blockzustände), `centerReplacement?`, `edgeReplacement?`, `cornerReplacement?` (Blockzustände) |
+```json
+{
+  "bridge": "botaniatweaks:agglomeration_multiblock",
+  "add": [
+    { "inputs": ["minecraft:flint"], "output": "minecraft:diamond", "mana": 4242, "checker": { "five": "minecraft:stone", "four": "minecraft:cobblestone" }, "allReplacement": "minecraft:air" }
+  ]
+}
+```
 
-Die drei `Replacement`-Schlüssel sind Blockzustände, die standardmäßig fehlen. Ein Entfernen per Zutat nimmt `#center:<Block>`, `#edge:<Block>` oder `#corner:<Block>`, jeweils mit optionalem `:<meta>`. `inputs` nimmt Items oder Ore-Namen, wie die Art `ingredient` es tut.
+```json
+{
+  "bridge": "botaniatweaks:agglomeration_page",
+  "add": [
+    { "entry": "botania.entry.terrasteel", "name": "mypack.page", "inputs": ["minecraft:flint"], "output": "minecraft:prismarine_shard" }
+  ]
+}
+```
+
+| Brücke                                   | Schlüssel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `botaniatweaks:agglomeration`            | `inputs` (eine Liste von Zutaten), `output` (ein Stapel), `mana?`, `colorStart?`, `colorEnd?` (ganze Zahlen; mana standardmäßig 500000 und mindestens 1, die Farben 0), `center`, `edge`, `corner` (Blockzustände), `centerReplacement?`, `edgeReplacement?`, `cornerReplacement?` (Blockzustände)                                                                                                                                                                                                                                                                                                                                                                         |
+| `botaniatweaks:agglomeration_multiblock` | `inputs` (Items oder `#Ore`-Namen), `output` (ein Item), `mana?`, `colorStart?`, `colorEnd?` (mana standardmäßig 500000 und mindestens 1, die Farben standardmäßig 255 und 65280); der Multiblock als `center`, `edge`, `corner` oder `all`, oder `checker` (ein Objekt mit `five` für Mitte und Ecken und `four` für die Kanten), in einer der drei Formen, ohne Angabe Lebendgestein in der Mitte, Lapislazuliblock an den Kanten und Lebendgestein in den Ecken; der Ersatz als `centerReplacement`, `edgeReplacement`, `cornerReplacement` (jeweils optional) oder `allReplacement`, oder `checkerReplacement`. Ein Block ist `<Mod>:<Block>` mit optionalem `:<Meta>` |
+| `botaniatweaks:agglomeration_page`       | `entry`, der Name des Lexikon-Eintrags; `name`; `index?` (Standard hinter der letzten Seite) und dieselben Rezeptschlüssel wie `botaniatweaks:agglomeration_multiblock`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+
+Die drei `Replacement`-Schlüssel sind Blockzustände, die standardmäßig fehlen. Ein Entfernen per Zutat nimmt `#center:<Block>`, `#edge:<Block>` oder `#corner:<Block>`, jeweils mit optionalem `:<meta>`. `inputs` nimmt Items oder Ore-Namen, wie die Art `ingredient` es tut. Ein Entfernen auf `botaniatweaks:agglomeration` nimmt außerdem `#mana:<Menge>` sowie `#centerReplacement:<Block>`, `#edgeReplacement:<Block>` und `#cornerReplacement:<Block>`, und mit `"exact": true` trifft es das ganze Rezept, wie das Entfernen von CraftTweaker, das die Farben ignoriert. Um einen Block beim Abschluss des Rezepts zu verbrauchen (`consumeCenter` von CraftTweaker), gibt man dem Ersatz `minecraft:air`. Die Brücken `agglomeration_multiblock` und `agglomeration_page` entfernen über ihr Input- und Output-Item; ein Entfernen auf der Seiten-Brücke nimmt `#<Eintragsname>` oder den Seitennamen und entfernt auch die Lexikon-Zuordnung des Items.
 
 ### Botanic Additions
 
@@ -2091,26 +2404,26 @@ Die Factory-Tech-Brücken laden nur, wenn Factory Tech installiert ist. Die Brü
 }
 ```
 
-| Brücke                          | Schlüssel                                                                                                                                |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `factorytech:agitator`          | `input?` (ein Stapel), `output?` (ein Stapel), `fluidOut?` (eine Flüssigkeit), `fluidA` (eine Flüssigkeit), `fluidB?` (eine Flüssigkeit) |
-| `factorytech:centrifuge`        | `input` (ein Stapel), `outputs` (eine Liste von Stapeln), `bad?` (true oder false)                                                       |
-| `factorytech:compressor`        | `input` (ein Stapel), `fluidIn?` (eine Flüssigkeit), `output` (ein Stapel)                                                               |
-| `factorytech:crucible`          | `input` (ein Stapel), `output` (eine Flüssigkeit)                                                                                        |
-| `factorytech:deep_drill`        | `output` (ein Stapel), `weight?` (eine Zahl, standardmäßig 0)                                                                            |
-| `factorytech:disassembler`      | `entity` (ein Registername eines lebenden Wesens), `outputs` (eine Liste von Stapeln)                                                    |
-| `factorytech:electroplater`     | `input` (ein Stapel), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
-| `factorytech:grindstone`        | `input` (ein Stapel), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
-| `factorytech:hightechfurnace`   | `input` (ein Stapel), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
-| `factorytech:magnet_centrifuge` | `input` (ein Stapel), `outputs` (eine Liste von Stapeln), `bad?` (true oder false)                                                       |
-| `factorytech:magnetizer`        | `input` (ein Stapel), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
-| `factorytech:metalcutter`       | `input` (ein Stapel), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
-| `factorytech:oredrill`          | `input` (ein Stapel), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
-| `factorytech:reclaimer`         | `input` (ein Stapel), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
-| `factorytech:refrigerator`      | `input` (eine Flüssigkeit), `output` (ein Stapel)                                                                                        |
-| `factorytech:river_grate`       | `weight?` (eine Zahl, standardmäßig 0), `output` (ein Stapel), `bad?` (true oder false)                                                  |
-| `factorytech:saw`               | `input` (ein Stapel), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
-| `factorytech:temperer`          | `input` (ein Stapel), `output` (ein Stapel), `time?` (eine ganze Zahl, standardmäßig 5)                                                  |
+| Brücke                          | Schlüssel                                                                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `factorytech:agitator`          | `input?` (ein Stapel oder ein `#ore`-Name), `output?` (ein Stapel), `fluidOut?` (eine Flüssigkeit), `fluidA` (eine Flüssigkeit), `fluidB?` (eine Flüssigkeit) |
+| `factorytech:centrifuge`        | `input` (ein Stapel oder ein `#ore`-Name), `outputs` (eine Liste von Stapeln), `bad?` (true oder false)                                                       |
+| `factorytech:compressor`        | `input` (ein Stapel oder ein `#ore`-Name), `fluidIn?` (eine Flüssigkeit), `output` (ein Stapel)                                                               |
+| `factorytech:crucible`          | `input` (ein Stapel oder ein `#ore`-Name), `output` (eine Flüssigkeit)                                                                                        |
+| `factorytech:deep_drill`        | `output` (ein Stapel), `weight?` (eine Zahl, standardmäßig 0)                                                                                                 |
+| `factorytech:disassembler`      | `entity` (ein Registername eines lebenden Wesens), `outputs` (eine Liste von Stapeln)                                                                         |
+| `factorytech:electroplater`     | `input` (ein Stapel oder ein `#ore`-Name), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
+| `factorytech:grindstone`        | `input` (ein Stapel oder ein `#ore`-Name), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
+| `factorytech:hightechfurnace`   | `input` (ein Stapel oder ein `#ore`-Name), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
+| `factorytech:magnet_centrifuge` | `input` (ein Stapel oder ein `#ore`-Name), `outputs` (eine Liste von Stapeln), `bad?` (true oder false)                                                       |
+| `factorytech:magnetizer`        | `input` (ein Stapel oder ein `#ore`-Name), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
+| `factorytech:metalcutter`       | `input` (ein Stapel oder ein `#ore`-Name), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
+| `factorytech:oredrill`          | `input` (ein Stapel oder ein `#ore`-Name), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
+| `factorytech:reclaimer`         | `input` (ein Stapel oder ein `#ore`-Name), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
+| `factorytech:refrigerator`      | `input` (eine Flüssigkeit), `output` (ein Stapel)                                                                                                             |
+| `factorytech:river_grate`       | `weight?` (eine Zahl, standardmäßig 0), `output` (ein Stapel), `bad?` (true oder false)                                                                       |
+| `factorytech:saw`               | `input` (ein Stapel oder ein `#ore`-Name), `output` (ein Stapel), `bad?` (true oder false)                                                                    |
+| `factorytech:temperer`          | `input` (ein Stapel oder ein `#ore`-Name), `output` (ein Stapel), `time?` (eine ganze Zahl, standardmäßig 5)                                                  |
 
 Ein fehlender `bad?`-Schalter gilt als false, bei jeder Maschine, die einen nimmt, die Zentrifugen eingeschlossen. Die Werte `weight` von Bohrer und Flussrost sind Zahlen ab 0, standardmäßig 0. Ein Zerlegereintrag wird über die Wesen-ID gefunden und entfernt, etwa `minecraft:zombie`, und sein `entity` muss ein lebendes Wesen sein.
 

@@ -52,6 +52,7 @@ public final class BridgeMatch {
     private static final String INPUT = "input";
     private static final String OUTPUT = "output";
     private static final String SHAPE = "shape";
+    private static final String VALUE_PREFIX = "value:";
     private static final String ARMOR_PLUS_SHAPELESS = "com.sofodev.armorplus.api.crafting.base.BaseShapelessOreRecipe";
     private static final List<String> REMOVE_KEYS = Collections.unmodifiableList(Arrays.asList(INPUT, OUTPUT, SHAPE, EXACT));
     private static final Object ABSENT = new Object();
@@ -165,14 +166,18 @@ public final class BridgeMatch {
     private static void eachLeaf(RecipeBridge bridge, Object entry, List<String> paths, String side, BiConsumer<String, Object> sink) {
         RecipeBridge.ListSpec list = bridge.list();
         if (list != null && list.lacks(entry)) { return; }
+        BridgeStore store = list != null && list.keyed() ? RecipeBridges.storeOf(bridge.id()) : null;
         for (String path : paths) {
-            Object value = BridgePath.walk(entry, path);
+            boolean fromValue = store != null && path.startsWith(VALUE_PREFIX);
+            Object root = fromValue ? store.valueOf(entry) : entry;
+            if (root == null) { continue; }
+            Object value = BridgePath.walk(root, fromValue ? path.substring(VALUE_PREFIX.length()) : path);
             if (value == null) { continue; }
             if (value == BridgePath.MISSING) {
                 String key = bridge.id() + '#' + side;
                 boolean first;
                 synchronized (TOLD) { first = TOLD.add(key); }
-                if (first) { ContentLog.LOGGER.error("Recipe bridge {}: {} path {} does not resolve on {}, so the selector cannot read it", bridge.id(), side, path, entry.getClass().getName()); }
+                if (first) { ContentLog.LOGGER.error("Recipe bridge {}: {} path {} does not resolve on {}, so the selector cannot read it", bridge.id(), side, path, root.getClass().getName()); }
                 continue;
             }
             sink.accept(path, value);
@@ -188,6 +193,7 @@ public final class BridgeMatch {
         else if (value instanceof String) { into.ore((String) value); }
         else if (value instanceof FluidStack) { fluid(((FluidStack) value).getFluid(), into); }
         else if (value instanceof Fluid) { fluid((Fluid) value, into); }
+        else if (value instanceof Enum) { into.names.add(((Enum<?>) value).name()); }
         else if (value instanceof IBlockState) { block((IBlockState) value, into); }
         else if (value instanceof Block) { block(((Block) value).getDefaultState(), into); }
         else if (value instanceof Ingredient) { collect(bridge, path, ((Ingredient) value).getMatchingStacks(), into); }
@@ -325,12 +331,16 @@ public final class BridgeMatch {
             this.shaped = shaped;
         }
 
-        @Nullable public static Remove read(JsonObject remove, String where) {
-            Json.unknownKeys(remove, where, REMOVE_KEYS);
+        @Nullable public static Remove read(JsonObject remove, String where) { return read(remove, where, Collections.emptyList()); }
+
+        @Nullable public static Remove read(JsonObject remove, String where, List<String> extra) {
+            List<String> known = new ArrayList<>(REMOVE_KEYS);
+            known.addAll(extra);
+            Json.unknownKeys(remove, where, known);
             Side input = side(remove, INPUT, where);
             Side output = side(remove, OUTPUT, where);
             Boolean shaped = shape(remove, where);
-            if (input == null && output == null && shaped == null) {
+            if (input == null && output == null && shaped == null && Json.present(remove, extra).isEmpty()) {
                 ContentLog.LOGGER.error("{} has a remove object with no usable input, output or shape, ignoring it", where);
                 return null;
             }

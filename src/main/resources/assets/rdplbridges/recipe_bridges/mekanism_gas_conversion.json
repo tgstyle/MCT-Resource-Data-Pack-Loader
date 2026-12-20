@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:gas_conversion",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.GasConversionHandler",
+  "add": { "method": "addGasMapping", "args": ["item:stack?", "ore:string?", "gas:lookup:mekanism.api.gas.GasRegistry.getGas", "amount:int"] },
+  "list": { "field": "ingredientToGas", "by": "key", "input": ["stack|oreDict"], "output": [] }
+}

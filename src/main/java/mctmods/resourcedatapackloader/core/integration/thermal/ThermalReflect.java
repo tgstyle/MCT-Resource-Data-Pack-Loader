@@ -2,9 +2,14 @@ package mctmods.resourcedatapackloader.core.integration.thermal;
 
 import mctmods.resourcedatapackloader.core.util.bridge.AdapterReflect;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import javax.annotation.Nullable;
+import net.minecraft.item.ItemStack;
 
 final class ThermalReflect {
     private static final String BASE = "cofh.thermalexpansion.util.managers.";
@@ -25,6 +30,17 @@ final class ThermalReflect {
         Method method = pick(type, name, args);
         method.setAccessible(true);
         return method.invoke(target, args);
+    }
+
+    static ItemStack morbTag(Class<?> morb, ItemStack container, String entity) throws ReflectiveOperationException {
+        MethodHandle handle = MethodHandles.publicLookup().findStatic(morb, "setTag", MethodType.methodType(ItemStack.class, ItemStack.class, String.class, boolean.class));
+        try {
+            return (ItemStack) handle.invokeExact(container, entity, false);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new InvocationTargetException(e);
+        }
     }
 
     static Object create(String name, Object... args) throws ReflectiveOperationException {

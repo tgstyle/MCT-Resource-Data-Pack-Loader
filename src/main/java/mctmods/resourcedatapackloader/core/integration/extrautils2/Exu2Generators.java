@@ -1,33 +1,23 @@
 package mctmods.resourcedatapackloader.core.integration.extrautils2;
 
-import mctmods.resourcedatapackloader.core.util.ReflectionUtil;
 import mctmods.resourcedatapackloader.core.util.bridge.AdapterJson;
 import mctmods.resourcedatapackloader.core.util.bridge.AdapterReflect;
-import mctmods.resourcedatapackloader.core.util.bridge.AdapterTarget;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.oredict.OreDictionary;
 
-final class Exu2Generators implements AdapterTarget {
+final class Exu2Generators extends Exu2Registry {
     private static final String SLOTS = "com.rwtema.extrautils2.api.machine.XUMachineGenerators";
-    private static final String MACHINE = "com.rwtema.extrautils2.api.machine.Machine";
-    private static final String REGISTRY = "com.rwtema.extrautils2.api.machine.MachineRecipeRegistry";
     private static final String BUILDER = "com.rwtema.extrautils2.api.machine.RecipeBuilder";
-    private static final String BASE = "com.rwtema.extrautils2.machine.EnergyBaseRecipe$EnergyBaseItem";
-    private static final String GENERIC = "com.rwtema.extrautils2.recipes.GenericMachineRecipe";
     private static final String REF = "com.rwtema.extrautils2.utils.datastructures.ItemRef";
     private static final List<String> FUEL_MACHINES = Collections.unmodifiableList(Arrays.asList("tnt", "pink", "netherstar", "ender", "dragon", "ice", "death"));
     private static final List<String> BUILT_MACHINES = Collections.unmodifiableList(Arrays.asList("lava", "redstone", "slime"));
@@ -38,59 +28,8 @@ final class Exu2Generators implements AdapterTarget {
 
     static boolean knows(String name) { return FUEL_MACHINES.contains(name) || BUILT_MACHINES.contains(name); }
 
-    private Object machine() throws ReflectiveOperationException {
+    @Override Object machine() throws ReflectiveOperationException {
         return Objects.requireNonNull(AdapterReflect.field(AdapterReflect.type(SLOTS), name.toUpperCase(Locale.ROOT) + "_GENERATOR"));
-    }
-
-    private Object registry() throws ReflectiveOperationException {
-        return Objects.requireNonNull(AdapterReflect.access(AdapterReflect.type(MACHINE), "recipes_registry").get(machine()));
-    }
-
-    private List<?> slots(String member) throws ReflectiveOperationException {
-        return (List<?>) Objects.requireNonNull(AdapterReflect.access(AdapterReflect.type(MACHINE), member).get(machine()));
-    }
-
-    @Override public List<Object> entries() throws ReflectiveOperationException {
-        List<Object> found = new ArrayList<>();
-        for (Object recipe : (Iterable<?>) registry()) { found.add(recipe); }
-        return found;
-    }
-
-    @Override public List<Object> inputs(Object entry) throws ReflectiveOperationException {
-        List<Object> found = new ArrayList<>();
-        if (AdapterReflect.type(BASE).isInstance(entry)) {
-            Object ref = Objects.requireNonNull(AdapterReflect.access(AdapterReflect.type(BASE), "itemRef").get(entry));
-            Collection<Object> stacks = ReflectionUtil.cast(Objects.requireNonNull(AdapterReflect.call(ref, "getSubItems")));
-            found.addAll(stacks);
-        }
-        else if (AdapterReflect.type(GENERIC).isInstance(entry)) {
-            Map<Object, List<Object>> items = ReflectionUtil.cast(Objects.requireNonNull(AdapterReflect.access(AdapterReflect.type(GENERIC), "inputItemStackMap").get(entry)));
-            for (List<Object> stacks : items.values()) { found.addAll(stacks); }
-            Map<Object, List<String>> fluids = ReflectionUtil.cast(Objects.requireNonNull(AdapterReflect.access(AdapterReflect.type(GENERIC), "inputFluidStackMap").get(entry)));
-            for (List<String> names : fluids.values()) {
-                for (String fluidName : names) {
-                    Fluid fluid = FluidRegistry.getFluid(fluidName);
-                    if (fluid != null) { found.add(new FluidStack(fluid, 1)); }
-                }
-            }
-        }
-        return found;
-    }
-
-    @Override public List<Object> outputs(Object entry) { return Collections.emptyList(); }
-
-    @Override public int remove(Object entry) throws ReflectiveOperationException {
-        int index = entries().indexOf(entry);
-        if (index < 0) { return -1; }
-        return Boolean.TRUE.equals(AdapterReflect.call(registry(), "removeRecipe", entry)) ? index : -1;
-    }
-
-    @Override public void restore(Object entry, int index) throws ReflectiveOperationException {
-        Object registry = registry();
-        AdapterReflect.call(registry, "addRecipe", entry);
-        List<Object> live = ReflectionUtil.cast(Objects.requireNonNull(AdapterReflect.access(AdapterReflect.type(REGISTRY), "recipes").get(registry)));
-        live.remove(live.size() - 1);
-        live.add(Math.min(Math.max(index, 0), live.size()), entry);
     }
 
     @Override public void add(JsonObject entry, String where) throws ReflectiveOperationException {

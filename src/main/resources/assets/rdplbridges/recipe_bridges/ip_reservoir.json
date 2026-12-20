@@ -2,7 +2,16 @@
   "id": "immersivepetroleum:reservoir",
   "requires": ["immersivepetroleum"],
   "class": "flaxbeard.immersivepetroleum.api.crafting.PumpjackHandler",
-  "add": { "method": "addReservoir", "args": ["name:string", "fluid:string", "minSize:int", "maxSize:int", "replenishRate:int", "weight:int"] },
+  "add": {
+    "method": "addReservoir",
+    "args": ["name:string", "fluid:string", "minSize:int", "maxSize:int", "replenishRate:int", "weight:int"],
+    "then": [
+      { "set": "dimensionWhitelist", "args": ["dimensionWhitelist:list:int?"] },
+      { "set": "dimensionBlacklist", "args": ["dimensionBlacklist:list:int?"] },
+      { "set": "biomeWhitelist", "args": ["biomeWhitelist:list:string?"] },
+      { "set": "biomeBlacklist", "args": ["biomeBlacklist:list:string?"] }
+    ]
+  },
   "list": { "field": "reservoirList", "by": "key", "input": ["name"], "output": ["fluid"] },
   "refresh": { "method": "recalculateChances", "args": ["mute:boolean"] },
   "refresh_with": { "mute": false }

@@ -1,0 +1,13 @@
+{
+  "id": "ie:thermoelectric_item",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.energy.ThermoelectricHandler",
+  "add": {
+    "method": "registerSource",
+    "args": [
+      { "name": "source", "kind": "object", "class": "blusunrize.immersiveengineering.api.crafting.IngredientStack", "args": ["item:stack"] },
+      "kelvin:int"
+    ]
+  },
+  "list": { "field": "temperatureMap", "by": "key", "input": ["this"], "output": [] }
+}

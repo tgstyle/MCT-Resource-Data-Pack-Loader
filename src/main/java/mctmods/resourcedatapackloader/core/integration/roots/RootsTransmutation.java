@@ -18,7 +18,7 @@ import net.minecraft.util.ResourceLocation;
 final class RootsTransmutation extends RootsMapTarget {
     private static final String RECIPE = "epicsquid.roots.recipe.TransmutationRecipe";
 
-    RootsTransmutation() { super("transmutationRecipes", "transmutation", "name", "start", "state", "output"); }
+    RootsTransmutation() { super("transmutationRecipes", "transmutation", "name", "start", "state", "output", "condition"); }
 
     @Override public List<Object> inputs(Object entry) throws ReflectiveOperationException {
         Object predicate = Objects.requireNonNull(AdapterReflect.call(entry, "getStartPredicate"));
@@ -38,10 +38,12 @@ final class RootsTransmutation extends RootsMapTarget {
 
     @Override @Nullable Object build(JsonObject entry, ResourceLocation name, String where) throws ReflectiveOperationException {
         if (entry.has("state") == entry.has("output")) { return AdapterJson.fail(where, "exactly one of state and output is required"); }
-        IBlockState start = RootsNames.state(entry, "start", where);
-        if (start == null) { return null; }
-        Object recipe = AdapterReflect.create(AdapterReflect.type(RECIPE), RootsNames.predicate(start));
+        Object start = RootsPredicates.state(entry.get("start"), "start", where);
+        Object condition = entry.has("condition") ? RootsPredicates.condition(entry.get("condition"), where) : null;
+        if (start == null || entry.has("condition") && condition == null) { return null; }
+        Object recipe = AdapterReflect.create(AdapterReflect.type(RECIPE), start);
         AdapterReflect.call(recipe, "setRegistryName", name);
+        if (condition != null) { AdapterReflect.call(recipe, "condition", condition); }
         if (entry.has("state")) {
             IBlockState result = RootsNames.state(entry, "state", where);
             if (result == null) { return null; }

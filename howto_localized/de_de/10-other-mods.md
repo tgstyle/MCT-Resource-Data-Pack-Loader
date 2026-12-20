@@ -157,36 +157,102 @@ Die Datei heißt, wie du willst; nur der Ordner wird gelesen, und mehrere Dateie
 ```json
 {
   "requires": ["tconstruct"],
+  "removeMaterials": ["paper"],
   "materials": [
     {
-      "id": "ruby",
+      "id": "rubymetal",
       "color": "#E0115F",
-      "head": { "durability": 300, "speed": 6.0, "attack": 3.0, "level": 2 },
-      "handle": { "modifier": 1.1, "durability": 50 },
-      "extra": { "durability": 80 },
-      "bow": { "drawSpeed": 1.0, "range": 1.0, "damage": 0.0 },
-      "traits": ["dense"],
+      "displayName": "Ruby Metal",
+      "craftable": true,
       "ore": "ingotRuby",
-      "fluid": "ruby"
+      "repair": [{ "ore": "ingotRuby", "needed": 1, "matched": 1 }],
+      "shard": { "item": "minecraft:quartz" },
+      "head": { "durability": 400, "speed": 5.0, "attack": 4.0, "level": 2 },
+      "handle": { "modifier": 1.2, "durability": 30 },
+      "extra": { "durability": 60 },
+      "bowString": { "modifier": 1.3 },
+      "arrowShaft": { "modifier": 0.8, "bonusAmmo": 5 },
+      "fletching": { "accuracy": 0.9, "modifier": 1.1 },
+      "traits": ["dense"]
     }
+  ],
+  "edits": [
+    { "id": "flint", "head": { "durability": 999 } },
+    { "id": "stone", "removeTraits": ["cheap"] }
   ]
 }
 ```
 
-| Schlüssel  | Pflicht | Wert                | Standard | Was er bewirkt                                                                                                                                            |
-| ---------- | ------- | ------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires` | nein    | Liste von Text      | keiner   | Mod-IDs, Pack-Namespaces oder `config:`-Optionen, die vorhanden sein müssen                                                                               |
-| `id`       | ja      | Text                | keiner   | Die ID des Materials, klein geschrieben und ohne Leerzeichen. Eine ID, die Tinkers schon hat, wird protokolliert und übersprungen                         |
-| `color`    | nein    | `#RRGGBB`           | weiß     | Die Farbe des Materials bei der Darstellung der Werkzeuge                                                                                                 |
-| `head`     | nein    | Objekt              | keiner   | Kopfwerte: `durability` (Standard 100), `speed` (1.0), `attack` (1.0) und `level`, die Abbaustufe (0). Fehlt das Objekt, bekommt das Material keinen Kopf |
-| `handle`   | nein    | Objekt              | keiner   | Griffwerte: `modifier`, ein Haltbarkeitsmultiplikator (1.0), und `durability` (0). Fehlt das Objekt, bekommt das Material keinen Griff                    |
-| `extra`    | nein    | Objekt              | keiner   | Werte für Zusatzteile: `durability` (0). Fehlt das Objekt, bekommt das Material kein Zusatzteil                                                           |
-| `bow`      | nein    | Objekt              | keiner   | Bogenwerte: `drawSpeed` (1.0), `range` (1.0) und `damage` (0.0). Fehlt das Objekt, bekommt das Material kein Bogenteil                                    |
-| `traits`   | nein    | Liste von Text      | keiner   | IDs von Tinkers-Eigenschaften, die das Material standardmäßig hat. Eine unbekannte Eigenschaft wird protokolliert und übersprungen, die übrigen gelten    |
-| `ore`      | nein    | Ore-Dictionary-Name | keiner   | Das Barrenitem des Materials und das Item, das dafür angezeigt wird. Den vollen Namen angeben, etwa `ingotRuby`                                           |
-| `fluid`    | nein    | Flüssigkeitsname    | keiner   | Eine registrierte Flüssigkeit, die das Material gießbar macht. Eine nicht registrierte Flüssigkeit überspringt das ganze Material                         |
+Oberste Schlüssel:
 
-Der Name, der für ein Material angezeigt wird, ist der Lang-Schlüssel `material.<id>`, den die Lang-Datei des Packs setzt. RDPL fügt kein Schmelzrezept für den Barren hinzu; Tinkers baut das Gussrezept des Teils selbst aus der Flüssigkeit. Die Flüssigkeit muss registriert sein, bevor RDPL die Datei liest, was eine Flüssigkeit aus einem Pack ist, doch das ist in einem Lauf noch nicht geprüft. Mit `vanillaClients` auf `true` wird hier nichts registriert, wie bei jedem anderen Inhalt, der dem Spiel etwas hinzufügt.
+| Schlüssel         | Bedeutung                                                                                                                                                        |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`        | Mod-IDs, die geladen sein müssen, wie in jeder Inhaltsdatei                                                                                                      |
+| `removeMaterials` | Material-IDs, die aus Tinkers entfernt werden. Läuft als Erstes in der Datei, daher kann eine Datei ein Material entfernen und eines mit derselben ID hinzufügen |
+| `materials`       | Neue Materialien, unten. Eine ID, die schon existiert, wird mit einem Fehler übersprungen; dafür `edits` nutzen                                                  |
+| `edits`           | Änderungen an schon vorhandenen Materialien, unten. Läuft nach `materials`                                                                                       |
+
+Schlüssel eines `materials`-Eintrags:
+
+| Schlüssel     | Bedeutung                                                                                                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | Klein geschrieben, ohne Leerzeichen. Pflicht                                                                                                                                                 |
+| `color`       | Farbe als `#RRGGBB`. Standard weiß                                                                                                                                                           |
+| `displayName` | Name, der im Spiel angezeigt wird. Ohne ihn sucht Tinkers `material.<id>.name` in einer Sprachdatei                                                                                          |
+| `craftable`   | `true` lässt das Material im Teilebauer aus seinen Items herstellen. Standard `false`                                                                                                        |
+| `fluid`       | Name einer registrierten Flüssigkeit; das Material wird gießbar. Eine unbekannte Flüssigkeit überspringt das Material                                                                        |
+| `ore`         | Ore-Dictionary-Name des Barrens; zugleich das Vertreter-Item                                                                                                                                 |
+| `repair`      | Liste von Reparatur-Items. Jedes hat `ore` oder `item` (mit optionalem `meta`), `needed` (verbrauchte Items, Standard 1) und `matched` (Barren mit Reparaturwert, die es ergibt, Standard 1) |
+| `shard`       | `{"item": "mod:name", "meta": 0}`, das Item, das als Scherbe zurückkommt (einen halben Barren wert)                                                                                          |
+| `traits`      | IDs vorhandener Eigenschaften, die als Standardeigenschaften hinzukommen                                                                                                                     |
+| Werteblöcke   | Unten aufgeführt                                                                                                                                                                             |
+
+Werteblöcke werden in `materials` und in `edits` genutzt. In einer Änderung behält ein weggelassenes Feld den aktuellen Wert des Materials; bei einem neuen Material bekommt es den Standardwert.
+
+| Schlüssel                | Felder (Standard)                                                                                                                                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `head`                   | `durability` (100), `speed` (1.0), `attack` (1.0), `level` (0)                                                                                                                                                                                 |
+| `handle`                 | `modifier` (1.0), `durability` (0)                                                                                                                                                                                                             |
+| `extra`                  | `durability` (0)                                                                                                                                                                                                                               |
+| `bow`                    | `drawSpeed` (1.0), `range` (1.0), `damage` (0.0)                                                                                                                                                                                               |
+| `bowString`              | `modifier` (1.0)                                                                                                                                                                                                                               |
+| `projectile`             | `{}`; markiert das Material als nutzbar für Projektilköpfe. Ein Kopfwert fügt es von selbst hinzu                                                                                                                                              |
+| `arrowShaft`             | `modifier` (1.0), `bonusAmmo` (0)                                                                                                                                                                                                              |
+| `fletching`              | `accuracy` (1.0), `modifier` (1.0)                                                                                                                                                                                                             |
+| `core`, `plates`, `trim` | Werte von Construct's Armory: `core` `durability` (1.0) und `defense` (0.0); `plates` `modifier` (1.0), `durability` (0.0), `toughness` (0.0); `trim` `durability` (0.0). Ohne geladenes Construct's Armory wird mit einem Fehler übersprungen |
+
+Schlüssel eines `edits`-Eintrags:
+
+| Schlüssel      | Bedeutung                                                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | Ein vorhandenes Material. Eine unbekannte ID überspringt den Eintrag. Pflicht                                               |
+| Werteblöcke    | Ersetzen diesen Werteblock; weggelassene Felder bleiben, wie sie sind. Ein Wert, den das Material nicht hatte, wird ergänzt |
+| `traits`       | IDs vorhandener Eigenschaften, die als Standardeigenschaften hinzukommen                                                    |
+| `removeTraits` | Eigenschafts-IDs, die aus dem Material entfernt werden, aus jeder Werteliste                                                |
+
+Edits laufen beim Start von RDPL. Construct's Armory fügt den Vanilla-Materialien in seiner eigenen Initialisierung seine Rüstungseigenschaften hinzu, daher hält das Entfernen einer davon womöglich nicht; die Rüstungswerte sind davon nicht betroffen.
+
+RDPL fügt kein Schmelzrezept für den Barren hinzu; Tinkers baut das Gussrezept des Teils selbst aus der Flüssigkeit. Mit `vanillaClients` auf `true` wird hier nichts registriert, wie bei jedem anderen Inhalt, der dem Spiel etwas hinzufügt.
+
+Protokollzeilen:
+
+- `Loaded N Tinkers material(s)`, `Loaded N Tinkers material edit(s)` und `Loaded N Tinkers material removal(s)`, sobald alle Dateien gelesen sind.
+- `Tinkers material <id> in <file> cannot be removed, since it does not exist`
+- `Tinkers edit in <file> names the material '<id>', which does not exist, skipping it`
+- `Tinkers material <id> in <file> has no trait <trait> to remove`
+- `Tinkers material <id> in <file> names the unknown trait <trait>, skipping the trait`
+- `Tinkers material <id> in <file> has a repair item with no ore and no registered item '<item>', skipping it`
+- `Tinkers material <id> in <file> names the shard item '<item>', which is not registered, skipping the shard`
+- `Tinkers material <id> in <file> has armor stats, which need Construct's Armory, skipping them`
+
+Nicht berücksichtigt:
+
+| Element                                              | Warum                                                                                                                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Eine neue Eigenschaft definieren                     | Eine Tinkers-Eigenschaft ist Java-Code (eine Unterklasse von `ModifierTrait`), kann also keine Daten sein. Ein Material nutzt vorhandene Eigenschaften |
+| Versteckte Materialien                               | Tinkers entfernt versteckte Materialien am Ende der Nachinitialisierung, außer eine Tinkers-Integration zeigt sie, und eine Integration ist Code       |
+| Lokalisierungsfunktion                               | Eine Skriptfunktion; `displayName` deckt einen festen Namen ab                                                                                         |
+| Eine Eigenschaft aus der gesamten Registry entfernen | Nur das Entfernen aus einem Material ist Daten                                                                                                         |
 
 ## Mekanism-Infusionstypen
 
@@ -199,6 +265,7 @@ Die Datei heißt, wie du willst; nur der Ordner wird gelesen, und mehrere Dateie
 ```json
 {
   "requires": ["mekanism"],
+  "remove": ["fungi"],
   "types": [
     {
       "name": "sapphire",
@@ -212,11 +279,12 @@ Die Datei heißt, wie du willst; nur der Ordner wird gelesen, und mehrere Dateie
 | Schlüssel  | Pflicht | Wert               | Standard | Was er bewirkt                                                                                                                                                                                                                                |
 | ---------- | ------- | ------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `requires` | nein    | Liste von Text     | keiner   | Mod-IDs, Pack-Namespaces oder `config:`-Optionen, die vorhanden sein müssen                                                                                                                                                                   |
+| `remove`   | nein    | Liste von Text     | keiner   | Namen vorhandener Infusionstypen, die entfernt werden, genau so geschrieben, wie Mekanism sie nennt. Läuft vor `types`, daher kann eine Datei einen Typ entfernen und einen mit demselben Namen hinzufügen                                    |
 | `name`     | ja      | Text               | keiner   | Der Name des Typs. Ein Name, den Mekanism schon hat, wird protokolliert und übersprungen                                                                                                                                                      |
 | `texture`  | ja      | Ressourcenpfad     | keiner   | Das Icon als Pfad unter `textures/`. `mypack:blocks/infuse/sapphire` ist `assets/mypack/textures/blocks/infuse/sapphire.png`, ein 16 mal 16 großes Bild. Nur der Client braucht es                                                            |
 | `items`    | nein    | Liste von Objekten | keiner   | Items, die als diese Infusion zählen. Jedes hat ein `item`, geschrieben wie in anderen Pack-Ordnern, und eine `amount` von 1 oder mehr. Ein fehlerhaftes Item oder eine fehlerhafte Menge wird protokolliert und nur dieses Item übersprungen |
 
-Der Name des Typs im Spiel ist der Lang-Schlüssel `infuse.<name>`, den die Lang-Datei des Packs setzt. Ein Server braucht die Datei ebenfalls, denn eine gespeicherte Maschine oder ein gespeichertes Item nennt ihren Typ, und Mekanism sucht diesen Namen beim Laden nach. Ein Fehler in einem Typ wird protokolliert und hält die anderen nicht auf.
+Der Name des Typs im Spiel ist der Lang-Schlüssel `infuse.<name>`, den die Lang-Datei des Packs setzt. Ein Server braucht die Datei ebenfalls, denn eine gespeicherte Maschine oder ein gespeichertes Item nennt ihren Typ, und Mekanism sucht diesen Namen beim Laden nach. Ein Fehler in einem Typ wird protokolliert und hält die anderen nicht auf. Ein Name in `remove`, den Mekanism nicht hat, wird als `Mekanism infusion type {name} in {key} cannot be removed because no such type exists, skipping it` protokolliert, und ein fehlgeschlagenes Entfernen als `Mekanism infusion type {name} in {key}: could not remove it: {cause}`.
 
 ## Grab-Mods
 
@@ -240,21 +308,32 @@ Der Dateiname ist frei wählbar, gelesen wird nur der Ordner, und mehrere Dateie
   "hide_items": ["minecraft:bedrock", "#ingotCopper"],
   "hide_fluids": ["lava"],
   "subtypes": { "minecraft:diamond_sword": ["tier"] },
-  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ]
+  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ],
+  "remove_catalysts": [ { "category": "minecraft.smelting", "items": ["minecraft:furnace"] } ],
+  "hide_info": ["minecraft:clay"],
+  "category_order": ["minecraft.crafting", "minecraft.smelting"],
+  "add_fluids": ["water"],
+  "hide_ingredients": [ { "type": "mekanism.client.jei.MekanismJEI.TYPE_GAS", "entries": ["tritium"] } ]
 }
 ```
 
-| Schlüssel      | Was er macht                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`     | Mods, Namensräume oder `config:`-Optionen, die vorhanden sein müssen, wie in jeder Pack-Datei                                                                                                                                                                                                                                                                                                                                                                                       |
-| `info`         | Jeder Eintrag listet `items` und einen `text`. Der Text ist ein Sprachschlüssel, der beim Zeichnen der Seite aus dem `assets/<namespace>/lang` des Packs übersetzt wird. Ein Gegenstand als `#name` steht für jeden Gegenstand dieses Ore-Dictionary-Namens                                                                                                                                                                                                                         |
-| `hide_recipes` | Die Schlüssel einer Rezeptauswahl (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`) blenden Handwerksrezepte anhand der ID aus; JEI führt die ID nur für Handwerksrezepte, andere Rezepte werden darum über ihre Kategorie ausgeblendet. `types` listet hier JEI-Kategorie-IDs wie `minecraft.fuel` und blendet jede davon mit ihren Rezepten aus. Eine ID, die kein geladenes Plugin registriert, wird geloggt, und die Kategorie wird wie vorher angezeigt |
-| `add_items`    | Gegenstandsstapel, die der Gegenstandsliste hinzugefügt werden, als Gegenstands-ID mit optionalem `{nbt}` geschrieben, etwa `minecraft:diamond_sword{tier:2}`. JEI zeigt je Gegenstand nur einen Eintrag, daher erscheint ein Stapel, der sich vom einfachen Gegenstand nur durch sein NBT unterscheidet, nur dann, wenn `subtypes` für seinen Gegenstand diese NBT-Schlüssel nennt. Ein unbekannter Gegenstand wird geloggt und übersprungen                                       |
-| `hide_items`   | Gegenstände, die aus der Gegenstandsliste ausgeblendet werden. Namen werden so geschrieben wie in der `names` einer deaktivierten Datei, und `#name` nimmt einen Ore-Dictionary-Namen. Die Gegenstände bleiben im Spiel                                                                                                                                                                                                                                                             |
-| `hide_fluids`  | Flüssigkeiten, die aus JEI ausgeblendet werden, nach Flüssigkeitsname wie `lava`. Ein Name, der keine registrierte Flüssigkeit ist, wird geloggt und übersprungen                                                                                                                                                                                                                                                                                                                   |
-| `subtypes`     | Ein Objekt von Gegenstands-ID auf eine Liste oberster NBT-Schlüssel. Stapel dieses Gegenstands, deren aufgelistete Werte sich unterscheiden, bekommen eigene Einträge und eigene Rezeptsuchen in JEI                                                                                                                                                                                                                                                                                |
-| `catalysts`    | Jeder Eintrag nennt eine JEI-`category`-ID und die `items`, die als Katalysatoren dieser Kategorie gezeigt werden. So zeigt die Rezeptseite der Kategorie sie, und eine Suche nach ihnen findet die Kategorie                                                                                                                                                                                                                                                                       |
-| `groups`       | JEI hat keine Schnittstelle für Gegenstandsgruppen; eine Datei, die sie auflistet, wird einmal pro Neuladen geloggt, und die Gruppen werden nicht gezeigt                                                                                                                                                                                                                                                                                                                           |
+| Schlüssel          | Was er macht                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`         | Mods, Namensräume oder `config:`-Optionen, die vorhanden sein müssen, wie in jeder Pack-Datei                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `info`             | Jeder Eintrag listet `items` und einen `text`. Der Text ist ein Sprachschlüssel, der beim Zeichnen der Seite aus dem `assets/<namespace>/lang` des Packs übersetzt wird. Ein Gegenstand als `#name` steht für jeden Gegenstand dieses Ore-Dictionary-Namens                                                                                                                                                                                                                                                                                              |
+| `hide_recipes`     | Die Schlüssel einer Rezeptauswahl (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`) blenden Handwerksrezepte anhand der ID aus; JEI führt die ID nur für Handwerksrezepte, andere Rezepte werden darum über ihre Kategorie ausgeblendet. `types` listet hier JEI-Kategorie-IDs wie `minecraft.fuel` und blendet jede davon mit ihren Rezepten aus. Eine ID, die kein geladenes Plugin registriert, wird geloggt, und die Kategorie wird wie vorher angezeigt                                                                      |
+| `add_items`        | Gegenstandsstapel, die der Gegenstandsliste hinzugefügt werden, als Gegenstands-ID mit optionalem `{nbt}` geschrieben, etwa `minecraft:diamond_sword{tier:2}`. JEI zeigt je Gegenstand nur einen Eintrag, daher erscheint ein Stapel, der sich vom einfachen Gegenstand nur durch sein NBT unterscheidet, nur dann, wenn `subtypes` für seinen Gegenstand diese NBT-Schlüssel nennt. Ein unbekannter Gegenstand wird geloggt und übersprungen                                                                                                            |
+| `hide_items`       | Gegenstände, die aus der Gegenstandsliste ausgeblendet werden. Namen werden so geschrieben wie in der `names` einer deaktivierten Datei, und `#name` nimmt einen Ore-Dictionary-Namen. Die Gegenstände bleiben im Spiel                                                                                                                                                                                                                                                                                                                                  |
+| `hide_fluids`      | Flüssigkeiten, die aus JEI ausgeblendet werden, nach Flüssigkeitsname wie `lava`. Ein Name, der keine registrierte Flüssigkeit ist, wird geloggt und übersprungen                                                                                                                                                                                                                                                                                                                                                                                        |
+| `subtypes`         | Ein Objekt von Gegenstands-ID auf eine Liste oberster NBT-Schlüssel. Stapel dieses Gegenstands, deren aufgelistete Werte sich unterscheiden, bekommen eigene Einträge und eigene Rezeptsuchen in JEI                                                                                                                                                                                                                                                                                                                                                     |
+| `catalysts`        | Jeder Eintrag nennt eine JEI-`category`-ID und die `items`, die als Katalysatoren dieser Kategorie gezeigt werden. So zeigt die Rezeptseite der Kategorie sie, und eine Suche nach ihnen findet die Kategorie                                                                                                                                                                                                                                                                                                                                            |
+| `remove_catalysts` | Jeder Eintrag nennt eine JEI-`category`-ID und die `items`, die von den Katalysatoren dieser Kategorie entfernt werden, gleichgültig welcher Mod sie hinzugefügt hat; die Kategorie bleibt. Namen werden so geschrieben wie in `hide_items`. Eine ID, die kein Plugin registriert, passt auf nichts                                                                                                                                                                                                                                                      |
+| `hide_info`        | Gegenstände, geschrieben wie in `hide_items`. Jede Beschreibungsseite in JEIs Kategorie `jei.information`, die einen davon auflistet, wird ausgeblendet, gleichgültig welcher Mod sie hinzugefügt hat                                                                                                                                                                                                                                                                                                                                                    |
+| `category_order`   | JEI-Kategorie-IDs. Die aufgelisteten Kategorien kommen zuerst in dieser Reihenfolge, die übrigen folgen in ihrer üblichen Reihenfolge. Dateien werden in der Ladereihenfolge gestapelt                                                                                                                                                                                                                                                                                                                                                                   |
+| `add_fluids`       | Flüssigkeiten, die der JEI-Zutatenliste hinzugefügt werden, nach Flüssigkeitsname, je 1000 mB. Ein Name, der keine registrierte Flüssigkeit ist, wird geloggt und übersprungen                                                                                                                                                                                                                                                                                                                                                                           |
+| `add_ingredients`  | Für andere Zutatenarten als Gegenstände und Flüssigkeiten. Jeder Eintrag hat einen `type`, das statische Feld eines `IIngredientType` eines Mods, geschrieben als `package.Klasse.FELD` (etwa `mezz.jei.api.ingredients.VanillaTypes.ENCHANT`), und `entries`, die eindeutigen JEI-IDs der Zutaten, mit einem abschließenden `*` für ein Präfix. Es holt registrierte Zutaten zurück, die ausgeblendet waren; Zutaten, die JEI nie registriert hat, kann es nicht erzeugen. Ein Typ oder Eintrag, der nicht gefunden wird, wird geloggt und übersprungen |
+| `hide_ingredients` | Dieselben Einträge wie bei `add_ingredients`; die passenden Zutaten werden aus JEI ausgeblendet. Die Zutaten bleiben im Spiel. Es blendet auch Flüssigkeiten aus, mit dem Typ `mezz.jei.api.ingredients.VanillaTypes.FLUID` und der JEI-ID jeder Flüssigkeit, `fluid:` und ihrem Namen, etwa `fluid:lava`                                                                                                                                                                                                                                                |
+| `groups`           | JEI hat keine Schnittstelle für Gegenstandsgruppen; eine Datei, die sie auflistet, wird einmal pro Neuladen geloggt, und die Gruppen werden nicht gezeigt                                                                                                                                                                                                                                                                                                                                                                                                |
 
 Die Dateien werden von `/rdpl reload` erneut gelesen, weil JEI sich bei jedem Neuladen der Ressourcen selbst neu startet; F3+T tut dasselbe.
 

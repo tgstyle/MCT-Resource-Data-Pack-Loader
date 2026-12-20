@@ -157,36 +157,102 @@ Blast Plaster(이 모드의 의존성)는 폭발 이후의 동작을 처리합�
 ```json
 {
   "requires": ["tconstruct"],
+  "removeMaterials": ["paper"],
   "materials": [
     {
-      "id": "ruby",
+      "id": "rubymetal",
       "color": "#E0115F",
-      "head": { "durability": 300, "speed": 6.0, "attack": 3.0, "level": 2 },
-      "handle": { "modifier": 1.1, "durability": 50 },
-      "extra": { "durability": 80 },
-      "bow": { "drawSpeed": 1.0, "range": 1.0, "damage": 0.0 },
-      "traits": ["dense"],
+      "displayName": "Ruby Metal",
+      "craftable": true,
       "ore": "ingotRuby",
-      "fluid": "ruby"
+      "repair": [{ "ore": "ingotRuby", "needed": 1, "matched": 1 }],
+      "shard": { "item": "minecraft:quartz" },
+      "head": { "durability": 400, "speed": 5.0, "attack": 4.0, "level": 2 },
+      "handle": { "modifier": 1.2, "durability": 30 },
+      "extra": { "durability": 60 },
+      "bowString": { "modifier": 1.3 },
+      "arrowShaft": { "modifier": 0.8, "bonusAmmo": 5 },
+      "fletching": { "accuracy": 0.9, "modifier": 1.1 },
+      "traits": ["dense"]
     }
+  ],
+  "edits": [
+    { "id": "flint", "head": { "durability": 999 } },
+    { "id": "stone", "removeTraits": ["cheap"] }
   ]
 }
 ```
 
-| 키         | 필수   | 값             | 기본값 | 설명                                                                                                                                                   |
-| ---------- | ------ | -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `requires` | 아니요 | 텍스트 목록    | 없음   | 있어야 하는 모드 ID, 팩 네임스페이스 또는 `config:` 옵션입니다                                                                                         |
-| `id`       | 예     | 텍스트         | 없음   | 재료의 ID로, 소문자이고 공백이 없어야 합니다. Tinkers가 이미 가진 ID는 로그에 남고 건너뜁니다                                                          |
-| `color`    | 아니요 | `#RRGGBB`      | 흰색   | 도구 렌더링에서 재료의 색입니다                                                                                                                        |
-| `head`     | 아니요 | 객체           | 없음   | 머리 능력치입니다. `durability`(기본 100), `speed`(1.0), `attack`(1.0), 그리고 채굴 레벨인 `level`(0)입니다. 생략하면 이 재료로 머리를 만들지 않습니다 |
-| `handle`   | 아니요 | 객체           | 없음   | 손잡이 능력치입니다. 내구도 배율인 `modifier`(1.0)와 `durability`(0)입니다. 생략하면 이 재료로 손잡이를 만들지 않습니다                                |
-| `extra`    | 아니요 | 객체           | 없음   | 추가 부품 능력치입니다. `durability`(0)입니다. 생략하면 이 재료로 추가 부품을 만들지 않습니다                                                          |
-| `bow`      | 아니요 | 객체           | 없음   | 활 능력치입니다. `drawSpeed`(1.0), `range`(1.0), `damage`(0.0)입니다. 생략하면 이 재료로 활 부품을 만들지 않습니다                                     |
-| `traits`   | 아니요 | 텍스트 목록    | 없음   | 재료가 기본으로 가지는 Tinkers 특성의 ID입니다. 알 수 없는 특성은 로그에 남고 건너뛰며, 나머지는 그대로 적용됩니다                                     |
-| `ore`      | 아니요 | 광석 사전 이름 | 없음   | 재료의 주괴 아이템이자 재료를 나타내는 아이템입니다. `ingotRuby`처럼 전체 이름을 적습니다                                                              |
-| `fluid`    | 아니요 | 유체 이름      | 없음   | 재료를 주조할 수 있게 하는 등록된 유체입니다. 등록되지 않은 유체이면 재료 전체를 건너뜁니다                                                            |
+최상위 키:
 
-재료에 표시되는 이름은 팩 자체 언어 파일이 정하는 언어 키 `material.<id>`입니다. RDPL은 주괴용 용광로 제련 레시피를 추가하지 않으며, 부품 주조는 Tinkers가 유체로부터 직접 만듭니다. 유체는 RDPL이 파일을 읽기 전에 등록되어 있어야 하며, 팩의 유체는 그렇습니다. 다만 이것은 실행해 보며 확인한 적은 없습니다. `vanillaClients`를 `true`로 설정하면 여기 있는 것은 아무것도 등록되지 않습니다. 게임에 무언가를 추가하는 다른 내용과 같습니다.
+| 키                | 의미                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `requires`        | 로드되어 있어야 하는 모드 ID입니다. 모든 콘텐츠 파일과 같습니다                                                           |
+| `removeMaterials` | Tinkers에서 제거할 재료 ID입니다. 파일에서 가장 먼저 실행되므로, 한 파일에서 같은 ID의 재료를 제거하고 추가할 수 있습니다 |
+| `materials`       | 새 재료입니다. 아래에서 설명합니다. 이미 있는 ID는 오류와 함께 건너뛰며, 그런 재료에는 `edits`를 씁니다                   |
+| `edits`           | 이미 있는 재료의 변경입니다. 아래에서 설명합니다. `materials` 뒤에 실행됩니다                                             |
+
+`materials` 항목의 키:
+
+| 키            | 의미                                                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`          | 소문자이고 공백이 없어야 합니다. 필수입니다                                                                                                                              |
+| `color`       | `#RRGGBB` 형식의 색입니다. 기본값은 흰색입니다                                                                                                                           |
+| `displayName` | 게임에 표시되는 이름입니다. 없으면 Tinkers가 언어 파일에서 `material.<id>.name`을 찾습니다                                                                               |
+| `craftable`   | `true`이면 부품 제작대에서 이 재료의 아이템으로 재료를 만들 수 있습니다. 기본값은 `false`입니다                                                                          |
+| `fluid`       | 등록된 유체 이름이며, 재료를 주조할 수 있게 합니다. 알 수 없는 유체이면 재료를 건너뜁니다                                                                                |
+| `ore`         | 주괴의 광석 사전 이름이며, 재료를 나타내는 대표 아이템이기도 합니다                                                                                                      |
+| `repair`      | 수리 아이템 목록입니다. 각 항목은 `ore` 또는 `item`(선택적 `meta`)을 가지며, `needed`(소모하는 아이템 수, 기본 1)와 `matched`(주는 수리 가치의 주괴 수, 기본 1)를 씁니다 |
+| `shard`       | `{"item": "mod:name", "meta": 0}` 형식이며, 조각으로 돌려주는 아이템입니다(주괴 반 개의 가치)                                                                            |
+| `traits`      | 기본 특성으로 추가할 기존 특성의 ID입니다                                                                                                                                |
+| 능력치 블록   | 아래에서 설명합니다                                                                                                                                                      |
+
+능력치 블록은 `materials`와 `edits`에서 씁니다. `edits`에서 생략한 필드는 재료의 현재 값을 유지하고, 새 재료에서는 기본값을 씁니다.
+
+| 키                       | 필드(기본값)                                                                                                                                                                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `head`                   | `durability`(100), `speed`(1.0), `attack`(1.0), `level`(0)                                                                                                                                                                                     |
+| `handle`                 | `modifier`(1.0), `durability`(0)                                                                                                                                                                                                               |
+| `extra`                  | `durability`(0)                                                                                                                                                                                                                                |
+| `bow`                    | `drawSpeed`(1.0), `range`(1.0), `damage`(0.0)                                                                                                                                                                                                  |
+| `bowString`              | `modifier`(1.0)                                                                                                                                                                                                                                |
+| `projectile`             | `{}`. 재료를 발사체 머리에 쓸 수 있게 표시합니다. 머리 능력치가 있으면 자동으로 추가됩니다                                                                                                                                                     |
+| `arrowShaft`             | `modifier`(1.0), `bonusAmmo`(0)                                                                                                                                                                                                                |
+| `fletching`              | `accuracy`(1.0), `modifier`(1.0)                                                                                                                                                                                                               |
+| `core`, `plates`, `trim` | Construct's Armory의 능력치입니다. `core`는 `durability`(1.0)와 `defense`(0.0), `plates`는 `modifier`(1.0), `durability`(0.0), `toughness`(0.0), `trim`은 `durability`(0.0)입니다. Construct's Armory가 로드되지 않으면 오류와 함께 건너뜁니다 |
+
+`edits` 항목의 키:
+
+| 키             | 의미                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------- |
+| `id`           | 이미 있는 재료입니다. 알 수 없는 ID이면 그 항목을 건너뜁니다. 필수입니다                  |
+| 능력치 블록    | 해당 능력치 블록을 바꿉니다. 생략한 필드는 그대로 둡니다. 재료에 없던 능력치는 추가됩니다 |
+| `traits`       | 기본 특성으로 추가할 기존 특성의 ID입니다                                                 |
+| `removeTraits` | 재료의 모든 능력치 목록에서 뺄 특성 ID입니다                                              |
+
+편집은 RDPL이 초기화될 때 실행됩니다. Construct's Armory는 자체 초기화에서 바닐라 재료에 방어구 특성을 추가하므로, 그중 하나를 제거해도 적용되지 않을 수 있습니다. 방어구 능력치에는 영향이 없습니다.
+
+RDPL은 주괴용 용광로 제련 레시피를 추가하지 않으며, 부품 주조는 Tinkers가 유체로부터 직접 만듭니다. `vanillaClients`를 `true`로 설정하면 여기 있는 것은 아무것도 등록되지 않습니다. 게임에 무언가를 추가하는 다른 내용과 같습니다.
+
+로그 줄:
+
+- `Loaded N Tinkers material(s)`, `Loaded N Tinkers material edit(s)`, `Loaded N Tinkers material removal(s)`: 모든 파일을 읽은 뒤 한 번씩 나옵니다.
+- `Tinkers material <id> in <file> cannot be removed, since it does not exist`: 제거하려는 재료가 없을 때 나옵니다.
+- `Tinkers edit in <file> names the material '<id>', which does not exist, skipping it`: 편집이 없는 재료를 가리킬 때 나옵니다.
+- `Tinkers material <id> in <file> has no trait <trait> to remove`: 제거하려는 특성이 재료에 없을 때 나옵니다.
+- `Tinkers material <id> in <file> names the unknown trait <trait>, skipping the trait`: 알 수 없는 특성일 때 나옵니다.
+- `Tinkers material <id> in <file> has a repair item with no ore and no registered item '<item>', skipping it`: 수리 아이템에 광석도 등록된 아이템도 없을 때 나옵니다.
+- `Tinkers material <id> in <file> names the shard item '<item>', which is not registered, skipping the shard`: 조각 아이템이 등록되지 않았을 때 나옵니다.
+- `Tinkers material <id> in <file> has armor stats, which need Construct's Armory, skipping them`: 방어구 능력치가 있는데 Construct's Armory가 없을 때 나옵니다.
+
+제외한 항목:
+
+| 항목                          | 이유                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 새 특성 정의                  | Tinkers 특성은 Java 코드(`ModifierTrait` 하위 클래스)이므로 데이터가 될 수 없습니다. 재료는 이미 있는 특성을 씁니다 |
+| 숨긴 재료                     | Tinkers 연동이 보여 주지 않으면 Tinkers가 post-init이 끝날 때 숨긴 재료를 버리며, 연동은 코드입니다                 |
+| 현지화 함수                   | 스크립트 함수입니다. `displayName`이 고정된 이름을 다룹니다                                                         |
+| 레지스트리 전체에서 특성 제거 | 재료에서 특성을 빼는 것만 데이터로 가능합니다                                                                       |
 
 ## Mekanism 주입 타입
 
@@ -199,6 +265,7 @@ Blast Plaster(이 모드의 의존성)는 폭발 이후의 동작을 처리합�
 ```json
 {
   "requires": ["mekanism"],
+  "remove": ["fungi"],
   "types": [
     {
       "name": "sapphire",
@@ -212,11 +279,12 @@ Blast Plaster(이 모드의 의존성)는 폭발 이후의 동작을 처리합�
 | 키         | 필수   | 값          | 기본값 | 설명                                                                                                                                                                                |
 | ---------- | ------ | ----------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `requires` | 아니요 | 텍스트 목록 | 없음   | 있어야 하는 모드 ID, 팩 네임스페이스 또는 `config:` 옵션입니다                                                                                                                      |
+| `remove`   | 아니요 | 텍스트 목록 | 없음   | 제거할 기존 주입 타입의 이름으로, Mekanism이 적는 그대로 씁니다. `types`보다 먼저 실행되므로, 한 파일에서 같은 이름의 타입을 제거하고 추가할 수 있습니다                            |
 | `name`     | 예     | 텍스트      | 없음   | 타입의 이름입니다. Mekanism이 이미 가진 이름은 로그에 남고 건너뜁니다                                                                                                               |
 | `texture`  | 예     | 리소스 위치 | 없음   | 아이콘으로, `textures/` 아래의 경로입니다. `mypack:blocks/infuse/sapphire`는 `assets/mypack/textures/blocks/infuse/sapphire.png`이며, 16×16 이미지입니다. 클라이언트에만 필요합니다 |
 | `items`    | 아니요 | 객체 목록   | 없음   | 이 주입으로 치는 아이템입니다. 각각 `item`(다른 팩 폴더에서처럼 적습니다)과 1 이상의 `amount`를 가집니다. 잘못된 아이템이나 양은 로그에 남고 그 아이템만 건너뜁니다                 |
 
-게임에서 타입의 이름은 팩 언어 파일이 정하는 언어 키 `infuse.<name>`입니다. 서버에도 이 파일이 필요합니다. 저장된 기계나 아이템이 타입을 이름으로 적고, Mekanism이 로드할 때 그 이름을 찾기 때문입니다. 한 타입의 오류는 로그에 남고 다른 타입을 막지 않습니다.
+게임에서 타입의 이름은 팩 언어 파일이 정하는 언어 키 `infuse.<name>`입니다. 서버에도 이 파일이 필요합니다. 저장된 기계나 아이템이 타입을 이름으로 적고, Mekanism이 로드할 때 그 이름을 찾기 때문입니다. 한 타입의 오류는 로그에 남고 다른 타입을 막지 않습니다. `remove`에 있는 이름이 Mekanism에 없으면 `Mekanism infusion type {name} in {key} cannot be removed because no such type exists, skipping it`로 로그에 남고, 제거에 실패하면 `Mekanism infusion type {name} in {key}: could not remove it: {cause}`로 남습니다.
 
 ## 무덤 모드
 
@@ -240,21 +308,32 @@ Blast Plaster(이 모드의 의존성)는 폭발 이후의 동작을 처리합�
   "hide_items": ["minecraft:bedrock", "#ingotCopper"],
   "hide_fluids": ["lava"],
   "subtypes": { "minecraft:diamond_sword": ["tier"] },
-  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ]
+  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ],
+  "remove_catalysts": [ { "category": "minecraft.smelting", "items": ["minecraft:furnace"] } ],
+  "hide_info": ["minecraft:clay"],
+  "category_order": ["minecraft.crafting", "minecraft.smelting"],
+  "add_fluids": ["water"],
+  "hide_ingredients": [ { "type": "mekanism.client.jei.MekanismJEI.TYPE_GAS", "entries": ["tritium"] } ]
 }
 ```
 
-| 키             | 동작                                                                                                                                                                                                                                                                                                                                                                   |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`     | 있어야 하는 모드, 네임스페이스 또는 `config:` 옵션으로, 모든 팩 파일과 같습니다                                                                                                                                                                                                                                                                                        |
-| `info`         | 각 항목은 `items`와 `text`를 나열합니다. `text`는 언어 키이며, 페이지를 그릴 때 팩의 `assets/<namespace>/lang`에서 번역됩니다. `#name`으로 적은 아이템은 그 광석 사전 이름의 모든 아이템을 뜻합니다                                                                                                                                                                    |
-| `hide_recipes` | 레시피 선택자의 키(`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`)는 조합 레시피를 id로 숨깁니다. JEI는 조합 레시피의 id만 가지므로 그 밖의 레시피는 카테고리째 숨깁니다. 이 줄의 `types`는 `minecraft.fuel` 같은 JEI 카테고리 id를 나열하며, 각 카테고리를 레시피와 함께 숨깁니다. 등록되지 않은 id는 기록되고 카테고리는 이전처럼 표시됩니다 |
-| `add_items`    | 아이템 목록에 추가할 아이템 스택으로, 아이템 id에 선택적 `{nbt}`를 붙여 적습니다. 예: `minecraft:diamond_sword{tier:2}`. JEI는 아이템당 항목 하나만 보여 주므로, 평범한 아이템과 NBT만 다른 스택은 해당 아이템의 `subtypes`에 그 NBT 키를 적어야 나타납니다. 알 수 없는 아이템은 기록되고 건너뜁니다                                                                   |
-| `hide_items`   | 아이템 목록에서 숨기는 아이템입니다. 이름은 비활성 파일의 `names`에 적는 방식과 같고, `#name`은 광석 사전 이름을 받습니다. 아이템은 게임에 그대로 남습니다                                                                                                                                                                                                             |
-| `hide_fluids`  | JEI에서 숨길 유체를 `lava` 같은 유체 이름으로 지정합니다. 등록되지 않은 유체 이름은 기록되고 건너뜁니다                                                                                                                                                                                                                                                                |
-| `subtypes`     | 아이템 id에서 최상위 NBT 키 목록으로 가는 객체입니다. 나열한 값이 서로 다른 그 아이템의 스택은 JEI에서 별도의 항목과 별도의 레시피 조회를 가집니다                                                                                                                                                                                                                     |
-| `catalysts`    | 각 항목은 JEI `category` id와 그 카테고리의 촉매로 보일 `items`를 지정합니다. 그러면 그 카테고리의 레시피 페이지에 촉매가 나타나고, 촉매로 검색하면 카테고리가 찾아집니다                                                                                                                                                                                              |
-| `groups`       | JEI에는 아이템 그룹 API가 없으므로, 그룹을 나열하는 파일은 리로드마다 한 번 기록되고 그룹은 표시되지 않습니다                                                                                                                                                                                                                                                          |
+| 키                 | 동작                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`         | 있어야 하는 모드, 네임스페이스 또는 `config:` 옵션으로, 모든 팩 파일과 같습니다                                                                                                                                                                                                                                                                                                                                                         |
+| `info`             | 각 항목은 `items`와 `text`를 나열합니다. `text`는 언어 키이며, 페이지를 그릴 때 팩의 `assets/<namespace>/lang`에서 번역됩니다. `#name`으로 적은 아이템은 그 광석 사전 이름의 모든 아이템을 뜻합니다                                                                                                                                                                                                                                     |
+| `hide_recipes`     | 레시피 선택자의 키(`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`)는 조합 레시피를 id로 숨깁니다. JEI는 조합 레시피의 id만 가지므로 그 밖의 레시피는 카테고리째 숨깁니다. 이 줄의 `types`는 `minecraft.fuel` 같은 JEI 카테고리 id를 나열하며, 각 카테고리를 레시피와 함께 숨깁니다. 등록되지 않은 id는 기록되고 카테고리는 이전처럼 표시됩니다                                                                  |
+| `add_items`        | 아이템 목록에 추가할 아이템 스택으로, 아이템 id에 선택적 `{nbt}`를 붙여 적습니다. 예: `minecraft:diamond_sword{tier:2}`. JEI는 아이템당 항목 하나만 보여 주므로, 평범한 아이템과 NBT만 다른 스택은 해당 아이템의 `subtypes`에 그 NBT 키를 적어야 나타납니다. 알 수 없는 아이템은 기록되고 건너뜁니다                                                                                                                                    |
+| `hide_items`       | 아이템 목록에서 숨기는 아이템입니다. 이름은 비활성 파일의 `names`에 적는 방식과 같고, `#name`은 광석 사전 이름을 받습니다. 아이템은 게임에 그대로 남습니다                                                                                                                                                                                                                                                                              |
+| `hide_fluids`      | JEI에서 숨길 유체를 `lava` 같은 유체 이름으로 지정합니다. 등록되지 않은 유체 이름은 기록되고 건너뜁니다                                                                                                                                                                                                                                                                                                                                 |
+| `subtypes`         | 아이템 id에서 최상위 NBT 키 목록으로 가는 객체입니다. 나열한 값이 서로 다른 그 아이템의 스택은 JEI에서 별도의 항목과 별도의 레시피 조회를 가집니다                                                                                                                                                                                                                                                                                      |
+| `catalysts`        | 각 항목은 JEI `category` id와 그 카테고리의 촉매로 보일 `items`를 지정합니다. 그러면 그 카테고리의 레시피 페이지에 촉매가 나타나고, 촉매로 검색하면 카테고리가 찾아집니다                                                                                                                                                                                                                                                               |
+| `remove_catalysts` | 각 항목은 JEI `category` id와, 그 카테고리의 촉매에서 빼낼 `items`를 지정합니다. 어느 모드가 추가했든 빠지며 카테고리는 그대로 남습니다. 이름은 `hide_items`에 적는 방식과 같습니다. 등록되지 않은 id는 아무것도 맞추지 않습니다                                                                                                                                                                                                        |
+| `hide_info`        | `hide_items`에 적는 방식으로 아이템을 적습니다. JEI의 `jei.information` 카테고리에서 이 중 하나가 들어 있는 설명 페이지는 모두 숨겨지며, 어느 모드가 추가했든 상관없습니다                                                                                                                                                                                                                                                              |
+| `category_order`   | JEI 카테고리 id입니다. 나열한 카테고리가 그 순서대로 앞에 오고, 나머지는 원래 순서대로 뒤따릅니다. 파일은 로드 순서대로 쌓입니다                                                                                                                                                                                                                                                                                                        |
+| `add_fluids`       | JEI 재료 목록에 추가할 유체로, 유체 이름으로 적으며 각각 1000 mB입니다. 등록되지 않은 유체 이름은 기록되고 건너뜁니다                                                                                                                                                                                                                                                                                                                   |
+| `add_ingredients`  | 아이템과 유체가 아닌 다른 재료 종류용입니다. 각 항목은 `type`과 `entries`를 가집니다. `type`은 모드의 `IIngredientType` 정적 필드를 `package.Class.FIELD` 형태로 적은 것이고(예: `mezz.jei.api.ingredients.VanillaTypes.ENCHANT`), `entries`는 재료의 JEI 고유 id 목록이며 끝에 `*`를 붙이면 접두사로 맞춥니다. 숨겨졌던 등록 재료를 되살리며, JEI가 등록한 적 없는 재료는 만들지 못합니다. 찾지 못한 종류나 항목은 기록되고 건너뜁니다 |
+| `hide_ingredients` | `add_ingredients`와 같은 항목을 적습니다. 맞는 재료는 JEI에서 숨겨지며, 재료는 게임에 그대로 남습니다. 유체도 숨겨지며, 타입은 `mezz.jei.api.ingredients.VanillaTypes.FLUID`이고 각 유체의 JEI id는 `fluid:`에 유체 이름을 붙인 것입니다(예: `fluid:lava`).                                                                                                                                                                             |
+| `groups`           | JEI에는 아이템 그룹 API가 없으므로, 그룹을 나열하는 파일은 리로드마다 한 번 기록되고 그룹은 표시되지 않습니다                                                                                                                                                                                                                                                                                                                           |
 
 파일은 `/rdpl reload`로 다시 읽힙니다. JEI는 리소스가 다시 로드될 때마다 스스로 재시작하기 때문이며, F3+T도 같은 일을 합니다.
 

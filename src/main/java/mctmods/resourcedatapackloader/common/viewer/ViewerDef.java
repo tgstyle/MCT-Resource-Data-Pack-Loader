@@ -17,8 +17,9 @@ public final class ViewerDef {
     @Nullable public final RecipeSelector recipes;
     public final Map<String, List<String>> subtypes;
     public final List<Catalyst> catalysts;
+    public final Extras extras;
 
-    public ViewerDef(ResourceLocation key, List<Info> info, List<String> addItems, List<String> hideItems, List<String> hideFluids, List<String> categories, @Nullable RecipeSelector recipes, Map<String, List<String>> subtypes, List<Catalyst> catalysts) {
+    public ViewerDef(ResourceLocation key, List<Info> info, List<String> addItems, List<String> hideItems, List<String> hideFluids, List<String> categories, @Nullable RecipeSelector recipes, Map<String, List<String>> subtypes, List<Catalyst> catalysts, Extras extras) {
         this.key = key;
         this.info = info;
         this.addItems = addItems;
@@ -28,9 +29,40 @@ public final class ViewerDef {
         this.recipes = recipes;
         this.subtypes = subtypes;
         this.catalysts = catalysts;
+        this.extras = extras;
     }
 
-    public boolean empty() { return info.isEmpty() && addItems.isEmpty() && hideItems.isEmpty() && hideFluids.isEmpty() && categories.isEmpty() && recipes == null && subtypes.isEmpty() && catalysts.isEmpty(); }
+    public boolean empty() { return info.isEmpty() && addItems.isEmpty() && hideItems.isEmpty() && hideFluids.isEmpty() && categories.isEmpty() && recipes == null && subtypes.isEmpty() && catalysts.isEmpty() && extras.empty(); }
+
+    public static final class Extras {
+        public final List<Catalyst> removeCatalysts;
+        public final List<String> hideInfo;
+        public final List<String> categoryOrder;
+        public final List<String> addFluids;
+        public final List<Typed> addIngredients;
+        public final List<Typed> hideIngredients;
+
+        public Extras(List<Catalyst> removeCatalysts, List<String> hideInfo, List<String> categoryOrder, List<String> addFluids, List<Typed> addIngredients, List<Typed> hideIngredients) {
+            this.removeCatalysts = removeCatalysts;
+            this.hideInfo = hideInfo;
+            this.categoryOrder = categoryOrder;
+            this.addFluids = addFluids;
+            this.addIngredients = addIngredients;
+            this.hideIngredients = hideIngredients;
+        }
+
+        public boolean empty() { return removeCatalysts.isEmpty() && hideInfo.isEmpty() && categoryOrder.isEmpty() && addFluids.isEmpty() && addIngredients.isEmpty() && hideIngredients.isEmpty(); }
+    }
+
+    public static final class Typed {
+        public final String type;
+        public final List<String> entries;
+
+        public Typed(String type, List<String> entries) {
+            this.type = type;
+            this.entries = entries;
+        }
+    }
 
     public static final class Info {
         public final List<String> items;

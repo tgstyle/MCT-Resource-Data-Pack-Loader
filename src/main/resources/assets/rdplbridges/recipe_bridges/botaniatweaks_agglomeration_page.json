@@ -1,0 +1,1 @@
+{ "id": "botaniatweaks:agglomeration_page", "requires": ["botania_tweaks"], "adapter": "botania_native", "machine": "agglomeration_page" }

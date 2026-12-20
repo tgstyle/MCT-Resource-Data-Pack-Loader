@@ -1,0 +1,1 @@
+{ "id": "forestry:bee_product", "requires": ["forestry"], "adapter": "forestry_native", "machine": "bee_product" }

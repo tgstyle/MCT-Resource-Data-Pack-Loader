@@ -1,0 +1,1 @@
+{ "id": "draconicevolution:energy_core", "requires": ["draconicevolution"], "adapter": "draconicevolution_native", "machine": "energy_core" }

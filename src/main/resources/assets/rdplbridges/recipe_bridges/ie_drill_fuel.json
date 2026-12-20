@@ -1,0 +1,7 @@
+{
+  "id": "ie:drill_fuel",
+  "requires": ["immersiveengineering"],
+  "class": "blusunrize.immersiveengineering.api.energy.DieselHandler",
+  "add": { "method": "registerDrillFuel", "args": ["fuel:lookup:net.minecraftforge.fluids.FluidRegistry.getFluid"] },
+  "list": { "field": "drillFuel", "input": ["getName()"], "output": [] }
+}

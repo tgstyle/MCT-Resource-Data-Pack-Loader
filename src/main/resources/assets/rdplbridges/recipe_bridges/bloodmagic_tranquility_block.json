@@ -9,5 +9,5 @@
       { "name": "tranquility", "kind": "object", "class": "WayofTime.bloodmagic.incense.TranquilityStack", "args": ["type:enum", "value:float"] }
     ]
   },
-  "list": { "field": "INSTANCE.valueManager.tranquility", "by": "key", "input": ["getBlock()"], "output": [] }
+  "list": { "field": "INSTANCE.valueManager.tranquility", "by": "key", "input": ["this"], "output": ["value:type"] }
 }

@@ -157,36 +157,102 @@ The file name is yours to choose, only the folder is read, and several files sta
 ```json
 {
   "requires": ["tconstruct"],
+  "removeMaterials": ["paper"],
   "materials": [
     {
-      "id": "ruby",
+      "id": "rubymetal",
       "color": "#E0115F",
-      "head": { "durability": 300, "speed": 6.0, "attack": 3.0, "level": 2 },
-      "handle": { "modifier": 1.1, "durability": 50 },
-      "extra": { "durability": 80 },
-      "bow": { "drawSpeed": 1.0, "range": 1.0, "damage": 0.0 },
-      "traits": ["dense"],
+      "displayName": "Ruby Metal",
+      "craftable": true,
       "ore": "ingotRuby",
-      "fluid": "ruby"
+      "repair": [{ "ore": "ingotRuby", "needed": 1, "matched": 1 }],
+      "shard": { "item": "minecraft:quartz" },
+      "head": { "durability": 400, "speed": 5.0, "attack": 4.0, "level": 2 },
+      "handle": { "modifier": 1.2, "durability": 30 },
+      "extra": { "durability": 60 },
+      "bowString": { "modifier": 1.3 },
+      "arrowShaft": { "modifier": 0.8, "bonusAmmo": 5 },
+      "fletching": { "accuracy": 0.9, "modifier": 1.1 },
+      "traits": ["dense"]
     }
+  ],
+  "edits": [
+    { "id": "flint", "head": { "durability": 999 } },
+    { "id": "stone", "removeTraits": ["cheap"] }
   ]
 }
 ```
 
-| Key        | Required | Value               | Default | What it does                                                                                                                                         |
-| ---------- | -------- | ------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires` | no       | list of text        | none    | Mod ids, pack namespaces or `config:` options that must be present                                                                                   |
-| `id`       | yes      | text                | none    | The material's id, lowercase with no spaces. An id Tinkers already has is logged and skipped                                                         |
-| `color`    | no       | `#RRGGBB`           | white   | The material's color in tool rendering                                                                                                               |
-| `head`     | no       | object              | none    | Head stats: `durability` (default 100), `speed` (1.0), `attack` (1.0) and `level`, the mining level (0). Leave it out and the material makes no head |
-| `handle`   | no       | object              | none    | Handle stats: `modifier`, a durability multiplier (1.0), and `durability` (0). Leave it out and the material makes no handle                         |
-| `extra`    | no       | object              | none    | Extra part stats: `durability` (0). Leave it out and the material makes no extra part                                                                |
-| `bow`      | no       | object              | none    | Bow stats: `drawSpeed` (1.0), `range` (1.0) and `damage` (0.0). Leave it out and the material makes no bow part                                      |
-| `traits`   | no       | list of text        | none    | Ids of Tinkers traits the material has by default. An unknown trait is logged and skipped, the rest still apply                                      |
-| `ore`      | no       | ore dictionary name | none    | The ingot item of the material and the item shown for it. Give the full name, such as `ingotRuby`                                                    |
-| `fluid`    | no       | fluid name          | none    | A registered fluid that makes the material castable. A fluid that is not registered skips the whole material                                         |
+Top level keys:
 
-The name shown for a material is the lang key `material.<id>`, which the pack's own lang file gives. RDPL adds no smeltery melting recipe for the ingot; Tinkers builds the part casting from the fluid itself. The fluid has to be registered before RDPL reads the file, which a fluid from a pack is, but this has not been checked in a run. With `vanillaClients` set to `true` nothing here is registered, as with any other content that adds to the game.
+| Key               | Meaning                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `requires`        | Mod ids that must be loaded, as in every content file                                                                     |
+| `removeMaterials` | Material ids to remove from Tinkers. Runs first in the file, so a file can remove a material and add one with the same id |
+| `materials`       | New materials, below. An id that already exists is skipped with an error; use `edits` for it                              |
+| `edits`           | Changes to materials that already exist, below. Runs after `materials`                                                    |
+
+Keys of a `materials` entry:
+
+| Key           | Meaning                                                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | Lowercase, no spaces. Required                                                                                                                                          |
+| `color`       | Color as `#RRGGBB`. Default white                                                                                                                                       |
+| `displayName` | Name shown in game. Without it Tinkers looks up `material.<id>.name` in a language file                                                                                 |
+| `craftable`   | `true` lets the material be made in the part builder from its items. Default `false`                                                                                    |
+| `fluid`       | Registered fluid name; the material becomes castable. An unknown fluid skips the material                                                                               |
+| `ore`         | Ore dictionary name of the ingot; also the representative item                                                                                                          |
+| `repair`      | List of repair items. Each has `ore` or `item` (with optional `meta`), `needed` (items consumed, default 1) and `matched` (ingots of repair value they give, default 1) |
+| `shard`       | `{"item": "mod:name", "meta": 0}`, the item returned as a shard (worth half an ingot)                                                                                   |
+| `traits`      | Ids of existing traits, added as default traits                                                                                                                         |
+| Stat blocks   | Listed below                                                                                                                                                            |
+
+Stat blocks are used in `materials` and `edits`. In an edit, a field left out keeps the material's current value; in a new material it takes the default.
+
+| Key                      | Fields (default)                                                                                                                                                                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `head`                   | `durability` (100), `speed` (1.0), `attack` (1.0), `level` (0)                                                                                                                                                                    |
+| `handle`                 | `modifier` (1.0), `durability` (0)                                                                                                                                                                                                |
+| `extra`                  | `durability` (0)                                                                                                                                                                                                                  |
+| `bow`                    | `drawSpeed` (1.0), `range` (1.0), `damage` (0.0)                                                                                                                                                                                  |
+| `bowString`              | `modifier` (1.0)                                                                                                                                                                                                                  |
+| `projectile`             | `{}`; marks the material usable for projectile heads. A head stat adds it by itself                                                                                                                                               |
+| `arrowShaft`             | `modifier` (1.0), `bonusAmmo` (0)                                                                                                                                                                                                 |
+| `fletching`              | `accuracy` (1.0), `modifier` (1.0)                                                                                                                                                                                                |
+| `core`, `plates`, `trim` | Construct's Armory stats: `core` `durability` (1.0) and `defense` (0.0); `plates` `modifier` (1.0), `durability` (0.0), `toughness` (0.0); `trim` `durability` (0.0). Skipped with an error when Construct's Armory is not loaded |
+
+Keys of an `edits` entry:
+
+| Key            | Meaning                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------- |
+| `id`           | An existing material. An unknown id skips the entry. Required                                        |
+| Stat blocks    | Replace that stat block; fields left out stay as they are. A stat the material did not have is added |
+| `traits`       | Ids of existing traits to add as default traits                                                      |
+| `removeTraits` | Trait ids to remove from the material, from every stat list                                          |
+
+Edits run when RDPL initializes. Construct's Armory adds its armor traits to the vanilla materials in its own init, so removing one of those may not stick; armor stats are not affected.
+
+RDPL adds no smeltery melting recipe for the ingot; Tinkers builds the part casting from the fluid itself. With `vanillaClients` set to `true` nothing here is registered, as with any other content that adds to the game.
+
+Log lines:
+
+- `Loaded N Tinkers material(s)`, `Loaded N Tinkers material edit(s)` and `Loaded N Tinkers material removal(s)` once all files are read.
+- `Tinkers material <id> in <file> cannot be removed, since it does not exist`
+- `Tinkers edit in <file> names the material '<id>', which does not exist, skipping it`
+- `Tinkers material <id> in <file> has no trait <trait> to remove`
+- `Tinkers material <id> in <file> names the unknown trait <trait>, skipping the trait`
+- `Tinkers material <id> in <file> has a repair item with no ore and no registered item '<item>', skipping it`
+- `Tinkers material <id> in <file> names the shard item '<item>', which is not registered, skipping the shard`
+- `Tinkers material <id> in <file> has armor stats, which need Construct's Armory, skipping them`
+
+Left out:
+
+| Item                                     | Why                                                                                                                        |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Defining a new trait                     | A Tinkers trait is Java code (a `ModifierTrait` subclass), so it cannot be data. A material uses traits that already exist |
+| Hidden materials                         | Tinkers drops hidden materials at the end of post-init unless a Tinkers integration shows them, and an integration is code |
+| Localizer function                       | A script function; `displayName` covers a fixed name                                                                       |
+| Removing a trait from the whole registry | Only removal from a material is data                                                                                       |
 
 ## Mekanism infusion types
 
@@ -199,6 +265,7 @@ The file name is yours to choose, only the folder is read, and several files sta
 ```json
 {
   "requires": ["mekanism"],
+  "remove": ["fungi"],
   "types": [
     {
       "name": "sapphire",
@@ -212,11 +279,12 @@ The file name is yours to choose, only the folder is read, and several files sta
 | Key        | Required | Value             | Default | What it does                                                                                                                                                                |
 | ---------- | -------- | ----------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `requires` | no       | list of text      | none    | Mod ids, pack namespaces or `config:` options that must be present                                                                                                          |
+| `remove`   | no       | list of text      | none    | Names of existing infusion types to remove, written exactly as Mekanism names them. Runs before `types`, so a file can remove a type and add one with the same name         |
 | `name`     | yes      | text              | none    | The type's name. A name Mekanism already has is logged and skipped                                                                                                          |
 | `texture`  | yes      | resource location | none    | The icon, as the path under `textures/`. `mypack:blocks/infuse/sapphire` is `assets/mypack/textures/blocks/infuse/sapphire.png`, a 16 by 16 image. Only the client needs it |
 | `items`    | no       | list of objects   | none    | Items that count as this infusion. Each has an `item`, written as in other pack folders, and an `amount` of 1 or more. A bad item or amount is logged and that item skipped |
 
-The type's name in the game is the lang key `infuse.<name>`, which the pack's lang file gives. A server needs the file too, since a saved machine or item names its type and Mekanism looks that name up when it loads. An error in one type is logged and does not stop the others.
+The type's name in the game is the lang key `infuse.<name>`, which the pack's lang file gives. A server needs the file too, since a saved machine or item names its type and Mekanism looks that name up when it loads. An error in one type is logged and does not stop the others. A name in `remove` that Mekanism does not have is logged as `Mekanism infusion type {name} in {key} cannot be removed because no such type exists, skipping it`, and a removal that fails as `Mekanism infusion type {name} in {key}: could not remove it: {cause}`.
 
 ## Grave mods
 
@@ -240,21 +308,32 @@ The file name is yours to choose, only the folder is read, and several files sta
   "hide_items": ["minecraft:bedrock", "#ingotCopper"],
   "hide_fluids": ["lava"],
   "subtypes": { "minecraft:diamond_sword": ["tier"] },
-  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ]
+  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ],
+  "remove_catalysts": [ { "category": "minecraft.smelting", "items": ["minecraft:furnace"] } ],
+  "hide_info": ["minecraft:clay"],
+  "category_order": ["minecraft.crafting", "minecraft.smelting"],
+  "add_fluids": ["water"],
+  "hide_ingredients": [ { "type": "mekanism.client.jei.MekanismJEI.TYPE_GAS", "entries": ["tritium"] } ]
 }
 ```
 
-| Key            | What it does                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`     | Mods, namespaces or `config:` options that must be present, as in every pack file                                                                                                                                                                                                                                                                                                                                             |
-| `info`         | Each entry lists `items` and a `text`. The text is a language key, translated from the pack's `assets/<namespace>/lang` when the page is drawn. An item written as `#name` is every item of that ore dictionary name                                                                                                                                                                                                          |
-| `hide_recipes` | The keys of a recipe selector (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`) hide crafting recipes by id; JEI carries the id of crafting recipes only, so other recipes are hidden by their category. `types` lists JEI category ids such as `minecraft.fuel` on this line, and hides each of them with its recipes. An id no loaded plugin registers is logged and the category is shown as before |
-| `add_items`    | Item stacks added to the item list, written as an item id with an optional `{nbt}`, such as `minecraft:diamond_sword{tier:2}`. JEI shows one entry per item, so a stack that differs from the plain item only by its NBT shows up only when `subtypes` names those NBT keys for its item. An unknown item is logged and skipped                                                                                               |
-| `hide_items`   | Items hidden from the item list. Names are written as in a disabled file's `names`, and `#name` takes an ore dictionary name. The items stay in the game                                                                                                                                                                                                                                                                      |
-| `hide_fluids`  | Fluids hidden from JEI, by fluid name such as `lava`. A name that is not a registered fluid is logged and skipped                                                                                                                                                                                                                                                                                                             |
-| `subtypes`     | An object from item id to a list of top-level NBT keys. Stacks of that item whose listed values differ get their own entries and their own recipe lookups in JEI                                                                                                                                                                                                                                                              |
-| `catalysts`    | Each entry names a JEI `category` id and the `items` shown as its catalysts, so the recipe page of that category shows them and a lookup on them finds the category                                                                                                                                                                                                                                                           |
-| `groups`       | JEI has no API for item groups, so a file that lists them is logged once per reload and the groups are not shown                                                                                                                                                                                                                                                                                                              |
+| Key                | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`         | Mods, namespaces or `config:` options that must be present, as in every pack file                                                                                                                                                                                                                                                                                                                                                                                         |
+| `info`             | Each entry lists `items` and a `text`. The text is a language key, translated from the pack's `assets/<namespace>/lang` when the page is drawn. An item written as `#name` is every item of that ore dictionary name                                                                                                                                                                                                                                                      |
+| `hide_recipes`     | The keys of a recipe selector (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`) hide crafting recipes by id; JEI carries the id of crafting recipes only, so other recipes are hidden by their category. `types` lists JEI category ids such as `minecraft.fuel` on this line, and hides each of them with its recipes. An id no loaded plugin registers is logged and the category is shown as before                                             |
+| `add_items`        | Item stacks added to the item list, written as an item id with an optional `{nbt}`, such as `minecraft:diamond_sword{tier:2}`. JEI shows one entry per item, so a stack that differs from the plain item only by its NBT shows up only when `subtypes` names those NBT keys for its item. An unknown item is logged and skipped                                                                                                                                           |
+| `hide_items`       | Items hidden from the item list. Names are written as in a disabled file's `names`, and `#name` takes an ore dictionary name. The items stay in the game                                                                                                                                                                                                                                                                                                                  |
+| `hide_fluids`      | Fluids hidden from JEI, by fluid name such as `lava`. A name that is not a registered fluid is logged and skipped                                                                                                                                                                                                                                                                                                                                                         |
+| `subtypes`         | An object from item id to a list of top-level NBT keys. Stacks of that item whose listed values differ get their own entries and their own recipe lookups in JEI                                                                                                                                                                                                                                                                                                          |
+| `catalysts`        | Each entry names a JEI `category` id and the `items` shown as its catalysts, so the recipe page of that category shows them and a lookup on them finds the category                                                                                                                                                                                                                                                                                                       |
+| `remove_catalysts` | Each entry names a JEI `category` id and the `items` taken off its catalysts, whichever mod added them; the category stays. Names are written as in `hide_items`. An id no plugin registers matches nothing                                                                                                                                                                                                                                                               |
+| `hide_info`        | Items written as in `hide_items`. Every description page in JEI's `jei.information` category that lists one of them is hidden, whichever mod added it                                                                                                                                                                                                                                                                                                                     |
+| `category_order`   | JEI category ids. The listed categories come first in that order, and the rest follow in their usual order. Files stack in load order                                                                                                                                                                                                                                                                                                                                     |
+| `add_fluids`       | Fluids added to the JEI ingredient list, by fluid name, 1000 mB each. A name that is not a registered fluid is logged and skipped                                                                                                                                                                                                                                                                                                                                         |
+| `add_ingredients`  | For ingredient types other than items and fluids. Each entry has a `type`, the static field of a mod's `IIngredientType` written `package.Class.FIELD` (for example `mezz.jei.api.ingredients.VanillaTypes.ENCHANT`), and `entries`, the JEI unique ids of the ingredients, with a trailing `*` for a prefix. It brings back registered ingredients that were hidden; it cannot create ones JEI never registered. A type or entry that is not found is logged and skipped |
+| `hide_ingredients` | Same entries as `add_ingredients`; the matching ingredients are hidden from JEI. The ingredients stay in the game. It hides fluids too, with the type `mezz.jei.api.ingredients.VanillaTypes.FLUID` and each fluid's JEI id, `fluid:` and its name, such as `fluid:lava`                                                                                                                                                                                                  |
+| `groups`           | JEI has no API for item groups, so a file that lists them is logged once per reload and the groups are not shown                                                                                                                                                                                                                                                                                                                                                          |
 
 The files are read again by `/rdpl reload`, because JEI restarts itself whenever resources reload; F3+T does the same.
 

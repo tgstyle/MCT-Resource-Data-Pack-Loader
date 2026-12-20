@@ -1,0 +1,10 @@
+{
+  "id": "astralsorcery:stage_level_cap",
+  "requires": ["astralsorcery", "crafttweaker", "gamestages"],
+  "class": "hellfirepvp.astralsorcery.common.integrations.mods.crafttweaker.tweaks.GameStageTweaks",
+  "add": {
+    "method": "addLevelCap",
+    "args": ["stage:string", "levelCap:int@1..100"]
+  },
+  "list": { "field": "stageLevelCap", "by": "key", "input": ["toString()"], "output": [] }
+}

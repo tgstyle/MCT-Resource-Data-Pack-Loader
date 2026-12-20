@@ -1,0 +1,10 @@
+{
+  "id": "forestry:charcoal_wall",
+  "requires": ["forestry"],
+  "class": "forestry.api.arboriculture.TreeManager",
+  "add": {
+    "method": "charcoalManager#registerWall",
+    "args": ["block:block", "amount:int"]
+  },
+  "list": { "field": "pileWalls", "input": ["block", "blockState"], "output": [] }
+}

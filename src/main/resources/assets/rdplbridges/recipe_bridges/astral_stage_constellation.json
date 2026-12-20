@@ -1,0 +1,10 @@
+{
+  "id": "astralsorcery:stage_constellation",
+  "requires": ["astralsorcery", "crafttweaker", "gamestages"],
+  "class": "hellfirepvp.astralsorcery.common.integrations.mods.crafttweaker.tweaks.GameStageTweaks",
+  "add": {
+    "method": "addConstellationDiscoveryStage",
+    "args": ["stage:string", "constellation:string"]
+  },
+  "list": { "field": "constellationStages", "by": "key", "input": ["toString()"], "output": [] }
+}

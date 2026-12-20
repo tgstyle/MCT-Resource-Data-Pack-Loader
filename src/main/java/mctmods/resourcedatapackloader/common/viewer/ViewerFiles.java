@@ -20,7 +20,7 @@ import javax.annotation.Nullable;
 import net.minecraft.util.ResourceLocation;
 
 public final class ViewerFiles {
-    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("requires", "info", "hide_recipes", "add_items", "hide_items", "hide_fluids", "subtypes", "catalysts", "groups"));
+    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("requires", "info", "hide_recipes", "add_items", "hide_items", "hide_fluids", "subtypes", "catalysts", "groups", "remove_catalysts", "hide_info", "category_order", "add_fluids", "add_ingredients", "hide_ingredients"));
     private static final List<ViewerDef> DEFS = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
@@ -42,7 +42,7 @@ public final class ViewerFiles {
         Json.unknownKeys(hide, "hide_recipes", RecipeSelector.KEYS);
         List<String> categories = Json.strings(hide, "types");
         RecipeSelector recipes = readRecipes(key, hide, !categories.isEmpty());
-        ViewerDef def = new ViewerDef(key, readInfo(key, json), Json.strings(json, "add_items"), Json.strings(json, "hide_items"), Json.strings(json, "hide_fluids"), categories, recipes, readSubtypes(json), readCatalysts(key, json));
+        ViewerDef def = new ViewerDef(key, readInfo(key, json), Json.strings(json, "add_items"), Json.strings(json, "hide_items"), Json.strings(json, "hide_fluids"), categories, recipes, readSubtypes(json), readCatalysts(key, json, "catalysts"), readExtras(key, json));
         if (def.empty()) { ContentLog.LOGGER.error("Viewer file {} has nothing JEI can use, ignoring it", key); }
         else { DEFS.add(def); }
     }
@@ -75,12 +75,27 @@ public final class ViewerFiles {
         return subtypes;
     }
 
-    private static List<ViewerDef.Catalyst> readCatalysts(ResourceLocation key, JsonObject json) {
+    private static ViewerDef.Extras readExtras(ResourceLocation key, JsonObject json) {
+        return new ViewerDef.Extras(readCatalysts(key, json, "remove_catalysts"), Json.strings(json, "hide_info"), Json.strings(json, "category_order"), Json.strings(json, "add_fluids"), readTyped(key, json, "add_ingredients"), readTyped(key, json, "hide_ingredients"));
+    }
+
+    private static List<ViewerDef.Typed> readTyped(ResourceLocation key, JsonObject json, String member) {
+        List<ViewerDef.Typed> typed = new ArrayList<>();
+        for (JsonObject each : Json.objectsOrSkip(Json.array(json, member), "An entry of " + member + " in {} is not an object, skipping it", key)) {
+            String type = Json.getString(each, "type", "");
+            List<String> entries = Json.strings(each, "entries");
+            if (type.isEmpty() || entries.isEmpty()) { ContentLog.LOGGER.error("An entry of {} in {} needs a type and entries, skipping it", member, key); }
+            else { typed.add(new ViewerDef.Typed(type, entries)); }
+        }
+        return typed;
+    }
+
+    private static List<ViewerDef.Catalyst> readCatalysts(ResourceLocation key, JsonObject json, String member) {
         List<ViewerDef.Catalyst> catalysts = new ArrayList<>();
-        for (JsonObject each : Json.objectsOrSkip(Json.array(json, "catalysts"), "A catalyst entry in {} is not an object, skipping it", key)) {
+        for (JsonObject each : Json.objectsOrSkip(Json.array(json, member), "A " + member + " entry in {} is not an object, skipping it", key)) {
             String category = Json.getString(each, "category", "");
             List<String> items = Json.strings(each, "items");
-            if (category.isEmpty() || items.isEmpty()) { ContentLog.LOGGER.error("A catalyst entry in {} needs a category and items, skipping it", key); }
+            if (category.isEmpty() || items.isEmpty()) { ContentLog.LOGGER.error("A {} entry in {} needs a category and items, skipping it", member, key); }
             else { catalysts.add(new ViewerDef.Catalyst(category, items)); }
         }
         return catalysts;

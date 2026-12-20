@@ -1,0 +1,7 @@
+{
+  "id": "mekanism:smelter",
+  "requires": ["mekanism"],
+  "class": "mekanism.common.recipe.RecipeHandler",
+  "add": { "new": "mekanism.common.recipe.machines.SmeltingRecipe", "args": ["input:stack", "output:stack"] },
+  "list": { "field": "Recipe.ENERGIZED_SMELTER", "get": "get", "key": "field:recipeInput", "input": "recipeInput.ingredient", "output": "recipeOutput.output" }
+}
