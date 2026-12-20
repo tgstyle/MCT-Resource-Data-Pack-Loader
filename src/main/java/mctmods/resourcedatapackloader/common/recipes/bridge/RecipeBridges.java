@@ -190,7 +190,10 @@ public final class RecipeBridges {
         }
         String id = bridge.id();
         RecipeBridge held = BRIDGES.get(id);
-        if (held != null && !shipped && !SHIPPED.contains(id)) { ContentLog.LOGGER.error("Recipe bridge {} in {} is already defined by {}, ignoring it", id, held.key(), key); }
+        if (held != null && !shipped && !SHIPPED.contains(id)) {
+            ContentLog.LOGGER.error("Recipe bridge {} in {} is already defined by {}, ignoring it", id, key, held.key());
+            return;
+        }
         BRIDGES.put(id, bridge);
         if (shipped) { SHIPPED.add(id); }
         else { SHIPPED.remove(id); }
