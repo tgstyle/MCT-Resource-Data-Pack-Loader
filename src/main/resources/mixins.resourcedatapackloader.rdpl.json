@@ -155,7 +155,11 @@
         "client.gui.screens.LevelLoadingScreenMixin",
         "client.world.level.biome.BiomeSeasonTintMixin",
         "integration.adastra.OverlayScreenMixin",
-        "integration.adastra.EntityRendererMixin"
+        "integration.adastra.EntityRendererMixin",
+        "integration.jei.RecipeCatalystRegistrationMixin",
+        "integration.jei.RecipeCategorySortingConfigSnapshotMixin",
+        "integration.jei.RecipeSortUtilMixin",
+        "integration.rei.CategoryRegistryImplConfigurationMixin"
     ],
     "injectors": {
         "defaultRequire": 1

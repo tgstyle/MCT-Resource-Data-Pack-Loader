@@ -79,6 +79,7 @@ import net.minecraft.world.level.Level;
                 ItemStack stack = ContentStacks.parse(def.key(), text, 1);
                 if (!stack.isEmpty()) { registry.addEntry(EntryStacks.of(stack)); }
             }
+            REIViewerExtras.addFluids(registry, def);
         }
     }
 
@@ -88,6 +89,7 @@ import net.minecraft.world.level.Level;
             if (items != null) { rule.hide(() -> EntryRegistry.getInstance().getEntryStacks().filter(stack -> isItem(stack, items)).collect(Collectors.toList())); }
             Set<ResourceLocation> fluids = hiddenFluids(def);
             if (!fluids.isEmpty()) { rule.hide(() -> EntryRegistry.getInstance().getEntryStacks().filter(stack -> isFluid(stack, fluids)).collect(Collectors.toList())); }
+            REIViewerExtras.filter(rule, def);
         }
     }
 
@@ -111,6 +113,7 @@ import net.minecraft.world.level.Level;
             }
             addCatalysts(def);
             hideRecipes(registry, def);
+            REIViewerExtras.hideInfo(registry, def);
         }
     }
 
@@ -133,13 +136,14 @@ import net.minecraft.world.level.Level;
         return BuiltInRegistries.RECIPE_TYPE.containsKey(id) ? id : categoryId(id);
     }
 
-    private static ResourceLocation categoryId(ResourceLocation id) {
+    static ResourceLocation categoryId(ResourceLocation id) {
         if (CategoryRegistry.getInstance().tryGet(CategoryIdentifier.of(id)).isPresent()) { return id; }
         ResourceLocation plugin = id.withPath("plugins/" + id.getPath());
         return CategoryRegistry.getInstance().tryGet(CategoryIdentifier.of(plugin)).isPresent() ? plugin : id;
     }
 
     @Override public void postStage(PluginManager<REIClientPlugin> manager, ReloadStage stage) {
+        if (stage == ReloadStage.END) { REIViewerExtras.order(); }
         if (stage != ReloadStage.END || checked) { return; }
         checked = true;
         Set<ResourceLocation> seen = new HashSet<>();
@@ -166,9 +170,9 @@ import net.minecraft.world.level.Level;
 
     private static Set<ResourceLocation> hiddenFluids(ViewerDef def) { return ViewerResolve.fluids(def); }
 
-    private static boolean isItem(EntryStack<?> stack, ItemSelection selection) { return stack.getType() == VanillaEntryTypes.ITEM && selection.matches(stack.castValue()); }
+    static boolean isItem(EntryStack<?> stack, ItemSelection selection) { return stack.getType() == VanillaEntryTypes.ITEM && selection.matches(stack.castValue()); }
 
-    private static boolean isFluid(EntryStack<?> stack, Set<ResourceLocation> names) { return stack.getType() == VanillaEntryTypes.FLUID && names.contains(BuiltInRegistries.FLUID.getKey(stack.<FluidStack>castValue().getFluid())); }
+    static boolean isFluid(EntryStack<?> stack, Set<ResourceLocation> names) { return stack.getType() == VanillaEntryTypes.FLUID && names.contains(BuiltInRegistries.FLUID.getKey(stack.<FluidStack>castValue().getFluid())); }
 
     private static List<ItemStack> stacks(ResourceLocation key, List<String> texts) { return ViewerResolve.stacks(key, texts); }
 
