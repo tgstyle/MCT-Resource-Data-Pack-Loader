@@ -88,8 +88,12 @@ public final class ViewerResolve {
         Set<String> exact = new HashSet<>();
         List<Pattern> globs = new ArrayList<>();
         for (String entry : entries) {
-            if (entry.indexOf('*') < 0) { exact.add(entry); }
-            else { globs.add(Pattern.compile(regex(entry))); }
+            if (entry.indexOf('*') >= 0) { globs.add(Pattern.compile(regex(entry))); }
+            else {
+                exact.add(entry);
+                ResourceLocation id = ResourceLocation.tryParse(entry);
+                if (id != null) { exact.add(id.toString()); }
+            }
         }
         return id -> exact.contains(id) || globs.stream().anyMatch(glob -> glob.matcher(id).matches());
     }
