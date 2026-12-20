@@ -82,6 +82,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
     @Override public void onRuntimeAvailable(@Nonnull IJeiRuntime runtime) {
         IIngredientManager ingredients = runtime.getIngredientManager();
+        JEIViewerExtras.reset();
         int hidden = 0;
         List<ItemStack> added = new ArrayList<>();
         for (ViewerDef def : ViewerFiles.all()) {
@@ -90,6 +91,7 @@ import net.minecraftforge.registries.ForgeRegistries;
             if (def.recipes() != null) { hidden += hideRecipes(runtime.getRecipeManager(), def.key(), def.recipes()); }
             hideItems(ingredients, def);
             hideFluids(ingredients, def);
+            JEIViewerExtras.apply(runtime, def);
             for (String text : def.addItems()) {
                 ItemStack stack = ContentStacks.parse(def.key(), text, 1);
                 if (!stack.isEmpty()) { added.add(stack); }
@@ -114,7 +116,7 @@ import net.minecraftforge.registries.ForgeRegistries;
         selection.readNames(def.hideItems(), def.key());
         selection.unknown();
         List<ItemStack> hide = ingredients.getAllIngredients(VanillaTypes.ITEM_STACK).stream().filter(selection::matches).toList();
-        if (!hide.isEmpty()) { ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hide); }
+        if (!hide.isEmpty()) { JEIViewerExtras.remove(ingredients, VanillaTypes.ITEM_STACK, hide); }
     }
 
     private static void hideFluids(IIngredientManager ingredients, ViewerDef def) {
@@ -126,7 +128,7 @@ import net.minecraftforge.registries.ForgeRegistries;
         }
         if (names.isEmpty()) { return; }
         List<FluidStack> hide = ingredients.getAllIngredients(ForgeTypes.FLUID_STACK).stream().filter(stack -> names.contains(ForgeRegistries.FLUIDS.getKey(stack.getFluid()))).toList();
-        if (!hide.isEmpty()) { ingredients.removeIngredientsAtRuntime(ForgeTypes.FLUID_STACK, hide); }
+        if (!hide.isEmpty()) { JEIViewerExtras.remove(ingredients, ForgeTypes.FLUID_STACK, hide); }
     }
 
     private static List<ItemStack> stacks(IIngredientManager ingredients, ResourceLocation key, List<String> texts) {

@@ -41,8 +41,10 @@ public final class EMIFiles {
             if (!def.groups().isEmpty()) { ContentLog.LOGGER.error("Viewer file {} lists groups, which EMI has no API for, so they are not shown", def.key()); }
             categories.addAll(def.categories());
             for (ViewerDef.Info info : def.info()) { infos.add(new Pending(def.key(), info)); }
-            indexed |= !def.addItems().isEmpty() || !def.hideItems().isEmpty() || !def.hideFluids().isEmpty();
+            indexed |= !def.addItems().isEmpty() || !def.hideItems().isEmpty() || !def.hideFluids().isEmpty() || !def.extras().hideIngredients().isEmpty() || !def.extras().addIngredients().isEmpty() || !def.extras().addFluids().isEmpty();
         }
+        List<String> order = ViewerFiles.categoryOrder();
+        if (!order.isEmpty()) { GeneratedResources.put(PackType.CLIENT_RESOURCES, NAMESPACE, "category/properties/" + NAME + ".json", Json.GSON.toJson(categoryOrder(order))); }
         if (indexed) { GeneratedResources.putLazy(PackType.CLIENT_RESOURCES, NAMESPACE, "index/stacks/" + NAME + ".json", EMIFiles::indexStacks); }
         if (!categories.isEmpty()) { GeneratedResources.put(PackType.CLIENT_RESOURCES, NAMESPACE, "recipe/filters/" + NAME + ".json", Json.GSON.toJson(recipeFilters(categories))); }
         for (int i = 0; i < infos.size(); i++) {
@@ -59,28 +61,49 @@ public final class EMIFiles {
         return Json.obj("filters", filters);
     }
 
+    private static JsonObject categoryOrder(List<String> order) {
+        JsonObject json = new JsonObject();
+        for (int i = 0; i < order.size(); i++) {
+            JsonObject properties = new JsonObject();
+            properties.addProperty("order", i - 100000);
+            json.add(order.get(i), properties);
+        }
+        return json;
+    }
+
     private static byte[] indexStacks() {
         JsonArray added = new JsonArray();
-        JsonArray removed = new JsonArray();
-        JsonArray filters = new JsonArray();
+        EMIIndex index = new EMIIndex();
         for (ViewerDef def : ViewerFiles.all()) {
             for (String text : def.addItems()) {
                 JsonElement stack = stack(def.key(), text);
                 if (stack != null) { added.add(Json.obj("stack", stack)); }
             }
-            hideItems(def, removed, filters);
-            for (ResourceLocation fluid : ViewerResolve.fluids(def)) { removed.add("fluid:" + fluid); }
+            hideItems(def, index);
+            for (ResourceLocation fluid : ViewerResolve.fluids(def)) { index.hide(ViewerResolve.Kind.FLUID, fluid.toString(), false, "fluid:" + fluid); }
+            typed(def, def.extras().hideIngredients(), true, index);
+            index.restore(ViewerResolve.Kind.FLUID, def.extras().addFluids());
+            typed(def, def.extras().addIngredients(), false, index);
         }
-        return bytes(Json.obj("added", added, "removed", removed, "filters", filters));
+        return bytes(Json.obj("added", added, "removed", index.removed(), "filters", index.filters()));
     }
 
-    private static void hideItems(ViewerDef def, JsonArray removed, JsonArray filters) {
+    private static void typed(ViewerDef def, List<ViewerDef.Typed> list, boolean hide, EMIIndex index) {
+        for (ViewerDef.Typed each : list) {
+            ViewerResolve.Kind kind = ViewerResolve.kind(each.type());
+            if (kind == ViewerResolve.Kind.OTHER) { ContentLog.LOGGER.error("Viewer file {} names the ingredient type '{}', which EMI has no ingredient list for, skipping it", def.key(), each.type()); }
+            else if (hide) { index.hideEntries(kind, each.entries()); }
+            else { index.restore(kind, each.entries()); }
+        }
+    }
+
+    private static void hideItems(ViewerDef def, EMIIndex index) {
         if (def.hideItems().isEmpty()) { return; }
         ItemSelection selection = new ItemSelection("Viewer hide_items", "hides");
         selection.readNames(def.hideItems(), def.key());
         selection.unknown();
-        for (ResourceLocation id : selection.items()) { filters.add(id.toString()); }
-        for (ResourceLocation tag : selection.tags()) { removed.add("#item:" + tag); }
+        for (ResourceLocation id : selection.items()) { index.hide(ViewerResolve.Kind.ITEM, id.toString(), true, id.toString()); }
+        for (ResourceLocation tag : selection.tags()) { index.hide(ViewerResolve.Kind.ITEM, "#" + tag, false, "#item:" + tag); }
     }
 
     private static JsonObject infoRecipe(Pending pending) {

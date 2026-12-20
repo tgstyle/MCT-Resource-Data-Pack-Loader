@@ -5,9 +5,13 @@ import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -47,11 +51,13 @@ public final class ViewerResolve {
         return ids;
     }
 
-    public static Set<ResourceLocation> fluids(ViewerDef def) {
+    public static Set<ResourceLocation> fluids(ViewerDef def) { return fluids(def.hideFluids(), def.key()); }
+
+    public static Set<ResourceLocation> fluids(List<String> texts, ResourceLocation key) {
         Set<ResourceLocation> names = new HashSet<>();
-        for (String name : def.hideFluids()) {
+        for (String name : texts) {
             ResourceLocation id = ResourceLocation.tryParse(name);
-            if (id == null || !ForgeRegistries.FLUIDS.containsKey(id)) { ContentLog.LOGGER.error("Viewer file {} hides fluid '{}', which is not a registered fluid, skipping it", def.key(), name); }
+            if (id == null || !ForgeRegistries.FLUIDS.containsKey(id)) { ContentLog.LOGGER.error("Viewer file {} names fluid '{}', which is not a registered fluid, skipping it", key, name); }
             else { names.add(id); }
         }
         return names;
@@ -66,5 +72,25 @@ public final class ViewerResolve {
             if (value != null) { picked.put(name, value); }
         }
         return picked.isEmpty() ? null : picked;
+    }
+
+    public enum Kind { ITEM, FLUID, OTHER }
+
+    public static Kind kind(String type) {
+        if (type.endsWith(".ITEM_STACK") || type.endsWith(".ITEM") || type.equals("minecraft:item")) { return Kind.ITEM; }
+        if (type.endsWith(".FLUID_STACK") || type.endsWith(".FLUID") || type.equals("minecraft:fluid")) { return Kind.FLUID; }
+        return Kind.OTHER;
+    }
+
+    public static String regex(String glob) { return Arrays.stream(glob.split("\\*", -1)).map(Pattern::quote).collect(Collectors.joining(".*")); }
+
+    public static Predicate<String> matcher(List<String> entries) {
+        Set<String> exact = new HashSet<>();
+        List<Pattern> globs = new ArrayList<>();
+        for (String entry : entries) {
+            if (entry.indexOf('*') < 0) { exact.add(entry); }
+            else { globs.add(Pattern.compile(regex(entry))); }
+        }
+        return id -> exact.contains(id) || globs.stream().anyMatch(glob -> glob.matcher(id).matches());
     }
 }

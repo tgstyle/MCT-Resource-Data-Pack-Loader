@@ -37,7 +37,9 @@ import net.minecraftforge.registries.ForgeRegistries;
             }
             if (!def.catalysts().isEmpty()) { registry.addDeferredRecipes(ignored -> workstations(registry, def)); }
             hide(registry, def, hidden);
+            EMIExtras.register(registry, def);
         }
+        EMIExtras.removeWorkstations(registry);
         if (!hidden.isEmpty()) { registry.removeRecipes(recipe -> hidden.contains(recipe.getId())); }
     }
 
@@ -64,7 +66,7 @@ import net.minecraftforge.registries.ForgeRegistries;
         }
     }
 
-    @Nullable private static EmiRecipeCategory category(ResourceLocation id) {
+    @Nullable static EmiRecipeCategory category(ResourceLocation id) {
         for (EmiRecipeCategory category : EmiRecipes.categories) {
             if (id.equals(category.getId())) { return category; }
         }
