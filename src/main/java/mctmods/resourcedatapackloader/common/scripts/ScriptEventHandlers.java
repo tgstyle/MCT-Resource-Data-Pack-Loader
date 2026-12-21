@@ -112,6 +112,7 @@ public final class ScriptEventHandlers {
     private static final String DICE_ROLL = "dice_roll";
     private static final String SPAWNED = "rdplScriptSpawned";
     private static final Map<Entity, HurtNote> HURT = new WeakHashMap<>();
+    private static final Map<EntityPlayer, Long> SMELTED = new WeakHashMap<>();
     private static final List<PendingStructure> STRUCTURES = new ArrayList<>();
     @Nullable private static PendingHarvest pendingHarvest;
 
@@ -258,7 +259,13 @@ public final class ScriptEventHandlers {
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onCraft(PlayerEvent.ItemCraftedEvent event) { crafted(event.player, event.crafting, "craft"); }
 
-    @SubscribeEvent(priority = EventPriority.LOW) public static void onSmelt(PlayerEvent.ItemSmeltedEvent event) { crafted(event.player, event.smelting, "smelt"); }
+    @SubscribeEvent(priority = EventPriority.LOW) public static void onSmelt(PlayerEvent.ItemSmeltedEvent event) {
+        EntityPlayer player = event.player;
+        if (player.world.isRemote) { return; }
+        Long tick = player.world.getTotalWorldTime();
+        if (tick.equals(SMELTED.put(player, tick))) { return; }
+        crafted(player, event.smelting, "smelt");
+    }
 
     private static void crafted(EntityPlayer player, ItemStack stack, String source) {
         if (!ScriptEvents.has(ITEM_CRAFT) || player.world.isRemote) { return; }
