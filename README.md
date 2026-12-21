@@ -94,8 +94,12 @@ ever touched.
 
 - Replace any recipe, loot table, advancement, function or structure template,
   vanilla's or any mod's
-- **1.12.2:** crafting and furnace recipes only; a mod's machine recipes live in
-  its own code, where CraftTweaker or GroovyScript are the better fit
+- **1.12.2:** [Machine recipes](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#machine-recipes): add, remove or clear any mod
+  machine's recipes through a recipe bridge, with bridges included for
+  Immersive Engineering, Mekanism, Thermal Expansion, Ender IO, Forestry,
+  IndustrialCraft 2, Applied Energistics 2, Draconic Evolution and more. If you
+  want to keep using CraftTweaker or GroovyScript, RDPL is still fully
+  compatible with both
 - Replace any texture, model, language file or sound (**RDPL client**)
 - [Property overrides](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-2.md#property-overrides): hardness, light, harvest tool and tier, stack
   size, durability, food values and more on any existing block, item or potion,
