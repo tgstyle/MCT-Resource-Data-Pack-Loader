@@ -81,6 +81,7 @@ public final class PackManager {
     public static final String SYNCDATA = "syncdata";
     public static final String KEYBINDS = "keybinds";
     public static final String HUD = "hud";
+    public static final String MOD_NAMES = "mod_names";
     public static final String VIEWER = "viewer";
     public static final String FOR_EACH = "for_each";
     public static final String COMMANDS = "commands";

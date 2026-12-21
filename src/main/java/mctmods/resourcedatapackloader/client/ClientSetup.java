@@ -44,6 +44,7 @@ import mctmods.resourcedatapackloader.client.util.ContentHardnessCheck;
 import mctmods.resourcedatapackloader.client.util.FaceCacheReset;
 import mctmods.resourcedatapackloader.client.util.HeldSounds;
 import mctmods.resourcedatapackloader.client.util.LineClientCompat;
+import mctmods.resourcedatapackloader.client.util.ModNames;
 import mctmods.resourcedatapackloader.client.util.PouchKey;
 import mctmods.resourcedatapackloader.client.util.ToastFilter;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
@@ -118,6 +119,7 @@ public class ClientSetup {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, _ -> ContentSeasonTint.tick());
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, _ -> SeasonClock.tick());
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, _ -> HeldSounds.tick());
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, _ -> ModNames.tick());
         NeoForge.EVENT_BUS.addListener(ContentHeatShimmer::onAfterLevel);
         NeoForge.EVENT_BUS.addListener(HoldView::onFog);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ClientScriptEvents::onTooltip);

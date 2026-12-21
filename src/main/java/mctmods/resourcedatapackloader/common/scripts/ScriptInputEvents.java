@@ -10,9 +10,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.CommandEvent;
@@ -25,6 +27,14 @@ public final class ScriptInputEvents {
     private static final String HAND = "hand";
 
     private ScriptInputEvents() {}
+
+    public static void swung(ServerPlayer player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || !ScriptEvents.has(ScriptEventDef.AIR_CLICK) || player.isSpectator()) { return; }
+        ServerLevel level = player.level();
+        if (InteractBusy.busyNow(player, level)) { return; }
+        if (player.pick(player.blockInteractionRange(), 1.0F, false).getType() == HitResult.Type.BLOCK) { return; }
+        ScriptEventHandlers.fireWith(ScriptEventDef.AIR_CLICK, level, player.blockPosition(), null, player, ScriptEventHandlers.held(player), player, HAND, hand.name(), BUTTON, "left", ScriptEvents.PLAYER, player);
+    }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
         if (clickBlock(event, "left")) { event.setCanceled(true); }

@@ -151,6 +151,7 @@ import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scoring.ScoringState;
 import mctmods.resourcedatapackloader.common.scripts.ScriptData;
+import mctmods.resourcedatapackloader.common.scripts.InteractBusy;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEntityEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
@@ -429,6 +430,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(PackSchedules::onTick);
         NeoForge.EVENT_BUS.register(ScriptEventHandlers.class);
         NeoForge.EVENT_BUS.register(ScriptInputEvents.class);
+        NeoForge.EVENT_BUS.register(InteractBusy.class);
         NeoForge.EVENT_BUS.register(ScriptWorldEvents.class);
         NeoForge.EVENT_BUS.register(ScriptEntityEvents.class);
         NeoForge.EVENT_BUS.register(ScriptPlayerEvents.class);

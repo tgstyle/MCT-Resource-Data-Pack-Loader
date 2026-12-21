@@ -50,8 +50,10 @@ public final class EventFilter {
     public static final String TARGET_TYPE = "targetType";
     public static final String KEYBIND = "keybind";
     public static final String DETECTOR = "detector";
-    private static final List<String> NAMED = List.of(GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON, TABLE, TARGET_TYPE, KEYBIND, DETECTOR);
-    private static final Set<String> KEYS = Set.of(DIMENSION, BLOCK, ENTITY, ITEM, RANK, BIOMES, CAVE_REGIONS, RAID, GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON, TABLE, TARGET_TYPE, KEYBIND, DETECTOR);
+    public static final String STAGE = "stage";
+    public static final String CHANGE = "change";
+    private static final List<String> NAMED = List.of(GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON, TABLE, TARGET_TYPE, KEYBIND, DETECTOR, STAGE, CHANGE);
+    private static final Set<String> KEYS = Set.of(DIMENSION, BLOCK, ENTITY, ITEM, RANK, BIOMES, CAVE_REGIONS, RAID, GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON, TABLE, TARGET_TYPE, KEYBIND, DETECTOR, STAGE, CHANGE);
     public static final EventFilter ALL = new EventFilter(Collections.emptyList(), null, null, null, null, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyMap());
     private final Map<String, List<String>> named;
     private final List<String> dimensions;

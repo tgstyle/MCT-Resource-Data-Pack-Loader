@@ -18,7 +18,8 @@
         "world.clock.ServerClockTicksMixin",
         "world.inventory.EnchantmentMenuMixin",
         "world.entity.LivingEntityMixin",
-        "world.entity.ai.goal.MeleeAttackGoalCooldownMixin"
+        "world.entity.ai.goal.MeleeAttackGoalCooldownMixin",
+        "server.network.ServerGamePacketListenerImplSwingMixin"
     ],
     "client": [
         "client.gui.components.DebugScreenOverlayMixin"
