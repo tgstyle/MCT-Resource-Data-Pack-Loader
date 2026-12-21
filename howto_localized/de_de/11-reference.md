@@ -72,7 +72,7 @@ Jeder Eintrag von `biomeNames`, `biomeWhitelist` und `flatBedrockBiomes` ist ein
 
 *referenz*
 
-Die Schlüssel der vier Pack-Dateien, die auf dem Client laufen. Jeder Abschnitt hat seine eigenen Regeln in [Tastenbelegungs-Dateien](09-control-1.md#tastenbelegungs-dateien), [HUD-Dateien](09-control-1.md#hud-dateien), [Client-Ereignisse](09-control-1.md#client-ereignisse) und [Rezept-Viewer-Dateien](10-other-mods.md#rezept-viewer-dateien).
+Die Schlüssel der fünf Pack-Dateien, die auf dem Client laufen. Jeder Abschnitt hat seine eigenen Regeln in [Tastenbelegungs-Dateien](09-control-1.md#tastenbelegungs-dateien), [Mod-Namen-Dateien](09-control-1.md#mod-namen-dateien), [HUD-Dateien](09-control-1.md#hud-dateien), [Client-Ereignisse](09-control-1.md#client-ereignisse) sowie [Rezept-Viewer-Dateien](10-other-mods.md#rezept-viewer-dateien).
 
 ### Tastenbelegungs-Schlüssel
 
@@ -89,6 +89,19 @@ Die Schlüssel der vier Pack-Dateien, die auf dem Client laufen. Jeder Abschnitt
 | `runs`     | nein    | Text             | keine    | Wird bei einem Druck für den Spieler gestartet                                                                         |
 | `cooldown` | nein    | ganze Ticks      | `0`      | Die kürzeste Zeit zwischen zwei Tastendrücken                                                                          |
 | `command`  | nein    | Kleinbuchstaben  | keine    | Ein Pack-Befehl für dieselbe Aktion; braucht eine Funktion als `runs`. Er erscheint nach `/reload` oder einem Neustart |
+
+### Mod-Namen-Schlüssel
+
+```json
+{ "mod": "immersiveengineering", "name": "Immersive Engineering (Pack Edition)", "description": "Tuned for this pack." }
+```
+
+| Schlüssel     | Pflicht          | Wert             | Standard | Was er macht                                                            |
+| ------------- | ---------------- | ---------------- | -------- | ----------------------------------------------------------------------- |
+| `requires`    | nein             | Liste von Texten | keine    | Mods, Namensräume oder `config:`-Optionen, die vorhanden sein müssen    |
+| `mod`         | ja               | Mod-ID           | keine    | Der umzubenennende geladene Mod; ein nicht geladener Mod wird ignoriert |
+| `name`        | eines der beiden | Text             | keine    | Der neue Name in der Modliste und in der JEI- und HWYLA-Tooltipzeile    |
+| `description` | eines der beiden | Text             | keine    | Die neue Beschreibung in der Modliste                                   |
 
 ### HUD-Schlüssel
 

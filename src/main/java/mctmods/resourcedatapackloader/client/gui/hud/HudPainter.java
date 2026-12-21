@@ -27,7 +27,7 @@ public final class HudPainter {
 
     public static void draw(GuiGraphics graphics, HudDef def, int screenWidth, int screenHeight) {
         Font font = Minecraft.getInstance().font;
-        DataReader reader = DataReader.client();
+        DataReader reader = HudBuiltins.over(DataReader.client(), screenWidth, screenHeight);
         int count = def.parts().size();
         int[] widths = new int[count];
         int total = 0;
