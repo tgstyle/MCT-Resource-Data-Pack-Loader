@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.common.util.ItemUseOnce;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
@@ -57,6 +58,7 @@ public final class ScriptEventHandlers {
     private static final String LOOT_DROP = "loot_drop";
     private static final String ENTITY_TRAVEL = "entity_travel";
     private static final String SPAWNED = "rdplScriptSpawned";
+    private static final Map<Player, Long> SMELTED = new WeakHashMap<>();
 
     private static final String NETWORK = "network";
     private static final String BY = "by";
@@ -191,7 +193,13 @@ public final class ScriptEventHandlers {
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onCraft(PlayerEvent.ItemCraftedEvent event) { crafted(event.getEntity(), event.getCrafting(), "craft"); }
 
-    @SubscribeEvent(priority = EventPriority.LOW) public static void onSmelt(PlayerEvent.ItemSmeltedEvent event) { crafted(event.getEntity(), event.getSmelting(), "smelt"); }
+    @SubscribeEvent(priority = EventPriority.LOW) public static void onSmelt(PlayerEvent.ItemSmeltedEvent event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide()) { return; }
+        Long tick = player.level().getGameTime();
+        if (tick.equals(SMELTED.put(player, tick))) { return; }
+        crafted(player, event.getSmelting(), "smelt");
+    }
 
     private static void crafted(Player player, ItemStack stack, String source) {
         if (!ScriptEvents.has(ScriptEventDef.ITEM_CRAFT) || !(player.level() instanceof ServerLevel level)) { return; }
