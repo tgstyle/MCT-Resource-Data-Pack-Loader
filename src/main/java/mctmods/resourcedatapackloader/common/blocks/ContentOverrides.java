@@ -180,15 +180,20 @@ public final class ContentOverrides {
     public static void harvestTags(Map<String, Set<String>> tags, Map<String, Set<String>> removed) {
         load();
         for (OverrideDef def : DEFS.values()) {
-            if (def.harvestTool() == null || !ContentRegistry.available(def.requires(), def.target()) || !BuiltInRegistries.BLOCK.containsKey(def.target())) { continue; }
-            ContentGenerated.harvestTags(tags, def.target(), def.harvestTool(), def.harvestToolLevel());
-            for (String tool : ContentToolTypes.HARVEST) {
-                if (!tool.equals(def.harvestTool())) { ContentGenerated.tag(removed, mineable(tool), def.target()); }
-            }
-            int tier = Math.min(def.harvestToolLevel(), TIERS.size());
-            for (int i = 0; i < TIERS.size(); i++) {
-                if (i + 1 != tier) { ContentGenerated.tag(removed, TIERS.get(i), def.target()); }
-            }
+            String harvest = def.harvestTool();
+            if (harvest == null || !ContentRegistry.available(def.requires(), def.target())) { continue; }
+            for (Block block : blocks(def)) { harvestTags(tags, removed, def, harvest, BuiltInRegistries.BLOCK.getKey(block)); }
+        }
+    }
+
+    private static void harvestTags(Map<String, Set<String>> tags, Map<String, Set<String>> removed, OverrideDef def, String harvest, Identifier id) {
+        ContentGenerated.harvestTags(tags, id, harvest, def.harvestToolLevel());
+        for (String tool : ContentToolTypes.HARVEST) {
+            if (!tool.equals(harvest)) { ContentGenerated.tag(removed, mineable(tool), id); }
+        }
+        int tier = Math.min(def.harvestToolLevel(), TIERS.size());
+        for (int i = 0; i < TIERS.size(); i++) {
+            if (i + 1 != tier) { ContentGenerated.tag(removed, TIERS.get(i), id); }
         }
     }
 

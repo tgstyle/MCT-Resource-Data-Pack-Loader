@@ -223,8 +223,7 @@ public final class LineCompat {
     private static void burnTime(FurnaceFuelBurnTimeEvent event) {
         ItemStack fuel = event.getItemStack();
         if (fuel.isEmpty()) { return; }
-        int time = ContentFuels.burnTime(fuel.getItem(), fuel::is);
-        if (time > 0) { event.setBurnTime(time); }
+        ContentFuels.burnTime(fuel.getItem(), fuel::is).ifPresent(event::setBurnTime);
     }
 
     private static void compressedBurnTime(FurnaceFuelBurnTimeEvent event) {

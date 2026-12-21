@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
@@ -75,13 +76,13 @@ public final class ContentFuels {
         }
     }
 
-    public static int burnTime(Item fuel, Predicate<TagKey<Item>> tagged) {
+    public static OptionalInt burnTime(Item fuel, Predicate<TagKey<Item>> tagged) {
         load();
         for (int i = ENTRIES.size() - 1; i >= 0; i--) {
             Entry entry = ENTRIES.get(i);
-            if (entry.matches(fuel, tagged)) { return entry.burnTime(); }
+            if (entry.matches(fuel, tagged)) { return OptionalInt.of(entry.burnTime()); }
         }
-        return 0;
+        return OptionalInt.empty();
     }
 
     private record Entry(@Nullable Item item, @Nullable TagKey<Item> tag, int burnTime) {

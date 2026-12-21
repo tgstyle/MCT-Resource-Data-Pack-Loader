@@ -25,6 +25,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
@@ -161,6 +162,7 @@ import net.neoforged.neoforge.common.world.BiomeModifier;
 import net.neoforged.neoforge.common.world.MobSpawnSettingsBuilder;
 import net.neoforged.neoforge.common.world.ModifiableBiomeInfo;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.DefaultDataComponentsBoundEvent;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -239,6 +241,7 @@ public final class LineCompat {
     public static void listen(IEventBus modBus) {
         modBus.addListener(ModifyDefaultComponentsEvent.class, event -> event.modifyMatching((_, _) -> true, LineCompat::fuel));
         CompressedFuelProvider.REGISTER.register(modBus);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DefaultDataComponentsBoundEvent.class, LineCompat::packFuels);
         DispenseTypes.REGISTER.register(modBus);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, LineDispense::componentsBound);
         modBus.addListener(EventPriority.LOWEST, RegisterEvent.class, event -> { if (Registries.ITEM.equals(event.getRegistryKey())) { CompressedFuelProvider.publish(); } });
@@ -247,14 +250,26 @@ public final class LineCompat {
     private static void fuel(DataComponentMap.Builder components, HolderLookup.Provider context, Item item) {
         if (CompressedFuel.layer(item)) {
             components.set(DataComponents.COOKING_FUEL, new CookingFuel(ResolvableInt.fromKey(CompressedFuelProvider.KEY), ResolvableFloat.fromKey(ContextFloatProviders.COOKING_DEFAULT_SPEED_MULTIPLIER)));
-            return;
         }
-        HolderLookup.RegistryLookup<Item> items = context.lookupOrThrow(Registries.ITEM);
-        int time = ContentFuels.burnTime(item, tag -> items.get(tag).map(set -> set.contains(BuiltInRegistries.ITEM.wrapAsHolder(item))).orElse(false));
-        if (time <= 0) { return; }
-        CookingFuel held = components.get(DataComponents.COOKING_FUEL);
-        ResolvableFloat speed = held == null ? ResolvableFloat.fromKey(ContextFloatProviders.COOKING_DEFAULT_SPEED_MULTIPLIER) : held.speedMultiplier();
-        components.set(DataComponents.COOKING_FUEL, new CookingFuel(new ResolvableInt.Constant(time), speed));
+    }
+
+    private static void packFuels(DefaultDataComponentsBoundEvent event) {
+        BuiltInRegistries.ITEM.listElements().forEach(holder -> {
+            Item item = holder.value();
+            if (CompressedFuel.layer(item)) { return; }
+            OptionalInt entry = ContentFuels.burnTime(item, holder::is);
+            if (entry.isEmpty()) { return; }
+            DataComponentMap.Builder components = DataComponentMap.builder().addAll(holder.components());
+            int time = entry.getAsInt();
+            if (time == 0) {
+                components.set(DataComponents.COOKING_FUEL, null);
+            } else {
+                CookingFuel held = components.get(DataComponents.COOKING_FUEL);
+                ResolvableFloat speed = held == null ? ResolvableFloat.fromKey(ContextFloatProviders.COOKING_DEFAULT_SPEED_MULTIPLIER) : held.speedMultiplier();
+                components.set(DataComponents.COOKING_FUEL, new CookingFuel(new ResolvableInt.Constant(time), speed));
+            }
+            holder.bindComponents(components.build());
+        });
     }
 
     @Nullable public static <T> T param(LootContext context, ContextKey<T> key) { return context.getOptional(key); }
