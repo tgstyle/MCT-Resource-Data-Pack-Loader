@@ -173,7 +173,7 @@ I varchi si applicano ai giocatori. Un giocatore che non ha sbloccato la destina
 
 *riferimento*
 
-Le chiavi dei quattro file del pacchetto che girano sul client. Ogni sezione ha le sue regole in [File dei tasti](09-control-1.md#file-dei-tasti), [File HUD](09-control-1.md#file-hud), [Eventi client](09-control-1.md#eventi-client) e [File di visualizzazione JEI](10-other-mods.md#file-di-visualizzazione-jei).
+Le chiavi dei cinque file del pacchetto che girano sul client. Ogni sezione ha le sue regole in [File dei tasti](09-control-1.md#file-dei-tasti), [File dei nomi mod](09-control-1.md#file-dei-nomi-mod), [File HUD](09-control-1.md#file-hud), [Eventi client](09-control-1.md#eventi-client) e [File di visualizzazione JEI](10-other-mods.md#file-di-visualizzazione-jei).
 
 ### Chiavi dei tasti
 
@@ -190,6 +190,19 @@ Le chiavi dei quattro file del pacchetto che girano sul client. Ogni sezione ha 
 | `runs`     | no           | testo              | nessuno     | Avviato per il giocatore alla pressione                                                |
 | `cooldown` | no           | tick interi        | `0`         | Il tempo minimo tra due pressioni                                                      |
 | `command`  | no           | nome minuscolo     | nessuno     | Un comando del pacchetto per la stessa azione; richiede un `runs` che sia una funzione |
+
+### Chiavi dei nomi mod
+
+```json
+{ "mod": "immersiveengineering", "name": "Immersive Engineering (Pack Edition)", "description": "Tuned for this pack." }
+```
+
+| Chiave        | Obbligatorio | Valore             | Predefinito | Cosa fa                                                                   |
+| ------------- | ------------ | ------------------ | ----------- | ------------------------------------------------------------------------- |
+| `requires`    | no           | elenco di stringhe | nessuno     | Mod, namespace o opzioni `config:` che devono essere presenti             |
+| `mod`         | sì           | id di mod          | nessuno     | Il mod caricato da rinominare; un mod non caricato viene ignorato         |
+| `name`        | uno dei due  | testo              | nessuno     | Il nuovo nome nell'elenco dei mod e nella riga del tooltip di JEI e HWYLA |
+| `description` | uno dei due  | testo              | nessuno     | La nuova descrizione nell'elenco dei mod                                  |
 
 ### Chiavi HUD
 

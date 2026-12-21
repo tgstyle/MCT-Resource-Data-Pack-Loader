@@ -199,6 +199,7 @@ import mctmods.resourcedatapackloader.core.integration.blastplaster.ContentBlast
 import mctmods.resourcedatapackloader.core.integration.forgemultipartcbe.CbmpRubicParts;
 import mctmods.resourcedatapackloader.core.integration.ftblib.ContentFtbLib;
 import mctmods.resourcedatapackloader.core.integration.ftbutilities.ContentFtbUtilities;
+import mctmods.resourcedatapackloader.core.integration.gamestages.ContentGameStages;
 import mctmods.resourcedatapackloader.core.integration.mekanism.ContentInfusionTypes;
 import mctmods.resourcedatapackloader.core.integration.streams.StreamsRubicValleys;
 import mctmods.resourcedatapackloader.core.integration.tconstruct.ContentTinkerMaterials;
@@ -397,6 +398,7 @@ public class ModSetup {
         StructureSetup.villages();
         ContentBlastPlaster.install();
         ContentFtbLib.install();
+        ContentGameStages.install();
         ContentFtbUtilities.install();
         ContentGates.load();
         registerWhen(ContentGates::enabled, GateEvents.class);

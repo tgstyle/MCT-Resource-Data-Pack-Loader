@@ -420,6 +420,8 @@ Klíče filtru:
 | `advancement` | id postupu                              | Id postupu, pro `advancement`                                                                                                                 |
 | `button`      | `left`, nebo `right`                    | Tlačítko myši, pro `block_click`                                                                                                              |
 | `keybind`     | id keybindu, například `mypack:board`   | Stisknutá klávesa, pro `key_press`. Viz Soubory keybind                                                                                       |
+| `stage`       | název fáze, nebo seznam jich            | Fáze, která se změnila, pro `stage_change`                                                                                                    |
+| `change`      | `added`, nebo `removed`                 | Zda se fáze přidala, nebo odebrala, pro `stage_change`                                                                                        |
 
 Událost bez bloku nikdy neodpovídá filtru `block`, takže položka `entity_hurt`, `entity_spawn`, `entity_despawn` nebo `player_login` s klíčem `block` se nikdy nespustí.
 
@@ -518,6 +520,8 @@ Druhy událostí:
 | `environment_change` | Prostředí se v dimenzi zapne nebo vypne příkazem nebo ročním obdobím. Načtení uloženého světa ho nikdy nespustí                                                                                                                       | `rdpl`, `dimension`, `environment` (první prostředí, které se zapnulo, nebo prázdné), `entered` a `left` (seznamy jmen), `pos` (bod spawnu dimenze) | Ne                              |
 | `dice_roll`          | Hod příkazem `/rdplserver game` nebo předmětem, který `rolls`, se oznámí po pravidlech karet                                                                                                                                          | `rdpl`, `pos`, `player` (žádný pro konzoli nebo příkazový blok), `what`, `total`                                                                    | Ne                              |
 | `key_press`          | Hráč stiskne klávesu balíčku, poté co se spustí `runs` klávesy. Cooldown klávesy se uplatní první, takže stisk uvnitř něj nespustí nic. Viz Soubory keybind                                                                           | `rdpl`, `player`, `keybind` (id klávesy)                                                                                                            | Ne                              |
+| `stage_change`       | Fáze hráče se přidá nebo odebere příkazem, skriptem nebo jiným modem, u značek fází balíčku nebo u GameStages, pokud je přítomen. Spustí se jednou pro každou skutečnou změnu; přidání fáze, kterou hráč už má, nespustí nic          | `rdpl`, `player`, `stage` (jméno fáze), `change` (`"added"` nebo `"removed"`), `added` (`true` u přidané fáze)                                      | Ne                              |
+| `air_click`          | Hráč levým tlačítkem klikne do prázdna: paže se zamává bez zásahu bloku i entity. Spustí se jen pro hlavní ruku, nikdy když tentýž tik zasáhl entitu nebo blok, nikdy když server najde blok v dosahu hráče a nikdy u diváka          | `rdpl`, `player`, `hand`, `button` (`"left"`)                                                                                                       | Ne                              |
 
 Skript, jehož konečná hodnota je text `"cancel"`, zruší událost všude tam, kde tabulka říká, že to funguje. Událost, kterou už zrušilo pravidlo zóny nebo jiný mod, se do skriptu nedostane. `entity_despawn` se nespustí u zabití, uvolnění chunku ani u `/kill`.
 
@@ -534,6 +538,8 @@ Skript, jehož konečná hodnota je text `"cancel"`, zruší událost všude tam
 - `mod_event` čte `dimension` a `rank`.
 - `server_tick` nečte žádný.
 - `key_press` čte `dimension` a `keybind`.
+- `stage_change` čte `dimension`, `entity`, `item`, `rank`, `biomes`, `caveRegions`, `stage` a `change`.
+- `air_click` čte `dimension`, `item`, `biomes` a `caveRegions`.
 - `rocket_launch` a `rocket_land` čtou `dimension` a `entity`.
 
 `rank` přijímá klíč definice hodnosti, nebo seznam klíčů, a shoduje se, když entita, o kterou událost jde, nese jednu z těchto hodností. Klíč bez jmenného prostoru převezme jmenný prostor souboru balíčku, ve kterém je filtr. Události, jejichž entita nemá hodnost, se s filtrem `rank` nikdy neshodují. `rdpl.rank(entity)` dá skriptu stejný klíč jako text, nebo prázdný řetězec pro entitu bez hodnosti. Hodnost moba se losuje, když se připojí do světa, a `entity_spawn` běží až potom, takže `rdpl.rank(entity)` už ve skriptu `entity_spawn` odpovídá.
@@ -741,6 +747,25 @@ Keybind je funkce klienta RDPL, stejně jako textura, takže vanilla klient klá
 
 Soubor bez `key` nebo bez `name` se zapíše do logu a ignoruje.
 
+### Soubory jmen módů
+
+`<namespace>/mod_names/*.json` (klient RDPL)
+
+Název souboru si volíš sám, čte se jen složka a více souborů se skládá. Každý soubor přejmenuje jeden načtený mod: jeho položku v seznamu módů Forge a řádek jména módu, který JEI a HWYLA ukazují v popiscích předmětů, čte se z téhož jména.
+
+```json
+{ "mod": "immersiveengineering", "name": "Immersive Engineering (Pack Edition)", "description": "Tuned for this pack." }
+```
+
+| Klíč          | Povinné      | Hodnota        | Výchozí | Co dělá                                                                                                    |
+| ------------- | ------------ | -------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
+| `mod`         | ano          | id módu        | žádný   | Mod, který se přejmenuje. Soubor bez `mod` se zaloguje a přeskočí                                          |
+| `name`        | jeden z obou | text           | žádný   | Nové jméno módu                                                                                            |
+| `description` | jeden z obou | text           | žádný   | Nový popis módu v seznamu módů                                                                             |
+| `requires`    | ne           | seznam řetězců | žádný   | Id módů, jmenné prostory balíčku nebo možnosti `config:`, které musejí být přítomny, jako u každé definice |
+
+Soubor musí mít alespoň jedno z `name` a `description`. Mod, který není načten, se přeskočí s řádkem v logu; když dva soubory pojmenují stejný mod, pozdější nahradí dřívější. Soubory jmen módů jsou funkce klienta RDPL, takže jsou vypnuty, když je v konfiguraci serveru zapnutá možnost `vanillaClients`.
+
 ### Soubory HUD
 
 `<namespace>/hud/*.json` (klient RDPL)
@@ -762,6 +787,17 @@ Název souboru si volíš sám, čte se jen složka a více souborů se skládá
 Části leží v jedné řadě, zleva doprava, s malou mezerou mezi nimi. `line` v řadě nezabere žádné místo. `x` a `y` každé části ji posunou od jejího místa. `offset` celého souboru posune celou řadu od jejího ukotvení. Část, která nejde použít, se zapíše do logu a přeskočí, a soubor bez jediné použitelné části se zapíše do logu a ignoruje.
 
 V `value` a `max` je `{name}`, které tvoří celou hodnotu, synchronizované číslo s tímto jménem. V `text` se `{name}` nahradí synchronizovanou hodnotou a `{name|fallback}` ukáže záložní text, dokud není nic nastaveno.
+
+Čtyři hodnoty jsou vestavěné a část je čte podle jména v `value`, `max` a `text` jako synchronizovanou hodnotu. Kontroly `show` v souboru je nevidí:
+
+| Název           | Hodnota                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `screen_width`  | Šířka obrazovky v pixelech měřítka GUI                                                                             |
+| `screen_height` | Výška obrazovky v pixelech měřítka GUI                                                                             |
+| `mouse_x`       | Vodorovná poloha myši v pixelech měřítka GUI. Když není otevřená žádná obrazovka, myš čte střed obrazovky          |
+| `mouse_y`       | Svislá poloha myši v pixelech měřítka GUI, počítaná shora. Když není otevřená žádná obrazovka, čte střed obrazovky |
+
+Synchronizovaná hodnota stejného jména se nikdy neukáže: vestavěná vyhrává.
 
 Klíče souboru:
 

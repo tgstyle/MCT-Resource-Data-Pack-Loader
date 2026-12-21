@@ -30,6 +30,7 @@ import mctmods.resourcedatapackloader.client.renderer.sky.ContentSkyRenderers;
 import mctmods.resourcedatapackloader.client.util.ClientCommands;
 import mctmods.resourcedatapackloader.client.util.ContentHardnessCheck;
 import mctmods.resourcedatapackloader.client.util.HeldSounds;
+import mctmods.resourcedatapackloader.client.util.ModNames;
 import mctmods.resourcedatapackloader.client.util.PackListClient;
 import mctmods.resourcedatapackloader.client.util.PouchKey;
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
@@ -67,6 +68,7 @@ public class ClientProxy {
         MinecraftForge.EVENT_BUS.register(HeldSounds.class);
         MinecraftForge.EVENT_BUS.register(ProspectTooltip.class);
         MinecraftForge.EVENT_BUS.register(PackTooltips.class);
+        MinecraftForge.EVENT_BUS.register(ModNames.class);
         MinecraftForge.EVENT_BUS.register(ClientScriptEvents.class);
         MinecraftForge.EVENT_BUS.register(PackListEntries.Handler.class);
         MinecraftForge.EVENT_BUS.register(PackListClient.class);

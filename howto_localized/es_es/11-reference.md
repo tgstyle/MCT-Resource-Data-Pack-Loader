@@ -173,7 +173,7 @@ Las puertas se aplican a los jugadores. Un jugador que no ha desbloqueado el des
 
 *referencia*
 
-Las claves de los cuatro archivos del pack que se ejecutan en el cliente. Cada sección tiene sus propias reglas en [Archivos de teclas](09-control-1.md#archivos-de-teclas), [Archivos de HUD](09-control-1.md#archivos-de-hud), [Eventos de cliente](09-control-1.md#eventos-de-cliente) y [Archivos de visor de recetas](10-other-mods.md#archivos-de-visor-de-recetas).
+Las claves de los cinco archivos del pack que se ejecutan en el cliente. Cada sección tiene sus propias reglas en [Archivos de teclas](09-control-1.md#archivos-de-teclas), [Archivos de nombres de mod](09-control-1.md#archivos-de-nombres-de-mod), [Archivos de HUD](09-control-1.md#archivos-de-hud), [Eventos de cliente](09-control-1.md#eventos-de-cliente) y [Archivos de visor de recetas](10-other-mods.md#archivos-de-visor-de-recetas).
 
 ### Claves de tecla
 
@@ -190,6 +190,19 @@ Las claves de los cuatro archivos del pack que se ejecutan en el cliente. Cada s
 | `runs`     | no          | texto                | ninguno     | Se inicia para el jugador al pulsar                                              |
 | `cooldown` | no          | ticks enteros        | `0`         | El tiempo mínimo entre dos pulsaciones                                           |
 | `command`  | no          | nombre en minúsculas | ninguno     | Un comando del pack para la misma acción; necesita un `runs` que sea una función |
+
+### Claves de nombres de mod
+
+```json
+{ "mod": "immersiveengineering", "name": "Immersive Engineering (Pack Edition)", "description": "Tuned for this pack." }
+```
+
+| Clave         | Obligatorio    | Valor            | Por defecto | Qué hace                                                                                  |
+| ------------- | -------------- | ---------------- | ----------- | ----------------------------------------------------------------------------------------- |
+| `requires`    | no             | lista de cadenas | ninguno     | Mods, espacios de nombres u opciones `config:` que deben estar presentes                  |
+| `mod`         | sí             | id de mod        | ninguno     | El mod cargado que se renombra; un mod que no está cargado se ignora                      |
+| `name`        | una de las dos | texto            | ninguno     | El nuevo nombre en la lista de mods y en la línea de JEI y HWYLA de los textos emergentes |
+| `description` | una de las dos | texto            | ninguno     | La nueva descripción en la lista de mods                                                  |
 
 ### Claves de HUD
 

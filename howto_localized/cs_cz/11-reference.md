@@ -173,7 +173,7 @@ Brány platí pro hráče. Hráč, který neodemkl cíl, dostane zprávu o odmí
 
 *reference*
 
-Klíče čtyř souborů balíčku, které běží na klientu. Každá sekce má svá pravidla v [Soubory keybind](09-control-1.md#soubory-keybind), [Soubory HUD](09-control-1.md#soubory-hud), [Události klienta](09-control-1.md#události-klienta) a [Soubory prohlížeče JEI](10-other-mods.md#soubory-prohlížeče-jei).
+Klíče pěti souborů balíčku, které běží na klientu. Každá sekce má svá pravidla v [Soubory keybind](09-control-1.md#soubory-keybind), [Soubory jmen módů](09-control-1.md#soubory-jmen-módů), [Soubory HUD](09-control-1.md#soubory-hud), [Události klienta](09-control-1.md#události-klienta) a [Soubory prohlížeče JEI](10-other-mods.md#soubory-prohlížeče-jei).
 
 ### Klíče keybind
 
@@ -190,6 +190,19 @@ Klíče čtyř souborů balíčku, které běží na klientu. Každá sekce má 
 | `runs`     | ne      | text                  | žádný   | Spustí se pro hráče při stisku                                           |
 | `cooldown` | ne      | celé číslo, ticky     | `0`     | Nejkratší čas mezi dvěma stisky                                          |
 | `command`  | ne      | název z malých písmen | žádný   | Příkaz balíčku se stejnou akcí; potřebuje funkci v `runs`                |
+
+### Klíče jmen módů
+
+```json
+{ "mod": "immersiveengineering", "name": "Immersive Engineering (Pack Edition)", "description": "Tuned for this pack." }
+```
+
+| Klíč          | Povinné      | Hodnota        | Výchozí | Co dělá                                                                  |
+| ------------- | ------------ | -------------- | ------- | ------------------------------------------------------------------------ |
+| `requires`    | ne           | seznam řetězců | žádný   | Módy, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
+| `mod`         | ano          | id módu        | žádný   | Načtený mod k přejmenování; mod, který není načten, se přeskočí          |
+| `name`        | jeden z obou | text           | žádný   | Nové jméno v seznamu módů a v řádku popisku JEI a HWYLA                  |
+| `description` | jeden z obou | text           | žádný   | Nový popis v seznamu módů                                                |
 
 ### Klíče HUD
 

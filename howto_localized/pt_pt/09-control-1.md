@@ -420,6 +420,8 @@ Chaves de filtro:
 | `advancement` | id de progresso                                | O id do progresso, para `advancement`                                                                                                              |
 | `button`      | `left` ou `right`                              | O botão do rato, para `block_click`                                                                                                                |
 | `keybind`     | id do atalho, como `mypack:board`              | O atalho carregado, para `key_press`. Ver Ficheiros de atalhos                                                                                     |
+| `stage`       | nome de fase, ou uma lista                     | A fase que mudou, para `stage_change`                                                                                                              |
+| `change`      | `added` ou `removed`                           | Se a fase foi acrescentada ou removida, para `stage_change`                                                                                        |
 
 Um evento sem bloco nunca corresponde a um filtro `block`, por isso uma entrada `entity_hurt`, `entity_spawn`, `entity_despawn` ou `player_login` com uma chave `block` nunca corre.
 
@@ -518,6 +520,8 @@ Tipos de evento:
 | `environment_change` | Um ambiente liga-se ou desliga-se numa dimensão, por um comando ou por uma estação. Carregar um mundo guardado nunca o dispara                                                                                                                                                                  | `rdpl`, `dimension`, `environment` (o primeiro ambiente que se ligou, ou vazio), `entered` e `left` (listas de nomes), `pos` (o ponto de spawn da dimensão) | Não                                        |
 | `dice_roll`          | Um lançamento de `/rdplserver game` ou de um item que `rolls` é anunciado, depois das suas regras de cartas                                                                                                                                                                                     | `rdpl`, `pos`, `player` (nenhum para a consola ou um bloco de comandos), `what`, `total`                                                                    | Não                                        |
 | `key_press`          | Um jogador carrega num atalho de um pacote, depois de o `runs` do atalho ter começado. O `cooldown` do atalho aplica-se primeiro, por isso um carregamento dentro dele não dispara nada. Ver Ficheiros de atalhos                                                                               | `rdpl`, `player`, `keybind` (o id do atalho)                                                                                                                | Não                                        |
+| `stage_change`       | Uma fase é acrescentada a um jogador ou retirada, por um comando, um script ou outro mod, nas fases de etiqueta de um pacote ou no GameStages quando está presente. Dispara uma vez por cada mudança real: acrescentar uma fase que o jogador já tem não dispara nada                           | `rdpl`, `player`, `stage` (o nome da fase), `change` (`"added"` ou `"removed"`), `added` (`true` para uma fase acrescentada)                                | Não                                        |
+| `air_click`          | Um jogador clica com o botão esquerdo no vazio: o braço balança sem bloco nem entidade atingida. Dispara só para a mão principal, nunca quando no mesmo tick atingiu uma entidade ou um bloco, nunca quando o servidor encontra um bloco ao alcance do jogador, e nunca para um espetador       | `rdpl`, `player`, `hand`, `button` (`"left"`)                                                                                                               | Não                                        |
 
 Um script cujo valor final é o texto `"cancel"` cancela o evento onde a tabela diz que funciona. Um evento que uma regra de zona ou outro mod já cancelou nunca chega a um script. `entity_despawn` não dispara para mortes, descarregamentos de chunks nem `/kill`.
 
@@ -534,6 +538,8 @@ Um script cujo valor final é o texto `"cancel"` cancela o evento onde a tabela 
 - `mod_event` lê `dimension` e `rank`.
 - `server_tick` não lê nenhuma.
 - `key_press` lê `dimension` e `keybind`.
+- `stage_change` lê `dimension`, `entity`, `item`, `rank`, `biomes`, `caveRegions`, `stage` e `change`.
+- `air_click` lê `dimension`, `item`, `biomes` e `caveRegions`.
 - `rocket_launch` e `rocket_land` leem `dimension` e `entity`.
 
 `rank` aceita a chave de uma definição de patente, ou uma lista de chaves, e corresponde quando a entidade a que o evento diz respeito tem uma dessas patentes. Uma chave sem espaço de nomes toma o espaço de nomes do ficheiro do pacote onde está o filtro. Os eventos cuja entidade não tem patente nunca correspondem a um filtro com `rank`. `rdpl.rank(entity)` dá a um script a mesma chave como texto, ou uma cadeia vazia para uma entidade sem patente. A patente de um mob é sorteada quando entra no mundo, e `entity_spawn` corre depois disso, por isso `rdpl.rank(entity)` já responde num script de `entity_spawn`.
@@ -741,6 +747,25 @@ Um atalho é uma funcionalidade do cliente RDPL, como uma textura, por isso um c
 
 Um ficheiro sem `key` ou sem `name` é registado e ignorado.
 
+### Ficheiros de nomes de mod
+
+`<namespace>/mod_names/*.json` (cliente RDPL)
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Cada ficheiro muda o nome de um mod carregado: a sua entrada na lista de mods do Forge, e a linha com o nome do mod que o JEI e o HWYLA mostram nas descrições dos itens, que lê o mesmo nome.
+
+```json
+{ "mod": "immersiveengineering", "name": "Immersive Engineering (Pack Edition)", "description": "Tuned for this pack." }
+```
+
+| Chave         | Obrigatório  | Valor            | Predefinição | O que faz                                                                                                         |
+| ------------- | ------------ | ---------------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `mod`         | sim          | id de mod        | nenhum       | O mod a renomear. Um ficheiro sem `mod` é registado e ignorado                                                    |
+| `name`        | uma das duas | texto            | nenhum       | O novo nome do mod                                                                                                |
+| `description` | uma das duas | texto            | nenhum       | A nova descrição do mod na lista de mods                                                                          |
+| `requires`    | não          | lista de cadeias | nenhum       | Ids de mod, espaços de nomes do pacote ou opções `config:` que têm de estar presentes, como em qualquer definição |
+
+Um ficheiro precisa de pelo menos `name` ou `description`. Um mod que não está carregado é ignorado com uma linha no registo, e quando dois ficheiros indicam o mesmo mod, o último substitui o anterior. Os ficheiros de nomes de mod são uma função do cliente RDPL, por isso ficam desligados quando a opção `vanillaClients` da configuração do servidor está ligada.
+
 ### Ficheiros de HUD
 
 `<namespace>/hud/*.json` (cliente RDPL)
@@ -762,6 +787,17 @@ O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros a
 As partes ficam numa linha, da esquerda para a direita, com um pequeno espaço entre elas. Um `line` não ocupa espaço na linha. O `x` e o `y` de cada parte afastam-na do seu sítio. O `offset` do ficheiro afasta a linha inteira do seu ponto de ancoragem. Uma parte que não é utilizável é registada e ignorada, e um ficheiro sem nenhuma parte utilizável é registado e ignorado.
 
 Em `value` e `max`, um `{name}` que seja o valor inteiro lê o número sincronizado com esse nome. Em `text`, `{name}` é substituído pelo valor sincronizado, e `{name|alternativa}` mostra a alternativa enquanto nada estiver definido.
+
+Quatro valores estão integrados, e uma parte lê-os pelo nome em `value`, `max` e `text`, como a um valor sincronizado. As condições `show` do ficheiro não os veem:
+
+| Nome            | Valor                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `screen_width`  | A largura do ecrã, em píxeis à escala da GUI                                                                          |
+| `screen_height` | A altura do ecrã, em píxeis à escala da GUI                                                                           |
+| `mouse_x`       | A posição horizontal do rato, em píxeis à escala da GUI. Sem ecrã aberto, o rato lê o centro do ecrã                  |
+| `mouse_y`       | A posição vertical do rato, em píxeis à escala da GUI e contada a partir do topo. Sem ecrã aberto lê o centro do ecrã |
+
+Um valor sincronizado com o mesmo nome nunca aparece: o integrado tem sempre prioridade.
 
 Chaves do ficheiro:
 

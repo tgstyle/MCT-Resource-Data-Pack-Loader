@@ -1,9 +1,11 @@
 package mctmods.resourcedatapackloader.mixin.network;
 
+import mctmods.resourcedatapackloader.common.scripts.ScriptInputEvents;
 import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.network.play.client.CPacketAnimation;
 import net.minecraft.network.play.client.CPacketPlayerTryUseItemOnBlock;
 import net.minecraft.network.play.server.SPacketBlockChange;
 import net.minecraft.network.play.server.SPacketChat;
@@ -26,6 +28,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(NetHandlerPlayServer.class) public class MixinNetHandlerPlayServer {
     @Shadow public EntityPlayerMP player;
+
+    @Inject(method = "handleAnimation", at = @At("TAIL")) private void rdpl$swing(CPacketAnimation packetIn, CallbackInfo ci) { ScriptInputEvents.swung(player, packetIn.getHand()); }
 
     @ModifyConstant(method = "isMovePlayerPacketInvalid", slice = @Slice(from = @At(value = "INVOKE:LAST", target = "Lnet/minecraft/network/play/client/CPacketPlayer;getY(D)D"), to = @At(value = "INVOKE:LAST", target = "Lnet/minecraft/network/play/client/CPacketPlayer;getZ(D)D")), constant = @Constant(doubleValue = 3.0E7D), require = 0) private static double rdpl$getMaxY(double old) { return Integer.MAX_VALUE - 4096; }
 

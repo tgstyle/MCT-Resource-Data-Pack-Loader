@@ -173,7 +173,7 @@ Gates apply to players. A player who has not unlocked the target gets the gate's
 
 *reference*
 
-The keys of the four pack files that run on the client. Each section has its own rules in [Keybind files](09-control-1.md#keybind-files), [HUD files](09-control-1.md#hud-files), [Client events](09-control-1.md#client-events) and [Recipe viewer files](10-other-mods.md#recipe-viewer-files).
+The keys of the five pack files that run on the client. Each section has its own rules in [Keybind files](09-control-1.md#keybind-files), [Mod name files](09-control-1.md#mod-name-files), [HUD files](09-control-1.md#hud-files), [Client events](09-control-1.md#client-events) and [Recipe viewer files](10-other-mods.md#recipe-viewer-files).
 
 ### Keybind keys
 
@@ -190,6 +190,19 @@ The keys of the four pack files that run on the client. Each section has its own
 | `runs`     | no       | text            | none    | Started for the player on a press                              |
 | `cooldown` | no       | int ticks       | `0`     | The least time between two presses                             |
 | `command`  | no       | lowercase name  | none    | A pack command for the same action; needs a function `runs`    |
+
+### Mod name keys
+
+```json
+{ "mod": "immersiveengineering", "name": "Immersive Engineering (Pack Edition)", "description": "Tuned for this pack." }
+```
+
+| Key           | Required       | Value           | Default | What it does                                                       |
+| ------------- | -------------- | --------------- | ------- | ------------------------------------------------------------------ |
+| `requires`    | no             | list of strings | none    | Mods, namespaces or `config:` options that must be present         |
+| `mod`         | yes            | mod id          | none    | The loaded mod to rename; a mod that is not loaded is ignored      |
+| `name`        | one of the two | text            | none    | The new name in the mod list and in the JEI and HWYLA tooltip line |
+| `description` | one of the two | text            | none    | The new description in the mod list                                |
 
 ### HUD keys
 

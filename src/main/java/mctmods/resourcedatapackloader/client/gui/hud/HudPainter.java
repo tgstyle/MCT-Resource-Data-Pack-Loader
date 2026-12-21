@@ -31,7 +31,7 @@ import org.lwjgl.opengl.GL11;
 
     public static void draw(HudDef def, int screenWidth, int screenHeight) {
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;
-        DataReader reader = DataReader.client();
+        DataReader reader = HudBuiltins.over(DataReader.client(), screenWidth, screenHeight);
         int count = def.parts.size();
         int[] widths = new int[count];
         int total = 0;

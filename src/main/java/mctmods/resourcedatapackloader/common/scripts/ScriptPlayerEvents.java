@@ -48,6 +48,11 @@ public final class ScriptPlayerEvents {
         ScriptEventHandlers.fireWith(ScriptEventDef.KEY_PRESS, player.world, player.getPosition(), null, player, ScriptEventHandlers.held(player), player, "keybind", id, ScriptEvents.PLAYER, player);
     }
 
+    public static void stageChanged(EntityPlayerMP player, String stage, boolean added) {
+        if (!ScriptEvents.has(ScriptEventDef.STAGE_CHANGE)) { return; }
+        ScriptEventHandlers.fireWith(ScriptEventDef.STAGE_CHANGE, player.world, player.getPosition(), null, player, ScriptEventHandlers.held(player), player, "stage", stage, "change", added ? "added" : "removed", "added", added, ScriptEvents.PLAYER, player);
+    }
+
     @SubscribeEvent public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) { attach(event.player); }
 
     @SubscribeEvent public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) { attach(event.player); }

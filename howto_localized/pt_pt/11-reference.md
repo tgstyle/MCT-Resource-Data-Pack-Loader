@@ -173,7 +173,7 @@ As passagens aplicam-se aos jogadores. Um jogador que não desbloqueou o destino
 
 *referência*
 
-As chaves dos quatro ficheiros de pacote que correm no cliente. Cada secção tem as suas próprias regras em [Ficheiros de atalhos](09-control-1.md#ficheiros-de-atalhos), [Ficheiros de HUD](09-control-1.md#ficheiros-de-hud), [Eventos do cliente](09-control-1.md#eventos-do-cliente) e [Ficheiros de visualizador do JEI](10-other-mods.md#ficheiros-de-visualizador-do-jei).
+As chaves dos cinco ficheiros de pacote que correm no cliente. Cada secção tem as suas próprias regras em [Ficheiros de atalhos](09-control-1.md#ficheiros-de-atalhos), [Ficheiros de nomes de mod](09-control-1.md#ficheiros-de-nomes-de-mod), [Ficheiros de HUD](09-control-1.md#ficheiros-de-hud), [Eventos do cliente](09-control-1.md#eventos-do-cliente) e [Ficheiros de visualizador do JEI](10-other-mods.md#ficheiros-de-visualizador-do-jei).
 
 ### Chaves de atalho
 
@@ -190,6 +190,19 @@ As chaves dos quatro ficheiros de pacote que correm no cliente. Cada secção te
 | `runs`     | não         | texto              | nenhum       | Executa-se para o jogador a cada carregamento                          |
 | `cooldown` | não         | inteiro de ticks   | `0`          | O tempo mínimo entre dois carregamentos                                |
 | `command`  | não         | nome em minúsculas | nenhum       | Um comando do pacote para a mesma ação; precisa de um `runs` de função |
+
+### Chaves de nomes de mod
+
+```json
+{ "mod": "immersiveengineering", "name": "Immersive Engineering (Pack Edition)", "description": "Tuned for this pack." }
+```
+
+| Chave         | Obrigatório  | Valor            | Predefinição | O que faz                                                                |
+| ------------- | ------------ | ---------------- | ------------ | ------------------------------------------------------------------------ |
+| `requires`    | não          | lista de cadeias | nenhum       | Mods, espaços de nomes ou opções `config:` que têm de estar presentes    |
+| `mod`         | sim          | id de mod        | nenhum       | O mod carregado a renomear; um mod que não está carregado é ignorado     |
+| `name`        | uma das duas | texto            | nenhum       | O novo nome na lista de mods e na linha do JEI e do HWYLA nas descrições |
+| `description` | uma das duas | texto            | nenhum       | A nova descrição na lista de mods                                        |
 
 ### Chaves de HUD
 
