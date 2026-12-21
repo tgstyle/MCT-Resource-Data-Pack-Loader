@@ -4,18 +4,24 @@ import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEven
 
 import com.mojang.brigadier.context.CommandContextBuilder;
 import com.mojang.brigadier.context.ParsedCommandNode;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.event.CommandEvent;
 import net.minecraftforge.event.ServerChatEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -23,8 +29,25 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 public final class ScriptInputEvents {
     private static final String MESSAGE = "message";
     private static final String BUTTON = "button";
+    private static final Map<UUID, Long> BUSY = new HashMap<>();
 
     private ScriptInputEvents() {}
+
+    private static void busy(Player player) { if (!player.level().isClientSide) { BUSY.put(player.getUUID(), player.level().getGameTime()); } }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true) public static void onAttack(AttackEntityEvent event) { busy(event.getEntity()); }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true) public static void onInteract(PlayerInteractEvent event) { busy(event.getEntity()); }
+
+    @SubscribeEvent public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) { BUSY.remove(event.getEntity().getUUID()); }
+
+    public static void swung(ServerPlayer player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || !ScriptEvents.has(ScriptEventDef.AIR_CLICK) || player.isSpectator()) { return; }
+        Long last = BUSY.get(player.getUUID());
+        if (last != null && last == player.level().getGameTime()) { return; }
+        if (player.pick(player.getBlockReach(), 1.0F, false).getType() == HitResult.Type.BLOCK) { return; }
+        ScriptEventHandlers.fireWith(ScriptEventDef.AIR_CLICK, player.serverLevel(), player.blockPosition(), null, player, ScriptEventHandlers.held(player), player, "hand", hand.name(), BUTTON, "left", ScriptEvents.PLAYER, player);
+    }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
         if (clickBlock(event, "left")) { event.setCanceled(true); }

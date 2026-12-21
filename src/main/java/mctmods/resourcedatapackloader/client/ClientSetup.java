@@ -43,6 +43,7 @@ import mctmods.resourcedatapackloader.client.util.ContentClient;
 import mctmods.resourcedatapackloader.client.util.ContentHardnessCheck;
 import mctmods.resourcedatapackloader.client.util.FaceCacheReset;
 import mctmods.resourcedatapackloader.client.util.HeldSounds;
+import mctmods.resourcedatapackloader.client.util.ModNames;
 import mctmods.resourcedatapackloader.client.util.PouchKey;
 import mctmods.resourcedatapackloader.client.util.ToastFilter;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
@@ -107,6 +108,7 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(CardOverlay::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(CardOverlay::onHud);
         MinecraftForge.EVENT_BUS.addListener(CardOverlay::onScreen);
+        MinecraftForge.EVENT_BUS.addListener(ModNames::onTick);
         MinecraftForge.EVENT_BUS.addListener(HeartsHud::onHealth);
         MinecraftForge.EVENT_BUS.addListener(CenterCard::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(CenterCard::onLevelUnload);

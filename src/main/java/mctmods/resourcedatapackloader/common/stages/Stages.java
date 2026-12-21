@@ -1,10 +1,12 @@
 package mctmods.resourcedatapackloader.common.stages;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.PackOptions;
+import mctmods.resourcedatapackloader.common.scripts.ScriptPlayerEvents;
 import mctmods.resourcedatapackloader.core.integration.gamestages.GameStagesLink;
 
 import java.util.HashSet;
 import java.util.Set;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.fml.ModList;
 
@@ -19,13 +21,15 @@ public final class Stages {
 
     public static void add(Player player, String stage) {
         if (viaGameStages()) { GameStagesLink.add(player, stage); }
-        else { player.addTag(stage); }
+        else if (player.addTag(stage)) { changed(player, stage, true); }
     }
 
     public static void remove(Player player, String stage) {
         if (viaGameStages()) { GameStagesLink.remove(player, stage); }
-        else { player.removeTag(stage); }
+        else if (player.removeTag(stage)) { changed(player, stage, false); }
     }
+
+    private static void changed(Player player, String stage, boolean added) { if (player instanceof ServerPlayer server) { ScriptPlayerEvents.stageChanged(server, stage, added); } }
 
     public static Set<String> all(Player player) { return viaGameStages() ? GameStagesLink.all(player) : new HashSet<>(player.getTags()); }
 }

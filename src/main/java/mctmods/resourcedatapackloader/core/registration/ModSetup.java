@@ -197,6 +197,7 @@ import mctmods.resourcedatapackloader.core.integration.curios.ContentCurioSlots;
 import mctmods.resourcedatapackloader.core.integration.adastra.ContentAdAstra;
 import mctmods.resourcedatapackloader.core.integration.ftbchunks.ContentFtbChunks;
 import mctmods.resourcedatapackloader.core.integration.ftbteams.ContentFtbTeams;
+import mctmods.resourcedatapackloader.core.integration.gamestages.ContentGameStages;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
@@ -689,6 +690,7 @@ public class ModSetup {
         event.enqueueWork(ScriptRegistries::report);
         ContentFtbTeams.install();
         ContentFtbChunks.install();
+        ContentGameStages.install();
         ContentAdAstra.install();
         Set<String> missing = PackRequirements.required();
         if (missing.isEmpty()) {

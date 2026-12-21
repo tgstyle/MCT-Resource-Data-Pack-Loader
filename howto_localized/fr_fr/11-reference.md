@@ -72,7 +72,7 @@ Chaque entrée de `biomeNames`, `biomeWhitelist` et `flatBedrockBiomes` est un n
 
 *référence*
 
-Les clés des quatre fichiers de pack qui s'exécutent sur le client. Chaque section a ses propres règles, dans [Fichiers de touches](09-control-1.md#fichiers-de-touches), [Fichiers de HUD](09-control-1.md#fichiers-de-hud), [Événements client](09-control-1.md#événements-client) et [Fichiers de visualisation](10-other-mods.md#fichiers-de-visualisation).
+Les clés des cinq fichiers de pack qui s'exécutent sur le client. Chaque section a ses propres règles, dans [Fichiers de touches](09-control-1.md#fichiers-de-touches), [Fichiers de noms de mods](09-control-1.md#fichiers-de-noms-de-mods), [Fichiers de HUD](09-control-1.md#fichiers-de-hud), [Événements client](09-control-1.md#événements-client) et [Fichiers de visualisation](10-other-mods.md#fichiers-de-visualisation).
 
 ### Clés de touche
 
@@ -89,6 +89,19 @@ Les clés des quatre fichiers de pack qui s'exécutent sur le client. Chaque sec
 | `runs`     | non    | texte             | aucun  | Démarré pour le joueur à chaque appui                                                                                              |
 | `cooldown` | non    | entier, ticks     | `0`    | Le délai minimal entre deux appuis                                                                                                 |
 | `command`  | non    | nom en minuscules | aucun  | Une commande de pack pour la même action ; demande un `runs` qui est une fonction. Elle apparaît après `/reload` ou un redémarrage |
+
+### Clés de nom de mod
+
+```json
+{ "mod": "immersiveengineering", "name": "Immersive Engineering (Pack Edition)", "description": "Tuned for this pack." }
+```
+
+| Clé           | Requis        | Valeur             | Défaut | Rôle                                                                               |
+| ------------- | ------------- | ------------------ | ------ | ---------------------------------------------------------------------------------- |
+| `requires`    | non           | liste de chaînes   | aucun  | Mods, espaces de noms ou options `config:` qui doivent être présents               |
+| `mod`         | oui           | identifiant de mod | aucun  | Le mod chargé à renommer ; un mod non chargé est ignoré                            |
+| `name`        | l'un des deux | texte              | aucun  | Le nouveau nom dans la liste des mods et dans la ligne d'infobulle de JEI et HWYLA |
+| `description` | l'un des deux | texte              | aucun  | La nouvelle description dans la liste des mods                                     |
 
 ### Clés du HUD
 

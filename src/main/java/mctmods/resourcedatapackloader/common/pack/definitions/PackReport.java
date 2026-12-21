@@ -40,7 +40,7 @@ public final class PackReport {
         collect(off, Config.content.disabled(), "content.disabled", PackManager.JSON, PackManager.DISABLED);
         collect(off, Config.content.itemLocks(), "content.itemLocks", PackManager.JSON, PackManager.ITEM_LOCKS);
         collect(off, !Config.content.loadOff(), "content.load", PackManager.JSON, PackManager.GATES, PackManager.CARDS, PackManager.DIALOGS, PackManager.WORLDINTRO, PackManager.FLUID_RULES, PackManager.KEYBINDS);
-        clientSide(off, !Config.content.loadOff(), "content.load", PackManager.WORLDTEMPLATES, PackManager.SYNCDATA, PackManager.HUD, PackManager.VIEWER, PackManager.SCRIPTS + "/client");
+        clientSide(off, !Config.content.loadOff(), "content.load", PackManager.WORLDTEMPLATES, PackManager.SYNCDATA, PackManager.HUD, PackManager.MOD_NAMES, PackManager.VIEWER, PackManager.SCRIPTS + "/client");
         collect(off, Config.content.fluidRules(), "content.fluidRules", PackManager.JSON, PackManager.FLUID_RULES);
         collect(off, Config.recipes.swaps(), "recipes.swaps", PackManager.JSON, PackManager.RECIPE_SWAPS, PackManager.CRAFT_RULES);
         collect(off, Config.content.overrides(), "content.overrides", PackManager.JSON, PackManager.OVERRIDES, PackManager.ENTITY_OVERRIDES);
@@ -103,7 +103,7 @@ public final class PackReport {
         if (Config.content.vanillaClients()) {
             ContentLog.LOGGER.info("vanillaClients is on: nothing a client would have to know is registered from any pack, so clients without the mod can join. Pack blocks, items, fluids, materials, creative tabs, sounds, potion effects and types, enchantments, villager professions, entity variants, exposures, tooltips and curio slots are skipped and named below; everything that lives on the server alone still applies");
             for (RDPLPack pack : packs) {
-                for (String folder : List.of(PackManager.BLOCKS, PackManager.ITEMS, PackManager.FLUIDS, PackManager.MATERIALS, PackManager.TABS, PackManager.SOUNDS, PackManager.POTIONS, PackManager.POTION_TYPES, PackManager.ENCHANTMENTS, PackManager.VILLAGERS, PackManager.ENTITIES, PackManager.EXPOSURES, PackManager.TOOLTIPS, PackManager.HUD, PackManager.VIEWER, PackManager.SCRIPTS + "/client")) { skipped(pack, folder, ""); }
+                for (String folder : List.of(PackManager.BLOCKS, PackManager.ITEMS, PackManager.FLUIDS, PackManager.MATERIALS, PackManager.TABS, PackManager.SOUNDS, PackManager.POTIONS, PackManager.POTION_TYPES, PackManager.ENCHANTMENTS, PackManager.VILLAGERS, PackManager.ENTITIES, PackManager.EXPOSURES, PackManager.TOOLTIPS, PackManager.HUD, PackManager.MOD_NAMES, PackManager.VIEWER, PackManager.SCRIPTS + "/client")) { skipped(pack, folder, ""); }
                 skipped(pack, PackManager.CURIOSLOTS, " and Curios refuses vanilla clients");
             }
         }
