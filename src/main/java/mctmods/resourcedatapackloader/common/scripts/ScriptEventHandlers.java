@@ -62,6 +62,7 @@ public final class ScriptEventHandlers {
     private static final String BY = "by";
     private static final String HAND = "hand";
     private static final Map<Entity, HurtNote> HURT = new WeakHashMap<>();
+    private static final Map<Player, Long> SMELTED = new WeakHashMap<>();
     private static final List<PendingStructure> STRUCTURES = new ArrayList<>();
     @Nullable private static PendingHarvest pendingHarvest;
     private static InteractionHand placingHand = InteractionHand.MAIN_HAND;
@@ -197,7 +198,13 @@ public final class ScriptEventHandlers {
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onCraft(PlayerEvent.ItemCraftedEvent event) { crafted(event.getEntity(), event.getCrafting(), "craft"); }
 
-    @SubscribeEvent(priority = EventPriority.LOW) public static void onSmelt(PlayerEvent.ItemSmeltedEvent event) { crafted(event.getEntity(), event.getSmelting(), "smelt"); }
+    @SubscribeEvent(priority = EventPriority.LOW) public static void onSmelt(PlayerEvent.ItemSmeltedEvent event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide()) { return; }
+        Long tick = player.level().getGameTime();
+        if (tick.equals(SMELTED.put(player, tick))) { return; }
+        crafted(player, event.getSmelting(), "smelt");
+    }
 
     private static void crafted(Player player, ItemStack stack, String source) {
         if (!ScriptEvents.has(ScriptEventDef.ITEM_CRAFT) || !(player.level() instanceof ServerLevel level)) { return; }
