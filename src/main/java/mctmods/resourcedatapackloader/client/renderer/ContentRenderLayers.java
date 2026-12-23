@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.blocks.wood.ContentLeavesBlock;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.types.ContentBlockTypes;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -17,6 +18,7 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
@@ -91,6 +93,16 @@ public final class ContentRenderLayers {
         @Override @Nonnull public List<RenderType> getRenderTypes(@Nonnull ItemStack stack, boolean fabulous) {
             List<RenderType> original = super.getRenderTypes(stack, fabulous);
             return original.equals(List.of(RenderTypeHelper.getFallbackItemRenderType(stack, originalModel, fabulous))) ? List.of(RenderTypeHelper.getFallbackItemRenderType(stack, this, fabulous)) : original;
+        }
+
+        @Override @Nonnull public BakedModel applyTransform(@Nonnull ItemDisplayContext context, @Nonnull PoseStack pose, boolean leftHand) {
+            BakedModel moved = super.applyTransform(context, pose, leftHand);
+            return moved == originalModel ? this : moved;
+        }
+
+        @Override @Nonnull public List<BakedModel> getRenderPasses(@Nonnull ItemStack stack, boolean fabulous) {
+            List<BakedModel> passes = super.getRenderPasses(stack, fabulous);
+            return passes.equals(List.of(originalModel)) ? List.of(this) : passes;
         }
     }
 }

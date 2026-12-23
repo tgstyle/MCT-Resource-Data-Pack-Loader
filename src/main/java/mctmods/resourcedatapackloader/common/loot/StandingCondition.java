@@ -40,7 +40,9 @@ public class StandingCondition implements LootItemCondition {
     @Nullable private static ServerPlayer player(LootContext context) {
         if (context.getParamOrNull(LootContextParams.LAST_DAMAGE_PLAYER) instanceof ServerPlayer killer) { return killer; }
         Entity by = context.getParamOrNull(LootContextParams.ATTACKING_ENTITY);
-        return by instanceof ServerPlayer player ? player : null;
+        if (by instanceof ServerPlayer player) { return player; }
+        Entity looted = context.getParamOrNull(LootContextParams.THIS_ENTITY);
+        return looted instanceof ServerPlayer self && !context.hasParam(LootContextParams.DAMAGE_SOURCE) ? self : null;
     }
 
     private static StandingCondition read(JsonObject json) {
