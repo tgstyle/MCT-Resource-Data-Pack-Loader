@@ -408,7 +408,7 @@ El nombre del archivo lo eliges tú, solo se lee la carpeta, una zona por archiv
 }
 ```
 
-`enter` y `leave` admiten el objeto, con `runs` y los miembros de script junto a él, y la función se ejecuta primero, luego el script. `when` admite un miembro `script` junto a sus claves JSON: la zona se aplica mientras el script devuelve true. Un script que falla no cambia nada. Los miembros de script se detallan en [Scripts en cualquier definición](09-control-1.md#scripts-en-cualquier-definición).
+`enter` y `leave` admiten el objeto, con `runs` y los miembros de script junto a él, y la función se ejecuta primero, luego el script. `when` admite un miembro `script` junto a sus claves JSON: la zona se aplica mientras el script devuelve true. Un script `when` que falla cuenta como false, así que la zona no se aplica, y el registro lo nombra. Los miembros de script se detallan en [Scripts en cualquier definición](09-control-1.md#scripts-en-cualquier-definición).
 
 ```json
 {
@@ -1024,7 +1024,7 @@ El tercero saluda a un jugador la primera vez que entra con una tarjeta central 
 | `worn`               | `when.worn`           | No un momento, sino un medidor: mientras un jugador lleva el objeto `when.worn`, la tarjeta se le vuelve a mostrar cada `every` ticks. Mira abajo. Una regla sin `when.worn` se omite y el log lo dice                                                                                  |
 | `round_start`        | nada                  | Se abre una ronda, tras la cuenta atrás: una vez por cada jugador, o una vez para la `audience`. Ocurre tanto tras un reinicio como con `/rdplserver round start`                                                                                                                       |
 
-Los niveles de peligro se leen en cada escaneo, así que una carta se dispara dentro del `scanInterval` del peligro tras el cambio.
+Los niveles de peligro se leen en cada escaneo, así que una carta `exposure_level` se dispara dentro del `scanInterval` del peligro tras el cambio.
 
 Bioma, estructura, altura, tiempo de juego y puntuación se comprueban una vez por segundo para cada jugador, y se activan en el cambio de fuera a dentro, nunca en la primera comprobación tras entrar. Una regla `time_of_day` o `day` cuya audiencia no sea `player` se activa una vez para la dimensión en lugar de una vez por cada jugador en ella.
 
@@ -1560,7 +1560,7 @@ Las claves de resultado `wins`, `loses` y `draws` admiten el objeto, con `runs` 
 | `sides`              | lista             | `White`, `Black`      | Dos objetos de `name` y `color`, un color de chat. El primer bando mueve primero y se coloca con las letras mayúsculas                                                                                                                                     |
 | `pieces`             | objeto            | ninguno               | Nombre de pieza a un objeto con las claves de pieza de abajo                                                                                                                                                                                               |
 | `setup`              | lista             | ninguno               | Un texto por fila, la fila 1 primero. La letra de una pieza la coloca, en mayúscula para el primer bando y en minúscula para el segundo, y `.` deja la casilla vacía                                                                                       |
-| `rules`              | objeto            | ninguno               | `mustCapture`, `chainCaptures`, `quietDraw` y `repeatDraw`, abajo                                                                                                                                                                                          |
+| `rules`              | objeto            | ninguno               | `mustCapture`, `chainCaptures`, `quietDraw`, `repeatDraw` y `respectsClaims`, abajo                                                                                                                                                                        |
 | `clock`              | objeto            | ninguno               | `minutes` para cada bando y `addSeconds` que se suman tras cada jugada. Pierde el bando al que se le acaba el tiempo                                                                                                                                       |
 | `ai`                 | número            | `2`                   | El nivel del ordenador, de 1 a 4, para un bando que nadie tiene                                                                                                                                                                                            |
 | `result`             | objeto            | ninguno               | El `objective` que se paga al acabar la partida, con los puntos `win`, `draw` y `loss`, 1, 0 y 0 si faltan                                                                                                                                                 |

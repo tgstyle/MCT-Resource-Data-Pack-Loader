@@ -11,6 +11,7 @@ import mctmods.resourcedatapackloader.common.pack.io.port.modern.ModernAssets;
 import static mctmods.resourcedatapackloader.common.pack.loading.RDPLPack.key;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackMeta;
+import mctmods.resourcedatapackloader.common.pack.definitions.items.TabDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.PackPaths;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
@@ -34,11 +35,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import javax.annotation.Nullable;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.util.GsonHelper;
 
@@ -60,6 +63,7 @@ public final class Ported extends PortBase<Ported.Source> {
     private final Map<String, Integer> dimensionFloors = new LinkedHashMap<>();
     private final List<Integer> templateFloors = new ArrayList<>();
     private final Set<String> plots = new LinkedHashSet<>();
+    private final Map<String, String> tabs = new LinkedHashMap<>();
     private int moved;
     private int dropped;
 
@@ -76,6 +80,8 @@ public final class Ported extends PortBase<Ported.Source> {
     @Override public boolean reads(PackType type) { return type == PackType.CLIENT_RESOURCES; }
 
     public String mainNamespace() { return namespaces.isEmpty() ? "minecraft" : namespaces.iterator().next(); }
+
+    public String tab(String label) { return tabs.getOrDefault(label, mainNamespace() + ":" + label.toLowerCase(Locale.ROOT)); }
 
     public boolean ownsNamespace(String namespace) { return !"minecraft".equals(namespace) && namespaces.contains(namespace); }
 
@@ -151,6 +157,7 @@ public final class Ported extends PortBase<Ported.Source> {
             }
             else if (path.startsWith("worldtemplates/") && path.endsWith(PackManager.JSON_SUFFIX)) { templateFloor(home, path); }
             else if (path.startsWith("villages/") && path.endsWith(PackManager.JSON_SUFFIX)) { plots.add(namespace + ":" + PackManager.stripJson(path, "villages/".length())); }
+            else if (path.startsWith("tabs/") && path.endsWith(PackManager.JSON_SUFFIX)) { learnTab(home, namespace, path); }
         }
         for (String path : realPaths) {
             Port.Mapped mapped = Port.map(path);
@@ -201,6 +208,28 @@ public final class Ported extends PortBase<Ported.Source> {
     private void bannerState(String namespace, Path real, String path, Banner banner) {
         JsonObject json = readJson(real);
         if (json == null) { return; }
+        Map<String, JsonObject> made = bannerFiles(namespace, json, banner);
+        if (made.isEmpty()) {
+            dropped++;
+            note("'" + path + "' names no model for any " + banner.property() + ", so it is left out and the banner is drawn from its texture");
+            return;
+        }
+        made.forEach((to, served) -> serve(namespace, to, real, served));
+        note("'" + path + "' is a 1.12.2 banner blockstate: it became blockstates/" + banner.name() + ".json and " + (made.size() - 1) + " model(s) turning the pack's own banner model");
+    }
+
+    @Nullable public Map<String, JsonObject> generatedBanner(String namespace, String path, JsonObject json) {
+        Banner banner = banner(namespace, path);
+        return banner == null ? null : bannerFiles(namespace, json, banner);
+    }
+
+    public boolean modelsGenerated(String namespace, String path) {
+        String file = path.startsWith("models/block/") && path.endsWith(PackManager.JSON_SUFFIX) ? blockVariants.get(namespace + ":" + PackManager.stripJson(path, "models/block/".length())) : null;
+        return file != null && !banners.containsKey(namespace + ":" + file);
+    }
+
+    private Map<String, JsonObject> bannerFiles(String namespace, JsonObject json, Banner banner) {
+        Map<String, JsonObject> made = new LinkedHashMap<>();
         JsonObject defaults = GsonHelper.isObjectNode(json, "defaults") ? json.getAsJsonObject("defaults") : new JsonObject();
         JsonObject variants = GsonHelper.isObjectNode(json, "variants") ? json.getAsJsonObject("variants") : new JsonObject();
         JsonObject byValue = GsonHelper.isObjectNode(variants, banner.property()) ? variants.getAsJsonObject(banner.property()) : null;
@@ -226,7 +255,7 @@ public final class Ported extends PortBase<Ported.Source> {
             }
             if (!banner.layer().isEmpty() && !"solid".equals(banner.layer())) { child.addProperty("render_type", "minecraft:" + banner.layer()); }
             String childName = banner.name() + "_" + banner.property() + "_" + value;
-            serve(namespace, "models/block/" + childName + PackManager.JSON_SUFFIX, real, child);
+            made.put("models/block/" + childName + PackManager.JSON_SUFFIX, child);
             JsonObject state = new JsonObject();
             state.addProperty("model", namespace + ":block/" + childName);
             for (String turn : new String[] {"x", "y", "uvlock"}) {
@@ -234,15 +263,11 @@ public final class Ported extends PortBase<Ported.Source> {
             }
             states.add(banner.property() + "=" + value, state);
         }
-        if (states.isEmpty()) {
-            dropped++;
-            note("'" + path + "' names no model for any " + banner.property() + ", so it is left out and the banner is drawn from its texture");
-            return;
-        }
+        if (states.isEmpty()) { return Map.of(); }
         JsonObject out = new JsonObject();
         out.add("variants", states);
-        serve(namespace, "blockstates/" + banner.name() + PackManager.JSON_SUFFIX, real, out);
-        note("'" + path + "' is a 1.12.2 banner blockstate: it became blockstates/" + banner.name() + ".json and " + states.size() + " model(s) turning the pack's own banner model");
+        made.put("blockstates/" + banner.name() + PackManager.JSON_SUFFIX, out);
+        return made;
     }
 
     private static JsonObject merged(JsonObject defaults, @Nullable JsonObject variant) {
@@ -269,7 +294,7 @@ public final class Ported extends PortBase<Ported.Source> {
         expose(PackType.CLIENT_RESOURCES, namespace, path, new Source(real, Port.Kind.BLOCKSTATE));
     }
 
-    private List<String> overrideTargets(String path) {
+    public List<String> overrideTargets(String path) {
         if (!path.startsWith("overrides/") || !path.endsWith(PackManager.JSON_SUFFIX)) { return List.of(path); }
         String[] parts = PackManager.stripJson(path, "overrides/".length()).split("/", 2);
         if (parts.length != 2 || !"minecraft".equals(parts[0])) { return List.of(path); }
@@ -351,6 +376,14 @@ public final class Ported extends PortBase<Ported.Source> {
             String layer = GsonHelper.isValidPrimitive(json, "renderLayer") ? Settings.lower(json.get("renderLayer").getAsString()) : "";
             banners.put(namespace + ":" + file, layer);
         }
+    }
+
+    private void learnTab(Path home, String namespace, String path) {
+        JsonObject json = readJson(places.real(home.resolve(path)));
+        Identifier key = Identifier.tryBuild(namespace, PackManager.stripJson(path, "tabs/".length()));
+        if (json == null || key == null) { return; }
+        TabDef def = new TabDef(key, GsonHelper.isValidPrimitive(json, "label") ? json.get("label").getAsString().trim() : key.getPath(), "", List.of());
+        tabs.putIfAbsent(def.label(), def.id().toString());
     }
 
     private void gameLoop(Path real, String path) {
@@ -505,10 +538,11 @@ public final class Ported extends PortBase<Ported.Source> {
         return false;
     }
 
-    @Override public byte[] convert(Source source, String namespace, String path) throws IOException {
-        String contents = Files.readString(source.real(), StandardCharsets.UTF_8);
+    @Override public byte[] convert(Source source, String namespace, String path) throws IOException { return convert(source.kind(), Files.readString(source.real(), StandardCharsets.UTF_8), namespace, path).getBytes(StandardCharsets.UTF_8); }
+
+    public String convert(Port.Kind kind, String contents, String namespace, String path) {
         try {
-            String out = switch (source.kind()) {
+            String out = switch (kind) {
                 case LANG -> ConvertAssets.lang(contents, this);
                 case FUNCTION -> path.endsWith(".mcfunction") ? Commands.function(contents, path, this) : contents;
                 case DEFINITION -> Convert.definition(JsonParser.parseString(contents).getAsJsonObject(), path.substring(0, path.indexOf('/')), namespace, PackManager.stripJson(path, path.indexOf('/') + 1), this);
@@ -519,12 +553,11 @@ public final class Ported extends PortBase<Ported.Source> {
                 case ADVANCEMENT -> ConvertAdvancements.advancement(JsonParser.parseString(contents).getAsJsonObject(), this);
                 default -> contents;
             };
-            if (Modern.active()) { out = Modern.ported(source.kind(), out, path, this::note); }
-            return out.getBytes(StandardCharsets.UTF_8);
+            return Modern.active() ? Modern.ported(kind, out, path, this::note) : out;
         }
         catch (RuntimeException failed) {
             note("'" + path + "' could not be ported and is served as written: " + failed);
-            return contents.getBytes(StandardCharsets.UTF_8);
+            return contents;
         }
     }
 

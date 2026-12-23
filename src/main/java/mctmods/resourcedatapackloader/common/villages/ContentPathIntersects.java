@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.villages;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.PathIntersectDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.SeededRandom;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -35,7 +36,7 @@ public final class ContentPathIntersects {
         if (Config.definitionsOff()) { return; }
         Json.eachFile(PackManager.PATHINTERSECTS, "path intersect design", (key, contents) -> {
             PathIntersectDef def = parse(key, contents);
-            if (def != null) { DEFS.put(key.toString(), def); }
+            if (def != null) { LastWins.put(DEFS, "Path intersect design", key.toString(), def); }
         });
         if (!DEFS.isEmpty()) { Summary.info("pathintersects", "Loaded " + DEFS.size() + " path intersect design(s) from packs"); }
     }

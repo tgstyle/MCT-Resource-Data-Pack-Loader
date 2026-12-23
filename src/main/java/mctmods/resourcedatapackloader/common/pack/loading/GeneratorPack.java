@@ -1,9 +1,11 @@
 package mctmods.resourcedatapackloader.common.pack.loading;
 
+import mctmods.resourcedatapackloader.common.generators.GeneratorFiles;
 import mctmods.resourcedatapackloader.common.generators.GeneratorStore;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,7 +21,10 @@ public final class GeneratorPack {
 
     private GeneratorPack() {}
 
-    static void install(List<RDPLPack> packs) { replace(packs, kept(packs)); }
+    static void install(List<RDPLPack> packs) {
+        GeneratorFiles.reset();
+        replace(packs, kept(packs));
+    }
 
     static boolean refresh(List<RDPLPack> packs) {
         Map<String, String> kept = kept(packs);
@@ -31,7 +36,16 @@ public final class GeneratorPack {
     private static void replace(List<RDPLPack> packs, Map<String, String> kept) {
         packs.removeIf(pack -> NAME.equals(pack.getName()));
         installed = kept;
-        if (!kept.isEmpty()) { packs.addFirst(RDPLPack.generated(kept)); }
+        if (!kept.isEmpty()) { packs.addFirst(RDPLPack.generated(kept, sources(kept))); }
+    }
+
+    private static Map<String, String> sources(Map<String, String> kept) {
+        Map<String, String> sources = new HashMap<>();
+        for (String path : kept.keySet()) {
+            String source = GeneratorStore.source(path);
+            if (source != null) { sources.put(path, source); }
+        }
+        return sources;
     }
 
     private static Map<String, String> kept(List<RDPLPack> packs) {

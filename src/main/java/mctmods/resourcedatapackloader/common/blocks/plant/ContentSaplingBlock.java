@@ -34,7 +34,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public final class ContentSaplingBlock extends LineCompat.SaplingBase implements IContentSoil {
+public class ContentSaplingBlock extends LineCompat.SaplingBase implements IContentSoil {
     private static final ThreadLocal<IntegerProperty> PENDING = new ThreadLocal<>();
     private final BlockDef def;
     private final SaplingDef sapling;

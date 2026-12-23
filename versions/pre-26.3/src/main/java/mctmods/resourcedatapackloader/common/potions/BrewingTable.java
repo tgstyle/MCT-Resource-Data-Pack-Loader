@@ -2,6 +2,10 @@ package mctmods.resourcedatapackloader.common.potions;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.BrewingDef;
 import mctmods.resourcedatapackloader.common.potions.BrewingRecipes.Reagent;
+import mctmods.resourcedatapackloader.common.recipes.RecipeDisabled;
+import mctmods.resourcedatapackloader.common.recipes.RecipeRemovals;
+import mctmods.resourcedatapackloader.common.recipes.RecipeSelector;
+import mctmods.resourcedatapackloader.common.recipes.SwapEntry;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.MemberNames;
@@ -11,10 +15,12 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -34,7 +40,45 @@ public final class BrewingTable {
         }
         if (added > 0) { Summary.info("content_brewing", "Added " + added + " brewing recipe(s) from packs"); }
         if (removed > 0) { Summary.info("content_brewing_removed", "Removed " + removed + " brewing recipe(s) for packs"); }
+        RecipeRemovals.reload();
+        removeSelected(builder);
+        swapSelected(builder);
     }
+
+    private static void removeSelected(PotionBrewing.Builder builder) {
+        List<IBrewingRecipe> recipes = builderList(builder, "recipes");
+        List<Object> mixes = builderList(builder, "potionMixes");
+        if (recipes == null || mixes == null) { return; }
+        int before = recipes.size() + mixes.size();
+        recipes.removeIf(each -> each instanceof BrewingRecipe recipe && RecipeRemovals.removesNamed(RecipeSelector.BREWING, inputsOf(recipe), List.of(recipe.getOutput())));
+        mixes.removeIf(each -> part(each, "ingredient") instanceof Ingredient ingredient && RecipeRemovals.removesNamed(RecipeSelector.BREWING, potionInputs(ingredient), List.of(new ItemStack(Items.POTION))));
+        int removed = before - recipes.size() - mixes.size();
+        if (removed > 0) { Summary.info("recipes.removed.brewing", "Removed " + removed + " brewing recipe(s)"); }
+    }
+
+    private static void swapSelected(PotionBrewing.Builder builder) {
+        List<SwapEntry> entries = SwapEntry.naming(RecipeSelector.BREWING);
+        List<IBrewingRecipe> recipes = builderList(builder, "recipes");
+        if (entries.isEmpty() || recipes == null) { return; }
+        int swapped = 0;
+        for (SwapEntry entry : entries) {
+            for (int i = 0; i < recipes.size(); i++) {
+                if (!(recipes.get(i) instanceof BrewingRecipe each) || !entry.reaches(RecipeSelector.BREWING, inputsOf(each), List.of(each.getOutput()))) { continue; }
+                Ingredient input = entry.swapped(each.getInput());
+                Ingredient reagent = entry.swapped(each.getIngredient());
+                ItemStack output = entry.result(each.getOutput());
+                if (input == each.getInput() && reagent == each.getIngredient() && output == each.getOutput()) { continue; }
+                recipes.set(i, new BrewingRecipe(input, reagent, output));
+                swapped++;
+            }
+        }
+        ContentLog.LOGGER.info("Brewing swaps leave the vanilla potion mixes alone: they name potion types, which an item swap cannot name");
+        if (swapped > 0) { Summary.info("recipes.swapped.brewing", "Replaced items in " + swapped + " brewing recipe(s)"); }
+    }
+
+    private static List<ItemStack> inputsOf(BrewingRecipe recipe) { return Stream.concat(RecipeDisabled.alternatives(recipe.getInput()), RecipeDisabled.alternatives(recipe.getIngredient())).map(ItemStack::new).toList(); }
+
+    private static List<ItemStack> potionInputs(Ingredient reagent) { return Stream.concat(RecipeDisabled.alternatives(reagent).map(ItemStack::new), Stream.of(new ItemStack(Items.POTION))).toList(); }
 
     public static void rebuild() {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();

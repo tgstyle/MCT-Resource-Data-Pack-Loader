@@ -35,7 +35,7 @@ public final class ClientModEvents {
     private static void refresh() {
         if (!GENERATION.stale()) { return; }
         TABLE.clear();
-        for (ClientEventDef def : ClientEvents.of(ClientEventDef.CLIENT_EVENT)) { TABLE.accept(Identifier.parse(def.id), def.className, def.busName, def.subclasses, def); }
+        for (ClientEventDef def : ClientEvents.of(ClientEventDef.CLIENT_EVENT)) { TABLE.accept(Identifier.parse(def.id), def.className, def.busName, def.subclasses, def.priority, def); }
     }
 
     private static void fire(List<ClientEventDef> entries, Event event) {

@@ -51,7 +51,7 @@ public final class ContentSkyShapes {
 
     @Nullable public static SkyLookDef.Skybox skybox(@Nullable Level level) {
         SkyLookDef look = ContentFogSampler.look(level);
-        return look == null ? null : look.skybox();
+        return look == null || look.skybox() == null || ContentSkyGates.hides(look.skybox().gate()) ? null : look.skybox();
     }
 
     public static AbstractTexture[] images(SkyLookDef.Skybox skybox) {
@@ -80,14 +80,14 @@ public final class ContentSkyShapes {
 
     public static float aurora(@Nullable Level level, float partialTick, float sunAngle) {
         SkyLookDef look = ContentFogSampler.look(level);
-        if (level == null || look == null || look.aurora() == null) { return 0.0F; }
+        if (level == null || look == null || look.aurora() == null || ContentSkyGates.hides(look.aurora().gate())) { return 0.0F; }
         float dark = Math.clamp(1.0F - (Mth.cos(sunAngle) * 2.0F + 0.25F), 0.0F, 1.0F);
-        return dark * dark * (1.0F - level.getRainLevel(partialTick));
+        return dark * dark * (1.0F - level.getRainLevel(partialTick)) * (1.0F - ContentFogSampler.skyDim(level));
     }
 
     public static float rainbow(@Nullable Level level, float partialTick, float sunAngle) {
         SkyLookDef look = ContentFogSampler.look(level);
-        if (level == null || look == null || !look.rainbow()) { return 0.0F; }
+        if (level == null || look == null || !look.rainbow() || ContentSkyGates.hides(look.rainbowGate())) { return 0.0F; }
         return afterRain(level, partialTick) * Math.clamp(Mth.cos(sunAngle) * 4.0F, 0.0F, 1.0F);
     }
 

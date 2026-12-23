@@ -3,9 +3,15 @@ package mctmods.resourcedatapackloader.common.recipes;
 import mctmods.resourcedatapackloader.common.potions.BrewingRecipes;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 
+import com.google.gson.JsonObject;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -32,6 +38,28 @@ public final class RecipeDisabled {
         return false;
     }
 
+    static boolean usesRead(Identifier id, Recipe<?> recipe) {
+        if (!ContentDisabled.bridges() || ContentDisabled.none()) { return false; }
+        RecipeSubject subject = RecipeSubject.of(id, recipe);
+        JsonObject json = subject.json();
+        if (json == null) { return false; }
+        Map<Identifier, List<Identifier>> tags = RecipeSwaps.builtTags();
+        RecipeSwapJson.Walk whole = subject.walk(tags);
+        if (whole != null && whole.outputs().stream().anyMatch(RecipeDisabled::disabled)) { return true; }
+        return RecipeSwapJson.slots(json, tags).stream().anyMatch(slot -> onlyDisabled(slot, tags));
+    }
+
+    private static boolean onlyDisabled(RecipeSwapJson.Walk slot, Map<Identifier, List<Identifier>> tags) {
+        boolean named = !slot.inputs().isEmpty();
+        for (Identifier tag : slot.inputTags()) {
+            if (ContentDisabled.emptied(tag)) { named = true; }
+            else if (tags.getOrDefault(tag, List.of()).isEmpty()) { return false; }
+        }
+        return named && slot.inputs().stream().allMatch(RecipeDisabled::disabled);
+    }
+
+    private static boolean disabled(Identifier item) { return ContentDisabled.disabled(new ItemStack(BuiltInRegistries.ITEM.getValue(item))); }
+
     static List<Ingredient> ingredients(Recipe<?> recipe) {
         if (recipe instanceof ShapedRecipe shaped) { return shaped.getIngredients().stream().flatMap(Optional::stream).toList(); }
         if (recipe instanceof ShapelessRecipe shapeless) { return shapeless.ingredients; }
@@ -40,9 +68,11 @@ public final class RecipeDisabled {
         return recipe.placementInfo().ingredients();
     }
 
-    static List<ItemStack> stacks(Ingredient ingredient) {
+    static List<ItemStack> stacks(Ingredient ingredient) { return alternatives(ingredient).map(ItemStack::new).toList(); }
+
+    public static Stream<Holder<Item>> alternatives(Ingredient ingredient) {
         ICustomIngredient custom = ingredient.getCustomIngredient();
-        return (custom == null ? ingredient.getValues().stream() : custom.items()).map(ItemStack::new).toList();
+        return custom == null ? ingredient.getValues().stream() : custom.items();
     }
 
     private static boolean onlyDisabled(Ingredient ingredient) {

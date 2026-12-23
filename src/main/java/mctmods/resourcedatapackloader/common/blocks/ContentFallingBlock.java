@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public final class ContentFallingBlock extends LineCompat.FallingBase implements LineCompat.ITreeSoil {
+public class ContentFallingBlock extends LineCompat.FallingBase implements LineCompat.ITreeSoil {
     private final BlockDef def;
     @Nullable private final VoxelShape shape;
 

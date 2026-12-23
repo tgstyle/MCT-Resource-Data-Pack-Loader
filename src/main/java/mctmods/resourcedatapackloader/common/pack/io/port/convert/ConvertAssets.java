@@ -81,7 +81,7 @@ public final class ConvertAssets {
         m = LANG_TAB.matcher(key);
         if (m.matches()) {
             pack.rewrote();
-            return List.of("itemGroup." + pack.mainNamespace() + "." + m.group(1));
+            return List.of("itemGroup." + pack.tab(m.group(1)).replace(':', '.').replace('/', '.'));
         }
         return List.of(key);
     }

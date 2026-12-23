@@ -48,7 +48,9 @@ public final class RDPLPack {
     @Nullable private final IPackPort ported;
     private final PackPaths places;
     @Nullable private final Map<String, byte[]> memory;
+    private final Map<String, String> marks;
     private int fileCount;
+    @Nullable private Ported layout;
 
     static String id(String namespace, String path) { return namespace + ":" + path; }
 
@@ -57,6 +59,7 @@ public final class RDPLPack {
     RDPLPack(String name, int priority, boolean overriding, Path root, @Nullable FileSystem owned, @Nullable Set<String> ownedNamespaces) {
         this.places = new PackPaths(name);
         this.memory = null;
+        this.marks = Map.of();
         this.name = name;
         this.priority = priority;
         this.overriding = overriding;
@@ -73,9 +76,10 @@ public final class RDPLPack {
         if (ported != null) { ported.report(); }
     }
 
-    private RDPLPack(String name, Map<String, byte[]> bytes) {
+    private RDPLPack(String name, Map<String, byte[]> bytes, Map<String, String> marks) {
         this.places = new PackPaths(name);
         this.memory = new TreeMap<>(bytes);
+        this.marks = marks;
         this.name = name;
         this.priority = -1;
         this.overriding = false;
@@ -97,10 +101,10 @@ public final class RDPLPack {
         }
     }
 
-    static RDPLPack generated(Map<String, String> files) {
+    static RDPLPack generated(Map<String, String> files, Map<String, String> marks) {
         Map<String, byte[]> bytes = new TreeMap<>();
         for (Map.Entry<String, String> file : files.entrySet()) { bytes.put(file.getKey(), file.getValue().getBytes(StandardCharsets.UTF_8)); }
-        return new RDPLPack(GeneratorPack.NAME, bytes);
+        return new RDPLPack(GeneratorPack.NAME, bytes, marks);
     }
 
     public static boolean lacksContent(Path root) { return !Files.isDirectory(root.resolve(ASSETS)) && !Files.isDirectory(root.resolve(DATA)); }
@@ -108,6 +112,19 @@ public final class RDPLPack {
     public boolean isFromMod() { return ownedNamespaces != null; }
 
     @Nullable public IPackPort ported() { return ported; }
+
+    @Nullable public synchronized Ported layout() {
+        if (!legacyRoot) { return ported instanceof Ported held ? held : null; }
+        if (layout == null) {
+            layout = new Ported(name, root, places);
+            PackPaths walked = new PackPaths(name);
+            Path home = root.resolve(ASSETS);
+            try { for (Map.Entry<String, List<Path>> held : PackPaths.namespaces(home).entrySet()) { layout.index(PackType.CLIENT_RESOURCES, held.getKey(), walked.walk(held.getValue(), home.resolve(held.getKey()))); } }
+            catch (IOException | UncheckedIOException ex) { ContentLog.LOGGER.error("Pack '{}': could not index {}", name, home, ex); }
+            layout.reported = true;
+        }
+        return layout;
+    }
 
     public String getName() { return name; }
 
@@ -240,7 +257,7 @@ public final class RDPLPack {
             String path = folder + "/" + id + "." + ext;
             try {
                 String contents = read(type, namespace, path);
-                PackMarks.during(name, () -> consumer.accept(namespace, id, contents));
+                PackMarks.during(marks.getOrDefault(key(type, namespace, path), name), () -> consumer.accept(namespace, id, contents));
             }
             catch (IOException ex) { ContentLog.LOGGER.error("Pack '{}': could not read {}/{}/{}", name, type.getDirectory(), namespace, path, ex); }
         });

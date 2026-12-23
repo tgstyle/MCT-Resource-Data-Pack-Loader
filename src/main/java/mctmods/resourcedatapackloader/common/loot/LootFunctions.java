@@ -11,7 +11,10 @@ public final class LootFunctions {
     public static final DeferredRegister<MapCodec<? extends LootItemFunction>> REGISTER = DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, NAMESPACE);
     public static final DeferredHolder<MapCodec<? extends LootItemFunction>, MapCodec<DropRoll>> DROP_ROLL = REGISTER.register("drop_roll", () -> DropRoll.CODEC);
 
-    static { REGISTER.register("killed_name", () -> KilledName.CODEC); }
+    static {
+        REGISTER.register("killed_name", () -> KilledName.CODEC);
+        REGISTER.register("script", () -> ScriptFunction.CODEC);
+    }
 
     private LootFunctions() {}
 }

@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.soulbound;
 
 import mctmods.resourcedatapackloader.common.loot.PlayerLoot;
+import mctmods.resourcedatapackloader.common.scripts.ScriptTriggers;
 import mctmods.resourcedatapackloader.core.integration.curios.ContentCurios;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
@@ -169,7 +170,9 @@ public final class SoulboundDeath {
             CompoundTag entry = stash.getCompoundOrEmpty(at);
             ItemStack stack = loaded(access, entry, to);
             if (stack.isEmpty()) { continue; }
+            ItemStack kept = stack.copy();
             give(to, entry.getIntOr(SLOT, -1), stack);
+            ScriptTriggers.soulboundKept(to, stack.isEmpty() ? kept : stack, entry.getIntOr(SLOT, -1));
         }
         from.getPersistentData().remove(STASH);
         to.getPersistentData().remove(STASH);

@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.client.util;
 import mctmods.resourcedatapackloader.common.itemlocks.ContentItemLocks;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -22,17 +23,21 @@ public final class ClientItemLocks {
     private static Set<String> open = Collections.emptySet();
     private static Set<Item> hidden = Collections.emptySet();
     private static boolean known;
+    private static final List<String> incoming = new ArrayList<>();
     @Nullable private static Runnable listing;
 
     private ClientItemLocks() {}
 
-    public static void receive(List<String> ids) {
+    public static void receive(List<String> ids, boolean more) {
+        incoming.addAll(ids);
+        if (more) { return; }
         known = true;
-        open = new HashSet<>(ids);
+        open = new HashSet<>(incoming);
+        incoming.clear();
         refresh();
     }
 
-    public static boolean hides(ItemStack stack) { return known && hidden.contains(stack.getItem()) && !ContentDisabled.disabled(stack); }
+    public static boolean hides(ItemStack stack) { return !ContentDisabled.disabled(stack) && (known && hidden.contains(stack.getItem()) || ClientRecipeLocks.hidesOutput(stack)); }
 
     public static void listing(Runnable apply) { listing = apply; }
 
@@ -41,13 +46,14 @@ public final class ClientItemLocks {
     }
 
     public static void clear() {
+        incoming.clear();
         if (!known) { return; }
         known = false;
         open = Collections.emptySet();
         refresh();
     }
 
-    private static void refresh() {
+    static void refresh() {
         hidden = closed();
         refreshScreen();
         if (listing != null) { listing.run(); }

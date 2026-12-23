@@ -6,14 +6,18 @@ import mctmods.resourcedatapackloader.common.pack.definitions.items.FireworkDef;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
 import net.minecraft.core.dispenser.DispenseItemBehavior;
+import net.minecraft.core.dispenser.EquipmentDispenseItemBehavior;
+import net.minecraft.core.dispenser.SpawnEggItemBehavior;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -21,6 +25,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,11 +49,22 @@ public final class LineDispense {
             if (was.getValue() == null) { DispenserBlock.DISPENSER_REGISTRY.remove(was.getKey()); }
             else { DispenserBlock.DISPENSER_REGISTRY.put(was.getKey(), was.getValue()); }
         }
+        PREVIOUS.clear();
     }
 
-    public static void install(Item item, DispenseSpec spec) {
-        PREVIOUS.putIfAbsent(item, DispenserBlock.DISPENSER_REGISTRY.getOrDefault(item, null));
-        DispenserBlock.registerBehavior(item, behavior(spec));
+    public static DispenseAction action(DispenseSpec spec) { return behavior(spec)::dispense; }
+
+    public static void install(Item item, UnaryOperator<DispenseAction> over) {
+        DispenseItemBehavior was = DispenserBlock.DISPENSER_REGISTRY.getOrDefault(item, null);
+        PREVIOUS.put(item, was);
+        DispenseAction earlier = was != null ? was::dispense : (source, stack) -> unregistered(stack).dispense(source, stack);
+        DispenserBlock.registerBehavior(item, over.apply(earlier)::dispense);
+    }
+
+    private static DispenseItemBehavior unregistered(ItemStack stack) {
+        if (stack.has(DataComponents.EQUIPPABLE)) { return EquipmentDispenseItemBehavior.INSTANCE; }
+        if (stack.getItem() instanceof SpawnEggItem && stack.has(DataComponents.ENTITY_DATA)) { return SpawnEggItemBehavior.INSTANCE; }
+        return new DefaultDispenseItemBehavior();
     }
 
     public static void launch(Item item) { DispenserBlock.registerBehavior(item, new Launch(item)); }

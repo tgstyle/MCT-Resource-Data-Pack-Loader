@@ -60,6 +60,7 @@ public final class ContentWorldgenParser {
         for (String name : Json.strings(json, "caveRegions")) {
             Identifier region = name.indexOf(':') >= 0 ? Identifier.tryParse(name) : Identifier.tryBuild(key.getNamespace(), name);
             if (region != null) { regions.add(region); }
+            else { ContentLog.LOGGER.error("Worldgen {} names cave region '{}', which is not a valid id, leaving it out", key, name); }
         }
         String snap = Settings.lower(Json.getString(json, "snap", ""));
         if (!snap.isEmpty() && !WorldgenDef.FLOOR.equals(snap) && !WorldgenDef.CEILING.equals(snap)) {
@@ -74,12 +75,17 @@ public final class ContentWorldgenParser {
         for (String misplaced : SHAPE_ONLY_KEYS) {
             if (json.has(misplaced)) { ContentLog.LOGGER.error("Worldgen {} writes '{}' outside its shape object, where it is ignored", key, misplaced); }
         }
-        return new WorldgenDef(key, block, weights(key, json),
+        List<BlockWeightDef> blocks = weights(key, json);
+        if (blocks.isEmpty() && namesBlock(json)) {
+            ContentLog.LOGGER.error("Worldgen {} names no valid block id in its blocks list, skipping it", key);
+            return null;
+        }
+        return new WorldgenDef(key, block, blocks,
                 ContentParser.amount(json, "size", 8, 1),
                 ContentParser.amount(json, "attempts", 8, 0),
                 minHeight, maxHeight,
                 matches(key, json, "replace"), matches(key, json, "adjacent"),
-                json.has("replace"),
+                json.has("replace"), given(json, "adjacent"),
                 Json.getBoolean(json, "sparse", false),
                 Json.strings(json, "dimensions"),
                 Json.getBoolean(json, "dimensionsAreBlacklist", false),
@@ -93,7 +99,7 @@ public final class ContentWorldgenParser {
                 Json.strings(json, "requires"),
                 Json.getBoolean(json, "retrogen", false),
                 Json.getString(json, "retrogenKey", "").trim(),
-                List.copyOf(regions), snap, snap.isEmpty() ? 0 : depth,
+                List.copyOf(regions), !Json.strings(json, "caveRegions").isEmpty(), snap, snap.isEmpty() ? 0 : depth,
                 spread(key, json, minHeight, maxHeight), shape(key, json),
                 indicators(key, json), ContentParser.amount(json, "indicatorCount", 1, 0), Math.max(0, Json.getInt(json, "indicatorSpread", 0)),
                 followers(key, json), ContentParser.amount(json, "thenCount", 1, 0),
@@ -204,8 +210,22 @@ public final class ContentWorldgenParser {
                 if (match != null) { values.add(match); }
             }
         }
-        if (values.isEmpty() && replacing) { return stone(key); }
+        if (values.isEmpty() && replacing && !given(json, member)) { return stone(key); }
         return List.copyOf(values);
+    }
+
+    private static boolean given(JsonObject json, String member) {
+        JsonElement element = json.get(member);
+        if (element == null) { return false; }
+        return element.isJsonPrimitive() || element.isJsonObject() || element.isJsonArray() && !element.getAsJsonArray().isEmpty();
+    }
+
+    private static boolean namesBlock(JsonObject json) {
+        if (!json.has("blocks")) { return false; }
+        for (JsonElement element : Json.getJsonArray(json, "blocks")) {
+            if (element.isJsonObject() && !Json.getString(element.getAsJsonObject(), "block", "").isEmpty()) { return true; }
+        }
+        return false;
     }
 
     private static List<BlockMatchDef> stone(Identifier key) {
@@ -249,7 +269,8 @@ public final class ContentWorldgenParser {
                 Json.getBoolean(entry, "slim", false),
                 Json.getString(entry, "outline", "").trim(),
                 Json.getString(entry, "fill", "").trim(),
-                surface(entry),
+                surface(key, entry),
+                given(entry, "surface"),
                 ContentParser.amount(entry, "stackHeight", 1, 1),
                 Json.getBoolean(entry, "seeSky", true),
                 Json.getBoolean(entry, "checkStay", true),
@@ -309,12 +330,11 @@ public final class ContentWorldgenParser {
         return null;
     }
 
-    private static List<String> surface(JsonObject entry) {
+    private static List<BlockMatchDef> surface(Identifier key, JsonObject entry) {
         if (!entry.has("surface")) { return List.of(); }
         JsonElement element = entry.get("surface");
-        if (element.isJsonPrimitive()) { return List.of(element.getAsString()); }
-        if (!element.isJsonArray()) { return List.of(); }
-        return Json.strings(entry, "surface");
+        if (!element.isJsonPrimitive() && !element.isJsonArray() && !element.isJsonObject()) { return List.of(); }
+        return List.copyOf(ContentParser.matches(key, entry, "surface"));
     }
 
     public static List<PickDef> picks(JsonObject entry, String listKey, String nameKey) { return picks(entry, listKey, nameKey, 1); }

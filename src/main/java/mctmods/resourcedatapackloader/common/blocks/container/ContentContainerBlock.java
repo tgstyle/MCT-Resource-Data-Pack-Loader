@@ -63,7 +63,7 @@ import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.loot.LootTableIdCondition;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
-public final class ContentContainerBlock extends LineCompat.ContainerBase implements IContentBlock, IContentContainer, WorldlyContainerHolder {
+public class ContentContainerBlock extends LineCompat.ContainerBase implements IContentBlock, IContentContainer, WorldlyContainerHolder {
     private final ContainerDef container;
     private final BlockDef def;
     @Nullable private final VoxelShape shape;
@@ -123,7 +123,7 @@ public final class ContentContainerBlock extends LineCompat.ContainerBase implem
         if (level.isClientSide()) { return InteractionResult.SUCCESS; }
         if (!(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) || !(player instanceof ServerPlayer server)) { return InteractionResult.PASS; }
         if (!held.opens(server, ContainerLinks.wears(this))) { return InteractionResult.CONSUME; }
-        ScriptEventHandlers.containerOpen(server, pos, String.valueOf(BuiltInRegistries.BLOCK.getKey(this)));
+        if (ScriptEventHandlers.containerOpen(server, pos, String.valueOf(BuiltInRegistries.BLOCK.getKey(this)))) { return InteractionResult.CONSUME; }
         server.openMenu(new ExtraMenuProvider(held, extra -> ContentContainerMenu.write(extra, held.shape())));
         return InteractionResult.CONSUME;
     }

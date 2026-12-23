@@ -2,6 +2,8 @@ package mctmods.resourcedatapackloader.client.scripts;
 
 import mctmods.resourcedatapackloader.client.events.ClientActions;
 import mctmods.resourcedatapackloader.client.util.ClientCompat;
+import mctmods.resourcedatapackloader.client.util.ClientFacts;
+import mctmods.resourcedatapackloader.client.util.ClientStages;
 import mctmods.resourcedatapackloader.client.util.LineClientCompat;
 import mctmods.resourcedatapackloader.common.scripts.ScriptMemory;
 import mctmods.resourcedatapackloader.common.scripts.ScriptTime;
@@ -34,6 +36,12 @@ public final class ClientRdplApi {
         return found == null ? null : found.raw();
     }
 
+    public boolean stage(String tag) { return ClientStages.has(tag); }
+
+    public String season() { return ClientFacts.season(); }
+
+    public double weight() { return ClientFacts.weight(); }
+
     public ScriptMemory memory() { return ClientScripts.memory(); }
 
     public boolean keyDown(String key) {
@@ -43,6 +51,8 @@ public final class ClientRdplApi {
     }
 
     public void actionbar(String text) { if (game.player != null) { game.player.sendOverlayMessage(Component.literal(text)); } }
+
+    public void chat(String text) { if (game.player != null) { game.player.sendSystemMessage(Component.literal(text)); } }
 
     public void toast(String title, String text) { ClientCompat.toast(game, Component.literal(title), Component.literal(text)); }
 

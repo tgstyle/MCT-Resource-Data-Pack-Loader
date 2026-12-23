@@ -408,7 +408,7 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 }
 ```
 
-`enter` 和 `leave` 接受对象形式，`runs` 与脚本成员并列放在其中，先运行函数，再运行脚本。`when` 可以在它的 JSON 键旁带一个 `script` 成员：只要脚本返回真，区域就生效。脚本失败时不做任何改变。脚本的各项成员在[任意定义中的脚本](09-control-1.md#任意定义中的脚本)中说明。
+`enter` 和 `leave` 接受对象形式，`runs` 与脚本成员并列放在其中，先运行函数，再运行脚本。`when` 可以在它的 JSON 键旁带一个 `script` 成员：只要脚本返回真，区域就生效。`when` 的脚本失败时按假处理，区域不生效，日志会写明是哪一个脚本。脚本的各项成员在[任意定义中的脚本](09-control-1.md#任意定义中的脚本)中说明。
 
 ```json
 {
@@ -467,7 +467,7 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `on`    | ID 或标签的列表  | 仅 `place`：只有当下方的方块是其中之一时，才可以放置该方块。它叠加在 `allow` 和 `deny` 之上，因此被其他键拒绝的放置仍然被拒绝 |
 | `close` | 布尔值           | 只用于 `open`：也会关闭已打开的容器。默认 `false`。见下文                                                                     |
 
-条目可以是方块或物品 ID，例如 `minecraft:chest`；以 `*` 结尾、表示整个命名空间的 ID，例如 `minecraft:*`；或 `#名称`，表示标签。`break`、`place`、`open` 和 `on` 匹配方块并读取方块标签，`use` 匹配玩家手中的物品并读取物品标签。未被任何东西注册的 ID 或标签会被记入日志，且不匹配任何内容。
+条目可以是方块或物品 ID，例如 `minecraft:chest`；以 `*` 结尾、表示整个命名空间的 ID，例如 `minecraft:*`；或 `#名称`，表示标签。`break`、`place` 和 `open` 按 ID 与方块标签匹配方块，`use` 按 ID 与物品标签匹配玩家手中的物品，`on` 匹配其下方的方块。未被任何东西注册的 ID 或标签会被记入日志，且不匹配任何内容。
 
 **`open`** 只适用于使用时会打开菜单的方块：带有容器或机器的方块（箱子、熔炉、漏斗）、工作台或铁砧，以及提供菜单的方块实体。它指的是被点击的那个方块。其他方块永远不会被 `open` 拒绝，无论 `allow` 中列了什么。被拒绝的点击没有任何效果，因此菜单永远不会打开。
 
@@ -1024,7 +1024,7 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `worn`               | `when.worn`          | 不是一个瞬间，而是一个仪表：玩家穿戴 `when.worn` 物品时，卡片会每隔 `every` 刻再次显示给该玩家。见下文。没有 `when.worn` 的规则会被跳过，并在日志中说明                                     |
 | `environment_change` | 无，或 `environment` | 维度中的某个环境因命令或季节而启用，或 `default` 恢复时：对其中每个玩家各触发一次，或对 `audience` 触发一次。带有 `environment` 时，只对该环境生效。加载已保存的世界绝不会触发              |
 
-危险等级在每次扫描时读取，因此卡片会在变化后该危险的 `scanInterval` 之内触发。
+危险等级在每次扫描时读取，因此 `exposure_level` 卡片会在变化后该危险的 `scanInterval` 之内触发。
 
 生物群系、结构、高度、游戏时长和分数每秒为每个玩家检查一次，在从外到内的变化时触发，加入后的第一次检查绝不触发。受众不是 `player` 的 `time_of_day` 或 `day` 规则，对该维度只触发一次，而不是对其中每个玩家各触发一次。
 
@@ -1560,7 +1560,7 @@ RDPL 附带以下字体和字符。卡片、提示或介绍的 `font` 可以用�
 | `sides`              | 列表          | `White`、`Black` | 两个由 `name` 和 `color`（聊天颜色）组成的对象。第一方先走，用大写字母摆子                                                                                |
 | `pieces`             | 对象          | 无               | 棋子名称对应一个由下方棋子键组成的对象                                                                                                                    |
 | `setup`              | 列表          | 无               | 每行一段文本，第 1 行在前。棋子的字母放置该棋子，第一方用大写，第二方用小写，`.` 留空该格                                                                 |
-| `rules`              | 对象          | 无               | `mustCapture`、`chainCaptures`、`quietDraw` 和 `repeatDraw`，见下                                                                                         |
+| `rules`              | 对象          | 无               | `mustCapture`、`chainCaptures`、`quietDraw`、`repeatDraw` 和 `respectsClaims`，见下                                                                       |
 | `clock`              | 对象          | 无               | 每方的 `minutes`，以及每步后加上的 `addSeconds`。用完时间的一方判负                                                                                       |
 | `ai`                 | 数字          | `2`              | 电脑的等级，1 到 4，用于无人执掌的一方                                                                                                                    |
 | `result`             | 对象          | 无               | 对局结束时发放的 `objective`，以及 `win`、`draw`、`loss` 分数，不写时为 1、0、0                                                                           |

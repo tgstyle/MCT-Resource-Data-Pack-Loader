@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentPaneBlock extends IronBarsBlock {
+public class ContentPaneBlock extends IronBarsBlock {
     private final BlockDef def;
 
     public ContentPaneBlock(BlockDef def, Properties properties) {

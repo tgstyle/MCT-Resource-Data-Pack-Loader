@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
+import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -20,18 +21,25 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import javax.annotation.Nullable;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 
 public final class RecipeSwaps {
     private static final String ITEM_TAGS = Registries.tagsDirPath(Registries.ITEM);
     private static final String TYPE = "type";
-    private static final Map<Identifier, Identifier> ORIGINALS = new ConcurrentHashMap<>();
+    private static final Map<Identifier, ItemStackTemplate> ORIGINALS = new ConcurrentHashMap<>();
     private static final Map<String, Map<Identifier, Set<Identifier>>> INPUTS = new HashMap<>();
     private static final Set<Identifier> FILED = new HashSet<>();
     private static final String CRAFTTWEAKER = "com.blamejared.crafttweaker.";
@@ -72,12 +80,18 @@ public final class RecipeSwaps {
         tagStore = store;
     }
 
+    public static void clientTags() {
+        Map<Identifier, List<Holder<Item>>> built = new HashMap<>();
+        BuiltInRegistries.ITEM.getTags().forEach(named -> built.put(named.key().location(), named.stream().toList()));
+        tags(ITEM_TAGS, built);
+    }
+
     public static Map<Identifier, List<Identifier>> builtTags() {
         Map<Identifier, List<Identifier>> store = tagStore;
         return store == null ? Map.of() : store;
     }
 
-    @Nullable public static Identifier originalResult(Identifier id) { return ORIGINALS.get(id); }
+    @Nullable public static ItemStackTemplate originalResult(Identifier id) { return ORIGINALS.get(id); }
 
     public static void apply(Map<Identifier, JsonElement> recipes, Function<JsonElement, Optional<Recipe<?>>> parse) {
         FILED.clear();
@@ -202,15 +216,31 @@ public final class RecipeSwaps {
             ContentLog.LOGGER.info("Did not swap the ingredient of {}: {} already smelts in another {} recipe", id, entry.to(), type(copy));
             return;
         }
+        JsonObject current = each.getValue().getAsJsonObject();
         each.setValue(copy);
         TOUCHED.add(id);
         ingredients += found.slots;
         results += found.results;
-        if (found.made != null) { ORIGINALS.putIfAbsent(id, found.made); }
+        if (found.made != null) { ORIGINALS.computeIfAbsent(id, key -> original(key, current, parse, found.made)); }
         if (cooking && found.slots > 0) {
             unindex(type(copy), id);
             index(copy, id, tags);
         }
+    }
+
+    @Nullable private static ItemStackTemplate original(Identifier id, JsonObject current, Function<JsonElement, Optional<Recipe<?>>> parse, Identifier replaced) {
+        Item item = ContentStacks.item(replaced);
+        if (item == null || item == Items.AIR) { return null; }
+        ItemStackTemplate made = parsed(id, current, parse, "swap").map(RecipeSwaps::shown).orElse(null);
+        return made != null && made.item().value() == item ? made : new ItemStackTemplate(item);
+    }
+
+    @Nullable private static ItemStackTemplate shown(Recipe<?> recipe) {
+        try {
+            List<RecipeDisplay> displays = recipe.display();
+            return !displays.isEmpty() && displays.getFirst().result() instanceof SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate stack) ? stack : null;
+        }
+        catch (RuntimeException ex) { return null; }
     }
 
     private static boolean accepted(Identifier id, JsonObject json, Function<JsonElement, Optional<Recipe<?>>> parse, SwapEntry entry, String type) {

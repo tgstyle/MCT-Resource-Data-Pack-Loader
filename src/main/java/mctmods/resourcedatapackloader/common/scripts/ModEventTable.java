@@ -20,8 +20,8 @@ public final class ModEventTable<T> {
     private static final String FORGE_BUS = "forge";
     private final String kind;
     private final BiConsumer<List<T>, Event> handler;
-    private final Map<Class<?>, List<Entry<T>>> byClass = new ConcurrentHashMap<>();
-    private final Map<Class<?>, Consumer<?>> listeners = new ConcurrentHashMap<>();
+    private final Map<Heard, List<Entry<T>>> byClass = new ConcurrentHashMap<>();
+    private final Map<Heard, Consumer<?>> listeners = new ConcurrentHashMap<>();
 
     public ModEventTable(String kind, BiConsumer<List<T>, Event> handler) {
         this.kind = kind;
@@ -34,7 +34,7 @@ public final class ModEventTable<T> {
         listeners.clear();
     }
 
-    public void accept(Identifier owner, @Nullable String name, @Nullable String busName, boolean subclasses, T def) {
+    public void accept(Identifier owner, @Nullable String name, @Nullable String busName, boolean subclasses, EventPriority priority, T def) {
         if (name == null || name.isEmpty()) {
             ContentLog.LOGGER.error("{}: a {} needs a class, ignoring it", owner, kind);
             return;
@@ -64,8 +64,9 @@ public final class ModEventTable<T> {
         }
         boolean heard = false;
         for (Class<? extends Event> target : targets(found.asSubclass(Event.class))) {
-            if (unheard(target)) { continue; }
-            byClass.computeIfAbsent(target, _ -> new ArrayList<>()).add(new Entry<>(def, subclasses));
+            Heard heardAt = new Heard(target, priority);
+            if (unheard(target, heardAt)) { continue; }
+            byClass.computeIfAbsent(heardAt, _ -> new ArrayList<>()).add(new Entry<>(def, subclasses));
             heard = true;
         }
         if (!heard) {
@@ -84,22 +85,22 @@ public final class ModEventTable<T> {
         return all;
     }
 
-    private <E extends Event> boolean unheard(Class<E> type) {
-        if (listeners.containsKey(type)) { return false; }
-        Consumer<E> listener = event -> onAny(type, event);
+    private <E extends Event> boolean unheard(Class<E> type, Heard heard) {
+        if (listeners.containsKey(heard)) { return false; }
+        Consumer<E> listener = event -> onAny(heard, event);
         try {
-            NeoForge.EVENT_BUS.addListener(EventPriority.LOW, false, type, listener);
+            NeoForge.EVENT_BUS.addListener(heard.priority, false, type, listener);
         } catch (IllegalArgumentException e) {
             return true;
         }
-        listeners.put(type, listener);
+        listeners.put(heard, listener);
         return false;
     }
 
-    private void onAny(Class<?> type, Event event) {
-        List<Entry<T>> named = byClass.get(type);
+    private void onAny(Heard heard, Event event) {
+        List<Entry<T>> named = byClass.get(heard);
         if (named == null) { return; }
-        boolean exact = event.getClass() == type;
+        boolean exact = event.getClass() == heard.type;
         List<T> entries = new ArrayList<>();
         for (Entry<T> entry : named) {
             if (exact || entry.subclasses) { entries.add(entry.def); }
@@ -108,4 +109,6 @@ public final class ModEventTable<T> {
     }
 
     private record Entry<T>(T def, boolean subclasses) {}
+
+    private record Heard(Class<?> type, EventPriority priority) {}
 }

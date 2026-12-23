@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.entities.spawning.ContentEntitySpaw
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.io.GeneratedResources;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -16,6 +17,8 @@ import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -56,7 +59,14 @@ public final class ContentEntityTypes {
     private static final int EGG_PRIMARY = 0xFFFFFF;
     private static final int EGG_SECONDARY = 0x808080;
 
+    private static final Map<Identifier, String> EGG_LABELS = new HashMap<>();
+    private static final Map<Item, String> EGG_TABS = new LinkedHashMap<>();
+
     private ContentEntityTypes() {}
+
+    public static void eggTab(Identifier entity, String label) { EGG_LABELS.put(entity, label); }
+
+    public static Map<Item, String> eggTabs() { return Collections.unmodifiableMap(EGG_TABS); }
 
     public static void registerTypes(RegisterEvent.RegisterHelper<EntityType<?>> helper) {
         int made = 0;
@@ -123,7 +133,10 @@ public final class ContentEntityTypes {
             EntityType<?> type = ContentEntities.TYPES.get(def.key());
             if (type == null || (def.type() != null && !def.type().living())) { continue; }
             Identifier egg = def.key().withSuffix("_spawn_egg");
-            helper.register(egg, new SpawnEggItem(LineVanilla.spawnEgg(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, egg)), type)));
+            Item item = new SpawnEggItem(LineVanilla.spawnEgg(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, egg)), type));
+            helper.register(egg, item);
+            String label = EGG_LABELS.getOrDefault(def.key(), "");
+            EGG_TABS.put(item, ContentRegistry.tabId(label.isEmpty() || "misc".equals(label) ? "spawn_eggs" : label, def.key().getNamespace()));
         }
     }
 

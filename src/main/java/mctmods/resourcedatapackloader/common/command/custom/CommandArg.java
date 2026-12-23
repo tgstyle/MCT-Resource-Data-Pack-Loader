@@ -36,9 +36,9 @@ final class CommandArg {
 
     boolean player() { return PLAYER.equals(type); }
 
-    ArgumentType<?> brigadier() {
+    ArgumentType<?> brigadier(boolean client) {
         return switch (type) {
-            case PLAYER -> EntityArgument.player();
+            case PLAYER -> client ? Args.word() : EntityArgument.player();
             case INT -> Args.integer();
             case NUMBER -> Args.doubleArg();
             case TEXT -> Args.greedyString();
@@ -48,7 +48,7 @@ final class CommandArg {
 
     String value(CommandContext<CommandSourceStack> context, String usage, boolean forScript) throws CommandSyntaxException {
         return switch (type) {
-            case PLAYER -> EntityArgument.getPlayer(context, name).getPlainTextName();
+            case PLAYER -> local(context.getSource()) ? StringArgumentType.getString(context, name) : EntityArgument.getPlayer(context, name).getPlainTextName();
             case INT -> String.valueOf(IntegerArgumentType.getInteger(context, name));
             case NUMBER -> BigDecimal.valueOf(DoubleArgumentType.getDouble(context, name)).toPlainString();
             default -> forScript ? StringArgumentType.getString(context, name) : refuse(StringArgumentType.getString(context, name), usage);
@@ -58,8 +58,11 @@ final class CommandArg {
     String absent(CommandSourceStack source, String usage) throws CommandSyntaxException {
         if (!player()) { return fallback; }
         if (source.getPlayer() != null) { return source.getPlayer().getPlainTextName(); }
+        if (local(source)) { return source.getTextName(); }
         throw wrong(usage);
     }
+
+    private static boolean local(CommandSourceStack source) { return source.getEntity() != null && source.getEntity().level().isClientSide(); }
 
     static CommandSyntaxException wrong(String usage) { return new SimpleCommandExceptionType(Component.literal("Usage: " + usage)).create(); }
 

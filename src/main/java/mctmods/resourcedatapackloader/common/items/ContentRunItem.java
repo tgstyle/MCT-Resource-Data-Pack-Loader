@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 
-public final class ContentRunItem extends Item {
+public class ContentRunItem extends Item {
     private final ItemDef def;
 
     public ContentRunItem(ItemDef def, Properties properties) {

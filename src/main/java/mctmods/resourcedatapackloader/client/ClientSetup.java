@@ -35,6 +35,7 @@ import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientPotionSprint;
 import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
 import mctmods.resourcedatapackloader.client.util.ClientStages;
+import mctmods.resourcedatapackloader.client.util.ClientStructureEnvironments;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
 import mctmods.resourcedatapackloader.client.util.ClientViewerHides;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
@@ -48,9 +49,13 @@ import mctmods.resourcedatapackloader.client.util.ModNames;
 import mctmods.resourcedatapackloader.client.util.PouchKey;
 import mctmods.resourcedatapackloader.client.util.ToastFilter;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
+import mctmods.resourcedatapackloader.common.anvils.ContentAnvils;
 import mctmods.resourcedatapackloader.common.diet.ContentDiet;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.environment.SeasonClock;
+import mctmods.resourcedatapackloader.common.itemlocks.ContentItemLocks;
+import mctmods.resourcedatapackloader.common.recipes.CraftRules;
+import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 import mctmods.resourcedatapackloader.common.scripts.ScriptHooks;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.common.util.messages.Toasts;
@@ -129,7 +134,7 @@ public class ClientSetup {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, PackTooltips::onTooltipLast);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, _ -> HoldView.tick());
         NeoForge.EVENT_BUS.addListener(ClientItemLocks::onTags);
-        NeoForge.EVENT_BUS.addListener(TagsUpdatedEvent.ClientPacketReceived.class, _ -> { if (Minecraft.getInstance().getSingleplayerServer() == null) { ContentDiet.load(); } });
+        NeoForge.EVENT_BUS.addListener(TagsUpdatedEvent.ClientPacketReceived.class, event -> { if (Minecraft.getInstance().getSingleplayerServer() == null) { ContentDiet.load(); ContentItemLocks.reload(); RecipeLocks.reload(); CraftRules.reload(); ContentAnvils.selectOnClient(event.getRegistries()); } });
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, _ -> {
             HoldView.reset();
             CenterCard.reset();
@@ -143,6 +148,7 @@ public class ClientSetup {
             ContentSkyGates.clear();
             ClientItemLocks.clear();
             ClientDiet.clear();
+            ClientStructureEnvironments.clear();
             ClientSyncData.clear();
             ClientWeights.clear();
             ClientStages.clear();

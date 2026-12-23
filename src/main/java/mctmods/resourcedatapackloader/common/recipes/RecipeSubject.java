@@ -1,11 +1,15 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
+import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,15 +20,27 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapedRecipePattern;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 final class RecipeSubject {
+    private static final Codec<Recipe<?>> CODEC = BuiltInRegistries.RECIPE_SERIALIZER.byNameCodec().dispatch(Recipe::getSerializer, RecipeSerializer::codec);
     private static final Map<String, String> TYPES = new ConcurrentHashMap<>();
     private static final Set<String> UNREADABLE = ConcurrentHashMap.newKeySet();
     private static volatile Map<Identifier, Entry> pending = Map.of();
     private static volatile State state = new State(Map.of(), null);
+    @Nullable private static volatile RegistryAccess joined;
 
     private static class Held {
         @Nullable final JsonObject json;
@@ -111,7 +127,23 @@ final class RecipeSubject {
         UNREADABLE.clear();
     }
 
-    static void use(DynamicOps<JsonElement> ops, Codec<Recipe<?>> codec) { state = new State(pending, new Stash(ops, codec)); }
+    static void use(DynamicOps<JsonElement> ops, Codec<Recipe<?>> codec) {
+        joined = null;
+        state = new State(pending, new Stash(ops, codec));
+    }
+
+    static void join(RegistryAccess registries) {
+        if (joined == registries || ServerLifecycleHooks.getCurrentServer() != null) { return; }
+        state = new State(Map.of(), new Stash(registries.createSerializationContext(JsonOps.INSTANCE), CODEC));
+        joined = registries;
+    }
+
+    static DynamicOps<Tag> tagOps() {
+        Stash held = state.stash;
+        return held != null && held.ops instanceof RegistryOps<JsonElement> registry ? registry.withParent(NbtOps.INSTANCE) : ContentStacks.registries().createSerializationContext(NbtOps.INSTANCE);
+    }
+
+    @Nullable Recipe<?> recipe() { return recipe; }
 
     static void bind(Identifier id, Recipe<?> recipe) {
         Entry entry = state.index.get(id);
@@ -194,13 +226,47 @@ final class RecipeSubject {
     @Nullable private static JsonObject encode(Identifier id, Recipe<?> recipe, Stash held, Set<Identifier> told) {
         String reason;
         try {
-            Optional<JsonElement> json = held.codec.encodeStart(held.ops, recipe).result();
-            if (json.isPresent() && json.get().isJsonObject()) { return json.get().getAsJsonObject(); }
+            JsonObject json = written(recipe, held);
+            if (json != null) { return json; }
             reason = new IllegalStateException("the recipe did not encode").toString();
         }
         catch (RuntimeException ex) { reason = ex.toString(); }
+        JsonObject rebuilt = recipe instanceof ShapedRecipe shaped ? repacked(shaped, held) : null;
+        if (rebuilt != null) { return rebuilt; }
         ContentLog.LOGGER.errorOnce(told, id, "Recipe {} cannot be read by a recipe selector, skipping it: {}", id, reason);
         return null;
+    }
+
+    @Nullable private static JsonObject written(Recipe<?> recipe, Stash held) {
+        Optional<JsonElement> json = held.codec.encodeStart(held.ops, recipe).result();
+        return json.isPresent() && json.get().isJsonObject() ? json.get().getAsJsonObject() : null;
+    }
+
+    @Nullable private static JsonObject repacked(ShapedRecipe recipe, Stash held) {
+        try {
+            JsonObject json = written(new ShapedRecipe(new Recipe.CommonInfo(recipe.showNotification()), new CraftingRecipe.CraftingBookInfo(recipe.category(), recipe.group()), pattern(recipe), recipe.result), held);
+            String type = serializerKey(recipe);
+            if (json != null && type != null) { json.addProperty("type", type); }
+            return json;
+        }
+        catch (RuntimeException ignored) { return null; }
+    }
+
+    private static ShapedRecipePattern pattern(ShapedRecipe recipe) {
+        Map<Character, Ingredient> key = new HashMap<>();
+        List<String> rows = new ArrayList<>();
+        for (int y = 0; y < recipe.getHeight(); y++) {
+            StringBuilder row = new StringBuilder();
+            for (int x = 0; x < recipe.getWidth(); x++) {
+                int slot = x + y * recipe.getWidth();
+                Optional<Ingredient> ingredient = recipe.getIngredients().get(slot);
+                char symbol = ingredient.isEmpty() ? ' ' : (char) ('A' + slot);
+                ingredient.ifPresent(found -> key.put(symbol, found));
+                row.append(symbol);
+            }
+            rows.add(row.toString());
+        }
+        return ShapedRecipePattern.of(key, rows);
     }
 
     @Nullable private static String serializerKey(Recipe<?> recipe) {

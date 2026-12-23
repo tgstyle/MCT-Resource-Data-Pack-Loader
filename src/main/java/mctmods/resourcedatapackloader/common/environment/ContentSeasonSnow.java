@@ -1,18 +1,17 @@
 package mctmods.resourcedatapackloader.common.environment;
 
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RuleSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SnowRuleDef;
 import mctmods.resourcedatapackloader.common.rules.ContentGrowSwitch;
 import mctmods.resourcedatapackloader.common.util.block.LineIce;
 import mctmods.resourcedatapackloader.common.util.world.LoadedChunks;
-import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,9 +51,8 @@ public final class ContentSeasonSnow {
 
     public static void check(Collection<RuleSwitchDef> rules) {
         for (RuleSwitchDef rule : rules) {
-            for (Identifier id : rule.snow().meltBlocks()) {
-                if (!BuiltInRegistries.BLOCK.containsKey(id)) { ContentLog.LOGGER.error("An environment gives rules.snow.meltBlocks the entry {}, which is not a block, ignoring it", id); }
-            }
+            SnowRuleDef snow = rule.snow();
+            for (BlockMatchDef match : snow.meltListed()) { snow.meltBlocks().add(match, snow.meltOwner(), "rules.snow.meltBlocks"); }
         }
     }
 
@@ -126,7 +124,7 @@ public final class ContentSeasonSnow {
 
     private static boolean meltAt(ServerLevel level, BlockPos pos, SnowRuleDef snow) {
         BlockState state = level.getBlockState(pos);
-        if (!snow.meltBlocks().contains(BuiltInRegistries.BLOCK.getKey(state.getBlock())) || snow.meltWarm() && !warm(level, pos)) { return false; }
+        if (!snow.meltBlocks().contains(state) || snow.meltWarm() && !warm(level, pos)) { return false; }
         if (state.hasProperty(SnowLayerBlock.LAYERS) && state.getValue(SnowLayerBlock.LAYERS) > 1) { level.setBlockAndUpdate(pos, state.setValue(SnowLayerBlock.LAYERS, state.getValue(SnowLayerBlock.LAYERS) - 1)); }
         else if (state.getBlock() instanceof IceBlock ice && !level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos)) {
             level.setBlockAndUpdate(pos, LineIce.meltsInto(ice));

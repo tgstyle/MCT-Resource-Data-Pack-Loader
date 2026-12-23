@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.worldgen.placement;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.locate.ContentOreSigns;
@@ -14,6 +15,7 @@ import mctmods.resourcedatapackloader.common.pack.io.GeneratedResources;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentWorldgenParser;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeFilter;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
@@ -117,7 +119,7 @@ public final class ContentWorldgen {
                 return;
             }
             WorldgenDef def = ContentWorldgenParser.parse(key, contents);
-            if (def != null) { DEFS.put(key, def); }
+            if (def != null) { LastWins.put(DEFS, "Worldgen definition", key, def); }
         });
     }
 
@@ -248,7 +250,7 @@ public final class ContentWorldgen {
     }
 
     public static boolean outsideRegion(Entry entry, WorldGenLevel level, BlockPos pos) {
-        if (entry.def().caveRegions().isEmpty()) { return false; }
+        if (!entry.def().caveRegionsGiven()) { return false; }
         if (!ContentPlacer.loaded(level, pos)) { return true; }
         for (Identifier region : entry.def().caveRegions()) {
             CaveRegionDef def = ContentCaveRegions.def(region);
@@ -270,20 +272,15 @@ public final class ContentWorldgen {
         Set<Block> nearby = new LinkedHashSet<>();
         Set<BlockState> nearbyExact = new LinkedHashSet<>();
         bind(def, def.adjacent(), "adjacent", nearby, nearbyExact);
-        if (!def.adjacent().isEmpty() && nearby.isEmpty() && nearbyExact.isEmpty()) {
+        if (def.adjacentGiven() && nearby.isEmpty() && nearbyExact.isEmpty()) {
             ContentLog.LOGGER.error("Worldgen {} has no registered adjacent block, skipping it so it does not generate everywhere", key);
             return null;
         }
-        Set<Block> surface = new LinkedHashSet<>();
+        Set<Block> surfaceBlocks = new LinkedHashSet<>();
+        Set<BlockState> surfaceStates = new LinkedHashSet<>();
         if (ShapeDef.DECORATION.equals(def.shape().type()) || ShapeDef.TREE.equals(def.shape().type()) || ShapeDef.SPIRE.equals(def.shape().type())) {
-            List<String> unknown = new ArrayList<>();
-            for (String name : def.shape().surface()) {
-                Block found = Registered.block(name);
-                if (found == null) { unknown.add(name); }
-                else { surface.add(found); }
-            }
-            if (!unknown.isEmpty() && !surface.isEmpty()) { ContentLog.LOGGER.error("Worldgen {} names surface block(s) {}, which are not registered, leaving them out", key, unknown); }
-            else if (!unknown.isEmpty()) {
+            bind(def, def.shape().surface(), "surface", surfaceBlocks, surfaceStates);
+            if (def.shape().surfaceGiven() && surfaceBlocks.isEmpty() && surfaceStates.isEmpty()) {
                 ContentLog.LOGGER.error("Worldgen {} has no registered surface block, skipping it", key);
                 return null;
             }
@@ -315,7 +312,7 @@ public final class ContentWorldgen {
                 return null;
             }
         }
-        ContentPalette palette = new ContentPalette(states, weights, targets, exact, nearby, nearbyExact, surface);
+        ContentPalette palette = new ContentPalette(states, weights, targets, exact, nearby, nearbyExact, BlockGroup.of(surfaceBlocks, surfaceStates));
         IContentShape shape = build(def, extra(def.shape().outline(), key), extra(def.shape().fill(), key), extra(def.shape().log(), key), extra(def.shape().leaves(), key));
         return new Entry(def, palette, shape, ids(def, def.biomes(), name -> biomeName(def, name), "biome"), biomeTags(def), ids(def, def.dimensions(), ContentFormats::dimensionId, "dimension"));
     }
@@ -355,7 +352,7 @@ public final class ContentWorldgen {
     @Nullable private static BlockState tier(WorldgenDef def, String named, String which) { return namedState(def.key(), named, "Worldgen {} names {} as its " + which + " block, which is not a registered block, so that tier places the normal block"); }
 
     @Nullable private static BlockState namedState(Identifier key, String named, String message) {
-        BlockState state = state(named, key);
+        BlockState state = ContentStates.parse(named, key);
         if (state == null && !named.isEmpty()) { ContentLog.LOGGER.error(message, key, named); }
         return state;
     }
@@ -379,8 +376,6 @@ public final class ContentWorldgen {
         List<BlockState> found = ContentStates.matching(block, properties, key);
         return found.isEmpty() ? block.defaultBlockState() : found.getFirst();
     }
-
-    @Nullable private static BlockState state(String name, Identifier key) { return name.isEmpty() ? null : state(Identifier.tryParse(name), Map.of(), key); }
 
     private static String biomeName(WorldgenDef def, String entry) {
         String name = entry.trim();

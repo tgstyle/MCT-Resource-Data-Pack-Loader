@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.WorldgenFiles;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserRespawn;
 import mctmods.resourcedatapackloader.common.rules.ContentLootSwitch;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
@@ -69,7 +70,7 @@ public final class ContentStructureMaps {
         Json.eachFile(PackManager.STRUCTUREMAPS, "structure map", (key, contents) -> {
             if (ContentRegistry.reserved(key)) { return; }
             StructureMapDef def = parse(key, contents);
-            if (def != null) { DEFS.put(key, def); }
+            if (def != null) { LastWins.put(DEFS, "structure map", key, def); }
         });
         if (!DEFS.isEmpty()) { Summary.info("structuremaps", "Loaded " + DEFS.size() + " structure map(s) from packs"); }
     }

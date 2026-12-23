@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.loot;
 
+import mctmods.resourcedatapackloader.common.entities.EntityLootTables;
 import mctmods.resourcedatapackloader.common.util.IdTargets;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -42,7 +43,7 @@ public final class LootTargets {
     }
 
     public boolean matches(Identifier name) {
-        if (type != null && !type.equals(typeOf(name))) { return false; }
+        if (type != null && !type.equals(typeOf(name)) && !("entity".equals(type) && EntityLootTables.owns(name))) { return false; }
         return words == null || words.matches(name);
     }
 
@@ -50,7 +51,7 @@ public final class LootTargets {
         String path = name.getPath();
         if (path.startsWith("chests/")) { return "chest"; }
         if (path.startsWith("blocks/")) { return "block"; }
-        if (path.startsWith("entities/")) { return "entity"; }
+        if (path.startsWith("entities/") || !path.startsWith("chests/") && !path.startsWith("blocks/") && EntityLootTables.owns(name)) { return "entity"; }
         if (path.startsWith("gameplay/fishing")) { return "fishing"; }
         if (path.startsWith("gameplay/cat_morning_gift") || path.startsWith("gameplay/hero_of_the_village/")) { return "gift"; }
         if (path.equals("gameplay/piglin_bartering")) { return "barter"; }

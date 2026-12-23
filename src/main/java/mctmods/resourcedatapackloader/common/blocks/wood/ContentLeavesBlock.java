@@ -13,7 +13,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentLeavesBlock extends LineCompat.LeavesBase {
+public class ContentLeavesBlock extends LineCompat.LeavesBase {
     private final BlockDef def;
 
     public ContentLeavesBlock(BlockDef def, Properties properties) {

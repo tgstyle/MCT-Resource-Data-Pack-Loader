@@ -8,6 +8,7 @@
     },
     "mixins": [
         "resources.ResourceManagerRegistryLoadTaskMixin",
+        "world.level.material.FluidMixin",
         "world.level.levelgen.NoiseChunkMixin",
         "world.level.levelgen.ChunkTerrainBuilderMixin",
         "world.level.levelgen.NoiseColumnMixin",
@@ -23,6 +24,9 @@
         "world.entity.LivingEntityMixin",
         "world.entity.ai.goal.MeleeAttackGoalCooldownMixin",
         "server.network.ServerGamePacketListenerImplSwingMixin"
+    ],
+    "client": [
+        "client.multiplayer.ClientCommonPacketListenerImplMixin"
     ],
     "injectors": {
         "defaultRequire": 1

@@ -8,6 +8,7 @@ import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.ExposureDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.ScoreDef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.scripts.ScriptTriggers;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemUseOnce;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
@@ -52,7 +53,8 @@ public final class CardEvents {
     public static void joined(ServerPlayer player) {
         for (CardRule rule : CardRules.on(CardRule.LOGIN)) { CardFire.fire(rule, player); }
         List<CardRule> rules = CardRules.on(CardRule.FIRST_JOIN);
-        if (rules.isEmpty() || player.getStats().getValue(Stats.CUSTOM.get(Stats.LEAVE_GAME)) > 0) { return; }
+        if (player.getStats().getValue(Stats.CUSTOM.get(Stats.LEAVE_GAME)) > 0) { return; }
+        ScriptTriggers.firstJoined(player);
         for (CardRule rule : rules) { CardFire.fire(rule, player); }
     }
 
@@ -131,6 +133,7 @@ public final class CardEvents {
     }
 
     public static void dataChanged(ServerPlayer player, String name) {
+        ScriptTriggers.dataChanged(player, name);
         for (CardRule rule : CardRules.on(CardRule.DATA_CHANGE)) {
             if (CardRule.wants(rule.data, name)) { CardFire.fire(rule, player); }
         }
@@ -198,6 +201,7 @@ public final class CardEvents {
     }
 
     public static void turned(String trigger, String group, List<String> cards, List<Entity> members) {
+        ScriptTriggers.turned(trigger, group, members);
         for (Entity one : members) {
             if (!(one instanceof ServerPlayer player)) { continue; }
             for (CardRule rule : CardRules.on(trigger)) {
@@ -213,6 +217,7 @@ public final class CardEvents {
 
     public static void gate(Player player, String trigger, String gate) {
         if (!(player instanceof ServerPlayer holder)) { return; }
+        if (CardRule.GATE_SPENT.equals(trigger)) { ScriptTriggers.gateSpent(holder, gate); }
         for (CardRule rule : CardRules.on(trigger)) {
             if (CardRule.wants(rule.gate, gate) || CardRule.wants(rule.gate, IdNames.path(gate))) { CardFire.fire(rule, holder); }
         }
@@ -258,6 +263,7 @@ public final class CardEvents {
     }
 
     public static void portway(ServerPlayer player, String trigger, String block, String network, String reason) {
+        ScriptTriggers.portway(player, trigger, block, network, reason);
         for (CardRule rule : CardRules.on(trigger)) {
             if (!CardRule.wants(rule.portway, block)) { continue; }
             if (!CardRule.wants(rule.network, network)) { continue; }
@@ -328,6 +334,7 @@ public final class CardEvents {
     public static void ate(ServerPlayer player, ItemStack eaten) { item(CardRules.on(CardRule.EAT), player, eaten); }
 
     public static void carried(ServerPlayer player, ItemStack block, boolean taken) {
+        ScriptTriggers.carried(player, block, taken);
         List<CardRule> rules = new ArrayList<>();
         for (CardRule rule : CardRules.on(CardRule.CARRY)) {
             if (!CardRule.BOTH.equals(rule.changes) && taken == CardRule.LEAVE.equals(rule.changes)) { continue; }

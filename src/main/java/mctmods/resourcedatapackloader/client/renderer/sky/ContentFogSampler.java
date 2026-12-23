@@ -27,6 +27,7 @@ import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import org.joml.Vector4f;
 
 public final class ContentFogSampler {
     private static final int REACH = 16;
@@ -40,6 +41,7 @@ public final class ContentFogSampler {
     @Nullable private static Vec3 current;
     @Nullable private static ResourceKey<Level> sampledIn;
     private static boolean sampled;
+    private static Vec3 shown = new Vec3(1.0D, 1.0D, 1.0D);
 
     private ContentFogSampler() {}
 
@@ -57,12 +59,23 @@ public final class ContentFogSampler {
 
     public static float sun(@Nullable Level level) {
         SkyLookDef look = look(level);
-        return look == null ? 1.0F : look.sunBrightness();
+        return look == null ? 1.0F : look.sunBrightness() * (1.0F - skyDim(level));
     }
 
     public static float moon(@Nullable Level level) {
         SkyLookDef look = look(level);
-        return look == null ? 1.0F : look.moonBrightness();
+        return look == null ? 1.0F : look.moonBrightness() * (1.0F - skyDim(level));
+    }
+
+    public static float skyDim(@Nullable Level level) {
+        SkyLookDef look = look(level);
+        if (look == null || look.fogDimsSky() <= 0.0F) { return 0.0F; }
+        return look.fogDimsSky() * Math.clamp(ContentWindowLook.fogDensity(level, look.fogDensity()), 0.0F, 1.0F);
+    }
+
+    public static Vector4f boxTint(@Nullable Level level) {
+        float dim = skyDim(level);
+        return new Vector4f(Mth.lerp(dim, 1.0F, (float) shown.x), Mth.lerp(dim, 1.0F, (float) shown.y), Mth.lerp(dim, 1.0F, (float) shown.z), 1.0F - dim);
     }
 
     public static int lavaFog() {
@@ -141,6 +154,11 @@ public final class ContentFogSampler {
     }
 
     public static void onFogColor(ViewportEvent.ComputeFogColor event) {
+        colorFog(event);
+        shown = new Vec3(event.getRed(), event.getGreen(), event.getBlue());
+    }
+
+    private static void colorFog(ViewportEvent.ComputeFogColor event) {
         Camera camera = event.getCamera();
         ClientLevel level = Minecraft.getInstance().level;
         SkyLookDef look = look(level);
@@ -165,7 +183,7 @@ public final class ContentFogSampler {
     public static void onFog(ViewportEvent.RenderFog event) {
         ClientLevel level = Minecraft.getInstance().level;
         SkyLookDef look = look(level);
-        float density = ContentWindowLook.fogDensity(level, ContentEnvironmentFade.density(look == null ? 0.0F : look.fogDensity()));
+        float density = ContentWindowLook.fogDensity(level, look == null ? 0.0F : look.fogDensity());
         if (density <= 0.0F || event.getType() != FogType.ATMOSPHERIC) { return; }
         if (event.getCamera().entity() instanceof LivingEntity living && (living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS))) { return; }
         FogData fog = event.getFogData();

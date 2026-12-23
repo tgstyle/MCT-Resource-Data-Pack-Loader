@@ -34,12 +34,15 @@ public final class ContentParserFluids {
     private static final List<String> REACTION_KEYS = List.of("touching", "faces", "chance", "interval", "becomes", "drops", "source", "flowing", "explosion", "sound", "particles", "function", "dimensions", "environments", "respectsClaims");
     private static final List<String> EXPLOSION_KEYS = List.of("power", "at", "fire", "grief");
     private static final List<String> ROW_KEYS = List.of("dimensions", "environments", "flowTicks", "spread", "infinite");
-    private static final List<String> FLUID_KEYS = List.of("name", "color", "still", "flow", "temperature", "density", "viscosity", "luminosity", "gaseous", "bucket", "block", "creativeTab", "requires");
+    private static final List<String> FLUID_KEYS = List.of("name", "color", "still", "flow", "temperature", "density", "viscosity", "luminosity", "gaseous", "bucket", "block", "creativeTab", "requires", "rarity", "overlay", "fillSound", "emptySound", "isFinite");
     private static boolean clamped;
 
     private ContentParserFluids() {}
 
-    static void fluidKeys(JsonObject json) { Json.unknownKeys(json, "the top level", FLUID_KEYS); }
+    static void fluidKeys(Identifier key, JsonObject json) {
+        Json.unknownKeys(json, "the top level", FLUID_KEYS);
+        if (json.has("isFinite")) { ContentLog.LOGGER.warn("Fluid definition {} sets isFinite, which does nothing on this version: a fluid here holds no finite amount per block", key); }
+    }
 
     static boolean blockWanted(JsonObject json) {
         JsonElement value = json.get("block");

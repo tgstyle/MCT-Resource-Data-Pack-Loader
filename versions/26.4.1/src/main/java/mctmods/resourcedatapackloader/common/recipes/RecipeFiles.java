@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.common.blocks.compress.CompressedRecipes;
+import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
@@ -9,6 +10,7 @@ import com.mojang.serialization.JsonOps;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
@@ -43,6 +45,7 @@ public final class RecipeFiles {
 
     public static Map<Identifier, Resource> filter(Map<Identifier, Resource> listed, ResourceManager manager, HolderGetter.Provider context, List<Registry.PendingTags<?>> pendingTags) {
         RegistryOps<JsonElement> ops = new ConditionalOps<>(RegistryOps.create(JsonOps.INSTANCE, context), new ConditionContext(pendingTags, context, FeatureFlags.VANILLA_SET));
+        ContentStacks.provide(RegistryOps.create(NbtOps.INSTANCE, context));
         Map<Identifier, JsonElement> read = new HashMap<>();
         for (Map.Entry<Identifier, Resource> entry : listed.entrySet()) {
             JsonElement json = json(entry.getValue());

@@ -51,6 +51,7 @@
 - [컨테이너](03-blocks-and-items-1.md#컨테이너)
 - [Curios 슬롯 종류](03-blocks-and-items-1.md#curios-슬롯-종류)
 - [종](03-blocks-and-items-1.md#종)
+- [포트웨이](03-blocks-and-items-1.md#포트웨이)
 - [모델, 블록 상태, 텍스처](03-blocks-and-items-1.md#모델-블록-상태-텍스처)
 - [바닐라가 블록을 제대로 처리하게 하기](03-blocks-and-items-1.md#바닐라가-블록을-제대로-처리하게-하기)
 - [아이템](03-blocks-and-items-1.md#아이템)
@@ -60,6 +61,8 @@
 - [재질, 탭, 소리, 태그](03-blocks-and-items-2.md#재질-탭-소리-태그)
 - [속성 재정의](03-blocks-and-items-2.md#속성-재정의)
 - [경도 그룹](03-blocks-and-items-2.md#경도-그룹)
+- [퇴비](03-blocks-and-items-2.md#퇴비)
+- [풀 씨앗](03-blocks-and-items-2.md#풀-씨앗)
 
 **제작, 전리품, 거래**
 - [비활성화된 블록과 아이템](04-crafting-loot-and-trade.md#비활성화된-블록과-아이템)
@@ -84,18 +87,29 @@
 - [광맥 채굴](04-crafting-loot-and-trade.md#광맥-채굴)
 - [떨어지는 기둥](04-crafting-loot-and-trade.md#떨어지는-기둥)
 - [나뭇잎 소멸](04-crafting-loot-and-trade.md#나뭇잎-소멸)
+- [나무 성장 규칙](04-crafting-loot-and-trade.md#나무-성장-규칙)
 - [꽃 퍼뜨리기](04-crafting-loot-and-trade.md#꽃-퍼뜨리기)
 - [들기](04-crafting-loot-and-trade.md#들기)
 - [짝 문](04-crafting-loot-and-trade.md#짝-문)
+- [피스톤 변환](04-crafting-loot-and-trade.md#피스톤-변환)
 - [전리품 제거](04-crafting-loot-and-trade.md#전리품-제거)
 - [몹 드롭](04-crafting-loot-and-trade.md#몹-드롭)
 - [플레이어 전리품](04-crafting-loot-and-trade.md#플레이어-전리품)
 - [영혼 귀속 아이템](04-crafting-loot-and-trade.md#영혼-귀속-아이템)
 - [음식 다양성](04-crafting-loot-and-trade.md#음식-다양성)
 - [주민과 거래](04-crafting-loot-and-trade.md#주민과-거래)
+- [떠돌이 상인](04-crafting-loot-and-trade.md#떠돌이-상인)
+- [전리품 주입](04-crafting-loot-and-trade.md#전리품-주입)
+- [디스펜서 동작](04-crafting-loot-and-trade.md#디스펜서-동작)
+- [월드의 아이템 변환](04-crafting-loot-and-trade.md#월드의-아이템-변환)
+- [폭발 변환](04-crafting-loot-and-trade.md#폭발-변환)
 
 **생물과 위험 요소**
 - [엔티티 변형](05-creatures-and-hazards.md#엔티티-변형)
+- [작업](05-creatures-and-hazards.md#작업)
+- [번식 음식](05-creatures-and-hazards.md#번식-음식)
+- [기존 몹 바꾸기](05-creatures-and-hazards.md#기존-몹-바꾸기)
+- [엔티티 종류](05-creatures-and-hazards.md#엔티티-종류)
 - [몹 등급](05-creatures-and-hazards.md#몹-등급)
 - [최대 체력 보상](05-creatures-and-hazards.md#최대-체력-보상)
 - [작업 지시](05-creatures-and-hazards.md#작업-지시)
@@ -108,6 +122,7 @@
 - [차원](06-the-world.md#차원)
 - [포털과 게이트](06-the-world.md#포털과-게이트)
 - [깊은 월드](06-the-world.md#깊은-월드)
+- [하늘 땅](06-the-world.md#하늘-땅)
 - [동굴 지역](06-the-world.md#동굴-지역)
 
 **월드 생성**
@@ -131,6 +146,7 @@
 - [카드](08-game-modes.md#카드)
 - [대화](08-game-modes.md#대화)
 - [주사위와 덱](08-game-modes.md#주사위와-덱)
+- [보드 게임](08-game-modes.md#보드-게임)
 
 **제어**
 - [스크립팅](09-control-1.md#스크립팅)
@@ -139,11 +155,13 @@
 
 **다른 모드**
 - [Blast Plaster 연동](10-other-mods.md#blast-plaster-연동)
+- [레시피 뷰어 파일](10-other-mods.md#레시피-뷰어-파일)
 
 **참조**
 - [값 목록](11-reference.md#값-목록)
+- [키 바인드, HUD, 클라이언트 이벤트 키](11-reference.md#키-바인드-hud-클라이언트-이벤트-키)
 - [폴더 목록](11-reference.md#폴더-목록)
-- [명령어](09-control-2.md#명령어)
+- [명령어](11-reference.md#명령어)
 - [알아 두면 좋은 점](11-reference.md#알아-두면-좋은-점)
 - [작동하지 않을 때](11-reference.md#작동하지-않을-때)
 - [추가: 바닐라 조정](11-reference.md#추가-바닐라-조정)

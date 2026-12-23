@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -151,6 +152,29 @@ final class RecipeSwapJson {
         }
         return reader.finish(content);
     }
+
+    static List<Walk> slots(JsonObject recipe, Map<Identifier, List<Identifier>> tags) {
+        List<Walk> found = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> member : recipe.entrySet()) { slots(member.getKey(), member.getValue(), found, tags); }
+        return found;
+    }
+
+    private static void slots(String key, JsonElement element, List<Walk> found, Map<Identifier, List<Identifier>> tags) {
+        if (SKIPPED.contains(key) || resultKey(key)) { return; }
+        if (element.isJsonArray() && key.endsWith("s")) {
+            for (JsonElement each : element.getAsJsonArray()) { slots("", each, found, tags); }
+            return;
+        }
+        if (element.isJsonObject() && container(element.getAsJsonObject())) {
+            for (Map.Entry<String, JsonElement> member : element.getAsJsonObject().entrySet()) { slots(member.getKey(), member.getValue(), found, tags); }
+            return;
+        }
+        Reader reader = new Reader(tags);
+        reader.read(element, false, key);
+        found.add(reader.finish(true));
+    }
+
+    private static boolean container(JsonObject object) { return Stream.of(TYPE, CUSTOM_TYPE, "item", "id", TAG).noneMatch(object::has); }
 
     static Walk pathIds(JsonObject recipe, List<String> paths, Map<Identifier, List<Identifier>> tags) {
         Reader reader = new Reader(tags);

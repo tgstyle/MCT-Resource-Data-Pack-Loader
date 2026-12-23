@@ -24,6 +24,7 @@ import mctmods.resourcedatapackloader.common.syncdata.SyncData;
 import mctmods.resourcedatapackloader.common.syncdata.SyncDataRules;
 import mctmods.resourcedatapackloader.common.syncdata.SyncValue;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
+import mctmods.resourcedatapackloader.common.util.entity.Audiences;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Scores;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
@@ -42,6 +43,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -217,6 +219,13 @@ public final class RdplApi {
     }
 
     public String team() { return player instanceof ServerPlayer target ? Standing.teamOf(target) : ""; }
+
+    public List<ServerPlayer> teamMembers() {
+        if (!(player instanceof ServerPlayer target)) { return List.of(); }
+        return List.copyOf(Audiences.of(Audiences.TEAM, target, level, target.blockPosition()));
+    }
+
+    public String claimAt(BlockPos pos) { return Audiences.claimLabel(level, pos); }
 
     public boolean joinTeam(String name) {
         TeamDef def = ContentTeams.named(name);

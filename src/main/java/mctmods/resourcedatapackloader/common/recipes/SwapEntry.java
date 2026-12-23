@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.pack.io.port.cross.CrossStacks;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -25,18 +26,26 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 
-final class SwapEntry {
-    static final List<String> FILE_KEYS = List.of("requires", "swaps", "remainder", "transfer", "recipes", "template", "edit", "scriptFile", "script", "types", "before_swaps");
+public final class SwapEntry {
+    static final List<String> FILE_KEYS = List.of("requires", "swaps", "remainder", "transfer", "recipes", "template", "edit", "scriptFile", "script", "types", "before_swaps", "includeScripted");
     private static final List<String> SWAP_KEYS = List.of("from", "to", "output", "recipes", "except", "types", "paths");
     private static final List<String> FROM_KEYS = List.of("names", "namespaces", "tags");
     private static final String CUSTOM_DATA = "minecraft:custom_data";
@@ -68,6 +77,49 @@ final class SwapEntry {
             if (Config.recipes.swaps()) { Json.eachObject(PackManager.RECIPE_SWAPS, "recipe swap file", SwapEntry::readFile); }
         }
         return Collections.unmodifiableList(ALL);
+    }
+
+    public static List<SwapEntry> naming(String type) { return all().stream().filter(entry -> entry.scoped && entry.scope.namesType(type)).toList(); }
+
+    public boolean reaches(String type, List<ItemStack> inputStacks, List<ItemStack> outputStacks) {
+        return scoped && scope.selectsNamedEntry(type, inputStacks, outputStacks) && !except.selectsNamedEntry(type, inputStacks, outputStacks);
+    }
+
+    public ItemStack result(ItemStack made) { return result(made, ContentStacks.registries()); }
+
+    public ItemStack result(ItemStack made, HolderLookup.Provider registries) {
+        if (!output || tagged || !hits(made.getItem())) { return made; }
+        ItemStack next = new ItemStack(BuiltInRegistries.ITEM.getValue(to), made.getCount());
+        if (data != null) { DataComponentPatch.CODEC.parse(registries.createSerializationContext(JsonOps.INSTANCE), data).resultOrPartial(wrong -> ContentLog.LOGGER.error("The item nbt of a swap in {} is not valid here, so it is ignored: {}", key, wrong)).ifPresent(next::applyComponents); }
+        return next;
+    }
+
+    public Ingredient swapped(Ingredient held) {
+        List<Holder<Item>> kept = new ArrayList<>();
+        boolean hit = false;
+        for (Holder<Item> each : RecipeDisabled.alternatives(held).toList()) {
+            if (hits(each.value())) { hit = true; }
+            else { kept.add(each); }
+        }
+        if (!hit) { return held; }
+        for (Item item : targets()) {
+            Holder<Item> target = BuiltInRegistries.ITEM.wrapAsHolder(item);
+            if (!kept.contains(target)) { kept.add(target); }
+        }
+        return kept.isEmpty() ? held : Ingredient.of(HolderSet.direct(kept));
+    }
+
+    public ItemMatch swapped(ItemMatch match) {
+        Item item = match.item();
+        if (item == null || match.tag() != null || !hits(item)) { return match; }
+        return tagged ? ItemMatch.of(TagKey.create(Registries.ITEM, to)) : ItemMatch.of(BuiltInRegistries.ITEM.getValue(to));
+    }
+
+    private boolean hits(Item item) { return item != Items.AIR && members(RecipeSwaps.builtTags()).contains(BuiltInRegistries.ITEM.getKey(item)); }
+
+    private List<Item> targets() {
+        List<Identifier> ids = tagged ? RecipeSwaps.builtTags().getOrDefault(to, List.of()) : List.of(to);
+        return ids.stream().map(BuiltInRegistries.ITEM::getValue).toList();
     }
 
     Identifier to() { return to; }

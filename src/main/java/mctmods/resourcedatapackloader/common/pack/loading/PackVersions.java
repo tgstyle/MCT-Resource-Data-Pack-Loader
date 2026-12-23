@@ -33,8 +33,9 @@ final class PackVersions {
     }
 
     private static boolean current(Path stamp) {
-        if (!Files.isRegularFile(stamp)) { return true; }
-        try { return Files.readString(stamp, StandardCharsets.UTF_8).trim().equals(modVersion()); }
+        String version = modVersion();
+        if (version.isEmpty() || !Files.isRegularFile(stamp)) { return true; }
+        try { return Files.readString(stamp, StandardCharsets.UTF_8).trim().equals(version); }
         catch (IOException unreadable) { return true; }
     }
 

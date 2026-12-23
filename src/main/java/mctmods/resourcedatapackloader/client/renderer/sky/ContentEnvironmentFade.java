@@ -6,7 +6,6 @@ import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyLookDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 
 import javax.annotation.Nullable;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 
 public final class ContentEnvironmentFade {
@@ -43,9 +42,4 @@ public final class ContentEnvironmentFade {
     @Nullable static SkyLookDef look() { return before == null ? null : before.look(); }
 
     public static float progress() { return before == null || total <= 0 ? 1.0F : 1.0F - left / (float) total; }
-
-    static float density(float now) {
-        SkyLookDef was = look();
-        return before == null ? now : Mth.lerp(progress(), was == null ? 0.0F : was.fogDensity(), now);
-    }
 }

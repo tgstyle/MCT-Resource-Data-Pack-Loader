@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.entities.EntityStorage;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimProtection;
 import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneListDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptTriggers;
 import mctmods.resourcedatapackloader.common.util.ItemUseGate;
 import mctmods.resourcedatapackloader.common.util.TellThrottle;
 import mctmods.resourcedatapackloader.common.util.world.PlacePositions;
@@ -89,6 +90,7 @@ public final class ZoneGuard {
     }
 
     static void tell(ServerPlayer player, ZoneDef zone) {
+        ScriptTriggers.zoneDenied(player, zone.id());
         long now = player.level().getGameTime();
         String name = player.getGameProfile().name();
         if (!TOLD.ready(name, now)) { return; }

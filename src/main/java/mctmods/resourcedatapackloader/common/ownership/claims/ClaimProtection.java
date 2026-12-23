@@ -79,7 +79,7 @@ public final class ClaimProtection {
         int claim = ClaimGuard.covers(event.getEntity().level(), event.getEntity().blockPosition());
         if (claim == 0 || ClaimOwners.bypasses(attacker)) { return; }
         event.setCanceled(true);
-        ClaimMessages.deny(attacker, claim);
+        ClaimMessages.deny(attacker, claim, event.getEntity().blockPosition());
     }
 
     public static boolean refusesStorage(Player player, Entity target) { return ClaimSettings.protectStorageMobs() && refuse(player, target.blockPosition()); }
@@ -88,7 +88,7 @@ public final class ClaimProtection {
 
     private static boolean refuse(Player player, BlockPos pos) {
         if (!(player instanceof ServerPlayer served) || ClaimGuard.passes(served, served.level(), pos)) { return false; }
-        ClaimMessages.deny(served, ClaimGuard.covers(served.level(), pos));
+        ClaimMessages.deny(served, ClaimGuard.covers(served.level(), pos), pos);
         return true;
     }
 

@@ -1,16 +1,21 @@
 package mctmods.resourcedatapackloader.core.integration.rei;
 
 import mctmods.resourcedatapackloader.client.util.ClientViewerHides;
+import mctmods.resourcedatapackloader.common.recipes.RecipeSelector;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.common.viewer.ViewerDef;
+import mctmods.resourcedatapackloader.common.viewer.ViewerDrops;
 import mctmods.resourcedatapackloader.common.viewer.ViewerFiles;
+import mctmods.resourcedatapackloader.common.viewer.ViewerRecipe;
 import mctmods.resourcedatapackloader.common.viewer.ViewerResolve;
+import mctmods.resourcedatapackloader.common.viewer.ViewerWorld;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import dev.architectury.event.EventResult;
 import dev.architectury.fluid.FluidStack;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
@@ -22,6 +27,7 @@ import me.shedaniel.rei.api.client.registry.entry.CollapsibleEntryRegistry;
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
 import me.shedaniel.rei.api.common.display.Display;
+import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import me.shedaniel.rei.api.common.entry.EntryStack;
 import me.shedaniel.rei.api.common.entry.type.VanillaEntryTypes;
 import me.shedaniel.rei.api.common.plugins.PluginManager;
@@ -30,6 +36,7 @@ import me.shedaniel.rei.api.common.util.EntryIngredients;
 import me.shedaniel.rei.api.common.util.EntryStacks;
 import me.shedaniel.rei.forge.REIPluginClient;
 import me.shedaniel.rei.impl.client.registry.display.DisplayRegistryImpl;
+import me.shedaniel.rei.plugin.common.BuiltinPlugin;
 import me.shedaniel.rei.plugin.common.displays.DefaultInformationDisplay;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -40,6 +47,22 @@ import net.minecraft.world.item.crafting.display.RecipeDisplayId;
 
 @SuppressWarnings({"unused", "UnstableApiUsage"}) @REIPluginClient public final class REIViewer implements REIClientPlugin {
     private static boolean checked;
+    private List<ViewerWorld.Category> world = List.of();
+
+    @Override public void registerCategories(CategoryRegistry registry) {
+        world = ViewerWorld.categories();
+        for (ViewerWorld.Category category : world) {
+            REIWorldCategory shown = new REIWorldCategory(category);
+            registry.add(shown);
+            registry.addWorkstations(shown.getCategoryIdentifier(), category.catalysts().stream().map(EntryStacks::of).toArray(EntryStack[]::new));
+        }
+    }
+
+    private void addWorldDisplays(DisplayRegistry registry) {
+        for (ViewerWorld.Category category : world) {
+            for (ViewerRecipe recipe : category.recipes()) { registry.add(new REIWorldDisplay(CategoryIdentifier.of(category.uid()), recipe)); }
+        }
+    }
 
     private static void addCatalysts(ViewerDef def) {
         CategoryRegistry registry = CategoryRegistry.getInstance();
@@ -90,6 +113,7 @@ import net.minecraft.world.item.crafting.display.RecipeDisplayId;
     }
 
     @Override public void registerDisplays(DisplayRegistry registry) {
+        addWorldDisplays(registry);
         for (ViewerDef def : ViewerFiles.all()) {
             for (ViewerDef.Info info : def.info()) {
                 List<ItemStack> stacks = stacks(def.key(), info.items());
@@ -98,15 +122,35 @@ import net.minecraft.world.item.crafting.display.RecipeDisplayId;
             }
             addCatalysts(def);
             hideCategories(def);
+            hideAnyCategory(registry, def);
             REIViewerExtras.hideInfo(registry, def);
         }
         registry.registerVisibilityPredicate((category, display) -> hidden(registry, display) ? EventResult.interruptFalse() : EventResult.pass());
+        if (ViewerFiles.all().stream().anyMatch(def -> def.extras().drops())) { addDropPages(registry); }
+    }
+
+    private static void addDropPages(DisplayRegistry registry) {
+        for (Map.Entry<ItemStack, List<String>> page : ViewerDrops.pages().entrySet()) {
+            ItemStack stack = page.getKey();
+            registry.add(DefaultInformationDisplay.createFromEntries(EntryIngredients.of(stack), stack.getHoverName()).lines(page.getValue().stream().<Component>map(Component::literal).toList()));
+        }
     }
 
     private static void hideCategories(ViewerDef def) {
         Set<Identifier> hidden = hiddenIds(def);
         if (hidden.isEmpty()) { return; }
-        CategoryRegistry.getInstance().registerVisibilityPredicate(category -> hidden.contains(category.getCategoryIdentifier().getIdentifier()) ? EventResult.interruptFalse() : EventResult.pass());
+        boolean every = ViewerResolve.everyType(def);
+        CategoryRegistry.getInstance().registerVisibilityPredicate(category -> every || hidden.contains(category.getCategoryIdentifier().getIdentifier()) ? EventResult.interruptFalse() : EventResult.pass());
+    }
+
+    private static void hideAnyCategory(DisplayRegistry registry, ViewerDef def) {
+        RecipeSelector selector = def.recipes();
+        if (selector == null || !def.extras().anyCategory()) { return; }
+        registry.registerVisibilityPredicate((category, display) -> !BuiltinPlugin.CRAFTING.equals(category.getCategoryIdentifier()) && selector.selectsAnyEntry(items(display.getInputEntries()), items(display.getOutputEntries())) ? EventResult.interruptFalse() : EventResult.pass());
+    }
+
+    private static List<ItemStack> items(List<EntryIngredient> entries) {
+        return entries.stream().flatMap(List::stream).filter(stack -> stack.getType() == VanillaEntryTypes.ITEM).<ItemStack>map(EntryStack::castValue).toList();
     }
 
     private static boolean hidden(DisplayRegistry registry, Display display) {
@@ -133,6 +177,7 @@ import net.minecraft.world.item.crafting.display.RecipeDisplayId;
         if (stage != ReloadStage.END || checked) { return; }
         checked = true;
         for (ViewerDef def : ViewerFiles.all()) {
+            if (ViewerResolve.everyType(def)) { continue; }
             for (Identifier id : hiddenIds(def)) {
                 if (!BuiltInRegistries.RECIPE_TYPE.containsKey(id) && CategoryRegistry.getInstance().tryGet(CategoryIdentifier.of(id)).isEmpty()) { ContentLog.LOGGER.error("Viewer file {} hides '{}', which is neither a recipe type nor an REI category with recipes, so it is shown as it was", def.key(), id); }
             }
@@ -143,6 +188,7 @@ import net.minecraft.world.item.crafting.display.RecipeDisplayId;
         if (def.hideItems().isEmpty()) { return null; }
         ItemSelection selection = new ItemSelection("Viewer hide_items", "hides");
         selection.readNames(def.hideItems(), def.key());
+        selection.placing(def.withPlacedForm());
         selection.unknown();
         return selection;
     }

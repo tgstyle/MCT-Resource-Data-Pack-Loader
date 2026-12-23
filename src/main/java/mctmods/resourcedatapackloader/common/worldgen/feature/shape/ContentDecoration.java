@@ -39,7 +39,7 @@ public final class ContentDecoration extends ContentPlacedShape {
             BlockPos pos = new BlockPos(x, y, z);
             if (placer.unreadable(pos)) { continue; }
             if (seeSky && ContentPlacer.underCover(level, x, y, z)) { continue; }
-            if (!placer.palette().surface().isEmpty() && !placer.palette().surface().contains(level.getBlockState(pos.below()).getBlock())) { continue; }
+            if (!placer.palette().surface().isEmpty() && !placer.palette().surface().contains(level.getBlockState(pos.below()))) { continue; }
             if (placer.occupied(x, y, z)) { continue; }
             BlockState chosen = placer.palette().choose(random);
             int height = stack.pick(random);

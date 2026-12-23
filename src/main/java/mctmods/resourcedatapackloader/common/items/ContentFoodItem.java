@@ -17,7 +17,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
-public final class ContentFoodItem extends Item {
+public class ContentFoodItem extends Item {
     private final ItemDef def;
     @Nullable private final MobEffectInstance effect;
 

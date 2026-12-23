@@ -43,10 +43,10 @@ final class DerivedBlockAssets {
             GeneratedResources.putLater(PackType.CLIENT_RESOURCES, namespace, states, () -> copy(PackType.CLIENT_RESOURCES, baseKey, "blockstates/", key, null));
         }
         Item baseItem = base.asItem();
-        if (!BuiltInRegistries.ITEM.containsKey(key) || baseItem == Items.AIR) { return; }
+        boolean item = BuiltInRegistries.ITEM.containsKey(key) && baseItem != Items.AIR;
         Identifier baseItemKey = BuiltInRegistries.ITEM.getKey(baseItem);
         String definition = "items/" + key.getPath() + PackManager.JSON_SUFFIX;
-        if (!ContentGenerated.provided(PackType.CLIENT_RESOURCES, namespace, definition)) {
+        if (item && !ContentGenerated.provided(PackType.CLIENT_RESOURCES, namespace, definition)) {
             GeneratedResources.putLater(PackType.CLIENT_RESOURCES, namespace, definition, () -> {
                 byte[] bytes = copy(PackType.CLIENT_RESOURCES, baseItemKey, "items/", key, null);
                 if (bytes == null) { ContentLog.LOGGER.error("Derived block {} found no client item definition for its base item {}, its item shows no model", key, baseItemKey); }
@@ -55,13 +55,17 @@ final class DerivedBlockAssets {
         }
         if (!block.getLootTable().equals(Optional.of(DerivedBlocks.lootTable(key)))) { return; }
         String loot = ContentFormats.LOOT_FOLDER + "/" + DerivedBlocks.lootTable(key).identifier().getPath() + PackManager.JSON_SUFFIX;
-        if (!ContentGenerated.provided(PackType.SERVER_DATA, namespace, loot)) {
-            Identifier baseTable = DerivedBlocks.lootTable(baseKey).identifier();
-            GeneratedResources.putLater(PackType.SERVER_DATA, namespace, loot, () -> {
-                byte[] bytes = copy(PackType.SERVER_DATA, baseTable, ContentFormats.LOOT_FOLDER + "/", key, Set.copyOf(Arrays.asList(baseKey.toString(), baseItemKey.toString())));
-                return bytes == null ? Json.PRETTY.toJson(selfDrop(key)).getBytes(StandardCharsets.UTF_8) : bytes;
-            });
+        if (ContentGenerated.provided(PackType.SERVER_DATA, namespace, loot)) { return; }
+        Identifier baseTable = DerivedBlocks.lootTable(baseKey).identifier();
+        if (!item) {
+            byte[] bytes = copy(PackType.SERVER_DATA, baseTable, ContentFormats.LOOT_FOLDER + "/", key, Set.of(baseKey.toString()), true);
+            if (bytes != null) { GeneratedResources.put(PackType.SERVER_DATA, namespace, loot, bytes); }
+            return;
         }
+        GeneratedResources.putLater(PackType.SERVER_DATA, namespace, loot, () -> {
+            byte[] bytes = copy(PackType.SERVER_DATA, baseTable, ContentFormats.LOOT_FOLDER + "/", key, Set.copyOf(Arrays.asList(baseKey.toString(), baseItemKey.toString())));
+            return bytes == null ? Json.PRETTY.toJson(selfDrop(key)).getBytes(StandardCharsets.UTF_8) : bytes;
+        });
     }
 
     private static JsonObject selfDrop(Identifier key) {
@@ -69,29 +73,37 @@ final class DerivedBlockAssets {
         return Json.obj("type", "minecraft:block", "pools", Json.arr(pool), "random_sequence", DerivedBlocks.lootTable(key).identifier().toString());
     }
 
-    @Nullable private static byte[] copy(PackType type, Identifier from, String folder, Identifier key, @Nullable Set<String> swap) {
+    @Nullable private static byte[] copy(PackType type, Identifier from, String folder, Identifier key, @Nullable Set<String> swap) { return copy(type, from, folder, key, swap, false); }
+
+    @Nullable private static byte[] copy(PackType type, Identifier from, String folder, Identifier key, @Nullable Set<String> swap, boolean keepNames) {
         String path = folder + from.getPath() + PackManager.JSON_SUFFIX;
         byte[] bytes = PackManager.get().bytes(type, from.getNamespace(), path);
         if (bytes == null) { bytes = GeneratedResources.get(type, from.getNamespace(), path); }
         Identifier at = from.withPath(path);
         JsonObject json = bytes != null ? Json.GSON.fromJson(new String(bytes, StandardCharsets.UTF_8), JsonObject.class) : type == PackType.SERVER_DATA ? GameData.data(at) : GameData.asset(at);
         if (json == null) { return null; }
-        JsonElement made = swap == null ? json : replaced(json, swap, key.toString());
+        JsonElement made = swap == null ? json : replaced(json, swap, key.toString(), keepNames);
         return Json.PRETTY.toJson(made).getBytes(StandardCharsets.UTF_8);
     }
 
-    private static JsonElement replaced(JsonElement element, Set<String> swap, String with) {
+    private static JsonElement replaced(JsonElement element, Set<String> swap, String with, boolean keepNames) {
         if (element.isJsonObject()) {
             JsonObject made = new JsonObject();
-            for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) { made.add(entry.getKey(), replaced(entry.getValue(), swap, with)); }
+            boolean named = keepNames && itemEntry(element.getAsJsonObject());
+            for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) { made.add(entry.getKey(), named && "name".equals(entry.getKey()) ? entry.getValue() : replaced(entry.getValue(), swap, with, keepNames)); }
             return made;
         }
         if (element.isJsonArray()) {
             JsonArray made = new JsonArray();
-            for (JsonElement each : element.getAsJsonArray()) { made.add(replaced(each, swap, with)); }
+            for (JsonElement each : element.getAsJsonArray()) { made.add(replaced(each, swap, with, keepNames)); }
             return made;
         }
         if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString() && swap.contains(element.getAsString())) { return new JsonPrimitive(with); }
         return element;
+    }
+
+    private static boolean itemEntry(JsonObject json) {
+        JsonElement type = json.get("type");
+        return type != null && Json.isString(type) && "minecraft:item".equals(String.valueOf(Identifier.tryParse(type.getAsString())));
     }
 }

@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.core.integration.curios;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.CurioSlotDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -30,7 +31,7 @@ public final class ContentCurioSlots {
         if (loaded) { return; }
         loaded = true;
         if (Config.definitionsOff() || Config.content.vanillaClients()) { return; }
-        Json.eachObject(PackManager.CURIOSLOTS, "curio slot", (key, json) -> SLOTS.put(key.getPath(), parse(key, json)));
+        Json.eachObject(PackManager.CURIOSLOTS, "curio slot", (key, json) -> LastWins.put(SLOTS, "Curio slot", key.getPath(), parse(key, json)));
         if (!SLOTS.isEmpty()) { Summary.info("curioslots", "Loaded " + SLOTS.size() + " curio slot type(s) from packs"); }
     }
 

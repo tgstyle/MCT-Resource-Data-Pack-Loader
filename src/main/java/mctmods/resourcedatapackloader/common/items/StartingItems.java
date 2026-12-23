@@ -15,6 +15,7 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
@@ -27,8 +28,9 @@ public final class StartingItems {
     private static final String SECTION = "rdpl_starting_items";
     private static final String ITEMS = "items";
     private static final String ONCE = "once";
-    private static final List<String> KEYS = List.of(ITEMS, ONCE);
-    private static final List<String> ENTRY_KEYS = List.of("item", "count");
+    private static final String REPLACE = "replaceInventory";
+    private static final List<String> KEYS = List.of(ITEMS, ONCE, REPLACE);
+    private static final List<String> ENTRY_KEYS = List.of("item", "count", "slot");
     private static final PackGeneration GENERATION = new PackGeneration();
     private static final Map<String, Rule> RULES = new LinkedHashMap<>();
 
@@ -52,9 +54,12 @@ public final class StartingItems {
         for (Map.Entry<String, Rule> each : RULES.entrySet()) {
             Rule rule = each.getValue();
             if (rule.once() && given.getBooleanOr(each.getKey(), false)) { continue; }
-            for (ItemStack stack : rule.stacks()) {
-                ItemStack handed = stack.copy();
-                if (!player.getInventory().add(handed)) { LineCompat.drop(player, handed); }
+            if (rule.replace()) { player.getInventory().clearContent(); }
+            for (int i = 0; i < rule.stacks().size(); i++) {
+                ItemStack handed = rule.stacks().get(i).copy();
+                int slot = rule.slots().get(i);
+                if (slot >= 0 && player.getInventory().getItem(slot).isEmpty()) { player.getInventory().setItem(slot, handed); }
+                else if (!player.getInventory().add(handed)) { LineCompat.drop(player, handed); }
             }
             if (rule.once()) { given.putBoolean(each.getKey(), true); }
             changed = true;
@@ -65,11 +70,14 @@ public final class StartingItems {
     private static void read(Identifier key, JsonObject json) {
         Json.unknownKeys(json, KIND + " " + key, KEYS);
         List<ItemStack> stacks = new ArrayList<>();
+        List<Integer> slots = new ArrayList<>();
         int index = 0;
         for (JsonElement held : Json.getJsonArray(json, ITEMS, new JsonArray())) {
             index++;
             ItemStack stack = stack(key, index, held);
-            if (!stack.isEmpty()) { stacks.add(stack); }
+            if (stack.isEmpty()) { continue; }
+            stacks.add(stack);
+            slots.add(slot(key, index, held.getAsJsonObject()));
         }
         if (stacks.isEmpty()) {
             ContentLog.LOGGER.error("Starting items file {} gives no usable item, skipping it", key);
@@ -77,7 +85,29 @@ public final class StartingItems {
         }
         List<RDPLPack> holders = PackManager.get().holders(PackManager.CONTENT, key.getNamespace(), PackManager.STARTING_ITEMS + "/" + key.getPath() + PackManager.JSON_SUFFIX);
         String pack = holders.isEmpty() ? key.getNamespace() : holders.getLast().getName();
-        RULES.put(pack + "/" + key, new Rule(stacks, Json.getBoolean(json, ONCE, true)));
+        RULES.put(pack + "/" + key, new Rule(stacks, slots, Json.getBoolean(json, ONCE, true), Json.getBoolean(json, REPLACE, false)));
+    }
+
+    private static int slot(Identifier key, int index, JsonObject entry) {
+        if (!entry.has("slot")) { return -1; }
+        JsonElement raw = entry.get("slot");
+        int slot = -1;
+        if (raw.isJsonPrimitive() && raw.getAsJsonPrimitive().isNumber()) { slot = raw.getAsInt(); }
+        else if (raw.isJsonPrimitive()) {
+            slot = switch (raw.getAsString().trim().toLowerCase(Locale.ROOT)) {
+                case "head" -> 39;
+                case "chest" -> 38;
+                case "legs" -> 37;
+                case "feet" -> 36;
+                case "offhand" -> 40;
+                default -> -1;
+            };
+        }
+        if (slot < 0 || slot > 40) {
+            ContentLog.LOGGER.error("Starting items file {} entry {} has an unusable slot {}, using the first free slot", key, index, raw);
+            return -1;
+        }
+        return slot;
     }
 
     private static ItemStack stack(Identifier key, int index, JsonElement held) {
@@ -97,5 +127,5 @@ public final class StartingItems {
         return stack;
     }
 
-    private record Rule(List<ItemStack> stacks, boolean once) {}
+    private record Rule(List<ItemStack> stacks, List<Integer> slots, boolean once, boolean replace) {}
 }

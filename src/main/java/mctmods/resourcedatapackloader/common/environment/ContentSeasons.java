@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SeasonDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptTriggers;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
@@ -34,7 +35,8 @@ public final class ContentSeasons {
     private static final String SEASONS = "seasons";
     private static final String TRACKS = "tracks";
     private static final String EXCLUDE = "exclude";
-    private static final List<String> SEASON_KEYS = List.of("days", "start", "clock", "order", TRACKS, EXCLUDE);
+    private static final String EXCLUDE_RULES = "excludeRules";
+    private static final List<String> SEASON_KEYS = List.of("days", "start", "clock", "order", TRACKS, EXCLUDE, EXCLUDE_RULES);
     private static final List<String> TRACK_KEYS = List.of("biomes", "days", "order");
     private static final int INTERVAL = 20;
     private static final int CLOCK_INTERVAL = 200;
@@ -78,7 +80,7 @@ public final class ContentSeasons {
             order.add(List.copyOf(group));
         }
         List<SeasonDef> tracks = tracks(owner, seasons, key, days, order);
-        BY_DIMENSION.put(key, new SeasonDef(days, Json.getInt(seasons, "start", 0), clock, List.copyOf(order), tracks, Json.strings(seasons, EXCLUDE)));
+        BY_DIMENSION.put(key, new SeasonDef(days, Json.getInt(seasons, "start", 0), clock, List.copyOf(order), tracks, Json.strings(seasons, EXCLUDE), Json.getBoolean(seasons, EXCLUDE_RULES, false)));
     }
 
     @Nullable private static SeasonDef.Clock clock(String owner, JsonObject seasons) {
@@ -135,7 +137,7 @@ public final class ContentSeasons {
             if (group == null) { return null; }
             order.add(List.copyOf(group));
         }
-        SeasonDef track = new SeasonDef(length, 0, SeasonDef.Clock.WORLD_TIME, List.copyOf(order), List.of(), List.of());
+        SeasonDef track = new SeasonDef(length, 0, SeasonDef.Clock.WORLD_TIME, List.copyOf(order), List.of(), List.of(), false);
         for (String name : track.seasonal()) {
             if (used.contains(name)) {
                 ContentLog.LOGGER.error("{} order names '{}', which another order or track already uses, ignoring it", owner, name);
@@ -222,8 +224,9 @@ public final class ContentSeasons {
             long day = SeasonClock.ticks(server, entry.getValue(), entry.getKey()) / DimensionTraitsDef.VANILLA_DAY;
             List<Integer> indexes = entry.getValue().indexes(day);
             if (indexes.equals(APPLIED.get(entry.getKey()))) { continue; }
-            APPLIED.put(entry.getKey(), indexes);
+            List<Integer> was = APPLIED.put(entry.getKey(), indexes);
             enter(server, entry.getKey(), entry.getValue(), indexes, day);
+            if (was != null) { ScriptTriggers.seasonChanged(server, entry.getKey(), entry.getValue().order().get(was.getFirst()).getFirst(), entry.getValue().order().get(indexes.getFirst()).getFirst()); }
             sendClock(server);
         }
     }

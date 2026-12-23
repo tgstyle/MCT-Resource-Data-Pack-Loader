@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.loading;
 
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -31,7 +32,7 @@ public final class ContentInherits {
 
     private static Map<Identifier, String> collect(String folder, Set<String> identity, boolean merging) {
         Map<Identifier, String> raw = new LinkedHashMap<>();
-        PackManager.get().forEach(folder, PackManager.JSON, (namespace, path, contents) -> raw.put(Identifier.fromNamespaceAndPath(namespace, path), contents));
+        PackManager.get().forEach(folder, PackManager.JSON, (namespace, path, contents) -> LastWins.put(raw, folder, Identifier.fromNamespaceAndPath(namespace, path), contents));
         Map<Identifier, JsonObject> parsed = new LinkedHashMap<>();
         Map<Identifier, Identifier> owners = new LinkedHashMap<>();
         for (Map.Entry<Identifier, String> entry : raw.entrySet()) {

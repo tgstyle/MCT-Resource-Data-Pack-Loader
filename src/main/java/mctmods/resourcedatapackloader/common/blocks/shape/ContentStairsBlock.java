@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentStairsBlock extends StairBlock {
+public class ContentStairsBlock extends StairBlock {
     private final BlockDef def;
 
     public ContentStairsBlock(BlockDef def, BlockState base, Properties properties) {

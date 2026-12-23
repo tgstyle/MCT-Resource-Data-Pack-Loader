@@ -16,6 +16,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 
 public final class WeightEnforce {
@@ -71,6 +72,16 @@ public final class WeightEnforce {
     public static void endClick(Player player) {
         if (!(player instanceof ServerPlayer)) { return; }
         clicked = null;
+    }
+
+    public static void refuseToss(ItemTossEvent event) {
+        Player player = event.getPlayer();
+        event.setCanceled(true);
+        ItemStack stack = event.getEntity().getItem();
+        player.getInventory().add(stack);
+        if (!stack.isEmpty() && !player.level().isClientSide()) { player.level().addFreshEntity(event.getEntity()); }
+        if (!(player instanceof ServerPlayer) || player instanceof FakePlayer || clicked != null) { return; }
+        player.containerMenu.sendAllDataToRemote();
     }
 
     public static boolean refusesTake(Slot slot, Player player) {

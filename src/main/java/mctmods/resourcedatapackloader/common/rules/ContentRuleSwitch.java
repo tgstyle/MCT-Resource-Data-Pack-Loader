@@ -1,25 +1,26 @@
 package mctmods.resourcedatapackloader.common.rules;
 
+import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.environment.DayClock;
 import mctmods.resourcedatapackloader.common.environment.LevelClock;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RuleSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SnowRuleDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentServer;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -159,7 +160,8 @@ public final class ContentRuleSwitch {
         boolean melt = SnowRuleDef.NONE.melt();
         boolean meltWarm = SnowRuleDef.NONE.meltWarm();
         float meltChance = SnowRuleDef.NONE.meltChance();
-        Set<Identifier> meltBlocks = SnowRuleDef.NONE.meltBlocks();
+        BlockGroup meltBlocks = SnowRuleDef.NONE.meltBlocks();
+        List<BlockMatchDef> meltListed = SnowRuleDef.NONE.meltListed();
         for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
             String key = "snow." + entry.getKey();
             JsonElement value = entry.getValue();
@@ -179,7 +181,13 @@ public final class ContentRuleSwitch {
                     Double found = number(owner, key, value, Double.MIN_VALUE, SnowRuleDef.MELT_MOST, false, "a number above 0 and at most 16");
                     if (found != null) { meltChance = found.floatValue(); }
                 }
-                case "meltBlocks" -> meltBlocks = meltBlocks(owner, value);
+                case "meltBlocks" -> {
+                    if (!value.isJsonArray()) { Json.bad(owner, "rules.snow.meltBlocks", value, "a list of blocks"); }
+                    else {
+                        meltBlocks = new BlockGroup();
+                        meltListed = ContentParser.matches(Identifier.withDefaultNamespace("rules"), element.getAsJsonObject(), entry.getKey());
+                    }
+                }
                 case "meltArea" -> meltLoaded = named(owner, key, value, SnowRuleDef.AREAS, "players or loaded", 0) == SnowRuleDef.LOADED;
                 case "chill" -> {
                     Double found = number(owner, key, value, 0.0D, SnowRuleDef.CHILL_MOST, false, "a number from 0 to " + SnowRuleDef.CHILL_MOST);
@@ -188,7 +196,7 @@ public final class ContentRuleSwitch {
                 default -> ContentLog.LOGGER.error("{} gives rules.{}, which is not a snow key, ignoring it", owner, key);
             }
         }
-        return new SnowRuleDef(place, freeze, whenDry, melt, meltWarm, meltChance, meltBlocks, meltLoaded, chill);
+        return new SnowRuleDef(place, freeze, whenDry, melt, meltWarm, meltChance, meltBlocks, meltListed, owner, meltLoaded, chill);
     }
 
     private static int named(String owner, String key, JsonElement value, List<String> names, String expected, int fallback) {
@@ -196,23 +204,6 @@ public final class ContentRuleSwitch {
         if (index >= 0) { return index; }
         ContentLog.LOGGER.error("{} gives rules.{} that is not {}, ignoring it", owner, key, expected);
         return fallback;
-    }
-
-    private static Set<Identifier> meltBlocks(String owner, JsonElement value) {
-        if (!value.isJsonArray()) {
-            ContentLog.LOGGER.error("{} gives rules.snow.meltBlocks that is not a list of block ids, ignoring it", owner);
-            return SnowRuleDef.MELT_BLOCKS;
-        }
-        Set<Identifier> blocks = new HashSet<>();
-        for (JsonElement entry : value.getAsJsonArray()) {
-            Identifier id = Json.isString(entry) ? Identifier.tryParse(Settings.lower(entry.getAsString())) : null;
-            if (id == null) {
-                ContentLog.LOGGER.error("{} gives rules.snow.meltBlocks an entry {} that is not a block id, ignoring it", owner, entry);
-                continue;
-            }
-            blocks.add(id);
-        }
-        return Set.copyOf(blocks);
     }
 
     @Nullable private static Double number(String owner, String key, JsonElement value, double least, double most, boolean whole, String need) {

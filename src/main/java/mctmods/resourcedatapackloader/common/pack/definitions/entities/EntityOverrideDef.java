@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.resources.Identifier;
 
-public record EntityOverrideDef(Identifier file, IdTargets targets, EntityVariantDef variant, Set<String> present, List<SpawnAdd> spawnAdds, List<String> spawnRemoves, List<Identifier> exactIds) {
+public record EntityOverrideDef(Identifier file, IdTargets targets, EntityVariantDef variant, Set<String> present, List<SpawnAdd> spawnAdds, List<String> spawnRemoves, List<Identifier> exactIds, boolean includesPackTypes) {
     public EntityOverrideDef {
         present = Collections.unmodifiableSet(present);
         spawnAdds = Collections.unmodifiableList(spawnAdds);

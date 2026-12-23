@@ -23,12 +23,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
 public final class ViewerResolve {
+    private static final String EVERY = "*";
+
     private ViewerResolve() {}
 
     public static List<ItemStack> stacks(Identifier key, List<String> texts) {
         List<ItemStack> stacks = new ArrayList<>();
         for (String text : texts) {
-            if (text.startsWith("#")) {
+            if (text.startsWith("#") || EVERY.equals(text)) {
                 ItemSelection selection = new ItemSelection("Viewer item", "matches");
                 selection.readNames(List.of(text), key);
                 for (Item item : BuiltInRegistries.ITEM) {
@@ -43,9 +45,15 @@ public final class ViewerResolve {
         return stacks;
     }
 
+    public static boolean everyType(ViewerDef def) { return def.categories().contains(EVERY); }
+
     public static Set<Identifier> types(ViewerDef def) {
         Set<Identifier> ids = new HashSet<>();
         for (String name : def.categories()) {
+            if (EVERY.equals(name)) {
+                ids.addAll(BuiltInRegistries.RECIPE_TYPE.keySet());
+                continue;
+            }
             Identifier uid = Identifier.tryParse(name);
             if (uid == null) { ContentLog.LOGGER.error("Viewer file {} hides '{}', which is not an identifier, skipping it", def.key(), name); }
             else { ids.add(uid); }

@@ -27,6 +27,8 @@ public final class ClientCompat {
 
     public static void setScreen(Minecraft mc, @Nullable Screen screen) { mc.setScreen(screen); }
 
+    public static boolean loading(Minecraft mc) { return mc.getOverlay() != null; }
+
     public static boolean hudHidden(Minecraft mc) { return mc.options.hideGui; }
 
     public static int leftHeight(Minecraft mc) { return mc.gui.leftHeight; }

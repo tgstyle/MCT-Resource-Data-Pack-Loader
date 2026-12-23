@@ -14,6 +14,7 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -27,16 +28,18 @@ final class PackCommand {
     @Nullable private final String runs;
     @Nullable private final ScriptRef script;
     @Nullable private final String keybind;
+    @Nullable private final Consumer<Map<String, Object>> client;
     private final String usage;
     private final int required;
 
-    PackCommand(String name, int permission, List<CommandArg> args, @Nullable String runs, @Nullable ScriptRef script, @Nullable String keybind) {
+    PackCommand(String name, int permission, List<CommandArg> args, @Nullable String runs, @Nullable ScriptRef script, @Nullable String keybind, @Nullable Consumer<Map<String, Object>> client) {
         this.name = name;
         this.permission = permission;
         this.args = args;
         this.runs = runs;
         this.script = script;
         this.keybind = keybind;
+        this.client = client;
         StringBuilder text = new StringBuilder("/").append(name);
         int count = 0;
         for (CommandArg arg : args) {
@@ -53,7 +56,7 @@ final class PackCommand {
         ArgumentBuilder<CommandSourceStack, ?> next = null;
         for (int i = args.size() - 1; i >= 0; i--) {
             int given = i + 1;
-            RequiredArgumentBuilder<CommandSourceStack, ?> node = Commands.argument(args.get(i).name, args.get(i).brigadier());
+            RequiredArgumentBuilder<CommandSourceStack, ?> node = Commands.argument(args.get(i).name, args.get(i).brigadier(client != null));
             if (next != null) { node.then(next); }
             if (given >= required) { node.executes(context -> run(context, given)); }
             next = node;
@@ -75,7 +78,8 @@ final class PackCommand {
             CommandArg arg = args.get(i);
             values.put(arg.name, i < given ? arg.value(context, usage, runs == null) : arg.absent(context.getSource(), usage));
         }
-        if (runs != null) { Functions.runWith(context.getSource(), runs, "The command /" + name, values); }
+        if (client != null) { client.accept(CommandScript.typed(args, values)); }
+        else if (runs != null) { Functions.runWith(context.getSource(), runs, "The command /" + name, values); }
         else { CommandScript.run(context.getSource(), name, script, args, values); }
         return 1;
     }

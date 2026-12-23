@@ -558,5 +558,22 @@
   "rdpl.command.portalowned": "维度 %s 中有 %s 个属于该玩家的传送门：%s",
   "death.attack.rdpl.darkness": "%1$s 被黑暗吞没了",
   "text.betterf3.module.debugtextleft": "RDPL 调试文本（左）",
-  "text.betterf3.module.debugtextright": "RDPL 调试文本（右）"
+  "text.betterf3.module.debugtextright": "RDPL 调试文本（右）",
+  "rdpl.container.tooltip.ender.team": "打开你所在队伍的末影存储",
+  "rdpl.container.tooltip.ender.placer": "打开放置者的末影存储",
+  "rdpl.jei.world.item_in_fluid": "流体中的物品",
+  "rdpl.jei.world.burn": "燃烧物品",
+  "rdpl.jei.world.explosion": "爆炸",
+  "rdpl.jei.world.piston": "活塞推动",
+  "rdpl.jei.world.chance": "%s%% 几率",
+  "rdpl.jei.world.ticks": "%s 游戏刻",
+  "rdpl.jei.world.max_per_push": "每次推动最多 %s 个",
+  "rdpl.jei.world.harvest": "采集等级 %s 或更高",
+  "rdpl.jei.world.conditional": "有条件",
+  "rdpl.container.tooltip.ender": "打开你自己的末影存储",
+  "rdpl.container.tooltip.places": "放置为 %s",
+  "rdpl.container.tooltip.washes": "清洗为 %s",
+  "rdpl.container.tooltip.uses": "剩余次数：%s",
+  "rdpl.container.tooltip.bauble": "佩戴于饰品槽（%s）",
+  "rdpl.pack.warnings": "已记录 %s 条警告，详情请查看 rdpl.log"
 }

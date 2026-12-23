@@ -32,6 +32,7 @@ import org.joml.Vector4f;
 
 public final class ContentSkyExtras {
     private static final RenderPipeline BOX = sky(SkyRenderer.SkyElement.CELESTIAL).toBuilder().withLocation(ResourceDataPackLoader.id("pipeline/sky_box")).withColorTargetState(ColorTargetState.DEFAULT).withCull(false).build();
+    private static final RenderPipeline DIM_BOX = BOX.toBuilder().withLocation(ResourceDataPackLoader.id("pipeline/sky_box_dimmed")).withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).build();
     private static final RenderPipeline GLOW = sky(SkyRenderer.SkyElement.SUNRISE_SUNSET).toBuilder().withLocation(ResourceDataPackLoader.id("pipeline/sky_glow")).withColorTargetState(new ColorTargetState(BlendFunction.OVERLAY)).withPrimitiveTopology(PrimitiveTopology.QUADS).withCull(false).build();
     private static final RenderPipeline AURA = sky(SkyRenderer.SkyElement.SUNRISE_SUNSET).toBuilder().withLocation(ResourceDataPackLoader.id("pipeline/sun_aura")).withColorTargetState(new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO))).withPrimitiveTopology(PrimitiveTopology.QUADS).withCull(false).build();
     private static final RenderPipeline SHADE = sky(SkyRenderer.SkyElement.CELESTIAL).toBuilder().withLocation(ResourceDataPackLoader.id("pipeline/sun_shade")).withColorTargetState(new ColorTargetState(new BlendFunction(BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_COLOR))).build();
@@ -58,7 +59,7 @@ public final class ContentSkyExtras {
     public static void prepare(float sunAngle, float starAngle) {
         ClientLevel level = Minecraft.getInstance().level;
         SkyLookDef look = ContentFogSampler.look(level);
-        skybox = look == null ? null : look.skybox();
+        skybox = ContentSkyShapes.skybox(level);
         turn = starAngle;
         auroraYaw = look == null || look.aurora() == null ? 0.0F : look.aurora().yaw();
         glow = 0.0F;
@@ -83,9 +84,10 @@ public final class ContentSkyExtras {
 
     public static void backdrop(RenderPass renderPass) {
         if (skybox == null) { return; }
-        GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(ContentSkyShapes.oriented(RenderSystem.getModelViewMatrixCopy(), skybox, ContentSkyShapes.ticks(), turn), new Vector4f(1.0F, 1.0F, 1.0F, 1.0F));
+        Vector4f tinted = ContentFogSampler.boxTint(Minecraft.getInstance().level);
+        GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(ContentSkyShapes.oriented(RenderSystem.getModelViewMatrixCopy(), skybox, ContentSkyShapes.ticks(), turn), tinted);
         renderPass.pushDebugGroup(() -> "RDPL skybox");
-        renderPass.setPipeline(RenderSystem.getCompiledPipeline(BOX, renderPass.activeSubpass()));
+        renderPass.setPipeline(RenderSystem.getCompiledPipeline(tinted.w < 1.0F ? DIM_BOX : BOX, renderPass.activeSubpass()));
         RenderSystem.bindDefaultUniforms(renderPass);
         renderPass.setUniform("DynamicTransforms", transforms);
         if (skybox.panorama() != null && panorama != null) {

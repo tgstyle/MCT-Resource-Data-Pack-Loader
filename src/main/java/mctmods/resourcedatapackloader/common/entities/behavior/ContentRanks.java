@@ -14,6 +14,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ContentEffects;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -117,7 +118,7 @@ public final class ContentRanks {
         JsonObject json = Json.object(key, contents, "rank definition");
         if (json == null) { return; }
         RankDef def = ContentRankParser.parse(key, json);
-        if (def != null) { DEFS.put(key.toString(), def); }
+        if (def != null) { LastWins.put(DEFS, "Rank definition", key.toString(), def); }
     }
 
     private static boolean unregistered(RankDef def) {

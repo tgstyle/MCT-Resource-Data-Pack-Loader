@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentWallBlock extends WallBlock {
+public class ContentWallBlock extends WallBlock {
     private final BlockDef def;
 
     public ContentWallBlock(BlockDef def, Properties properties) {

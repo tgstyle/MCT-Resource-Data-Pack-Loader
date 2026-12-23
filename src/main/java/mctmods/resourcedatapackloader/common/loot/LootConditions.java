@@ -11,6 +11,7 @@ public final class LootConditions {
     static {
         REGISTER.register("standing", () -> StandingCondition.CODEC);
         REGISTER.register("where", () -> WhereCondition.CODEC);
+        REGISTER.register("script", () -> ScriptCondition.CODEC);
     }
 
     private LootConditions() {}

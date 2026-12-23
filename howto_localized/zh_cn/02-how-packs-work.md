@@ -10,6 +10,8 @@
 
 注册发生在加载器所提供的最低优先级上，所以如果某个真正的模组注册了同样的名称，模组胜出，你的文件会被忽略。这里的任何内容都无法取代模组。
 
+当两个资源包定义了相同的 id 时，加载顺序中最后的资源包生效，日志会说明它替换了哪一个。队伍和计分目标的名称是例外：保留第一个，日志会将后来的那个记录为错误。
+
 **界限在哪里。** 凡是需要自带方块实体、界面、物品栏或自带逐刻逻辑的内容，都需要真正的模组，只有一个例外：[容器](03-blocks-and-items-1.md#容器)类型，它自带物品栏和界面。除此之外的一切都可以做。
 
 ### 你的命名空间就是你的模组
@@ -19,7 +21,7 @@
 你选择的命名空间，在一切实际用途上都等同于模组 id。没有任何东西会被当作模组加载，它也不会出现在模组列表中，但所有读取模组 id 的地方都会读取你的命名空间：
 
 - 注册名是 `mypack:ruby_ore`，与模组的注册名完全一样，并且会写入每个包含它们的已保存世界。
-- 配置中的矿石、生物群系和配方白名单都会匹配它，所以 `oreWhitelist = mypack` 会保留你的矿石和方块，以及其他所有人的矿石和方块。
+- [世界模板](06-the-world.md#世界模板)的 `settings` 中的矿石、生物群系和配方白名单都会匹配它，所以 `"oreWhitelist": ["mypack"]` 会保留你的矿石和方块，并屏蔽其他人的矿石和方块。
 - `/rdpl which`、`/rdplserver oregen` 和各种报告都按它分组。
 - JEI、标签以及其他模组的查询也以同样的方式看待它。
 
@@ -85,6 +87,8 @@
 顶层的 `stages` 对象不作为选项读取。它指明 `hasStage`、`addStage`、`removeStage` 以及阶段条件所使用的阶段由谁提供。本版本没有 GameStages 的构建，因此阶段始终是玩家身上的标签：`tags` 表明了这一点，而 `gamestages` 会被记入日志并按 `tags` 读取。第一个设置了 `provider` 的资源包说了算：之后指定不同值的资源包会被记入日志并忽略，未知的值同样如此。根资源包不读取这一项。
 
 启动时，资源包的选项文件会合并成一个真正的、归用户所有的配置文件，以资源包命名，即 `rdploader/config/PackA.json`，创建时带有资源包的默认值，并在资源包更新时合并，所以新选项会加进来，而不会触动用户已经设置的内容。更改在下次启动游戏时生效（只有[语言门控](04-crafting-loot-and-trade.md#语言门控)读取的选项例外，点击“完成”时即生效），玩家在世界选择界面和创建世界界面上的“资源包选项”按钮处切换它们。选项只属于有名称的资源包，也就是 zip，因为生成的文件以资源包命名；`rdploader/assets` 和 `rdploader/data` 下的散装文件没有资源包名称，不带任何选项，所以如果散装内容需要开关，请把它们打成一个有名称的 zip 资源包。
+
+如果这些文件中有某个不是有效的 JSON，它会用资源包的默认值重写，原文件则以 `<pack>.json.bak` 的名称保留在旁边，日志中也会说明。
 
 之后，任何定义的 `requires` 列表都可以用 `config:` 条目来指定一个选项：`"requires": ["config:enableTestingContent"]` 只在该选项为 true 时才注册该内容，与缺少模组时跳过的方式完全相同。不带资源包名的名称会检查每个资源包的文件，且每个定义了它的资源包必须一致；`"config:PackA:enableTestingContent"` 则指定某一个资源包。没有任何资源包定义的选项按 false 处理，并只警告一次。
 
@@ -172,9 +176,10 @@
 - **禁用的方块与物品**，把任何方块或物品移出游戏，参见[禁用的方块与物品](04-crafting-loot-and-trade.md#禁用的方块与物品)
 - **战利品注入**，向战利品表添加一个池，而不是替换整张表
 - **战利品移除**，从战利品表中移除一个条目或物品，或清空该表，而不替换整张表
-- **灵魂绑定物品**，让带有标记的物品在死亡和重生后依然保留
+- **生物掉落物**，从指定生物的掉落物中移除物品（包括装备），并按击杀者、手持物品和伤害类型添加物品
 - **方块掉落物**，为任何方块在被破坏时的掉落物（包括经验）追加内容或替换
 - **玩家战利品**，在玩家死亡时抽取一张战利品表，叠加在其所携带物品之上，或取而代之
+- **灵魂绑定物品**，让带有标记的物品在死亡和重生后依然保留
 - **现有方块、物品和药水的属性**，包括硬度、光照、堆叠上限、任意物品上的食物属性、药水的效果，参见[属性覆盖](03-blocks-and-items-2.md#属性覆盖)
 - **现有生物**，游戏或模组已有的生物的属性、任务、大脑、音效、标记和生成，参见[修改现有生物](05-creatures-and-hazards.md#修改现有生物)
 - **熔炉配方、燃料燃烧时间、创造模式标签页和声音事件**
@@ -194,12 +199,12 @@ RDPL 适合替换一两个配方，而你自己内容的配方则应随资源包
 | `for_each`（其仅含资源的生成器同样需要客户端）、`worldgen`、`worldtemplates`、`gamerules`、`structures`、`structuremaps`、`citymaps`、`villages`、`pathintersects`、`caveregions`、`biomes`、`dimensions` | `blocks`、`items`、`fluids`、`materials`、`containers`                                                                             |
 | `recipes`, `recipe_removals`, `recipe_swaps`, `craft_rules`, `furnace`, `fuels`, `brewing`, `anvils`, `affixes`, `gems`, `enchanting`, `enchantments`, `tags`, `disabled`                                 | `potions`, `potion_types`, `sounds`, `tabs`, `exposures`, `tooltips`                                                               |
 | `loot_tables`, `loot_injections`, `loot_removals`, `mob_drops`, `player_loot`, `soulbound`, `advancements`, `functions`, `veins`, `weights`                                                               | `entities`, `villagers`, `portalframes`, `curioslots`                                                                              |
-| `gates`, `cards`, `trades`, `registry_remap`, `teams`, `scoring`, `ranks`, `zones`, `schedules`, `raids`, `hardness`, `blastplaster`, `spawn_swaps`                                                       | `models`, `blockstates`, `textures`, `lang`, `worldintro`, `overrides`、`entity_overrides`（客户端文件夹：没有客户端时，请不要放） |
+| `gates`, `cards`, `trades`, `registry_remap`, `teams`, `scoring`, `ranks`, `starting_items`, `zones`, `schedules`, `raids`, `hardness`, `blastplaster`, `spawn_swaps`                                     | `models`, `blockstates`, `textures`, `lang`, `worldintro`, `overrides`、`entity_overrides`（客户端文件夹：没有客户端时，请不要放） |
 | 整个控制层、设置和预生成                                                                                                                                                                                  |                                                                                                                                    |
 
 右列是硬性限制：原版客户端没有的方块、物品、实体类型、声音和药水效果，无法向它描述，而维度自己的传送门就是资源包的方块之一；暴露设置只会与那些内容一起加载。左列之所以可行，是因为其中的一切要么完全在服务端运行，要么以原版已能读取的数据包条目的形式传到客户端（生物群系、洞穴区域、维度类型、附魔），要么通过原版已经会说的数据包传到客户端（由服务器填充的合成结果槽、普通的进度数据包、状态消息形式的闸门拒绝提示，以及由原版游戏模式/标题/传送数据包构成的预生成等待）。
 
-仅保留在服务端，只由模组自己的客户端绘制：Boss 血条的 `background`、心形文件中的 `heartColors`、铁砧文件中的 `tooExpensive`、附魔文件中的 `enchantCosts` 与 `lapisCosts`、词缀与宝石插槽的名称，灵魂绑定文件的 `tooltip` 那一行，以及维度中除世界加载时一次性设定的之外的 `sky` 键，还有原版客户端从维度类型读取的那些键（`skyColor`、`fogColor`、`cloudHeight`、`showFog`、`lightSkyColor`、`lightBlockColor`、`skyFactor`、`waterFogColor`）、其 `ambience`，以及天气的 `rain` 和 `wind`，还有环境所做的每一次 `sky` 与 `ambience` 变更（包括季节色调）。`vanillaClients` 设为 `true` 时，资源包设置的每一项都会在日志中点名，该文件的其余部分仍然生效。
+仅保留在服务端，只由模组自己的客户端绘制：Boss 血条的 `background`；心形文件中的 `heartColors`；铁砧文件中的 `tooExpensive`；附魔文件中的 `enchantCosts` 与 `lapisCosts`；词缀和宝石插槽的名称；灵魂绑定文件的 `tooltip` 那一行；配方锁的 `tooltip`；合成规则的 `hideInViewer`、`hide` 与 `tooltip`；覆盖项的 `rarity`；维度的 `sky` 键，但不包括世界加载时一次性设定的键，也不包括原版客户端从维度类型读取的那些键（`skyColor`、`fogColor`、`cloudHeight`、`showFog`、`lightSkyColor`、`lightBlockColor`、`skyFactor`、`waterFogColor`）；维度的 `ambience`；天气的 `rain` 和 `wind`；以及环境所做的每一次 `sky` 与 `ambience` 变更，包括季节色调。`vanillaClients` 设为 `true` 时，资源包设置的每一项都会在日志中点名，该文件的其余部分仍然生效。灵魂绑定的 tooltip 不写入日志，因为每个灵魂绑定文件都有一条。
 
 设置步骤：
 
@@ -271,7 +276,7 @@ thatmod.jar
 
 *资源包如何工作*
 
-为 1.12.2 版本线制作的资源包可以原样加载。加载器通过它的 `pack.mcmeta` 格式、通过 `assets/` 下没有与之并列的 `data/` 的定义文件夹，或通过 `.lang` 文件来识别这样的资源包，并把它向前延续。zip 只会在自身内部转换一次：此版本读取方式不同的每个文件，都会写入 zip 的 `versions/1.20.1/` 文件夹（1.21.1：`versions/1.21.1/`），并已完成下面的所有处理，而根目录中的 1.12.2 文件保持原样，所以同一个 zip 仍然可以在 1.12.2 上加载，如[一个 zip 适用于所有版本](01-getting-started.md#组织资源包)所述。转换会在它写入的文件夹里放一个 `port.stamp` 文件，记录 RDPL 的版本。已经带有此版本文件夹的 zip 会通过该文件夹读取；当它的 `port.stamp` 指向 RDPL 的另一个版本时，转换会重新写入该文件夹，替换其中的每个文件，并在日志中点名每一个，而没有 `port.stamp` 的文件夹，例如由资源包作者自己写的，则永远不会再被转换。转换所替换的根目录下的 1.12.2 文件，例如 `assets/` 下的定义、`.lang` 文件、1.12.2 的方块状态和模型，以及 `textures/blocks/` 和 `textures/items/` 下的纹理，在此版本上不会被读取；只有转换原样放行的根目录文件，例如音效，仍会被读取。zip 会先写入一个临时文件，在完整之后才替换原文件。`rdploader/assets` 下的散装文件不会被重写；每次扫描文件夹时，它们都会经由同一个转换流程来读取。
+为 1.12.2 版本线制作的资源包会原样加载。加载器通过它的 `pack.mcmeta` 格式、通过 `assets/` 下没有与之并列 `data/` 的定义文件夹，或通过 `.lang` 文件识别这样的资源包，并将其沿用下去。zip 只会在自身内部转换一次：此版本读取方式不同的每个文件，都会写入 zip 的 `versions/1.20.1/` 文件夹（1.21.1：`versions/1.21.1/`），并已完成下面列出的所有处理；根目录中的 1.12.2 文件保持原样，所以同一个 zip 仍可在 1.12.2 上加载，如[一个 zip 适用于所有版本](01-getting-started.md#组织资源包)所述。转换会在它写入的文件夹中放一个 `port.stamp` 文件，记录 RDPL 的版本。已经带有此版本文件夹的 zip 会通过该文件夹读取；当其 `port.stamp` 指向 RDPL 的另一个版本时，转换会重新写入该文件夹，替换其中的每个文件，并在日志中逐个点名；没有 `port.stamp` 的文件夹（例如资源包作者自己写的）则永远不会再被转换。转换所替换掉的根目录 1.12.2 文件，例如 `assets/` 下的定义、`.lang` 文件、1.12.2 的方块状态和模型，以及 `textures/blocks/` 与 `textures/items/` 下的纹理，在此版本上不会被读取；只有转换原样放行的根目录文件（例如音效）仍会被读取。zip 会先写入临时文件，完整之后才替换原文件。`rdploader/assets` 下的散装文件不会被改写；每次扫描文件夹时，它们都会经由同一转换流程读取。生成器为此类资源包构建的文件，与资源包自身的文件一样进行转换；在此版本上没有对应形式的文件（例如矿石词典文件）会被丢弃并给出警告。
 
 - 定义文件夹从 `assets/<namespace>/` 移到 `data/<namespace>/`，原版数据文件夹也随之移动：配方、战利品表、战利品注入、进度、函数和结构，并改为 1.21.1 读取的单数名称（`recipe`、`loot_table`、`advancement`、`function`、`structure`、`tags/item`）。
 - `textures/blocks/` 和 `textures/items/` 会作为 `textures/block/` 和 `textures/item/` 提供，在模型中、在像素图中以及在文件本身中均如此。位于 `models/item/<file>/<variant>.json` 的物品模型会作为 `models/item/<variant>.json` 提供。

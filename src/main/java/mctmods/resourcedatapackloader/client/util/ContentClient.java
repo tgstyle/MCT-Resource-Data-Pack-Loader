@@ -6,11 +6,14 @@ import mctmods.resourcedatapackloader.client.renderer.sky.ContentSeasonTint;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSnowTint;
 import mctmods.resourcedatapackloader.common.bells.IContentBell;
 import mctmods.resourcedatapackloader.common.generated.ContentGeneratedItems;
+import mctmods.resourcedatapackloader.common.items.derived.DerivedBlocks;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.tints.ContentTints;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import javax.annotation.Nonnull;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.renderer.BiomeColors;
@@ -22,7 +25,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
@@ -45,6 +50,14 @@ public final class ContentClient {
         modBus.addListener(ContentSnowTint::sources);
         modBus.addListener(ContentSeasonTint::resolvers);
         modBus.addListener(ContentSeasonTint::sources);
+        modBus.addListener(EventPriority.LOWEST, ContentClient::derivedColors);
+    }
+
+    private static void derivedColors(RegisterColorHandlersEvent.BlockTintSources event) {
+        for (Map.Entry<Block, Block> pair : DerivedBlocks.bases().entrySet()) {
+            List<BlockTintSource> sources = event.getBlockColors().getTintSources(pair.getValue().defaultBlockState());
+            if (!sources.isEmpty()) { event.register(sources, pair.getKey()); }
+        }
     }
 
     private static void bellModels(ModelEvent.RegisterStandalone event) {

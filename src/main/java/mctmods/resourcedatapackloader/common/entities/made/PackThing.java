@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.entities.made;
 
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+
 import javax.annotation.Nonnull;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -20,7 +22,10 @@ public class PackThing extends Entity {
     @Override public void tick() {
         super.tick();
         life++;
-        if (!level().isClientSide() && PackBehavior.expired(this, life)) { discard(); }
+        if (!level().isClientSide() && PackBehavior.expired(this, life)) {
+            if (ScriptEventHandlers.despawnVetoed(this)) { life = 0; }
+            else { discard(); }
+        }
     }
 
     @Override public boolean hurtServer(@Nonnull ServerLevel level, @Nonnull DamageSource source, float damage) {

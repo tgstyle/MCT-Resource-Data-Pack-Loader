@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.command;
 
+import mctmods.resourcedatapackloader.common.generators.GeneratorFile;
 import mctmods.resourcedatapackloader.common.generators.GeneratorStore;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -37,7 +38,7 @@ final class GeneratorDumpCommand {
             for (Map.Entry<String, String> file : files.entrySet()) {
                 Path target = folder.resolve(file.getKey());
                 Files.createDirectories(target.getParent());
-                Files.writeString(target, Json.PRETTY.toJson(JsonParser.parseString(file.getValue())));
+                Files.writeString(target, GeneratorFile.raw(file.getKey()) ? file.getValue() : Json.PRETTY.toJson(JsonParser.parseString(file.getValue())));
             }
         }
         catch (IOException e) { return CommandShared.refuse(source, CommandShared.tr("rdpl.command.dumpfailed", folder.toString(), String.valueOf(e.getMessage()))); }

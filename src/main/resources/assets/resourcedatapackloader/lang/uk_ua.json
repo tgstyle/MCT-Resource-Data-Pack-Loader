@@ -558,5 +558,22 @@
   "rdpl.command.portalforgot": "%s забув порталів: %s",
   "rdpl.command.portalowned": "У виміру %s є %s порталів гравця %s",
   "text.betterf3.module.debugtextleft": "Налагоджувальний текст RDPL (ліворуч)",
-  "text.betterf3.module.debugtextright": "Налагоджувальний текст RDPL (праворуч)"
+  "text.betterf3.module.debugtextright": "Налагоджувальний текст RDPL (праворуч)",
+  "rdpl.container.tooltip.ender.team": "Відкриває сховище Енда вашої команди",
+  "rdpl.container.tooltip.ender.placer": "Відкриває сховище Енда того, хто це поставив",
+  "rdpl.jei.world.item_in_fluid": "Предмет у рідині",
+  "rdpl.jei.world.burn": "Предмет, що горить",
+  "rdpl.jei.world.explosion": "Вибух",
+  "rdpl.jei.world.piston": "Поштовх поршнем",
+  "rdpl.jei.world.chance": "%s%% шансу",
+  "rdpl.jei.world.ticks": "%s тіків",
+  "rdpl.jei.world.max_per_push": "До %s за один поштовх",
+  "rdpl.jei.world.harvest": "Рівень видобутку %s або вищий",
+  "rdpl.jei.world.conditional": "Умовний",
+  "rdpl.container.tooltip.ender": "Відкриває ваше власне сховище Енда",
+  "rdpl.container.tooltip.places": "Ставиться як %s",
+  "rdpl.container.tooltip.washes": "Перетворюється на %s",
+  "rdpl.container.tooltip.uses": "Залишилось використань: %s",
+  "rdpl.container.tooltip.bauble": "Носиться у слоті аксесуарів (%s)",
+  "rdpl.pack.warnings": "Записано попереджень: %s, докладніше дивіться в rdpl.log"
 }

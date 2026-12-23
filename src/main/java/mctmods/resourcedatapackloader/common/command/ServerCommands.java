@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.ownership.OwnershipCommand;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimCommand;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pregen.ContentPregen;
+import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.Args;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -86,8 +87,10 @@ public final class ServerCommands {
         long start = System.currentTimeMillis();
         if (CommandShared.rescanFailed(source)) { return 0; }
         MinecraftServer server = source.getServer();
-        CommandShared.reloadServer(server).thenRun(() -> server.execute(() ->
-                CommandShared.send(source, ChatFormatting.GREEN, CommandShared.tr("rdpl.command.serverreloaded", PackManager.get().getPacks().size(), CommandShared.elapsed(start)))));
+        CommandShared.reloadServer(server).thenRun(() -> server.execute(() -> {
+            RDPLNetwork.sendReload(server);
+            CommandShared.send(source, ChatFormatting.GREEN, CommandShared.tr("rdpl.command.serverreloaded", PackManager.get().getPacks().size(), CommandShared.elapsed(start)));
+        }));
         return 1;
     }
 }

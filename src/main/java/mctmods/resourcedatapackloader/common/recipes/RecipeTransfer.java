@@ -20,6 +20,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -69,8 +70,9 @@ public final class RecipeTransfer {
         if (ENTRIES.isEmpty() || !(holder.value() instanceof CraftingRecipe recipe)) { return holder; }
         List<Transfer> wanted = new ArrayList<>();
         RecipeSubject subject = RecipeSubject.of(id, recipe);
+        boolean scripted = RecipeLoading.scripted(id);
         for (Entry entry : ENTRIES) {
-            if (entry.scope.selects(subject, result)) { wanted.add(entry.transfer); }
+            if ((entry.includeScripted || !scripted) && entry.scope.selects(subject, result)) { wanted.add(entry.transfer); }
         }
         if (wanted.isEmpty()) { return holder; }
         RecipeHolder<?> made = transferred(holder.id(), recipe, wanted);
@@ -106,7 +108,7 @@ public final class RecipeTransfer {
         }
         Json.unknownKeys(json.getAsJsonObject("recipes"), "recipes", RecipeSelector.KEYS);
         RecipeSelector scope = RecipeSelector.scopeOf(KIND, key, json.getAsJsonObject("recipes"));
-        if (scope != null) { ENTRIES.add(new Entry(scope, transfer)); }
+        if (scope != null) { ENTRIES.add(new Entry(scope, transfer, Json.getBoolean(json, "includeScripted", false))); }
     }
 
     @Nullable private static Transfer transfer(Identifier key, JsonObject json) {
@@ -138,7 +140,7 @@ public final class RecipeTransfer {
         };
     }
 
-    private record Entry(RecipeSelector scope, Transfer transfer) {}
+    private record Entry(RecipeSelector scope, Transfer transfer, boolean includeScripted) {}
 
     record Transfer(Predicate<ItemStack> from, Predicate<ItemStack> source, Set<String> take) {
         void carry(CraftingInput input, ItemStack result) {
@@ -156,7 +158,8 @@ public final class RecipeTransfer {
         }
 
         private void takeFrom(ItemStack result, ItemStack added) {
-            if (take.contains(NBT)) { mergeData(result, added); }
+            CustomData data = added.get(DataComponents.CUSTOM_DATA);
+            if (take.contains(NBT) && data != null) { mergeData(result, data.copyTag()); }
             if (take.contains(DAMAGE) && result.isDamageableItem() && added.isDamageableItem()) { result.setDamageValue(added.getDamageValue()); }
             Component name = added.get(DataComponents.CUSTOM_NAME);
             if (take.contains(NAME) && name != null) { result.set(DataComponents.CUSTOM_NAME, name); }
@@ -171,10 +174,7 @@ public final class RecipeTransfer {
             return -1;
         }
 
-        private static void mergeData(ItemStack result, ItemStack added) {
-            CustomData data = added.get(DataComponents.CUSTOM_DATA);
-            if (data != null) { CustomData.update(DataComponents.CUSTOM_DATA, result, tag -> tag.merge(data.copyTag())); }
-        }
+        static void mergeData(ItemStack result, CompoundTag data) { CustomData.update(DataComponents.CUSTOM_DATA, result, tag -> tag.merge(data)); }
 
         private static DataComponentType<ItemEnchantments> held(ItemStack stack) { return stack.is(Items.ENCHANTED_BOOK) ? DataComponents.STORED_ENCHANTMENTS : DataComponents.ENCHANTMENTS; }
 

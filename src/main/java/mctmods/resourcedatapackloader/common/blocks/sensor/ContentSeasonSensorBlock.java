@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
-public final class ContentSeasonSensorBlock extends SensorSignal {
+public class ContentSeasonSensorBlock extends SensorSignal {
     public static final IntegerProperty POWER = BlockStateProperties.POWER;
     private static final int POLL = 100;
     private final SeasonSensorDef sensor;

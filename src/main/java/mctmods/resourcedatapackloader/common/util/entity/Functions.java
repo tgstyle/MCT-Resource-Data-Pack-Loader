@@ -62,9 +62,11 @@ public final class Functions {
         run(level.getServer(), named, asking, level.getServer().createCommandSourceStack().withLevel(level).withPosition(Vec3.atBottomCenterOf(pos)).withPermission(LEVEL).withSuppressedOutput());
     }
 
-    public static boolean command(ServerLevel level, @Nullable Entity entity, String command) {
+    public static boolean command(ServerLevel level, @Nullable Entity entity, String command) { return command(level, entity, level.getRespawnData().pos(), command); }
+
+    public static boolean command(ServerLevel level, @Nullable Entity entity, BlockPos pos, String command) {
         MinecraftServer server = level.getServer();
-        CommandSourceStack source = entity == null ? server.createCommandSourceStack().withLevel(level).withPosition(Vec3.atBottomCenterOf(level.getRespawnData().pos())) : entity.createCommandSourceStackForNameResolution(level);
+        CommandSourceStack source = entity == null ? server.createCommandSourceStack().withLevel(level).withPosition(Vec3.atBottomCenterOf(pos)) : entity.createCommandSourceStackForNameResolution(level);
         boolean[] done = {false};
         server.getCommands().performPrefixedCommand(source.withPermission(LevelBasedPermissionSet.forLevel(PermissionLevel.byId(Config.commands.scriptLevel()))).withSuppressedOutput().withCallback((success, result) -> done[0] |= success && result > 0), command);
         return done[0];

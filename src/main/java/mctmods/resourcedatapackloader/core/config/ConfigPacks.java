@@ -10,6 +10,7 @@ public final class ConfigPacks {
     private final ModConfigSpec.BooleanValue warnOnCaseMismatch;
     private final ModConfigSpec.BooleanValue logContents;
     private final ModConfigSpec.BooleanValue traceUnresolvedVariables;
+    private final ModConfigSpec.BooleanValue tellOpsWarnings;
 
     ConfigPacks(ModConfigSpec.Builder builder) {
         builder.comment("How pack folders are found and served").push("packs");
@@ -18,8 +19,11 @@ public final class ConfigPacks {
         warnOnCaseMismatch = builder.comment("True warns when a file only matches because the filesystem is case-insensitive. Such packs break on Linux. False gives no warning [Default=true]").define("warnOnCaseMismatch", true);
         logContents = builder.comment("True logs every pack found and how many files it provides. False logs nothing [Default=false]").define("logContents", false);
         traceUnresolvedVariables = builder.comment("True logs a stack trace the first time a file with a '#' in its name is requested, naming whatever asked for it. False logs no trace [Default=false]").define("traceUnresolvedVariables", false);
+        tellOpsWarnings = builder.comment("True also tells ops in game about a pack's warnings, the way errors already are; false tells them errors only [Default=false]").define("tellOpsWarnings", false);
         builder.pop();
     }
+
+    public boolean tellOpsWarnings() { return Config.loaded() ? tellOpsWarnings.get() : ConfigCore.flag("packs.tellOpsWarnings", false); }
 
     public String rootDirectory() { return Config.loaded() ? rootDirectory.get() : ConfigCore.text("packs.rootDirectory", PackManager.ROOT_DIRECTORY); }
 

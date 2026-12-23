@@ -1,0 +1,66 @@
+package mctmods.resourcedatapackloader.common.loot;
+
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
+import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineCompat;
+
+import com.google.gson.JsonObject;
+import com.mojang.serialization.MapCodec;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
+
+public class ScriptCondition implements ConstantCondition {
+    static final Identifier ID = Identifier.fromNamespaceAndPath(LootFunctions.NAMESPACE, "script");
+    public static final MapCodec<ScriptCondition> CODEC = new JsonMembersCodec<>(ScriptCondition::read, condition -> condition.source);
+    private final JsonObject source;
+    private final CardWhen when;
+
+    private ScriptCondition(JsonObject source, CardWhen when) {
+        this.source = source;
+        this.when = when;
+    }
+
+    private static ScriptCondition read(JsonObject json) {
+        JsonObject members = json.deepCopy();
+        members.remove("condition");
+        members.remove("type");
+        return new ScriptCondition(members, CardParser.when(members, ID, "Loot condition"));
+    }
+
+    @Override @Nonnull public MapCodec<ScriptCondition> codec() { return CODEC; }
+
+    @Override public boolean test(LootContext context) {
+        try {
+            Subject subject = Subject.of(context);
+            if (subject.player() instanceof ServerPlayer player) { return !when.fails(player, subject.pos()); }
+            if (subject.looted() != null) { return !when.failsForMob(subject.looted()); }
+            return !when.failsAt(context.getLevel(), subject.pos());
+        }
+        catch (RuntimeException ex) {
+            ContentLog.LOGGER.error("The rdpl:script loot condition failed ({}), so it is false", ex.getMessage());
+            return false;
+        }
+    }
+
+    record Subject(@Nullable Entity looted, @Nullable Player player, BlockPos pos) {
+        static Subject of(LootContext context) {
+            Entity looted = LineCompat.param(context, LootContextParams.THIS_ENTITY);
+            Player player = LineCompat.param(context, LootContextParams.LAST_DAMAGE_PLAYER);
+            if (player == null && looted instanceof Player self && !context.hasParameter(LootContextParams.DAMAGE_SOURCE)) { player = self; }
+            if (looted == player || looted instanceof FishingHook || context.hasParameter(LootContextParams.BLOCK_STATE)) { looted = null; }
+            Vec3 origin = LineCompat.param(context, LootContextParams.ORIGIN);
+            BlockPos pos = looted != null ? looted.blockPosition() : player != null ? player.blockPosition() : origin != null ? BlockPos.containing(origin) : BlockPos.ZERO;
+            return new Subject(looted, player, pos);
+        }
+    }
+}

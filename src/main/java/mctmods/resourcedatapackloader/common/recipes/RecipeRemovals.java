@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonElement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.world.item.ItemStack;
 
@@ -38,7 +39,7 @@ public final class RecipeRemovals {
     }
 
     private static List<String> withOwnKeys() {
-        List<String> keys = new ArrayList<>(List.of(REQUIRES, INCLUDE_SCRIPTED));
+        List<String> keys = new ArrayList<>(List.of(REQUIRES, INCLUDE_SCRIPTED, "outputNbt", "grid"));
         keys.addAll(RecipeSelector.KEYS);
         return List.copyOf(keys);
     }
@@ -47,6 +48,10 @@ public final class RecipeRemovals {
         if (!json.isJsonObject()) { return false; }
         try { return Json.getBoolean(json.getAsJsonObject(), REMOVE, false); }
         catch (RuntimeException notBoolean) { return false; }
+    }
+
+    public static boolean removesNamed(String type, List<ItemStack> inputStacks, List<ItemStack> outputStacks) {
+        return Stream.concat(SPARED.stream(), UNSPARED.stream()).anyMatch(selector -> selector.selectsNamedEntry(type, inputStacks, outputStacks));
     }
 
     @Nullable static String unsparedKey(RecipeSubject subject, ItemStack original) {

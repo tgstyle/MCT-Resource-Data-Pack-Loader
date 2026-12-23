@@ -4,11 +4,13 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidBehavi
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidDef;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 import javax.annotation.Nonnull;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,6 +22,8 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.SoundAction;
+import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 
@@ -35,6 +39,7 @@ public class ContentFlowingFluid extends BaseFlowingFluid {
     private final int dropOff;
     private final int slopeFind;
     private final int ticks;
+    private final FluidSounds sounds;
 
     public ContentFlowingFluid(Fluid.Properties properties, Supplier<? extends LiquidBlock> block, FluidDef def) {
         super(properties, block);
@@ -46,6 +51,17 @@ public class ContentFlowingFluid extends BaseFlowingFluid {
         dropOff = ContentFluids.dropOff(def);
         slopeFind = limited ? Math.max(1, (behavior.maxSpread() + 1) / 2) : DEFAULT_SLOPE_FIND_DISTANCE;
         ticks = ContentFluids.flowTicks(def);
+        sounds = new FluidSounds(def);
+    }
+
+    @Override @Nonnull public Optional<SoundEvent> getPickupSound() {
+        SoundEvent own = sounds.fill();
+        return own == null ? super.getPickupSound() : Optional.of(own);
+    }
+
+    @Override public SoundEvent getSound(@Nonnull SoundAction action) {
+        SoundEvent own = action == SoundActions.BUCKET_EMPTY ? sounds.empty() : null;
+        return own == null ? super.getSound(action) : own;
     }
 
     private int floor(Level level, BlockPos pos) {

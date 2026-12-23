@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.client.util;
 
 import mctmods.resourcedatapackloader.common.blocks.fluid.ContentFluids;
 import mctmods.resourcedatapackloader.common.blocks.fluid.FluidMade;
+import mctmods.resourcedatapackloader.common.blocks.fluid.FluidOverrides;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -15,7 +16,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.client.fluid.FluidTintSources;
+import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import org.joml.Vector4f;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -25,7 +26,9 @@ public final class ClientFluids {
 
     public static void models(RegisterFluidModelsEvent event) {
         for (FluidMade made : ContentFluids.made()) {
-            FluidModel.Unbaked model = new FluidModel.Unbaked(new Material(made.def.still(), true), new Material(made.def.flowing(), true), null, FluidTintSources.constant(made.def.tint()));
+            Material overlay = made.def.overlay() == null ? null : new Material(made.def.overlay(), true);
+            FluidTintSource tint = _ -> FluidOverrides.tint(made.def);
+            FluidModel.Unbaked model = new FluidModel.Unbaked(new Material(made.def.still(), true), new Material(made.def.flowing(), true), overlay, tint);
             for (Fluid fluid : made.fluids()) { event.register(fluid, model); }
         }
     }

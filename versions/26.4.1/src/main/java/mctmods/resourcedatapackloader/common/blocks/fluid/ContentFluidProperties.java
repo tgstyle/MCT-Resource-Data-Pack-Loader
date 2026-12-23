@@ -18,7 +18,7 @@ final class ContentFluidProperties {
     static Fluid.Properties of(FluidDef def) {
         FluidBehaviorDef.Creatures creatures = def.behavior().creatures();
         boolean swim = Boolean.TRUE.equals(creatures.swim());
-        Fluid.Properties properties = Fluid.Properties.of().descriptionId(def.descriptionId()).lightEmission(def.luminosity()).fallDistanceMultiplier(def.waterMaterial() || swim ? 0.0F : DEFAULT_FALL_MULTIPLIER);
+        Fluid.Properties properties = Fluid.Properties.of().descriptionId(def.descriptionId()).lightEmission(def.luminosity()).rarity(def.rarity()).fallDistanceMultiplier(def.waterMaterial() || swim ? 0.0F : DEFAULT_FALL_MULTIPLIER);
         if (def.bucket()) { properties.bucketItem(ResourceKey.create(Registries.ITEM, FluidDef.bucketOf(def.id()))); }
         if (def.waterMaterial()) { properties.canExtinguish(true).supportsBoating(true).canHydrate(true); }
         else {

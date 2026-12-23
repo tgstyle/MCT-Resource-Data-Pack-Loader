@@ -105,6 +105,6 @@ public final class ContentFluids {
     }
 
     static ContentBucketItem bucketFor(FluidDef def, Fluid still) {
-        return new ContentBucketItem(still, def.descriptionId(), def.createBlock(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, FluidDef.bucketOf(def.id()))).craftRemainder(Items.BUCKET).stacksTo(1));
+        return new ContentBucketItem(still, def.createBlock(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, FluidDef.bucketOf(def.id()))).craftRemainder(Items.BUCKET).stacksTo(1));
     }
 }

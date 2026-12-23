@@ -11,6 +11,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.syncdata.DataSets;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -53,7 +54,7 @@ public final class ContentDialogs {
         Map<Identifier, DialogDef> read = new LinkedHashMap<>();
         Json.eachFile(PackManager.DIALOGS, "dialog", (key, contents) -> {
             DialogDef def = parse(key, contents);
-            if (def != null) { read.put(key, def); }
+            if (def != null) { LastWins.put(read, "Dialog", key, def); }
         });
         for (Map.Entry<Identifier, DialogDef> entry : read.entrySet()) {
             if (ContentRegistry.available(entry.getValue().requires(), entry.getKey())) { BY_KEY.put(entry.getValue().key(), entry.getValue()); }

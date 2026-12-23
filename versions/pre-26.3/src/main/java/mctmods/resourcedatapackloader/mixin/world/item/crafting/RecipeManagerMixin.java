@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.recipes.RecipeLoading;
 import mctmods.resourcedatapackloader.common.recipes.RecipeRemainders;
 import mctmods.resourcedatapackloader.common.recipes.RecipeSwaps;
 import mctmods.resourcedatapackloader.common.recipes.RecipeTransfer;
+import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.TabItems;
 import mctmods.resourcedatapackloader.common.weights.WeightStacks;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
@@ -26,6 +27,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -47,18 +49,17 @@ import net.neoforged.neoforge.common.conditions.WithConditions;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(RecipeManager.class) public abstract class RecipeManagerMixin implements IRecipeFilter {
-    @Unique private static final int rdpl$COOKING_TIME = 200;
     @Shadow @Final private HolderLookup.Provider registries;
     @Shadow private RecipeMap recipes;
 
     @WrapOperation(method = "prepare(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)Lnet/minecraft/world/item/crafting/RecipeMap;", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/packs/resources/SimpleJsonResourceReloadListener;scanDirectoryWithModifier(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/resources/FileToIdConverter;Lcom/mojang/serialization/DynamicOps;Lcom/mojang/serialization/Codec;Ljava/util/Map;Ljava/util/function/Consumer;)V")) private void rdpl$beforeRecipes(ResourceManager manager, FileToIdConverter lister, DynamicOps<JsonElement> ops, Codec<Recipe<?>> codec, Map<Identifier, Recipe<?>> result, Consumer<Map<Identifier, JsonElement>> jsonConsumer, Operation<Void> original) {
         TabItems.provide(registries);
+        ContentStacks.provide(registries.createSerializationContext(NbtOps.INSTANCE));
         Consumer<Map<Identifier, JsonElement>> loading = jsons -> {
             RecipeLoading.begin(jsons, manager, json -> ICondition.conditionsMatched(ops, json), json -> Recipe.CONDITIONAL_CODEC.parse(ops, json).getOrThrow(JsonParseException::new).map(WithConditions<Recipe<?>>::carrier));
             jsonConsumer.accept(jsons);
@@ -90,7 +91,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         if (late) {
             for (FurnaceRecipes.Addition addition : FurnaceRecipes.settle()) {
                 if (!named.add(addition.id())) { continue; }
-                SmeltingRecipe smelting = new SmeltingRecipe(new Recipe.CommonInfo(true), new AbstractCookingRecipe.CookingBookInfo(CookingBookCategory.MISC, ""), Ingredient.of(addition.input()), addition.output(), addition.output().count() * Math.min(addition.experience(), 1.0F), rdpl$COOKING_TIME);
+                SmeltingRecipe smelting = new SmeltingRecipe(new Recipe.CommonInfo(true), new AbstractCookingRecipe.CookingBookInfo(CookingBookCategory.MISC, ""), Ingredient.of(addition.input()), addition.output(), addition.output().count() * Math.min(addition.experience(), 1.0F), addition.time());
                 ResourceKey<Recipe<?>> key = ResourceKey.create(Registries.RECIPE, addition.id());
                 kept.add(new RecipeHolder<>(key, smelting));
             }

@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client.util;
 
+import mctmods.resourcedatapackloader.common.blocks.fluid.FluidOverrides;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidDef;
 
 import net.minecraft.client.renderer.fog.FogData;
@@ -19,7 +20,7 @@ public final class FluidLook {
     }
 
     public static void fogColor(FluidDef def, Vector4f fluidFogColor) {
-        int color = def.color();
+        int color = FluidOverrides.color(def);
         fluidFogColor.set(ARGB.red(color) / 255.0F, ARGB.green(color) / 255.0F, ARGB.blue(color) / 255.0F, 1.0F);
     }
 

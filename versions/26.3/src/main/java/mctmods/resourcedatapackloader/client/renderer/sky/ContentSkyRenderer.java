@@ -72,7 +72,7 @@ public final class ContentSkyRenderer {
 
     private SkyOccluder[] occluders() {
         List<SkyOccluder> bodies = new ArrayList<>();
-        if (sky.sunSize() > 0.0F) { bodies.add(new SkyOccluder((float) Math.toRadians(sky.sunTilt()), sky.sunSize(), sky.sunPose(), false, false, new Identifier[] {sky.sunTexture()}, 1, 1)); }
+        if (sky.sunSize() > 0.0F) { bodies.add(new SkyOccluder((float) Math.toRadians(sky.sunTilt()), sky.sunSize(), sky.sunPose(), false, false, new Identifier[] {sky.sunTexture()}, 1, 1).gated(sky.sunGate())); }
         if (sky.bodies() == null) {
             if (moonSize > 0.0F) { bodies.add(moonTexture == null ? new SkyOccluder((float) Math.toRadians(moonTilt), moonSize, moonPose, true, false, MOONS, 1, 1) : new SkyOccluder((float) Math.toRadians(moonTilt), moonSize, moonPose, true, false, new Identifier[] {moonTexture}, moonPhases ? 4 : 1, moonPhases ? 2 : 1)); }
         }
@@ -125,16 +125,17 @@ public final class ContentSkyRenderer {
         poseStack.rotate(Axis.XP, sunAngle);
         poseStack.rotateDegrees(Axis.ZP, sky.sunTilt());
         poseStack.rotateDegrees(Axis.YP, sky.sunPose().degrees(ticks));
-        if (sky.sunSize() > 0.0F) { sun(renderPass, poseStack, rainBrightness * ContentFogSampler.sun(Minecraft.getInstance().level)); }
+        if (sky.sunSize() > 0.0F && !ContentSkyGates.hides(sky.sunGate())) { sun(renderPass, poseStack, rainBrightness * ContentFogSampler.sun(Minecraft.getInstance().level)); }
         poseStack.popPose();
+        float lit = rainBrightness * (1.0F - ContentFogSampler.skyDim(Minecraft.getInstance().level));
         if (sky.bodies() == null) {
             if (moonSize > 0.0F) {
                 poseStack.pushPose();
                 poseStack.rotate(Axis.XP, moonAngle);
                 poseStack.rotateDegrees(Axis.ZP, moonTilt);
                 poseStack.rotateDegrees(Axis.YP, moonPose.degrees(ticks));
-                if (moonTexture != null && moonPhases) { draw(renderPass, poseStack, moonTexture, moonSize, UNTINTED, rainBrightness, PHASE_QUADS[moonPose.flip().ordinal()], Math.floorMod(phase, PHASES) * 4); }
-                else if (moonTexture != null) { draw(renderPass, poseStack, moonTexture, moonSize, UNTINTED, rainBrightness, QUADS[moonPose.flip().inverse().ordinal()], 0); }
+                if (moonTexture != null && moonPhases) { draw(renderPass, poseStack, moonTexture, moonSize, UNTINTED, lit, PHASE_QUADS[moonPose.flip().ordinal()], Math.floorMod(phase, PHASES) * 4); }
+                else if (moonTexture != null) { draw(renderPass, poseStack, moonTexture, moonSize, UNTINTED, lit, QUADS[moonPose.flip().inverse().ordinal()], 0); }
                 else if (moonPose.flip() != SkyFlip.NONE || !moonPhases) { quad(renderPass, poseStack, MOONS[moonPhases ? Math.floorMod(phase, PHASES) : 0], moonSize, rainBrightness * ContentFogSampler.moon(Minecraft.getInstance().level), QUADS[moonPose.flip().inverse().ordinal()]); }
                 else {
                     poseStack.scale(moonSize / DimensionTraitsDef.VANILLA_MOON, 1.0F, moonSize / DimensionTraitsDef.VANILLA_MOON);
@@ -151,7 +152,7 @@ public final class ContentSkyRenderer {
                 poseStack.rotateDegrees(Axis.XP, body.angle());
                 poseStack.rotateDegrees(Axis.ZP, body.tilt());
                 poseStack.rotateDegrees(Axis.YP, body.pose().degrees(ticks));
-                float shine = rainBrightness * (body.brightness() < 0.0F ? ContentFogSampler.moon(Minecraft.getInstance().level) : body.brightness());
+                float shine = body.brightness() < 0.0F ? rainBrightness * ContentFogSampler.moon(Minecraft.getInstance().level) : lit * body.brightness();
                 if (body.haze() != null) { ContentSkyExtras.underBody(renderPass, poseStack, body.size(), shine, body.haze(), sunHeight(poseStack, sunAngle)); }
                 quad(renderPass, poseStack, body.texture(), body.size(), shine, QUADS[body.pose().flip().ordinal()]);
                 poseStack.popPose();

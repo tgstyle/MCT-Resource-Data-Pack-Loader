@@ -124,10 +124,11 @@ rdpl.actionbar(rdpl.memory().get("greet")(player.getName().getString()));
 }
 ```
 
-| 鍵      | 類型   | 預設值 | 意義                                                                                                                                 |
-| ------- | ------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `items` | 清單   | 無     | 要發放的物品堆。每項包含一個 `item`（例如 `minecraft:bread`，可附帶額外資料，寫法與其他地方相同）與一個 `count`，為 1 以上，預設為 1 |
-| `once`  | 布林值 | `true` | `true`：檔案出現後，每位玩家在第一次登入時拿到物品，之後不再發放。`false`：每次登入都發放                                            |
+| 鍵                 | 類型   | 預設值  | 意義                                                                                                                                                                                                                                                                                                |
+| ------------------ | ------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `replaceInventory` | 布林值 | `false` | `true`：發放物品前先清空玩家的物品欄                                                                                                                                                                                                                                                                |
+| `items`            | 清單   | 無      | 要發放的物品堆。每項包含一個 `item`（例如 `minecraft:bread`，可附帶額外資料，寫法與其他地方相同）、一個 `count`（1 以上，預設為 1），以及可選的 `slot`：0 到 40 之間的數字，或 `head`、`chest`、`legs`、`feet` 或 `offhand`。已被占用的欄位會退回一般發放，而錯誤的值會記錄錯誤並使用第一個空的欄位 |
+| `once`             | 布林值 | `true`  | `true`：檔案出現後，每位玩家在第一次登入時拿到物品，之後不再發放。`false`：每次登入都發放                                                                                                                                                                                                           |
 
 `once` 旗標依玩家與資源包及檔案名稱分別保存，因此之後才加入的檔案，會把物品發給已經加入過的玩家。放不進背包的物品會掉在玩家腳邊。沒有物品或物品未知的項目，會連同檔案名稱與該項目一起記錄在日誌中，然後略過。
 
@@ -366,24 +367,29 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 }
 ```
 
-| 鍵           | 必填             | 值       | 預設值                                      | 作用                                                                                                                                                                                         |
-| ------------ | ---------------- | -------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`   | 否               | 字串清單 | 無                                          | 必須存在的模組 ID、資源包命名空間或 `config:` 選項，與任何定義中的寫法相同                                                                                                                   |
-| `event`      | 是               | 事件種類 | 無                                          | 要監聽的事件，見下表                                                                                                                                                                         |
-| `every`      | 否               | 整數，刻 | `1`；`player_tick` 與 `server_tick` 為 `20` | 只在世界時間為此數值倍數的刻執行。會在腳本執行前檢查。小於 1 的值會被記錄，該項目略過                                                                                                        |
-| `filter`     | 否               | 物件     | 全部                                        | 將事件限定為符合的事件。於腳本執行前檢查，見下方的篩選鍵                                                                                                                                     |
-| `script`     | 否               | 文字     | 無                                          | 要執行的行內 JavaScript                                                                                                                                                                      |
-| `scriptFile` | 否               | 路徑     | 無                                          | `scripts/` 下同一命名空間中、以 `.js` 結尾的路徑                                                                                                                                             |
-| `class`      | 僅限 `mod_event` | 文字     | 無                                          | `mod_event` 項目所監聽的事件類別完整名稱，見下方                                                                                                                                             |
-| `bus`        | 僅限 `mod_event` | 文字     | `forge`                                     | 類別所發佈的事件匯流排，此版本只接受 `forge`                                                                                                                                                 |
-| `subclasses` | 僅限 `mod_event` | 布林值   | `false`                                     | `true` 時，項目也會為每個延伸 `class` 的事件類別執行                                                                                                                                         |
-| `hook`       | 僅限 `mod_event` | 物件     | 無                                          | 透過其他模組的方法而非 Forge 事件進行監聽，取代 `class`，見下方「載入器匯流排之外的 hook」                                                                                                   |
-| `when`       | 否               | 物件     | 無                                          | 其他檔案所採用的條件，與對話的 `when` 相同：`advancement`、`dimension`、搭配 `objective` 的 `scoreAtLeast`、`team`、`data`、`gate` 等。檢查的是事件的玩家；沒有玩家的事件永遠不會通過 `when` |
-| `runs`       | 否               | 文字     | 無                                          | 為玩家啟動：`mypack:name` 執行函式，`card:<id>` 顯示卡片，`dialog:<id>` 開啟對話，`command:<line>` 執行指令，包括資料包指令。沒有玩家時，函式會在事件位置執行；卡片或對話則會在載入時被拒絕  |
-| `cancel`     | 否               | 布林值   | `false`                                     | 在可以阻止的地方停止事件。各事件是否支援見下表；對無法阻止的事件，會寫入日誌並忽略                                                                                                           |
-| `deny`       | 否               | 文字     | 無                                          | 當 `when` 不通過時顯示給玩家，以訊息列的一行顯示，或以 `card:<id>` 的形式顯示為卡片。每個項目最多每兩秒顯示一次                                                                              |
+| 鍵            | 必填                          | 值                                                   | 預設值                                      | 作用                                                                                                                                                                                                                                                                                        |
+| ------------- | ----------------------------- | ---------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`    | 否                            | 字串清單                                             | 無                                          | 必須存在的模組 ID、資源包命名空間或 `config:` 選項，與任何定義中的寫法相同                                                                                                                                                                                                                  |
+| `event`       | 是                            | 事件種類                                             | 無                                          | 要監聽的事件，見下表                                                                                                                                                                                                                                                                        |
+| `every`       | 否                            | 整數，刻                                             | `1`；`player_tick` 與 `server_tick` 為 `20` | 只在世界時間為此數值倍數的刻執行。會在腳本執行前檢查。小於 1 的值會被記錄，該項目略過                                                                                                                                                                                                       |
+| `filter`      | 否                            | 物件                                                 | 全部                                        | 將事件限定為符合的事件。於腳本執行前檢查，見下方的篩選鍵                                                                                                                                                                                                                                    |
+| `script`      | 否                            | 文字                                                 | 無                                          | 要執行的行內 JavaScript                                                                                                                                                                                                                                                                     |
+| `scriptFile`  | 否                            | 路徑                                                 | 無                                          | `scripts/` 下同一命名空間中、以 `.js` 結尾的路徑                                                                                                                                                                                                                                            |
+| `class`       | 僅限 `mod_event`              | 文字                                                 | 無                                          | `mod_event` 項目所監聽的事件類別完整名稱，見下方                                                                                                                                                                                                                                            |
+| `bus`         | 僅限 `mod_event`              | 文字                                                 | `forge`                                     | 類別所發佈的事件匯流排，此版本只接受 `forge`                                                                                                                                                                                                                                                |
+| `subclasses`  | 僅限 `mod_event`              | 布林值                                               | `false`                                     | `true` 時，項目也會為每個延伸 `class` 的事件類別執行                                                                                                                                                                                                                                        |
+| `hook`        | 僅限 `mod_event`              | 物件                                                 | 無                                          | 透過其他模組的方法而非 Forge 事件進行監聽，取代 `class`，見下方「載入器匯流排之外的 hook」                                                                                                                                                                                                  |
+| `when`        | 否                            | 物件                                                 | 無                                          | 其他檔案所採用的條件，與對話的 `when` 相同：`advancement`、`dimension`、搭配 `objective` 的 `scoreAtLeast`、`team`、`data`、`gate` 等。檢查的是事件的玩家；沒有玩家的事件永遠不會通過 `when`                                                                                                |
+| `runs`        | 否                            | 文字                                                 | 無                                          | 為玩家啟動：`mypack:name` 執行函式，`card:<id>` 顯示卡片，`dialog:<id>` 開啟對話，`command:<line>` 執行指令（包括資料包指令）。`runsFor` 與 `runsAs` 會改變為誰啟動。沒有玩家時，函式會在事件位置執行；除非 `runsFor` 為 `everyone`、`dimension` 或 `claim`，否則卡片或對話會在載入時被拒絕 |
+| `runsFor`     | 否                            | `player`、`team`、`dimension`、`everyone` 或 `claim` | `player`                                    | 為誰啟動 `runs`。需要有效的 `runs`；值錯誤或缺少 `runs` 時會略過該項。沒有玩家的事件若要顯示卡片或對話，需要 `everyone`、`dimension` 或 `claim`，不能是 `team`。沒有隊伍的玩家視為一人隊伍                                                                                                  |
+| `runsAs`      | 否                            | `player` 或 `entity`                                 | `player`                                    | 以什麼身分啟動 `runs`。需要有效的 `runs`；值錯誤或缺少 `runs` 時會略過該項                                                                                                                                                                                                                  |
+| `cancel`      | 否                            | 布林值                                               | `false`                                     | 在可以阻止的地方停止事件。各事件是否支援見下表；對無法阻止的事件，會寫入日誌並忽略                                                                                                                                                                                                          |
+| `deny`        | 否                            | 文字                                                 | 無                                          | 當 `when` 不通過時顯示給玩家，以訊息列的一行顯示，或以 `card:<id>` 的形式顯示為卡片。每個項目最多每兩秒顯示一次                                                                                                                                                                             |
+| `denyCancels` | 否                            | 布林值                                               | `false`                                     | `when` 不通過時會取消事件。需要 `when` 與可被取消的事件                                                                                                                                                                                                                                     |
+| `saveHealth`  | 否                            | 大於 `0` 的數字                                      | 無                                          | 在 `entity_death` 搭配 `cancel` 或 `denyCancels` 時，被保存的實體所保留的生命值                                                                                                                                                                                                             |
+| `priority`    | 僅搭配 `class` 的 `mod_event` | `highest`、`high`、`normal`、`low` 或 `lowest`       | `low`                                       | 監聽此事件時所用的優先順序                                                                                                                                                                                                                                                                  |
 
-同時有 `script` 與 `scriptFile` 的項目會被跳過，並記錄為錯誤。項目至少需要 `runs`、`cancel` 與腳本其中之一，否則會被跳過並記錄。`when` 不通過時，`runs`、`cancel` 與腳本都會被略過。
+同時有 `script` 與 `scriptFile` 的項目會被跳過，並記錄為錯誤。項目至少需要 `runs`、`cancel` 與腳本其中之一，否則會被跳過並記錄。`when` 不通過時，`runs`、`cancel` 與腳本都會被略過，而帶有 `denyCancels` 的項目會取消事件。`when` 腳本若失敗、逾時或無法編譯，同樣視為不通過，因此該項目以相同方式被略過，日誌也會記下其名稱。
 
 `detector_change` 項目，位於 `assets/<namespace>/scripts/events/` 中：
 
@@ -397,28 +403,41 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 篩選鍵：
 
-| 鍵            | 值                               | 符合                                                                                                       |
-| ------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `dimension`   | 維度 id，或其清單                | 事件發生的維度                                                                                             |
-| `block`       | 方塊 id，或 `#` 形式             | 被放置或破壞的方塊                                                                                         |
-| `detector`    | 偵測器名稱，或其清單             | 發生變化的方塊之 `detector` 名稱                                                                           |
-| `entity`      | 實體 id                          | 事件所涉及的實體                                                                                           |
-| `item`        | 物品 id，或 `#` 形式             | 玩家、攻擊者或放置者主手上的物品，見下方                                                                   |
-| `biomes`      | 生態域名稱，或其清單             | 事件位置的生態域，寫法與卡片規則的 `biomes` 相同                                                           |
-| `raid`        | 襲擊 ID，或其清單                | 事件所涉及的襲擊，用於 `raid_start`、`raid_wave` 與 `raid_end`。沒有命名空間的名稱採用資料包檔案的命名空間 |
-| `caveRegions` | 洞穴區域鍵，或其清單             | 事件位置的洞穴區域。沒有命名空間的鍵採用資料包檔案的命名空間                                               |
-| `rank`        | 等級鍵，或其清單                 | 事件所涉及實體帶有的等級，見下文。沒有命名空間的鍵採用資料包檔案的命名空間                                 |
-| `gate`        | 閘門名稱，或其清單               | 事件所涉及的閘門，用於 `gate_open`、`gate_unlock` 與 `gate_refused`                                        |
-| `portal`      | 傳送門名稱，或其清單             | 事件所涉及的傳送門，用於 `portal_lit` 與 `portal_travel`                                                   |
-| `portway`     | 傳送通道名稱，或其清單           | 事件所涉及的傳送通道，用於 `portway_activate` 與 `portway_travel`                                          |
-| `container`   | 容器名稱，或其清單               | 事件所涉及的資料包容器，用於 `container_open` 與 `container_close`                                         |
-| `game`        | 遊戲檔名，或其清單               | 事件所涉及的桌上遊戲，用於 `board_move` 與 `board_end`，寫法與遊戲檔相同，例如 `chess`                     |
-| `command`     | 指令名稱                         | 指令名稱，用於 `command_run`                                                                               |
-| `advancement` | 進度 id                          | 進度 id，用於 `advancement`                                                                                |
-| `button`      | `left` 或 `right`                | 滑鼠按鍵，用於 `block_click`                                                                               |
-| `keybind`     | 按鍵綁定 ID，例如 `mypack:board` | 被按下的按鍵綁定，用於 `key_press`。見按鍵綁定檔                                                           |
-| `stage`       | 階段名稱，或清單                 | 發生變化的階段，用於 `stage_change`                                                                        |
-| `change`      | `added` 或 `removed`             | 階段是被加入還是被移除，用於 `stage_change`                                                                |
+| 鍵            | 值                                                         | 符合                                                                                                       |
+| ------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `dimension`   | 維度 id，或其清單                                          | 事件發生的維度                                                                                             |
+| `block`       | 方塊 id，或 `#` 形式                                       | 被放置或破壞的方塊                                                                                         |
+| `detector`    | 偵測器名稱，或其清單                                       | 發生變化的方塊之 `detector` 名稱                                                                           |
+| `entity`      | 實體 id                                                    | 事件所涉及的實體                                                                                           |
+| `item`        | 物品 id，或 `#` 形式                                       | 玩家、攻擊者或放置者主手上的物品，見下方                                                                   |
+| `biomes`      | 生態域名稱，或其清單                                       | 事件位置的生態域，寫法與卡片規則的 `biomes` 相同                                                           |
+| `raid`        | 襲擊 ID，或其清單                                          | 事件所涉及的襲擊，用於 `raid_start`、`raid_wave` 與 `raid_end`。沒有命名空間的名稱採用資料包檔案的命名空間 |
+| `caveRegions` | 洞穴區域鍵，或其清單                                       | 事件位置的洞穴區域。沒有命名空間的鍵採用資料包檔案的命名空間                                               |
+| `rank`        | 等級鍵，或其清單                                           | 事件所涉及實體帶有的等級，見下文。沒有命名空間的鍵採用資料包檔案的命名空間                                 |
+| `gate`        | 閘門名稱，或其清單                                         | 事件所涉及的閘門，用於 `gate_` 開頭的事件                                                                  |
+| `portal`      | 傳送門名稱，或其清單                                       | 事件所涉及的傳送門，用於 `portal_lit` 與 `portal_travel`                                                   |
+| `portway`     | 傳送通道名稱，或其清單                                     | 事件所涉及的傳送通道，用於 `portway_` 開頭的事件                                                           |
+| `container`   | 容器名稱，或其清單                                         | 事件所涉及的資料包容器，用於 `container_open` 與 `container_close`                                         |
+| `game`        | 遊戲檔名，或其清單                                         | 事件所涉及的桌上遊戲，用於 `board_move` 與 `board_end`，寫法與遊戲檔相同，例如 `chess`                     |
+| `command`     | 指令名稱                                                   | 指令名稱，用於 `command_run`                                                                               |
+| `advancement` | 進度 id                                                    | 進度 id，用於 `advancement`                                                                                |
+| `button`      | `left` 或 `right`                                          | 滑鼠按鍵，用於 `block_click`                                                                               |
+| `keybind`     | 按鍵綁定 ID，例如 `mypack:board`                           | 被按下的按鍵綁定，用於 `key_press`。見按鍵綁定檔                                                           |
+| `stage`       | 階段名稱，或清單                                           | 發生變化的階段，用於 `stage_change`                                                                        |
+| `change`      | `added` 或 `removed`                                       | 階段是被加入還是被移除，用於 `stage_change`                                                                |
+| `food`        | `true`                                                     | 物品為任何食物。可用於 `item` 能用的任何地方                                                               |
+| `kinds`       | `living`、`projectile`、`arrow` 或 `nonliving`，或其清單   | 實體的類型，僅用於 `entity_spawn`。未設定時只會符合 `living`，資料包生物也視為 living                      |
+| `team`        | 隊伍名稱，或其清單                                         | 事件相關玩家或實體所屬的隊伍                                                                               |
+| `claim`       | 玩家或隊伍名稱，或其清單                                   | 事件位置上領地的擁有者                                                                                     |
+| `structure`   | 結構名稱，或其清單                                         | 事件位置上的結構                                                                                           |
+| `season`      | 季節名稱，或其清單                                         | 目前的季節                                                                                                 |
+| `network`     | 網路名稱，或其清單                                         | 網路，用於 `portway_refused` 與 `portway_arrive`                                                           |
+| `table`       | 戰利品表 ID，或其清單                                      | 戰利品表，用於 `loot_roll`                                                                                 |
+| `targetType`  | `chest`、`block`、`entity`、`fishing` 或 `other`，或其清單 | 戰利品表的類型，用於 `loot_roll`                                                                           |
+| `zone`        | 區域名稱，或其清單                                         | 區域，用於 `zone_denied`                                                                                   |
+| `lock`        | 鎖名稱，或其清單                                           | 物品鎖，用於 `item_lock_hit`                                                                               |
+| `group`       | 轉次群組名稱，或其清單                                     | 轉次群組，用於 `turn_start` 與 `turn_end`                                                                  |
+| `data`        | 資料鍵，或其清單                                           | 已改變的資料，用於 `data_change`                                                                           |
 
 沒有方塊的事件永遠不會符合 `block` 篩選器，因此帶有 `block` 鍵的 `entity_hurt`、`entity_spawn`、`entity_despawn` 或 `player_login` 項目永遠不會執行。
 
@@ -439,14 +458,14 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `block_break`        | 玩家破壞方塊                                                                                                                                               | `rdpl`、`pos`、`state`、`player`                                                                                        | 是                     |
 | `entity_hurt`        | 任何生物（包括玩家）即將受到傷害。對於免疫該傷害的實體、已死亡的實體，或在抗火效果下受到火焰傷害的實體，不會觸發                                           | `rdpl`、`entity`、`attacker`、`damageType`、`amount`                                                                    | 是                     |
 | `entity_spawn`       | 生物首次進入世界（不含玩家）                                                                                                                               | `rdpl`、`entity`                                                                                                        | 是，且該實體不會出現   |
-| `entity_despawn`     | 生物消失，或實體變體的計時移除使其消失                                                                                                                     | `rdpl`、`entity`                                                                                                        | 否                     |
+| `entity_despawn`     | 生物消失，或實體變體的計時移除結束                                                                                                                         | `rdpl`、`entity`                                                                                                        | 是                     |
 | `entity_tick`        | 每 `every` 刻（20 刻）為每個已載入的非玩家實體觸發一次。篩選：`entity`、`dimension`、`biomes`、`caveRegions`                                               | `rdpl`、`entity`、`pos`、`tick`、`dimension`                                                                            | 否                     |
 | `projectile_hit`     | 箭矢、火球或投擲物擊中實體或方塊。`entity` 是拋射物本身，因此 `entity` 篩選鍵會指定它，例如 `minecraft:arrow`。篩選：`entity`、`dimension`、`biomes`       | `rdpl`、`entity`（拋射物）、`shooter`、`target`、`hit`（`"entity"` 或 `"block"`）、`pos`、`player`（由玩家射出時）      | 是，且撞擊停止         |
 | `player_login`       | 玩家加入                                                                                                                                                   | `rdpl`、`player`                                                                                                        | 否                     |
 | `player_tick`        | 每 `every` 刻一次，對每位玩家，於該刻之後                                                                                                                  | `rdpl`、`player`、`pos`                                                                                                 | 否                     |
 | `server_tick`        | 每 `every` 刻一次，對伺服器執行一次，於該刻之後                                                                                                            | `rdpl`（主世界）、`tick`（世界時間）                                                                                    | 否                     |
 | `dimension_change`   | 玩家已抵達另一個維度                                                                                                                                       | `rdpl`、`player`、`from`、`to`（維度名稱，例如 `minecraft:the_nether`）                                                 | 否                     |
-| `loot_drop`          | 生物已死亡，其掉落物即將出現                                                                                                                               | `rdpl`、`entity`、`attacker`、`damageType`（傷害類型的訊息 id）、`drops`                                                | 否                     |
+| `loot_drop`          | 生物已死亡，其掉落物即將出現（`"cancel"` 會清除它們）                                                                                                      | `rdpl`、`entity`、`attacker`、`damageType`（傷害類型的訊息 id）、`drops`                                                | 是                     |
 | `loot_roll`          | 戰利品表被擲骰、其掉落物即將出現，適用於箱子、方塊、生物、釣魚收穫、禮物、交易或挖掘。回傳 `"cancel"` 會清除掉落物                                         | `rdpl`、`pos`、`entity`、`player`、`drops`、`table`、`targetType`                                                       | 是，並會清除掉落物     |
 | `entity_travel`      | 實體即將前往另一個維度                                                                                                                                     | `rdpl`、`entity`、`from`、`to`（維度名稱，例如 `minecraft:the_nether`）                                                 | 是，實體留在原地       |
 | `mod_event`          | 伺服器上由 `class` 指定的事件被觸發                                                                                                                        | `rdpl`、`event`、`player`                                                                                               | 是，當該事件可被取消時 |
@@ -462,7 +481,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `portway_travel`     | 傳送通道的傳送已通過所有檢查，即將發生                                                                                                                     | `rdpl`、`player`、`from`（離開的傳送通道，物品傳送時為空）、`to`（目標）、`portway`（目標）、`network`                  | 是，傳送會被拒絕       |
 | `board_move`         | 棋盤遊戲中已下出一步，由玩家或電腦下出                                                                                                                     | `rdpl`、`pos`、`player`（移動一方在線上的第一位持有者，電腦移動時為空）、`board`、`game`、`side`、`from`、`to`、`piece` | 否                     |
 | `board_end`          | 棋局因分出勝負、認輸、雙方同意或時間到而結束。用 `game board end` 結束棋盤不會觸發此事件                                                                   | `rdpl`、`pos`、`board`、`game`、`winner`（陣營名稱，或 `draw`）、`reason`                                               | 否                     |
-| `container_open`     | 玩家打開資料包的容器方塊                                                                                                                                   | `rdpl`、`pos`、`player`、`container`                                                                                    | 否                     |
+| `container_open`     | 玩家打開資料包的容器方塊                                                                                                                                   | `rdpl`、`pos`、`player`、`container`                                                                                    | 是                     |
 | `gate_open`          | 閘門為玩家開啟                                                                                                                                             | `rdpl`、`player`、`gate`                                                                                                | 否                     |
 | `card_show`          | 卡片規則已向玩家展示其卡片                                                                                                                                 | `rdpl`、`player`、`card`                                                                                                | 否                     |
 | `hearts_change`      | 玩家被給予愛心獎勵或愛心損失                                                                                                                               | `rdpl`、`player`、`reward`（條目的 `id`）、`loss`                                                                       | 否                     |
@@ -478,7 +497,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `player_logout`      | 玩家離開                                                                                                                                                   | `rdpl`、`player`                                                                                                        | 否                     |
 | `player_respawn`     | 玩家已重生                                                                                                                                                 | `rdpl`、`player`                                                                                                        | 否                     |
 | `player_death`       | 玩家正在死亡                                                                                                                                               | `rdpl`、`entity`、`attacker`、`damageType`                                                                              | 否                     |
-| `entity_death`       | 玩家以外的活體實體正在死亡                                                                                                                                 | `rdpl`、`entity`、`attacker`、`damageType`                                                                              | 否                     |
+| `entity_death`       | 玩家以外的活體實體正在死亡                                                                                                                                 | `rdpl`、`entity`、`attacker`、`damageType`                                                                              | 是                     |
 | `entity_phase`       | 實體變體進入另一個生命階段或回到基礎，見階段。不會為玩家觸發                                                                                               | `rdpl`、`entity`、`from`、`to`（階段編號，基礎為 `0`）                                                                  | 否                     |
 | `block_interact`     | 玩家右鍵點擊方塊                                                                                                                                           | `rdpl`、`pos`、`state`、`player`、`facing`、`hand`                                                                      | 是                     |
 | `item_use`           | 玩家手持物品在空中或對方塊右鍵使用。點擊方塊時，可能先為方塊觸發一次，再為物品觸發一次                                                                     | `rdpl`、`pos`（空中點擊時為 `null`）、`player`、`item`、`hand`，點擊方塊時另有 `state`                                  | 是                     |
@@ -498,10 +517,10 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `block_fall_start`   | 方塊開始掉落                                                                                                                                               | `rdpl`、`pos`、`state`、`entity`                                                                                        | 否                     |
 | `block_fall_end`     | 掉落的方塊落地，並放置在其落點。方塊改為破壞時不會觸發                                                                                                     | `rdpl`、`pos`、`state`、`entity`                                                                                        | 否                     |
 | `block_pick`         | 創造模式的玩家以中鍵選取方塊                                                                                                                               | `rdpl`、`pos`、`state`、`item`、`player`                                                                                | 否                     |
-| `item_consume`       | 玩家使用物品完成，例如吃或喝                                                                                                                               | `rdpl`、`player`、`item`                                                                                                | 否                     |
+| `item_consume`       | 玩家使用物品完成，例如吃或喝                                                                                                                               | `rdpl`、`player`、`item`、`phase`（`"start"` 或 `"finish"`）                                                            | 是，於 `start`         |
 | `item_craft`         | 玩家從合成格或熔爐取出合成或熔煉的物品                                                                                                                     | `rdpl`、`player`、`item`、`source`（`"craft"` 或 `"smelt"`）                                                            | 否                     |
-| `item_pickup`        | 玩家撿起掉落的物品                                                                                                                                         | `rdpl`、`player`、`item`                                                                                                | 否                     |
-| `item_toss`          | 玩家丟出物品                                                                                                                                               | `rdpl`、`player`、`item`                                                                                                | 否                     |
+| `item_pickup`        | 玩家撿起掉落的物品                                                                                                                                         | `rdpl`、`player`、`item`、`phase`（`"before"` 或 `"after"`）                                                            | 是，於 `before`        |
+| `item_toss`          | 玩家丟出物品                                                                                                                                               | `rdpl`、`player`、`item`                                                                                                | 是                     |
 | `block_harvest`      | 玩家以右鍵收穫成熟的作物，見右鍵收穫                                                                                                                       | `rdpl`、`pos`、`state`（收穫前的作物）、`player`、`fortune`、`replant`                                                  | 否                     |
 | `trade`              | 玩家完成與村民的交易                                                                                                                                       | `rdpl`、`entity`（村民）、`player`、`item`（玩家獲得的物品）、`bought`、`boughtSecond`、`sold`（交易的物品堆疊）        | 否                     |
 | `weight_tier`        | 玩家的負重移入物品重量規則的另一個等級，或移出所有等級                                                                                                     | `rdpl`、`player`、`from`、`to`（等級編號從 `0` 起算，`-1` 表示無等級）                                                  | 否                     |
@@ -517,13 +536,42 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `key_press`          | 玩家按下資源包的按鍵綁定，於該綁定的 `runs` 開始之後。按鍵綁定的 `cooldown` 先套用，因此冷卻時間內的按下不會觸發任何事件。見按鍵綁定檔                     | `rdpl`、`player`、`keybind`（按鍵綁定的 ID）                                                                            | 否                     |
 | `stage_change`       | 階段被加入玩家身上或從玩家身上移除，來源可以是指令、腳本或其他模組，針對資源包的標籤階段。每次真正的變化只觸發一次：加入玩家已持有的階段不會觸發任何事件   | `rdpl`、`player`、`stage`（階段名稱）、`change`（`"added"` 或 `"removed"`）、`added`（加入階段時為 `true`）             | 否                     |
 | `air_click`          | 玩家左鍵點擊空處：手臂揮動，但沒有擊中方塊或實體。只針對主手觸發；同一刻擊中實體或方塊時不觸發，伺服器在玩家觸及範圍內找到方塊時不觸發，旁觀者也永遠不觸發 | `rdpl`、`player`、`hand`、`button`（`"left"`）                                                                          | 否                     |
+| `claim_enter`        | 玩家進入領地                                                                                                                                               | `rdpl`、`player`、`claim`                                                                                               | 否                     |
+| `claim_leave`        | 玩家離開領地                                                                                                                                               | `rdpl`、`player`、`claim`                                                                                               | 否                     |
+| `claim_denied`       | 領地阻止了玩家                                                                                                                                             | `rdpl`、`player`、`claim`                                                                                               | 否                     |
+| `zone_denied`        | 區域規則阻止了玩家。篩選鍵：`zone`                                                                                                                         | `rdpl`、`player`、`zone`                                                                                                | 否                     |
+| `item_lock_hit`      | 物品鎖阻止了玩家。篩選鍵：`lock`                                                                                                                           | `rdpl`、`player`、`lock`、`item`（被鎖定的物品堆）                                                                      | 否                     |
+| `carry_pickup`       | 玩家拿起方塊以搬運                                                                                                                                         | `rdpl`、`player`、`item`（該方塊）                                                                                      | 否                     |
+| `carry_putdown`      | 玩家放下搬運中的方塊                                                                                                                                       | `rdpl`、`player`、`item`（該方塊）                                                                                      | 否                     |
+| `soulbound_keep`     | 玩家保留了靈魂綁定的物品                                                                                                                                   | `rdpl`、`player`、`slot`、`item`                                                                                        | 否                     |
+| `sleep_start`        | 玩家入睡                                                                                                                                                   | `rdpl`、`player`                                                                                                        | 否                     |
+| `sleep_end`          | 玩家醒來                                                                                                                                                   | `rdpl`、`player`                                                                                                        | 否                     |
+| `first_join`         | 玩家首次加入                                                                                                                                               | `rdpl`、`player`                                                                                                        | 否                     |
+| `data_change`        | 資料值改變。篩選鍵：`data`                                                                                                                                 | `rdpl`、`player`、`data`                                                                                                | 否                     |
+| `gate_spent`         | 閘門被消耗。篩選鍵：`gate`                                                                                                                                 | `rdpl`、`player`、`gate`                                                                                                | 否                     |
+| `biome_enter`        | 玩家進入生態域                                                                                                                                             | `rdpl`、`player`、`biome`                                                                                               | 否                     |
+| `structure_enter`    | 玩家進入結構                                                                                                                                               | `rdpl`、`player`、`structure`                                                                                           | 否                     |
+| `cave_region_enter`  | 玩家進入洞穴區域                                                                                                                                           | `rdpl`、`player`、`region`                                                                                              | 否                     |
+| `portway_refused`    | 傳送通道的旅程被拒絕。篩選鍵：`portway`、`network`                                                                                                         | `rdpl`、`player`、`portway`、`network`、`reason`                                                                        | 否                     |
+| `portway_arrive`     | 玩家經由傳送通道抵達。篩選鍵：`portway`、`network`                                                                                                         | `rdpl`、`player`、`portway`、`network`、`reason`                                                                        | 否                     |
+| `turn_start`         | 轉次開始，無玩家。篩選鍵：`group`                                                                                                                          | `rdpl`、`group`                                                                                                         | 否                     |
+| `turn_end`           | 轉次結束，無玩家。篩選鍵：`group`                                                                                                                          | `rdpl`、`group`                                                                                                         | 否                     |
+| `season_change`      | 季節改變，無玩家                                                                                                                                           | `rdpl`、`season`、`from`、`to`                                                                                          | 否                     |
+| `craft_denied`       | 玩家的合成被阻止                                                                                                                                           | `rdpl`、`player`、`rule`、`output`                                                                                      | 否                     |
 
-當腳本的最後一個值是文字 `"cancel"`，且表中標示 cancel 有效的事件，就會取消該事件。已被區域規則或其他模組取消的事件永遠不會傳給腳本。`entity_despawn` 不會因擊殺、區塊卸載或 `/kill` 而觸發。
+當腳本的最後一個值為文字 `"cancel"` 時，腳本即會取消該事件，前提是表格中標示該事件可取消。`item_consume` 與 `item_pickup` 是例外：每個事件會觸發兩次，以 `phase` 區分。含有 `cancel` 或 `denyCancels` 的項目會在 `start` 或 `before` 時執行，其他項目則在 `finish` 或 `after` 時執行，因此只回傳 `"cancel"` 的腳本無法取消這兩個事件。已被區域規則或其他模組取消的事件永遠不會傳給腳本。`entity_despawn` 不會因擊殺、區塊卸載或 `/kill` 而觸發，也不會因和平模式移除生物而觸發。
+
+凡有篩選鍵的事件都會讀取 `dimension`、`biomes`、`caveRegions`、`structure`、`season` 與 `claim`，若涉及玩家或實體，也會讀取 `team` 與 `rank`。有兩個例外：
+
+- `level_tick`、`environment_change` 與 `season_change` 只讀取 `dimension` 與 `season`。
+- `server_tick`、`server_started`、`server_stopping`、`round_start`、`round_end` 與 `pack:` 事件都不讀取任何鍵。
 
 較新的種類只讀取部分篩選鍵：
 
 - `player_tick`、`dimension_change`、`chat` 與 `inventory_change` 讀取 `dimension`、`item`、`biomes` 與 `caveRegions`。
-- `loot_drop`、`entity_travel`、`map_reset`、`pregen_done`、`card_show`、`order_done`、`dialog_pick`、`dialog_end`、`hearts_change`、`player_downed`、`player_revived`、`exposure_level`、`player_logout`、`player_respawn`、`player_death`、`entity_death`、`entity_phase`、`entity_interact`、`item_use`、`item_consume`、`item_craft`、`item_pickup`、`item_toss`、`trade`、`weight_tier`、`team_join`、`team_leave`、`intro_done` 與 `dice_roll` 讀取 `dimension`、`entity`、`item`、`rank`、`biomes` 與 `caveRegions`。
+- `loot_drop`、`entity_travel`、`map_reset`、`pregen_done`、`card_show`、`order_done`、`dialog_pick`、`dialog_end`、`hearts_change`、`player_downed`、`player_revived`、`exposure_level`、`player_logout`、`player_respawn`、`player_death`、`entity_death`、`entity_phase`、`entity_interact`、`item_use`、`item_consume`、`item_craft`、`item_pickup`、`item_toss`、`trade`、`weight_tier`、`team_join`、`team_leave`、`intro_done`、`dice_roll`、`claim_enter`、`claim_leave`、`claim_denied`、`carry_pickup`、`carry_putdown`、`soulbound_keep`、`sleep_start`、`sleep_end`、`biome_enter`、`structure_enter`、`cave_region_enter`、`first_join` 與 `craft_denied` 讀取 `dimension`、`entity`、`item`、`rank`、`biomes` 與 `caveRegions`。
+- `gate_spent` 讀取 `dimension`、`entity`、`item`、`rank`、`biomes`、`caveRegions` 與 `gate`。以下事件把 `gate` 換成別的鍵，其餘相同：`zone_denied` 讀取 `zone`，`item_lock_hit` 讀取 `lock`，`data_change` 讀取 `data`，`portway_refused` 與 `portway_arrive` 讀取 `portway` 與 `network`。
+- `turn_start` 與 `turn_end` 讀取 `dimension` 與 `group`；`season_change` 讀取 `dimension` 與 `season`。
 - `loot_roll` 讀取 `dimension`、`entity`、`table` 與 `targetType`。
 - `block_interact`、`block_harvest`、`block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 與 `player_login` 讀取所有鍵。
 - `block_click` 讀取 `dimension`、`block`、`item`、`biomes`、`caveRegions` 與 `button`。
@@ -532,13 +580,13 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `entity_tick` 與 `explosion` 讀取 `dimension`、`entity`、`biomes` 與 `caveRegions`；`projectile_hit` 讀取 `dimension`、`entity` 與 `biomes`，其中 `entity` 指的是拋射物。
 - `structure_place`、`structure_respawn` 與 `firework_burst` 讀取 `dimension`、`biomes` 與 `caveRegions`；`environment_change` 與 `level_tick` 讀取 `dimension`。
 - `raid_start`、`raid_wave` 與 `raid_end` 讀取 `dimension` 與 `raid`。
-- `gate_open`、`gate_unlock` 與 `gate_refused` 讀取 `dimension`、`entity`、`item`、`rank`、`biomes`、`caveRegions` 與 `gate`。`portal_lit` 與 `portal_travel` 讀取相同的鍵，另加 `portal`；`portway_activate` 與 `portway_travel` 另加 `portway`；`container_open` 另加 `container`。`container_close` 只讀取 `container`。
+- `gate_open`、`gate_unlock` 與 `gate_refused` 讀取 `dimension`、`entity`、`item`、`rank`、`biomes`、`caveRegions` 與 `gate`。以下事件把 `gate` 換成別的鍵，其餘相同：`portal_lit` 與 `portal_travel` 讀取 `portal`，`portway_activate` 與 `portway_travel` 讀取 `portway`，`container_open` 讀取 `container`。`container_close` 只讀取 `container`。
 - `board_move` 與 `board_end` 讀取 `dimension` 與 `game`；`command_run` 讀取 `dimension` 與 `command`；`advancement` 讀取 `dimension` 與 `advancement`。
 - `mod_event` 讀取 `dimension` 與 `rank`。
-- `server_tick`、`server_started`、`server_stopping`、`round_start`、`round_end` 與資料包自行命名的腳本事件不讀取任何篩選鍵。
+- `server_tick`、`server_started`、`server_stopping`、`round_start`、`round_end` 與資料包自行命名的腳本事件，不讀取任何篩選鍵。
 - `key_press` 讀取 `dimension` 與 `keybind`。
-- `stage_change` 會讀取 `dimension`、`entity`、`item`、`rank`、`biomes`、`caveRegions`、`stage` 與 `change`。
-- `air_click` 會讀取 `dimension`、`item`、`biomes` 與 `caveRegions`。
+- `stage_change` 讀取 `dimension`、`entity`、`item`、`rank`、`biomes`、`caveRegions`、`stage` 與 `change`。
+- `air_click` 讀取 `dimension`、`item`、`biomes` 與 `caveRegions`。
 
 `rank` 接受等級定義的鍵，或鍵的清單，事件所涉及的實體帶有其中任一等級時即符合。沒有命名空間的鍵採用篩選器所在資料包檔案的命名空間。沒有等級的實體所觸發的事件永遠不會符合含 `rank` 的篩選器。`rdpl.rank(entity)` 會以文字形式給腳本相同的鍵，對沒有等級的實體則為空字串。
 
@@ -554,11 +602,11 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - 除非 `every` 另有設定，`player_tick` 與 `server_tick` 每 20 刻執行一次。
 - 被取消的 `projectile_hit` 會讓拋射物繼續飛行：它不會被移除、不造成傷害，也不會插入目標。事件會針對拋射物穿過的每一個實體或方塊各執行一次；同一目標內之後的 tick 會被取消，且不會再次執行。厚牆會針對拋射物穿越的每一個方塊各執行一次。
 - `server_tick` 對伺服器執行一次（不是每位玩家一次），以主世界的時鐘為準，且沒有玩家。
-- `detector_change` 在世界刻結束時觸發，即方塊的 `powered` 狀態改變之後。`state` 是翻轉後偵測器的狀態，`powered` 是新的值。它沒有玩家，也無法取消，因此需要玩家的 `runs` 會被拒絕。放在已有供電處的偵測器，不會為原本已有的供電而觸發。
+- `detector_change` 在世界刻結束時觸發，即方塊的 `powered` 狀態改變之後。`state` 是翻轉後偵測器的狀態，`powered` 是新的值。它沒有玩家，也無法取消，因此 `runs` 中的卡片或對話框需要 `runsFor` 為 `everyone`、`dimension` 或 `claim`。放在已有供電處的偵測器，不會為原本已有的供電而觸發。
 
 較新種類（`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`）的腳本若失敗或超過時間限制，會被關閉直到下次重新載入，日誌會顯示 `Script <name> is turned off until the next reload`。較舊種類的腳本則照常執行。
 
-`loot_drop` 中的 `drops` 是生物掉落物的清單，在 `loot_roll` 中則是該戰利品表擲出的清單，方法相同：
+`loot_drop` 中的 `drops` 是生物掉落物的清單，在 `loot_roll` 中則是該戰利品表擲出的清單，方法相同。32 個堆疊的上限以每次擲骰計算，錯誤訊息為 `A loot_roll script can add at most 32 stacks`。方法如下：
 
 - `drops.size()` 回傳清單中的堆疊數。
 - `drops.stack(index)` 回傳該索引處的物品堆疊。
@@ -566,13 +614,13 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `drops.clear()` 移除全部。
 - `drops.add(item, count)` 新增一個堆疊，會出現在生物死亡的位置。
 
-每次死亡，腳本最多只能新增 32 個堆疊。超過時，腳本會以錯誤 `A loot_drop script can add at most 32 stacks` 停止。未知的物品或小於 1 的數量，會以 `Unknown item` 停止。兩者都會和其他腳本錯誤一樣記錄到日誌。`loot_roll` 的 32 個堆疊上限是每次擲骰計算，超過時錯誤為 `A loot_roll script can add at most 32 stacks`。
+每次死亡，腳本最多只能新增 32 個堆疊。超過時，腳本會以錯誤 `A loot_drop script can add at most 32 stacks` 停止。未知的物品或小於 1 的數量，會以 `Unknown item` 停止。兩者都會和其他腳本錯誤一樣記錄到日誌。
 
 `targetType` 為 `chest`、`block`、`entity`、`fishing`、`gift`、`barter` 或 `archaeology` 其中之一，取自被擲骰戰利品表路徑的開頭。路徑為其他開頭的表，其類型為 `other`。
 
 `mod_event` 讓腳本監聽其他模組或遊戲本身的事件，依類別名稱指定。請把完整類別名稱放在 `class`。腳本只在伺服器執行緒上執行，並在事件實體或世界所在的世界中執行；若事件兩者皆無，則在主世界中執行。由腳本本身引發的同類別事件，不會再次執行它。腳本會取得 `rdpl`、`event`（事件物件）與 `player`（事件相關的玩家，若無則為 `null`）。`every` 與其他鍵的作用與其他事件相同。事件可以取消時，`"cancel"` 的結果會取消該事件。
 
-只有完全相同的類別才算，除非 `subclasses` 為 `true`。設定後，延伸該類別的任何類別之事件也會觸發腳本，且日誌行的結尾會加上 `, and every event that extends it`。在以下情況下，項目會被忽略，日誌會說明原因：
+只有完全相同的類別才算，除非 `subclasses` 為 `true`。設定後，延伸 `class` 的任何類別之事件也會觸發腳本，且日誌行的結尾會加上 `, and every event that extends it`。在以下情況下，項目會被忽略，日誌會說明原因：
 
 - 缺少 `class`（`a mod_event needs a class`）
 - 類別不存在（`the class <name> was not found`）
@@ -606,25 +654,25 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 伺服器啟動前尚未載入的類別，或尚無值的欄位，不是錯誤：該項目會等待，並在伺服器啟動後再試一次。伺服器啟動後的重新載入若遇到同樣的情況，會立即被拒絕。重新載入時，已有監聽器的 hook 不會再註冊第二個監聽器。
 
-| 情況                                 | 日誌行                                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| 伺服器啟動前尚未就緒                 | `<id>: mod_event hook <key> is not ready yet, trying again when the server has started`                      |
-| 首次註冊一個監聽器                   | `<id>: mod_event hook registered one listener through <key>`                                                 |
-| 每次載入項目                         | `<id>: mod_event hook <key> runs its script when the mod calls the listener`                                 |
-| 類別遺失                             | `<id>: hook class <class> was not found, ignoring it`                                                        |
-| 欄位遺失                             | `<id>: hook field <field> was not found in <class>, ignoring it`                                             |
-| 欄位無法讀取                         | `<id>: hook field <field> could not be read: <error>, ignoring it`                                           |
-| 欄位沒有值                           | `<id>: hook field <field> of <class> has no value, ignoring it`                                              |
-| 方法遺失                             | `<id>: hook method <method> was not found in <class>, ignoring it`                                           |
-| 多載                                 | `<id>: hook method <method> has <n> overloads in <class>, name one as <method>(Type), ignoring it`           |
-| 非靜態且未指定欄位                   | `<id>: hook method <method> is not static and the hook names no field, ignoring it`                          |
-| 參數數量錯誤                         | `<id>: hook method <method> must take exactly one parameter, it takes <n>, ignoring it`                      |
-| 參數不是介面                         | `<id>: hook refused: <class>.<method> takes <type>, which is not an interface, ignoring it`                  |
-| 模組的呼叫失敗                       | `<id>: the mod_event hook call <key> failed: <error>`                                                        |
-| 在非 `mod_event` 的事件上使用 `hook` | `<id>: hook is only read for a mod_event, ignoring the entry`                                                |
-| 同時使用 `hook` 與 `class`           | `<id>: a mod_event takes a class or a hook, not both, ignoring it`                                           |
-| 缺少 `class` 或 `method`             | `<id>: a hook needs a class and a method, ignoring it`                                                       |
-| 佇列已滿                             | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`，每次爆發記錄一次 |
+| 情況                        | 日誌行                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 伺服器啟動前尚未就緒        | `<id>: mod_event hook <key> is not ready yet, trying again when the server has started`                      |
+| 首次註冊一個監聽器          | `<id>: mod_event hook registered one listener through <key>`                                                 |
+| 每次載入項目                | `<id>: mod_event hook <key> runs its script when the mod calls the listener`                                 |
+| 類別遺失                    | `<id>: hook class <class> was not found, ignoring it`                                                        |
+| 欄位遺失                    | `<id>: hook field <field> was not found in <class>, ignoring it`                                             |
+| 欄位無法讀取                | `<id>: hook field <field> could not be read: <error>, ignoring it`                                           |
+| 欄位沒有值                  | `<id>: hook field <field> of <class> has no value, ignoring it`                                              |
+| 方法遺失                    | `<id>: hook method <method> was not found in <class>, ignoring it`                                           |
+| 多載                        | `<id>: hook method <method> has <n> overloads in <class>, name one as <method>(Type), ignoring it`           |
+| 非靜態且未指定欄位          | `<id>: hook method <method> is not static and the hook names no field, ignoring it`                          |
+| 參數數量錯誤                | `<id>: hook method <method> must take exactly one parameter, it takes <n>, ignoring it`                      |
+| 參數不是介面                | `<id>: hook refused: <class>.<method> takes <type>, which is not an interface, ignoring it`                  |
+| 模組的呼叫失敗              | `<id>: the mod_event hook call <key> failed: <error>`                                                        |
+| 在其他事件類型上使用 `hook` | `<id>: hook is only read for a mod_event, ignoring the entry`                                                |
+| 同時使用 `hook` 與 `class`  | `<id>: a mod_event takes a class or a hook, not both, ignoring it`                                           |
+| 缺少 `class` 或 `method`    | `<id>: a hook needs a class and a method, ignoring it`                                                       |
+| 佇列已滿                    | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`，每次爆發記錄一次 |
 
 在這些日誌行中，`<id>` 為資源包命名空間與項目檔案，`<key>` 為類別、欄位（若有）與方法，寫成 `class.field#method`，例如 `mymod.api.MyBus.INSTANCE#register`。
 
@@ -684,9 +732,12 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `runs`     | 否   | 文字         | 無     | 按下時為玩家開始，寫法與腳本事件的 `runs` 相同：函式、`card:<id>`、`dialog:<id>` 或 `command:<line>`                                                          |
 | `cooldown` | 否   | 整數，刻     | `0`    | 同一按鍵兩次按下之間的最短時間。小於 `0` 的值視為 `0`                                                                                                         |
 | `command`  | 否   | 小寫名稱     | 無     | 指令的名稱，由小寫字母、數字與底線組成。需要 `runs` 為函式，否則指令會寫入日誌並捨棄，按鍵綁定仍可使用                                                        |
+| `when`     | 否   | 物件         | 無     | 與其他檔案相同的條件，如同對話的 `when`，在送出按鍵前於用戶端檢查。也可接受 `script` 或 `scriptFile`，並以真值結果為準                                        |
 | `requires` | 否   | 字串清單     | 無     | 必須存在的模組 ID、資源包命名空間或 `config:` 選項，與任何定義相同                                                                                            |
 
 沒有 `key` 或沒有 `name` 的檔案會寫入日誌並被忽略。
+
+`when`，或回傳假值的 `script`，會在送出按鍵前於用戶端檢查，未達成時不會送出任何東西。`when` 含有僅限伺服器的鍵時，整個檔案會被忽略。重新載入時若預設按鍵或類別已改變，玩家自行設定的按鍵仍會保留。被重新命名或移除的按鍵綁定仍會列出，但在重新啟動前不會有任何作用。重複的 `name` 會被拒絕並報錯。
 
 ### 模組名稱檔
 
@@ -729,10 +780,15 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 在 `value` 與 `max` 中，整個值為 `{name}` 時會讀取該名稱的同步數字。在 `text` 中，`{name}` 會被替換為同步值，而 `{name|fallback}` 在未設定任何值時顯示備用文字。
 
-RDPL 內建四個值，部件可像同步值一樣在 `value`、`max` 與 `text` 中依名稱讀取它們。檔案的 `show` 檢查看不到這些值：
+這些值是內建的，部件可像同步值一樣在 `value`、`max` 與 `text` 中依名稱讀取它們。檔案的 `show` 檢查看不到這些值：
 
 | 名稱            | 值                                                                                  |
 | --------------- | ----------------------------------------------------------------------------------- |
+| `weight`        | 攜帶的重量，依物品重量規則計算，即重量條所計算的數值                                |
+| `weight_max`    | 玩家的重量上限，含加成                                                              |
+| `season`        | 目前季節的名稱，為文字                                                              |
+| `day`           | 世界的天數                                                                          |
+| `hunger`        | 玩家的飽食度，從 0 到 20                                                            |
 | `screen_width`  | 螢幕的寬度，以 GUI 縮放後的像素計                                                   |
 | `screen_height` | 螢幕的高度，以 GUI 縮放後的像素計                                                   |
 | `mouse_x`       | 滑鼠的水平位置，以 GUI 縮放後的像素計。沒有畫面開啟時，滑鼠讀取為螢幕中央           |
@@ -767,6 +823,7 @@ RDPL 內建四個值，部件可像同步值一樣在 `value`、`max` 與 `text`
 | `notStage` | 否   | 階段名稱，或清單              | 無     | 用戶端持有任一所列階段時隱藏                                                                                              |
 | `holds`    | 否   | 物品 ID、`#` 標籤或 `*`       | 無     | 只在主手或副手持有符合的物品時顯示                                                                                        |
 | `screen`   | 否   | `none`、`any`，或畫面類別名稱 | any    | `none` 只在沒有開啟任何畫面時顯示，`any` 只在有開啟畫面時顯示。類別名稱（例如 `InventoryScreen`）會比對該畫面，不分大小寫 |
+| `when`     | 否   | 物件                          | 無     | 條件與[用戶端事件](#用戶端事件)相同。僅限伺服器的鍵會記錄一則錯誤並被忽略，其他鍵仍會計入                                 |
 
 部件鍵。每個部件都接受 `type`（必填）、`x`、`y`（整數，預設 `0`）與 `alpha`（0 到 1，預設 `1`）：
 
@@ -825,34 +882,35 @@ RDPL 內建四個值，部件可像同步值一樣在 `value`、`max` 與 `text`
 
 `hud_draw` 不是獨立的種類：它是 HUD 檔中的腳本部件，見 [HUD 腳本](#hud-腳本)。`screen_close` 在載入時會以 `not available on this version yet` 被拒絕。
 
-用戶端事件可接受 `filter`，其中有 `dimension`，`tooltip` 另可用 `item`，`block_highlight` 另可用 `block` 與 `item`。`every` 只在 `client_tick` 上計算；用在其他種類時會寫入日誌並忽略。
+用戶端事件可接受 `filter`，其中有 `dimension`。`tooltip` 另可用 `item` 與 `food`，`block_highlight` 另可用 `block`、`item` 與 `food`。`every` 只在 `client_tick` 上計算；用在其他種類時會寫入日誌並忽略。
 
 用戶端事件的鍵：
 
-| 鍵           | 必填                | 值                       | 預設      | 作用                                                                                                    |
-| ------------ | ------------------- | ------------------------ | --------- | ------------------------------------------------------------------------------------------------------- |
-| `requires`   | 否                  | 字串清單                 | 無        | 必須存在的模組 ID、資源包命名空間或 `config:` 選項                                                      |
-| `event`      | 是                  | 上表十種事件種類之一     | 無        | 事件種類。未知或缺少的種類會寫入日誌，且該項目被忽略                                                    |
-| `every`      | 否                  | 整數刻，至少為 1         | `20`      | 用戶端刻之間的執行間隔，只用於 `client_tick`                                                            |
-| `filter`     | 否                  | 物件                     | 全部      | 上述的篩選鍵                                                                                            |
-| `when`       | 否                  | 物件                     | 無        | 用戶端可測試的條件。用戶端無法讀取的鍵會拒絕該項目，日誌會寫出此鍵（見下方）                            |
-| `show`       | 否                  | HUD 檔 ID 清單           | 無        | 再次顯示這些 HUD 元素，例如 `mypack:mana`                                                               |
-| `hide`       | 否                  | HUD 檔 ID 清單           | 無        | 隱藏這些 HUD 元素，直到同一 ID 的 `show` 執行為止                                                       |
-| `sound`      | 否                  | 音效事件 ID              | 無        | 在 UI 類別中播放此音效，不帶位置。未註冊的 ID 會寫入日誌一次，且不播放任何聲音                          |
-| `volume`     | 否                  | 數字                     | `1.0`     | 音效的音量                                                                                              |
-| `pitch`      | 否                  | 數字                     | `1.0`     | 音效的音調                                                                                              |
-| `line`       | `debug_text` 必填   | 含 `{name}` 佔位符的文字 | 無        | 加入 F3 畫面的行。只允許用於 `debug_text`，且在該種類中必填                                             |
-| `side`       | 否                  | `left` 或 `right`        | `left`    | 這行放在 F3 畫面的哪一欄。只用於 `debug_text`                                                           |
-| `color`      | 否                  | 十六進位顏色             | `#000000` | 方框的顏色。只用於 `block_highlight`                                                                    |
-| `alpha`      | 否                  | 0 到 1 的數字            | `0.4`     | 方框的透明度。只用於 `block_highlight`                                                                  |
-| `script`     | 否                  | 文字                     | 無        | 要執行的行內 JavaScript，見 [用戶端腳本](#用戶端腳本)。不可與 `scriptFile` 同時使用                     |
-| `scriptFile` | 否                  | 路徑                     | 無        | `scripts/` 下同一命名空間中的路徑，以 `.js` 結尾                                                        |
-| `key`        | `key_press` 必要    | 按鍵綁定 ID              | 無        | 項目所監聽的按鍵綁定，例如 `mypack:board`。只用於 `key_press`                                           |
-| `class`      | `client_event` 必要 | 文字                     | 無        | 要監聽的事件類別完整名稱，與 `mod_event` 相同。只用於 `client_event`                                    |
-| `bus`        | 否                  | `forge`                  | `forge`   | 該類別發出所在的事件匯流排，只接受 `forge`；其他匯流排會寫入日誌，且該項目被忽略。只用於 `client_event` |
-| `subclasses` | 否                  | 布林值                   | `false`   | `true` 時，也會對所有繼承 `class` 的事件類別執行該項目。只用於 `client_event`                           |
+| 鍵           | 必填                | 值                                             | 預設      | 作用                                                                                                    |
+| ------------ | ------------------- | ---------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------- |
+| `requires`   | 否                  | 字串清單                                       | 無        | 必須存在的模組 ID、資源包命名空間或 `config:` 選項                                                      |
+| `event`      | 是                  | 上表十種事件種類之一                           | 無        | 事件種類。未知或缺少的種類會寫入日誌，且該項目被忽略                                                    |
+| `every`      | 否                  | 整數刻，至少為 1                               | `20`      | 用戶端刻之間的執行間隔，只用於 `client_tick`                                                            |
+| `filter`     | 否                  | 物件                                           | 全部      | 上述的篩選鍵                                                                                            |
+| `when`       | 否                  | 物件                                           | 無        | 用戶端可測試的條件。用戶端無法讀取的鍵會拒絕該項目，日誌會寫出此鍵（見下方）                            |
+| `show`       | 否                  | HUD 檔 ID 清單                                 | 無        | 再次顯示這些 HUD 元素，例如 `mypack:mana`                                                               |
+| `hide`       | 否                  | HUD 檔 ID 清單                                 | 無        | 隱藏這些 HUD 元素，直到同一 ID 的 `show` 執行為止                                                       |
+| `sound`      | 否                  | 音效事件 ID                                    | 無        | 在 UI 類別中播放此音效，不帶位置。未註冊的 ID 會寫入日誌一次，且不播放任何聲音                          |
+| `volume`     | 否                  | 數字                                           | `1.0`     | 音效的音量                                                                                              |
+| `pitch`      | 否                  | 數字                                           | `1.0`     | 音效的音調                                                                                              |
+| `line`       | `debug_text` 必填   | 含 `{name}` 佔位符的文字                       | 無        | 加入 F3 畫面的行。只允許用於 `debug_text`，且在該種類中必填                                             |
+| `side`       | 否                  | `left` 或 `right`                              | `left`    | 這行放在 F3 畫面的哪一欄。只用於 `debug_text`                                                           |
+| `color`      | 否                  | 十六進位顏色                                   | `#000000` | 方框的顏色。只用於 `block_highlight`                                                                    |
+| `alpha`      | 否                  | 0 到 1 的數字                                  | `0.4`     | 方框的透明度。只用於 `block_highlight`                                                                  |
+| `script`     | 否                  | 文字                                           | 無        | 要執行的行內 JavaScript，見 [用戶端腳本](#用戶端腳本)。不可與 `scriptFile` 同時使用                     |
+| `scriptFile` | 否                  | 路徑                                           | 無        | `scripts/` 下同一命名空間中的路徑，以 `.js` 結尾                                                        |
+| `key`        | `key_press` 必要    | 按鍵綁定 ID                                    | 無        | 項目所監聽的按鍵綁定，例如 `mypack:board`。只用於 `key_press`                                           |
+| `class`      | `client_event` 必要 | 文字                                           | 無        | 要監聽的事件類別完整名稱，與 `mod_event` 相同。只用於 `client_event`                                    |
+| `priority`   | 否                  | `highest`、`high`、`normal`、`low` 或 `lowest` | `low`     | 監聽此事件時所用的優先順序。僅用於 `client_event`                                                       |
+| `bus`        | 否                  | `forge`                                        | `forge`   | 該類別發出所在的事件匯流排，只接受 `forge`；其他匯流排會寫入日誌，且該項目被忽略。只用於 `client_event` |
+| `subclasses` | 否                  | 布林值                                         | `false`   | `true` 時，也會對所有繼承 `class` 的事件類別執行該項目。只用於 `client_event`                           |
 
-用戶端無法讀取的每個 `when` 鍵都會使項目被拒絕，日誌會寫出該鍵的名稱：`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`，以及隊伍、計分與飲食的鍵。此類項目會寫入如下日誌：`when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`。其餘的 `when` 鍵與伺服器端相同。帶有 `script` 的 `when` 同樣會被拒絕：`a client event cannot use a when script, ignoring the entry`。
+用戶端可以測試 biomes、dimension、時鐘鍵、season、environments、advancement、gameMode、worn、holds、data、階段標籤、team、notTeam、anyTeam 與 dietAtLeast。它無法測試 structures、caveRegions、gate、portway、network、via，以及搭配 scoreAtLeast、luckAtLeast 或 luckAtMost 的 objective；使用其中任何一項的項目都會被略過並報錯。此類項目會記錄為：`when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`。其餘的 `when` 鍵與伺服器端相同。帶有 `script` 的 `when` 同樣會被拒絕：`a client event cannot use a when script, ignoring the entry`。
 
 #### 用戶端腳本
 
@@ -1036,7 +1094,7 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `player`                                             | 玩家；事件沒有玩家時為 `null`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `level`                                              | 世界                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `runCommand(command)`                                | 以玩家身分執行指令；沒有玩家時，在世界出生點以權限等級 2 執行。成功時回傳 `true`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `give(item, count)`                                  | 給予玩家指定數量的該物品                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `give(item, count)`                                  | 給予玩家 `count` 數量的該物品                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `actionbar(text)`                                    | 在玩家的動作列上顯示文字。沒有玩家時不做任何事                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `cooldown(item, time)`                               | 讓玩家的該物品進入冷卻，持續指定的時間，可以是刻數，或如 `"500ms"`、`"1.5s"` 的文字（見 `schedule`）。沒有玩家時不做任何事；未知的物品，或時間既不是數字也不是此類文字，都會拋出腳本錯誤，無論是否有玩家                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `card(id, "key=value", ...)`                         | 以其參數觸發一張卡片。卡片 id 未知或沒有玩家時回傳 `false`，其餘情況回傳 `true`。不是 `key=value` 格式的參數會被丟棄                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -1049,12 +1107,14 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `syncAll(name, value)`                               | 對世界做相同的事                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `unsync(name)`                                       | 移除玩家的值；若事件沒有玩家，則移除世界的值。有值可移除時回傳 `true`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `synced(name)`                                       | 讀取同步值：先是玩家自己的值，其次是世界的值，最後是預設值。事件沒有玩家時，則為世界的值，否則為預設值。都沒有設定時回傳 `null`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `hasStage(tag)`, `addStage(tag)`, `removeStage(tag)` | 檢查、新增或移除階段，此版本的階段一律是玩家身上的標籤（見[資源包選項](02-how-packs-work.md#資源包選項)）。沒有玩家時，`hasStage` 回傳 `false`，另外兩者不做任何事                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `hasStage(tag)`, `addStage(tag)`, `removeStage(tag)` | 檢查、新增或移除階段，此版本的階段一律是玩家身上的標籤（見[資源包選項](02-how-packs-work.md#資源包選項)）。沒有玩家時，`hasStage` 回傳 `false`，另外兩者不做任何事。資源包設定的標籤會在死亡後保留                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `teamMembers()`                                      | 玩家所在隊伍中在線上玩家的唯讀清單。沒有玩家時為空                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `score(objective)`, `setScore(objective, value)`     | 讀取或設定玩家在某計分板目標上的分數。沒有玩家時，`score` 回傳 0，`setScore` 不做任何事。目標未知時 `setScore` 會拋出腳本錯誤                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `hasAdvancement(id)`                                 | 玩家擁有該進度時回傳 `true`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `world.scan(player, match)`                          | 統計玩家物品欄及其中潛影盒內符合的物品數量。`match` 為物品 id、`#` 形式，或接收每個堆疊的函式                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `world.scanAt(x, y, z, match)`                       | 同樣的統計，用於該位置的容器方塊                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `world.capability(x, y, z, type)`                    | 該位置方塊對 `"items"`、`"fluids"` 或 `"energy"` 的處理器，來自 NeoForge 的傳輸 API（`Capabilities.Item.BLOCK`、`Fluid.BLOCK` 或 `Energy.BLOCK`），查詢時不指定面。方塊未載入、沒有該處理器，或類型為其他字串時，回傳 `null`                                                                                                                                                                                                                                                                                                                                                                                   |
+| `claimAt(pos)`                                       | 該位置領地擁有者的名稱，否則為空字串                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `world.placeStructure(template, x, y, z)`            | 在該位置放置結構範本。沒有該範本時回傳 `false`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `world.summon(id, x, y, z, nbt)`                     | 在該位置生成實體，可選擇附帶 NBT。NBT 有誤會拋出腳本錯誤（`Bad entity NBT`），實體無法建立時回傳 `false`。NBT 為空時，生物也會經過遊戲一般的生成初始化（`finalizeSpawn`）                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `run(kind, id, args)`                                | 為玩家啟動一張卡片、對話、閘門、指令、回合或區域。`args` 是一個物件，內含卡片會取得的 `key` 與 `value` 配對；其他種類會忽略它。套件沒有該 id，或需要玩家而玩家不存在時，回傳 false 並記錄原因。其他種類會記錄 `A script runs the kind <kind>, which is not card, dialog, gate, command, round or zone, so nothing is started`，且不啟動任何東西                                                                                                                                                                                                                                                                |
@@ -1077,6 +1137,10 @@ rdpl.schedule(40, function () { rdpl.sound("minecraft:block.note_block.pling"); 
 | `player`、`level`                   | 用戶端自己的玩家與世界，僅供讀取。`client_start` 與 `client_logout` 的 `player` 為 `null`                         |
 | `synced(name)`                      | 伺服器送給此用戶端的同步值，未設定時為 `null`                                                                     |
 | `memory()`                          | 為整個用戶端保留的一張映射表，所有用戶端腳本共用。重新載入與離開世界時會清空                                      |
+| `chat(text)`                        | 在聊天中印出一行，只有此玩家看得到                                                                                |
+| `stage(tag)`                        | 用戶端持有該階段時為 true，否則為 false                                                                           |
+| `season()`                          | 伺服器最後傳送給此用戶端的季節名稱                                                                                |
+| `weight()`                          | 伺服器最後傳送給此用戶端的攜帶重量                                                                                |
 | `keyDown(key)`                      | 該鍵被按住時為 true，名稱使用按鍵綁定檔所用的形式，例如 `key.keyboard.left.shift`。未知名稱會回傳 false           |
 | `actionbar(text)`                   | 在動作列上顯示文字                                                                                                |
 | `toast(title, text)`                | 以該標題與文字顯示 toast                                                                                          |
@@ -1128,6 +1192,7 @@ rdpl.schedule(40, function () { rdpl.sound("minecraft:block.note_block.pling"); 
 | `tickBudgetMs`          | 毫秒，`0` 表示無上限    | `0`     | 所有腳本在一個伺服器刻中合計可用的時間上限。超過時，將開始的腳本執行會等到下一刻，到期的排程函式則在佇列中等候                                                                                                                                   |
 | `maxScheduledPerScript` | 整數，`0` 表示無上限    | `0`     | 一個腳本同時可等候的排程函式數量。超出的會被丟棄                                                                                                                                                                                                 |
 | `respectClaims`         | `true` 或 `false`       | `false` | `true`：`placeStructure`、`summon`，以及 `capability` 與 `scanAt` 的位置形式，會拒絕位於腳本玩家不得建造之領地內的地點。沒有玩家時，任何領地都會拒絕。`false` 忽略領地                                                                           |
+| `stopOnCancel`          | `true` 或 `false`       | `true`  | `true`：`mod_event` 或 hook 項目會在第一次取消時停止其事件。`false`：其餘項目仍會執行。其他所有事件一律在第一次取消時停止                                                                                                                        |
 
 ## 控制層
 

@@ -5,8 +5,10 @@ import mctmods.resourcedatapackloader.common.recipes.RecipeSelector;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.common.viewer.ViewerDef;
+import mctmods.resourcedatapackloader.common.viewer.ViewerDrops;
 import mctmods.resourcedatapackloader.common.viewer.ViewerFiles;
 import mctmods.resourcedatapackloader.common.viewer.ViewerResolve;
+import mctmods.resourcedatapackloader.common.viewer.ViewerWorld;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 
@@ -14,18 +16,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.ingredients.IIngredientSupplier;
 import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IRecipeManager;
+import mezz.jei.api.recipe.RecipeIngredientRole;
+import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
 import mezz.jei.api.runtime.IIngredientManager;
@@ -43,8 +50,15 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 @SuppressWarnings("unused") @JeiPlugin public final class JEIViewer implements IModPlugin {
     private static final Identifier UID = ResourceDataPackLoader.id("viewer");
+    private final List<JEIWorldCategory> world = new ArrayList<>();
 
     @Override @Nonnull public Identifier getPluginUid() { return UID; }
+
+    @Override public void registerCategories(@Nonnull IRecipeCategoryRegistration registration) {
+        world.clear();
+        for (ViewerWorld.Category category : ViewerWorld.categories()) { world.add(new JEIWorldCategory(registration.getJeiHelpers().getGuiHelper(), category)); }
+        for (JEIWorldCategory category : world) { registration.addRecipeCategories(category); }
+    }
 
     @Override public void registerItemSubtypes(@Nonnull ISubtypeRegistration registry) {
         for (ViewerDef def : ViewerFiles.all()) {
@@ -57,15 +71,22 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
     @Override public void registerRecipes(@Nonnull IRecipeRegistration registration) {
         IIngredientManager ingredients = registration.getIngredientManager();
+        for (JEIWorldCategory category : world) { registration.addRecipes(category.getRecipeType(), category.category().recipes()); }
         for (ViewerDef def : ViewerFiles.all()) {
             for (ViewerDef.Info info : def.info()) {
                 List<ItemStack> stacks = stacks(ingredients, def.key(), info.items());
                 if (!stacks.isEmpty()) { registration.addItemStackInfo(stacks, Component.translatable(info.text())); }
             }
         }
+        if (ViewerFiles.all().stream().anyMatch(def -> def.extras().drops())) {
+            for (Map.Entry<ItemStack, List<String>> page : ViewerDrops.pages().entrySet()) { registration.addItemStackInfo(page.getKey(), page.getValue().stream().map(Component::literal).toArray(Component[]::new)); }
+        }
     }
 
     @Override public void registerRecipeCatalysts(@Nonnull IRecipeCatalystRegistration registration) {
+        for (JEIWorldCategory category : world) {
+            for (ItemStack stack : category.category().catalysts()) { registration.addCraftingStation(category.getRecipeType(), stack); }
+        }
         for (ViewerDef def : ViewerFiles.all()) {
             for (ViewerDef.Catalyst catalyst : def.catalysts()) {
                 Identifier uid = Identifier.tryParse(catalyst.category());
@@ -85,8 +106,9 @@ import net.neoforged.neoforge.fluids.FluidStack;
         int hidden = 0;
         List<ItemStack> added = new ArrayList<>();
         for (ViewerDef def : ViewerFiles.all()) {
-            hidden += JEIDisabled.hideCategories(runtime.getRecipeManager(), def.categories(), "Viewer file " + def.key());
+            hidden += JEIDisabled.hideCategories(runtime.getRecipeManager(), categories(runtime.getRecipeManager(), def), "Viewer file " + def.key());
             if (def.recipes() != null) { hidden += hideRecipes(runtime.getRecipeManager(), def.key(), def.recipes()); }
+            if (def.recipes() != null && def.extras().anyCategory()) { hidden += hideAnyCategory(runtime.getRecipeManager(), def.recipes()); }
             if (!def.groups().isEmpty()) { ContentLog.LOGGER.error("Viewer file {} lists groups, which JEI has no API for, so they are not shown", def.key()); }
             hideItems(ingredients, def);
             hideFluids(ingredients, def);
@@ -98,6 +120,33 @@ import net.neoforged.neoforge.fluids.FluidStack;
         }
         if (!added.isEmpty()) { ingredients.addIngredientsAtRuntime(VanillaTypes.ITEM_STACK, added); }
         if (hidden > 0) { Summary.info("viewer_hidden", "Hid " + hidden + " JEI recipe(s) and category/categories for viewer files"); }
+    }
+
+    private static List<String> categories(IRecipeManager recipes, ViewerDef def) {
+        if (!ViewerResolve.everyType(def)) { return def.categories(); }
+        List<String> every = recipes.createRecipeCategoryLookup().get().map(category -> category.getRecipeType().getUid().toString()).toList();
+        return def.categories().stream().flatMap(name -> "*".equals(name) ? every.stream() : Stream.of(name)).toList();
+    }
+
+    private static int hideAnyCategory(IRecipeManager recipes, RecipeSelector selector) {
+        int hidden = 0;
+        for (IRecipeCategory<?> category : recipes.createRecipeCategoryLookup().get().toList()) {
+            if (!RecipeTypes.CRAFTING.equals(category.getRecipeType())) { hidden += hideEntries(recipes, category, selector); }
+        }
+        return hidden;
+    }
+
+    private static <T> int hideEntries(IRecipeManager recipes, IRecipeCategory<T> category, RecipeSelector selector) {
+        List<T> hide = recipes.createRecipeLookup(category.getRecipeType()).get().filter(recipe -> {
+            IIngredientSupplier held = recipes.getRecipeIngredients(category, recipe);
+            return selector.selectsAnyEntry(items(held, RecipeIngredientRole.INPUT), items(held, RecipeIngredientRole.OUTPUT));
+        }).toList();
+        if (!hide.isEmpty()) { recipes.hideRecipes(category.getRecipeType(), hide); }
+        return hide.size();
+    }
+
+    private static List<ItemStack> items(IIngredientSupplier held, RecipeIngredientRole role) {
+        return held.getIngredients(role).stream().flatMap(ingredient -> ingredient.getItemStack().stream()).toList();
     }
 
     private static int hideRecipes(IRecipeManager recipes, Identifier key, RecipeSelector selector) {
@@ -113,6 +162,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
         if (def.hideItems().isEmpty()) { return; }
         ItemSelection selection = new ItemSelection("Viewer hide_items", "hides");
         selection.readNames(def.hideItems(), def.key());
+        selection.placing(def.withPlacedForm());
         selection.unknown();
         List<ItemStack> hide = ingredients.getAllIngredients(VanillaTypes.ITEM_STACK).stream().filter(selection::matches).toList();
         if (!hide.isEmpty()) { JEIViewerExtras.remove(ingredients, VanillaTypes.ITEM_STACK, hide); }

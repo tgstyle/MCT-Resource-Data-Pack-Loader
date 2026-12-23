@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentFenceBlock extends FenceBlock {
+public class ContentFenceBlock extends FenceBlock {
     private final BlockDef def;
 
     public ContentFenceBlock(BlockDef def, Properties properties) {

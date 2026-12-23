@@ -24,7 +24,10 @@ public final class Generators {
     public static void registry() { run(GeneratorFile.Pass.REGISTRY, file -> GeneratorSelect.matches(file, NO_TAGS)); }
 
     public static void assets() {
-        if (FMLEnvironment.getDist() != Dist.CLIENT) { return; }
+        if (FMLEnvironment.getDist() != Dist.CLIENT) {
+            if (!settled) { run(GeneratorFile.Pass.ASSETS, file -> GeneratorSelect.matches(file, NO_TAGS), true); }
+            return;
+        }
         run(GeneratorFile.Pass.ASSETS, file -> GeneratorSelect.matches(file, NO_TAGS));
         settle();
     }
@@ -33,6 +36,7 @@ public final class Generators {
         run(GeneratorFile.Pass.TAGS, file -> GeneratorSelect.matches(file, tags));
         run(GeneratorFile.Pass.RECIPES, recipes);
         if (FMLEnvironment.getDist() != Dist.CLIENT) { settle(); }
+        GeneratorFiles.reset();
     }
 
     public static void publish() {
@@ -43,6 +47,7 @@ public final class Generators {
 
     public static void rerun() {
         if (!settled) { return; }
+        GeneratorFiles.reset();
         registry();
         assets();
         Set<String> differ = GeneratorStore.changedSinceStartup();
@@ -57,8 +62,10 @@ public final class Generators {
         GeneratorStore.snapshotStartup();
     }
 
-    private static void run(GeneratorFile.Pass pass, Function<GeneratorFile, List<Map<String, String>>> matcher) {
-        boolean cleared = GeneratorStore.clear(pass);
+    private static void run(GeneratorFile.Pass pass, Function<GeneratorFile, List<Map<String, String>>> matcher) { run(pass, matcher, false); }
+
+    private static void run(GeneratorFile.Pass pass, Function<GeneratorFile, List<Map<String, String>>> matcher, boolean dry) {
+        boolean cleared = !dry && GeneratorStore.clear(pass);
         int written = 0;
         int generators = 0;
         int skipped = 0;
@@ -66,18 +73,18 @@ public final class Generators {
             if (file.pass() != pass) { continue; }
             generators++;
             for (Map<String, String> match : matcher.apply(file)) {
-                int made = produce(file, match);
+                int made = produce(file, match, dry);
                 if (made < 0) { skipped++; }
                 else { written += made; }
             }
         }
-        ContentLog.LOGGER.info("Generators {} pass: {} file(s) from {} generator(s), {} skipped", pass.name().toLowerCase(Locale.ROOT), written, generators, skipped);
-        if (written == 0 && !cleared) { return; }
+        ContentLog.LOGGER.info("Generators {} pass{}: {} file(s) from {} generator(s), {} skipped", pass.name().toLowerCase(Locale.ROOT), dry ? " (checked, not stored)" : "", written, generators, skipped);
+        if (dry || written == 0 && !cleared) { return; }
         if (pass == GeneratorFile.Pass.TAGS || pass == GeneratorFile.Pass.RECIPES) { pending = true; }
         else { PackManager.get().reindex(); }
     }
 
-    private static int produce(GeneratorFile file, Map<String, String> match) {
+    private static int produce(GeneratorFile file, Map<String, String> match, boolean dry) {
         String prefix = file.alias();
         int made = 0;
         for (Map.Entry<String, JsonElement> template : file.files().entrySet()) {
@@ -88,13 +95,19 @@ public final class Generators {
                 ContentLog.LOGGER.error("Generator {} match {} has no value for {} in {}, skipping the match", file.id(), match, unknown, template.getKey());
                 return -1;
             }
-            GeneratorStore.put(file.pass(), path, json.toString(), file.id().toString());
+            store(file, path, GeneratorFile.text(template.getKey(), json), dry);
             made++;
         }
         for (Map.Entry<String, JsonElement> written : GeneratorScript.produce(file, match).entrySet()) {
-            GeneratorStore.put(file.pass(), written.getKey(), written.getValue().toString(), file.id().toString());
+            store(file, written.getKey(), GeneratorFile.text(written.getKey(), written.getValue()), dry);
             made++;
         }
         return made;
+    }
+
+    private static void store(GeneratorFile file, String path, String text, boolean dry) {
+        for (Map.Entry<String, String> output : GeneratorPort.outputs(file, path, text).entrySet()) {
+            if (!dry) { GeneratorStore.put(file.pass(), output.getKey(), output.getValue(), file.id().toString(), file.pack()); }
+        }
     }
 }

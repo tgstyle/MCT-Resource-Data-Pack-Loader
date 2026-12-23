@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.LineCompostables;
@@ -101,7 +102,7 @@ public final class ContentCompostables {
                 ContentLog.LOGGER.error("Compostables file {} gives {} no chance from 0 to 1, skipping the entry", key, selector);
                 continue;
             }
-            VALUES.put(selector, chance);
+            LastWins.put(VALUES, "Compostable", selector, chance);
         }
     }
 

@@ -5,20 +5,29 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidDef;
 
 import javax.annotation.Nonnull;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.neoforged.neoforge.common.SoundAction;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 public final class ContentFluidType extends FluidTypeBase {
     private static final double LAVA_MOTION = 0.0023333333333333335D;
     private final FluidDef def;
+    private final FluidSounds sounds;
 
     public ContentFluidType(FluidDef def) {
         super(properties(def), def.waterMaterial());
         this.def = def;
+        this.sounds = new FluidSounds(def);
+    }
+
+    @Override public SoundEvent getSound(@Nonnull SoundAction action) {
+        SoundEvent own = action == SoundActions.BUCKET_FILL ? sounds.fill() : action == SoundActions.BUCKET_EMPTY ? sounds.empty() : null;
+        return own == null ? super.getSound(action) : own;
     }
 
     private static Properties properties(FluidDef def) {
@@ -27,7 +36,8 @@ public final class ContentFluidType extends FluidTypeBase {
                 .lightLevel(def.luminosity())
                 .density(def.gaseous() ? -Math.abs(def.density()) : def.density())
                 .temperature(def.temperature())
-                .viscosity(def.viscosity());
+                .viscosity(def.viscosity())
+                .rarity(def.rarity());
         if (def.waterMaterial()) { properties.fallDistanceModifier(0.0F).canExtinguish(true).supportsBoating(true).canHydrate(true); waterLike(properties); }
         else {
             properties.canSwim(false).canDrown(false).canPushEntity(false);

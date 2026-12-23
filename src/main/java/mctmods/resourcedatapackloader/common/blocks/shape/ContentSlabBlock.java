@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentSlabBlock extends SlabBlock {
+public class ContentSlabBlock extends SlabBlock {
     private final BlockDef def;
 
     public ContentSlabBlock(BlockDef def, Properties properties) {

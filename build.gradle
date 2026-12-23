@@ -183,7 +183,7 @@ subprojects {
         maven { name = 'CurseMaven' ; url = 'https://www.cursemaven.com' ; content { includeGroup 'curse.maven' } }
         maven { name = 'Modrinth' ; url = 'https://api.modrinth.com/maven' ; content { includeGroup 'maven.modrinth' } }
         maven { name = 'JEI' ; url = 'https://maven.blamejared.com' ; content { includeGroup 'mezz.jei' ; includeGroup 'net.mezzdev.config' } }
-        maven { name = 'REI' ; url = 'https://maven.shedaniel.me/' ; content { includeGroup 'me.shedaniel' } }
+        maven { name = 'REI' ; url = 'https://maven.shedaniel.me/' ; content { includeGroup 'me.shedaniel' ; includeGroup 'me.shedaniel.cloth' } }
     }
 
     configurations {
@@ -242,6 +242,7 @@ subprojects {
         compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-neoforge:${version_rei}") { transitive = false }
         compileOnly("me.shedaniel:RoughlyEnoughItems-neoforge:${version_rei}") { transitive = false }
         compileOnly "maven.modrinth:architectury-api:${version_architectury}"
+        compileOnly "me.shedaniel.cloth:basic-math:0.6.1"
         if (bpJar != null) {
             implementation files(bpJar)
         }

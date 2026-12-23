@@ -6,19 +6,22 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.entity.LockCondition;
 import mctmods.resourcedatapackloader.common.util.messages.Denials;
-import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonObject;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
-import net.minecraft.ChatFormatting;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,6 +34,7 @@ public final class RecipeLocks {
     private static final List<String> LOCK_KEYS = Stream.concat(LockCondition.keys("requires", "advancement", "message", "tooltip").stream(), RecipeSelector.KEYS.stream()).toList();
     private static final List<Lock> LOCKS = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
+    private static final String OUTPUT_MARK = "!";
 
     private RecipeLocks() {}
 
@@ -58,17 +62,29 @@ public final class RecipeLocks {
             tell(player, lock);
             return true;
         }
-        return refused || ContentItemLocks.recipeClosed(player, result);
+        return refused || ContentItemLocks.recipeRefused(player, result);
     }
 
-    public static boolean any() { return !LOCKS.isEmpty() || ContentItemLocks.any(); }
+    public static boolean any() { return !LOCKS.isEmpty() || ContentItemLocks.any() || CraftRules.listsAny(); }
+
+    static Optional<String> outputMark(ItemStack output, HolderLookup.Provider registries) { return ItemStack.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), output).result().map(tag -> OUTPUT_MARK + tag); }
+
+    public static boolean marksOutput(String entry) { return entry.startsWith(OUTPUT_MARK); }
+
+    public static Optional<ItemStack> markedOutput(String entry, HolderLookup.Provider registries) {
+        try { return ItemStack.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), TagParser.parseCompoundFully(entry.substring(OUTPUT_MARK.length()))).result(); }
+        catch (CommandSyntaxException wrong) {
+            ContentLog.LOGGER.error("The hidden craft output '{}' could not be read: {}", entry, wrong.getMessage());
+            return Optional.empty();
+        }
+    }
 
     public static Set<String> barred(ServerPlayer player) {
         List<Lock> bars = new ArrayList<>();
         for (Lock lock : LOCKS) {
             if (lock.bars(player)) { bars.add(lock); }
         }
-        Set<String> ids = new HashSet<>();
+        Set<String> ids = CraftRules.barredIds(player);
         boolean items = ContentItemLocks.any();
         if (bars.isEmpty() && !items) { return ids; }
         for (RecipeHolder<?> holder : player.level().getServer().getRecipeManager().getRecipes()) {
@@ -83,6 +99,7 @@ public final class RecipeLocks {
         for (Lock lock : LOCKS) {
             if (!lock.tooltip.isEmpty() && lock.selector.selectsResultOf(stack) && lock.condition.standingFails(player)) { lines.add(lock.tooltip); }
         }
+        lines.addAll(CraftRules.tooltips(stack, player));
         return lines;
     }
 
@@ -93,13 +110,17 @@ public final class RecipeLocks {
         return false;
     }
 
-    private static void tell(ServerPlayer player, Lock lock) {
-        if (Denials.due(player, lock.id)) { Says.bar(player, "", ChatFormatting.RED, lock.message); }
+    private static void tell(ServerPlayer player, Lock lock) { Denials.show(player, lock.id, lock.message); }
+
+    public static void checkCards() {
+        for (Lock lock : LOCKS) { Denials.checkCard("Recipe lock", lock.id, lock.message); }
+        ContentItemLocks.checkCards();
     }
 
     private static void read(Identifier key, JsonObject json) {
         Json.unknownKeys(json, "the top level", LOCK_KEYS);
         if (!ContentRegistry.available(json, key)) { return; }
+        if (json.has("tooltip")) { VanillaClients.clientDrawn("Recipe lock file " + key, "tooltip"); }
         String advancement = Json.getString(json, "advancement", "").trim();
         LockCondition condition = LockCondition.parse(json, key, "Recipe lock");
         if (advancement.isEmpty() && !condition.any()) {

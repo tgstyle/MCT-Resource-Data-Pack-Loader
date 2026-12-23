@@ -30,7 +30,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public final class ContentPlantPartBlock extends LineCompat.PartBase implements IContentBlock {
+public class ContentPlantPartBlock extends LineCompat.PartBase implements IContentBlock {
     public static final IntegerProperty AGE = BlockStateProperties.AGE_7;
     private static final VoxelShape SHAPE = Block.box(2.0D, 0.0D, 2.0D, 14.0D, 16.0D, 14.0D);
     private static final ThreadLocal<Boolean> PENDING = new ThreadLocal<>();

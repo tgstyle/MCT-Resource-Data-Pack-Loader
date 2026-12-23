@@ -22,7 +22,7 @@ public final class ContentEnderInventory implements WorldlyContainer {
     public static final int STORE = ContainerDef.MOST_ROWS * ContainerDef.MOST_COLUMNS;
     public static final ContentEnderInventory NONE = new ContentEnderInventory();
     @Nullable private final ContentEnderStore store;
-    @Nullable private final UUID owner;
+    @Nullable private final String key;
     private final NonNullList<ItemStack> items;
     private final int size;
     @Nullable private final Container chest;
@@ -32,18 +32,18 @@ public final class ContentEnderInventory implements WorldlyContainer {
     private ContentEnderInventory() {
         this.chest = null;
         this.store = null;
-        this.owner = null;
+        this.key = null;
         this.items = NonNullList.create();
         this.size = 0;
         this.at = null;
         this.def = null;
     }
 
-    public ContentEnderInventory(Level level, @Nullable UUID owner, ContainerDef def, @Nullable Container at) {
+    public ContentEnderInventory(Level level, UUID opener, @Nullable UUID placer, ContainerDef def, @Nullable Container at) {
         this.store = ContentEnderStore.get(Objects.requireNonNull(level.getServer()));
-        this.owner = owner;
-        this.chest = EnderChestList.chest(level, owner, def);
-        this.items = chest == null ? store.swept(owner) : EnderChestList.of(chest);
+        this.key = ContentEnderStore.keyFor(level, def.enderOwner(), opener, placer);
+        this.chest = EnderChestList.chest(level, opener, def);
+        this.items = chest == null ? store.swept(key) : EnderChestList.of(chest);
         this.size = Math.min(STORE, def.size());
         this.at = at;
         this.def = Objects.requireNonNull(def);
@@ -51,7 +51,9 @@ public final class ContentEnderInventory implements WorldlyContainer {
 
     public static int[] every(int size) { return IntStream.range(0, size).toArray(); }
 
-    public int version() { return store == null || owner == null ? 0 : store.version(owner); }
+    public int version() { return store == null || key == null ? 0 : store.version(key); }
+
+    public boolean holds(String named) { return named.equals(key); }
 
     @Override public int getContainerSize() { return size; }
 
@@ -87,7 +89,7 @@ public final class ContentEnderInventory implements WorldlyContainer {
 
     @Override public void setChanged() {
         if (chest != null) { chest.setChanged(); }
-        else if (store != null && owner != null) { store.changed(owner); }
+        else if (store != null && key != null) { store.changed(key); }
     }
 
     @Override @Nonnull public int[] getSlotsForFace(@Nonnull Direction side) { return every(size); }

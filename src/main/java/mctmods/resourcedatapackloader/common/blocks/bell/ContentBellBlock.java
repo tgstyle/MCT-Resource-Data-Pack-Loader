@@ -34,7 +34,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 
-public final class ContentBellBlock extends LineCompat.BellBase implements IContentBell {
+public class ContentBellBlock extends LineCompat.BellBase implements IContentBell {
     private static final double HIGHEST_HIT = 0.8124F;
     private static final float RING_VOLUME = 2.0F;
     private static final float RESONATE_VOLUME = 1.0F;

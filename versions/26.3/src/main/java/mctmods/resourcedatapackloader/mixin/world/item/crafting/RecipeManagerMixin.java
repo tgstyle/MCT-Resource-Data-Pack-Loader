@@ -45,7 +45,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(RecipeManager.class) public abstract class RecipeManagerMixin implements IRecipeFilter, IRecipeRegistries {
-    @Unique private static final int rdpl$COOKING_TIME = 200;
     @Shadow @Final @Mutable private RecipeMap recipes;
     @Shadow @Final @Mutable private Collection<RecipeHolder<?>> learnableRecipes;
     @Unique private RegistryAccess rdpl$registries;
@@ -76,7 +75,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         if (late) {
             for (FurnaceRecipes.Addition addition : FurnaceRecipes.settle()) {
                 if (!named.add(addition.id())) { continue; }
-                SmeltingRecipe smelting = new SmeltingRecipe(new Recipe.CommonInfo(true), new AbstractCookingRecipe.CookingBookInfo(CookingBookCategory.MISC, ""), Ingredient.of(addition.input()), addition.output(), addition.output().count() * Math.min(addition.experience(), 1.0F), rdpl$COOKING_TIME);
+                SmeltingRecipe smelting = new SmeltingRecipe(new Recipe.CommonInfo(true), new AbstractCookingRecipe.CookingBookInfo(CookingBookCategory.MISC, ""), Ingredient.of(addition.input()), addition.output(), addition.output().count() * Math.min(addition.experience(), 1.0F), addition.time());
                 kept.add(new RecipeHolder<>(ResourceKey.create(Registries.RECIPE, addition.id()), smelting));
             }
         }

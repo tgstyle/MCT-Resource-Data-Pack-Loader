@@ -15,7 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentTorchBlock extends TorchBlock {
+public class ContentTorchBlock extends TorchBlock {
     private final BlockDef def;
     private final ParticleOptions flame;
 

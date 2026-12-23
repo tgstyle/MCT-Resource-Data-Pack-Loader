@@ -36,6 +36,7 @@ public final class ContentLog {
     private boolean failed;
     private boolean debug;
     @Nullable private volatile Consumer<Object[]> errorHook;
+    @Nullable private volatile Consumer<Object[]> warnHook;
     private final ThreadLocal<Boolean> quiet = ThreadLocal.withInitial(() -> false);
 
     private ContentLog() {}
@@ -57,11 +58,17 @@ public final class ContentLog {
 
     public void info(String message, Object... args) { write(INFO, message, args); }
 
-    public void warn(String message, Object... args) { write(WARN, message, args); }
+    public void warn(String message, Object... args) {
+        write(WARN, message, args);
+        Consumer<Object[]> hook = warnHook;
+        if (hook != null) { hook.accept(args); }
+    }
 
     public void onceWarn(String message, Object... args) { if (told.add(message + Arrays.toString(args))) { warn(message, args); } }
 
     public void onError(Consumer<Object[]> hook) { errorHook = hook; }
+
+    public void onWarn(Consumer<Object[]> hook) { warnHook = hook; }
 
     public void error(String message, Object... args) {
         write(ERROR, message, args);

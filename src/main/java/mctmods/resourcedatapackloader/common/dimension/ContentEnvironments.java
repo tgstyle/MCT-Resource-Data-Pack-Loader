@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.dimension;
 
 import mctmods.resourcedatapackloader.common.cards.CardEvents;
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
+import mctmods.resourcedatapackloader.common.util.PlayerValueSync;
 import mctmods.resourcedatapackloader.common.environment.ContentSeasonSnow;
 import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
 import mctmods.resourcedatapackloader.common.environment.ContentSkyEvents;
@@ -63,6 +65,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.neoforged.fml.util.thread.EffectiveSide;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 public final class ContentEnvironments {
     public static final String DEFAULT = "default";
@@ -81,6 +84,9 @@ public final class ContentEnvironments {
     private static final Map<Identifier, Map<String, DimensionDef>> SETS = new HashMap<>();
     private static final Map<DimensionDef, List<String>> PLACES = new IdentityHashMap<>();
     private static final Map<DimensionDef, List<String>> STRUCTS = new IdentityHashMap<>();
+    private static final int HERE_TICKS = 10;
+    private static final Set<String> STRUCT_NAMES = ConcurrentHashMap.newKeySet();
+    private static final PlayerValueSync<List<String>> HERE = new PlayerValueSync<>(ContentEnvironments::structureHere, () -> CardWhen.anyClientWhen(CardWhen::needsStructureEnvironments), RDPLNetwork::sendStructureHere);
     private static final Map<DimensionDef, SpawnSwitchDef> SPAWNS = new IdentityHashMap<>();
     private static final Map<DimensionDef, GrowSwitchDef> GROWS = new IdentityHashMap<>();
     private static final Map<DimensionDef, List<MobSwitchDef>> MOBLINES = new IdentityHashMap<>();
@@ -143,7 +149,10 @@ public final class ContentEnvironments {
             List<String> biomes = Json.strings(environment, BIOMES);
             if (!biomes.isEmpty()) { PLACES.put(set, biomes); }
             List<String> structures = Json.strings(environment, STRUCTURES);
-            if (!structures.isEmpty()) { STRUCTS.put(set, structures); }
+            if (!structures.isEmpty()) {
+                STRUCTS.put(set, structures);
+                STRUCT_NAMES.add(name);
+            }
             JsonElement spawning = environment.get(SPAWNING);
             SpawnSwitchDef switched = spawning == null ? null : ContentSpawnSwitch.parse(owner, spawning);
             if (switched != null) { SPAWNS.put(set, switched); }
@@ -233,13 +242,16 @@ public final class ContentEnvironments {
 
     private static <T> T chosen(Level level, BlockPos pos, Map<DimensionDef, T> blocks, T none) { return chosen(level, pos, blocks, none, false); }
 
-    private static <T> T chosen(Level level, BlockPos pos, Map<DimensionDef, T> blocks, T none, boolean barrable) { return chosen(level.dimension().identifier(), level, pos, blocks, none, barrable); }
+    private static <T> T chosen(Level level, BlockPos pos, Map<DimensionDef, T> blocks, T none, boolean barrable) { return chosen(level.dimension().identifier(), level, pos, blocks, none, barrable, false); }
 
-    private static <T> T chosen(Identifier dimension, LevelReader reader, BlockPos pos, Map<DimensionDef, T> blocks, T none, boolean barrable) {
+    private static <T> T ruled(Level level, BlockPos pos, Map<DimensionDef, T> blocks, T none) { return chosen(level.dimension().identifier(), level, pos, blocks, none, true, true); }
+
+    private static <T> T chosen(Identifier dimension, LevelReader reader, BlockPos pos, Map<DimensionDef, T> blocks, T none, boolean barrable, boolean rule) {
         List<String> active = ACTIVE.get(dimension);
         Map<String, DimensionDef> sets = active == null ? null : SETS.get(dimension);
         if (sets == null) { return none; }
         SeasonDef barred = barrable ? ContentSeasons.barring(dimension, reader.getBiome(pos)) : null;
+        if (barred != null && rule && !barred.excludeRules()) { barred = null; }
         boolean wholeBarred = barred != null && barred.has(active.getFirst());
         for (int index = active.size() - 1; index > 0; index--) {
             DimensionDef set = sets.get(active.get(index));
@@ -284,7 +296,7 @@ public final class ContentEnvironments {
         return found;
     }
 
-    public static SpawnSwitchDef spawning(ServerLevel level, BlockPos pos) { return chosen(level, pos, SPAWNS, SpawnSwitchDef.NONE); }
+    public static SpawnSwitchDef spawning(ServerLevel level, BlockPos pos) { return ruled(level, pos, SPAWNS, SpawnSwitchDef.NONE); }
 
     public static GrowSwitchDef growth(Level level, BlockPos pos) { return chosen(level, pos, GROWS, GrowSwitchDef.NONE, true); }
 
@@ -304,17 +316,17 @@ public final class ContentEnvironments {
 
     public static TradeSwitchDef trades(ServerLevel level, BlockPos pos) { return chosen(level, pos, TRADELINES, TradeSwitchDef.NONE); }
 
-    public static RuleSwitchDef rules(ServerLevel level, BlockPos pos) { return chosen(level, pos, RULESETS, RuleSwitchDef.NONE); }
+    public static RuleSwitchDef rules(ServerLevel level, BlockPos pos) { return ruled(level, pos, RULESETS, RuleSwitchDef.NONE); }
 
-    public static int rain(Level level, BlockPos pos) { return chosen(level, pos, RULESETS, RuleSwitchDef.NONE).rain(); }
+    public static int rain(Level level, BlockPos pos) { return ruled(level, pos, RULESETS, RuleSwitchDef.NONE).rain(); }
 
     public static SnowRuleDef snow(LevelReader reader, BlockPos pos) { return snowIn(ContentWeather.level(reader), reader, pos); }
 
     private static SnowRuleDef snowIn(@Nullable Level level, LevelReader reader, BlockPos pos) {
-        return level == null ? SnowRuleDef.NONE : chosen(level.dimension().identifier(), reader, pos, RULESETS, RuleSwitchDef.NONE, false).snow();
+        return level == null ? SnowRuleDef.NONE : chosen(level.dimension().identifier(), reader, pos, RULESETS, RuleSwitchDef.NONE, true, true).snow();
     }
 
-    public static RaidSwitchDef raids(ServerLevel level, BlockPos pos) { return chosen(level, pos, RAIDLINES, RaidSwitchDef.NONE); }
+    public static RaidSwitchDef raids(ServerLevel level, BlockPos pos) { return ruled(level, pos, RAIDLINES, RaidSwitchDef.NONE); }
 
     static Collection<MobSwitchDef> mobDefs() {
         List<MobSwitchDef> all = new ArrayList<>();
@@ -507,5 +519,22 @@ public final class ContentEnvironments {
         if (!(event.getEntity() instanceof ServerPlayer player)) { return; }
         RDPLNetwork.sendEnvironments(player, new EnvironmentsMessage(new LinkedHashMap<>(ACTIVE), true));
         ContentSeasons.sendClock(player);
+    }
+
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (event.getServer().getTickCount() % HERE_TICKS == 0) { HERE.pushAll(event.getServer().getPlayerList().getPlayers()); }
+    }
+
+    public static boolean structureBound(List<String> names) {
+        for (String name : names) {
+            if (STRUCT_NAMES.contains(name)) { return true; }
+        }
+        return false;
+    }
+
+    private static List<String> structureHere(ServerPlayer player) {
+        List<String> here = new ArrayList<>(activeAt(player.level(), player.blockPosition()));
+        here.retainAll(STRUCT_NAMES);
+        return here;
     }
 }

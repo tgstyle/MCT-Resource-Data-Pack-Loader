@@ -15,7 +15,7 @@ import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 
-public final class ContentArmorItem extends Item {
+public class ContentArmorItem extends Item {
     @SuppressWarnings("unused") public ContentArmorItem(ItemDef def, ArmorType slot, Properties properties) { super(properties); }
 
     @Nonnull public static Properties wear(ItemDef def, MaterialDef worn, ArmorType slot, Properties properties) {

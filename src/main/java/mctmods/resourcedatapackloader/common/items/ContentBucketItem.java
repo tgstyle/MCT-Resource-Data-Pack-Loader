@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.items;
 
+import mctmods.resourcedatapackloader.common.blocks.fluid.FluidOverrides;
+
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -12,18 +14,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 
-public final class ContentBucketItem extends BucketItem {
+public class ContentBucketItem extends BucketItem {
     private static final String FILLED = "rdpl.item.bucketFilled";
-    private final String description;
     private final boolean placeable;
 
-    public ContentBucketItem(Fluid fluid, String description, boolean placeable, Properties properties) {
+    public ContentBucketItem(Fluid fluid, boolean placeable, Properties properties) {
         super(fluid, properties);
-        this.description = description;
         this.placeable = placeable;
     }
 
     @Override public boolean emptyContents(@Nullable LivingEntity user, @Nonnull Level level, @Nonnull BlockPos pos, @Nullable BlockHitResult hitResult, @Nullable ItemStack containerItem) { return placeable && super.emptyContents(user, level, pos, hitResult, containerItem); }
 
-    @Override @Nonnull public Component getName(@Nonnull ItemStack stack) { return Language.getInstance().has(getDescriptionId()) ? super.getName(stack) : Component.translatable(FILLED, Component.translatable(description)); }
+    @Override @Nonnull public Component getName(@Nonnull ItemStack stack) { return Language.getInstance().has(getDescriptionId()) ? super.getName(stack) : Component.translatable(FILLED, Component.translatable(FluidOverrides.descriptionId(content))); }
 }

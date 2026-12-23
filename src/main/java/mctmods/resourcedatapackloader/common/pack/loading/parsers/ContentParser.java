@@ -103,6 +103,7 @@ public final class ContentParser {
         if (!harvestTool.isEmpty() && !ContentToolTypes.HARVEST.contains(harvestTool)) { ContentLog.LOGGER.warn("Block {} names harvestTool '{}', which no tool on this line answers to, so only the material decides what harvests it. Known tools are {}; a modded tool reads its own block tag, which a variant can name under '{}'", key, harvestTool, ContentToolTypes.HARVEST, TAGS); }
         retiredPlantTypes(key, json);
         int maxAge = Math.clamp(Json.getInt(json, "maxAge", 7), 1, 7);
+        String detector = ContentParserEffects.detector(json, key.toString(), type);
         return new BlockDef(key, type,
                 Settings.lower(Json.getString(json, "material", ContentBlockTypes.BANNER.equals(type) ? "wood" : "rock")),
                 Settings.lower(Json.getString(json, "mapColor", "")),
@@ -154,7 +155,8 @@ public final class ContentParser {
                 ContentParserEffects.particles(json, key.toString()),
                 ContentParserEffects.randomTick(json, key.toString()),
                 ContentParserMovement.movement(json, key.toString()),
-                ContentParserEffects.detector(json, key.toString(), type));
+                detector,
+                detector != null && Json.getBoolean(json, "detectorOnPlace", false));
     }
 
     private static String renderLayer(Identifier key, JsonObject json) {
@@ -405,7 +407,7 @@ public final class ContentParser {
     @Nullable public static FluidDef fluid(Identifier key, String contents) {
         JsonObject json = Json.object(key, contents, "fluid definition");
         if (json == null) { return null; }
-        ContentParserFluids.fluidKeys(json);
+        ContentParserFluids.fluidKeys(key, json);
         String name = fluidName(key, json);
         if (Identifier.tryBuild(key.getNamespace(), name) == null) {
             ContentLog.LOGGER.error("Fluid definition {} names itself '{}', which is not a usable registry name, ignoring it", key, name);
@@ -430,7 +432,9 @@ public final class ContentParser {
                 Json.getInt(block, "flammability", 0),
                 Json.getInt(block, "fireSpread", 0),
                 Json.getInt(block, "quantaPerBlock", 0),
-                Json.strings(block, "potions"), Json.strings(json, "requires"), ContentParserFluids.behavior(key, block));
+                Json.strings(block, "potions"), Json.strings(json, "requires"), ContentParserFluids.behavior(key, block),
+                ContentTypes.rarity(Json.getString(json, "rarity", ""), key), json.has("overlay") ? location(Json.getString(json, "overlay")) : null,
+                Json.getString(json, "fillSound", "").trim(), Json.getString(json, "emptySound", "").trim());
     }
 
     @Nullable public static MaterialDef material(Identifier key, String contents) {

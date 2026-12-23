@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-public final class ContentContainerUpgradeItem extends Item {
+public class ContentContainerUpgradeItem extends Item {
     private final ItemDef def;
     private final ContainerUpgradeDef upgrade;
 

@@ -3,12 +3,15 @@ package mctmods.resourcedatapackloader.common.containers;
 import mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBlock;
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.LineSounds;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -43,11 +46,24 @@ public final class ContainerLinks {
         if (TOLD.add(text + problem)) { ContentLog.LOGGER.error("The washesTo {} {}, so nothing is washed", text, problem); }
     }
 
-    private static void build() {
+    public static synchronized void reset() {
+        built = false;
+        PLACES.clear();
+        BACK.clear();
+        TOLD.clear();
+    }
+
+    private static synchronized void build() {
         if (built) { return; }
         built = true;
         for (Item item : BuiltInRegistries.ITEM) {
-            if (!(item instanceof ContentContainerItem pouch) || pouch.holds().carry().placesAs().isEmpty()) { continue; }
+            if (!(item instanceof ContentContainerItem pouch)) { continue; }
+            ItemDef def = ContentRegistry.itemDef(BuiltInRegistries.ITEM.getKey(item));
+            if (def != null && def.derived() != null) {
+                ContentLog.LOGGER.warn("The derived container item {} is a copy, so the container link stays with its base", BuiltInRegistries.ITEM.getKey(item));
+                continue;
+            }
+            if (pouch.holds().carry().placesAs().isEmpty()) { continue; }
             String text = pouch.holds().carry().placesAs();
             Identifier id = Identifier.tryParse(text);
             Block block = Registered.find(BuiltInRegistries.BLOCK, id);
@@ -82,6 +98,26 @@ public final class ContainerLinks {
         ItemStack result = new ItemStack(to);
         result.applyComponents(stack.getComponentsPatch());
         return result;
+    }
+
+    @Nullable public static Block placedAs(Item item) {
+        build();
+        return PLACES.get(item);
+    }
+
+    public static Set<Identifier> placedForms(Set<Identifier> items) {
+        build();
+        Set<Identifier> blocks = new LinkedHashSet<>();
+        for (Identifier id : items) {
+            ContentContainerBlock block = PLACES.get(BuiltInRegistries.ITEM.getValue(id));
+            if (block != null) { blocks.add(BuiltInRegistries.BLOCK.getKey(block)); }
+        }
+        return blocks;
+    }
+
+    @Nullable public static Item source(Block block) {
+        build();
+        return BACK.get(block);
     }
 
     public static ItemStack dropFor(ContentContainerBlock block) {

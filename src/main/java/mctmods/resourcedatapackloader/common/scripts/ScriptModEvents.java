@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.scripts;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
+import mctmods.resourcedatapackloader.core.config.Config;
 
 import java.util.HashSet;
 import java.util.List;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
@@ -35,7 +37,7 @@ public final class ScriptModEvents {
 
     public static void clear() { TABLE.clear(); }
 
-    public static void accept(Identifier owner, ScriptEventDef def) { TABLE.accept(owner, def.className(), def.busName(), def.subclasses(), def); }
+    public static void accept(Identifier owner, ScriptEventDef def) { TABLE.accept(owner, def.className(), def.busName(), def.subclasses(), def.priority(), def); }
 
     private static void fire(List<ScriptEventDef> entries, Event event) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
@@ -51,9 +53,14 @@ public final class ScriptModEvents {
             ScriptEvents.complete(bindings, pos, entity, entity instanceof LivingEntity living ? living.getMainHandItem() : ItemStack.EMPTY, player);
             long time = level.getGameTime();
             boolean cancelled = false;
+            boolean disable = ScriptEventDef.disablesOnError(ScriptEventDef.MOD_EVENT);
+            BlockState state = event instanceof BlockEvent blockEvent ? blockEvent.getState() : null;
             for (ScriptEventDef entry : entries) {
-                if (!entry.due(time) || !entry.filter().matches(level, pos, null, entity, ItemStack.EMPTY)) { continue; }
-                if (ScriptActions.apply(entry, level, pos, bindings, true)) { cancelled = true; }
+                if (!entry.due(time) || !entry.filter().matches(level, pos, state, entity, ItemStack.EMPTY)) { continue; }
+                if (ScriptActions.apply(entry, level, pos, bindings, disable)) {
+                    cancelled = true;
+                    if (Config.scripts.stopOnCancel() && event instanceof ICancellableEvent) { break; }
+                }
             }
             if (cancelled && event instanceof ICancellableEvent cancellable) { cancellable.setCanceled(true); }
         }

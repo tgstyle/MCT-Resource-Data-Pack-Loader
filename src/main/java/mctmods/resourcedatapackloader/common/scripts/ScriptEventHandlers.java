@@ -1,10 +1,15 @@
 package mctmods.resourcedatapackloader.common.scripts;
 
 import mctmods.resourcedatapackloader.common.carry.ContentCarry;
+import mctmods.resourcedatapackloader.common.entities.made.PackArrow;
+import mctmods.resourcedatapackloader.common.entities.made.PackBehavior;
+import mctmods.resourcedatapackloader.common.entities.made.PackThing;
+import mctmods.resourcedatapackloader.common.entities.made.PackThrown;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.EventFilter;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
 import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
 import mctmods.resourcedatapackloader.common.util.ItemUseOnce;
+import mctmods.resourcedatapackloader.common.weights.WeightEnforce;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,13 +22,16 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.TriState;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +47,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.MobDespawnEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -47,6 +56,10 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.PlayerInventoryWrapper;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 public final class ScriptEventHandlers {
     private static final String BLOCK_PLACE = "block_place";
@@ -117,9 +130,11 @@ public final class ScriptEventHandlers {
 
     @SubscribeEvent(priority = EventPriority.LOWEST) public static void onSpawn(EntityJoinLevelEvent event) {
         Entity entity = event.getEntity();
-        if (event.loadedFromDisk() || !(entity instanceof Mob) || !ScriptEvents.has(ENTITY_SPAWN) || !(event.getLevel() instanceof ServerLevel level) || entity.getPersistentData().getBooleanOr(SPAWNED, false)) { return; }
+        boolean packed = entity instanceof PackThing || entity instanceof PackThrown || entity instanceof PackArrow;
+        if (event.loadedFromDisk() || !(entity instanceof Mob) && !packed || !ScriptEvents.has(ENTITY_SPAWN) || !(event.getLevel() instanceof ServerLevel level) || entity.getPersistentData().getBooleanOr(SPAWNED, false)) { return; }
         entity.getPersistentData().putBoolean(SPAWNED, true);
-        if (fireWith(ENTITY_SPAWN, level, entity.blockPosition(), null, entity, ItemStack.EMPTY, null, ScriptEvents.ENTITY, entity)) { event.setCanceled(true); }
+        String kinds = packed ? PackBehavior.type(entity).kind : EventFilter.LIVING_KIND;
+        if (fireWith(ENTITY_SPAWN, level, entity.blockPosition(), null, entity, ItemStack.EMPTY, null, ScriptEvents.ENTITY, entity, EventFilter.KINDS, kinds)) { event.setCanceled(true); }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -164,7 +179,7 @@ public final class ScriptEventHandlers {
         if (!ScriptEvents.has(kind)) { return; }
         Entity attacker = event.getSource().getEntity();
         Player player = attacker instanceof Player who ? who : null;
-        fireWith(kind, level, victim.blockPosition(), null, victim, held(attacker), player, ScriptEvents.ENTITY, victim, ScriptEvents.ATTACKER, attacker, ScriptEvents.DAMAGE_TYPE, event.getSource().getMsgId());
+        if (fireWith(kind, level, victim.blockPosition(), null, victim, held(attacker), player, ScriptEvents.ENTITY, victim, ScriptEvents.ATTACKER, attacker, ScriptEvents.DAMAGE_TYPE, event.getSource().getMsgId())) { event.setCanceled(true); }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) { playerEvent(ScriptEventDef.PLAYER_LOGOUT, event.getEntity()); }
@@ -193,7 +208,12 @@ public final class ScriptEventHandlers {
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onConsume(LivingEntityUseItemEvent.Finish event) {
-        if (event.getEntity() instanceof Player player && ScriptEvents.has(ScriptEventDef.ITEM_CONSUME) && player.level() instanceof ServerLevel level) { fireWith(ScriptEventDef.ITEM_CONSUME, level, player.blockPosition(), null, player, event.getItem(), player); }
+        if (event.getEntity() instanceof Player player && ScriptEvents.has(ScriptEventDef.ITEM_CONSUME) && player.level() instanceof ServerLevel level) { fireWith(ScriptEventDef.ITEM_CONSUME, level, player.blockPosition(), null, player, event.getItem(), player, ScriptEvents.PHASE, "finish"); }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW) public static void onConsumeStart(LivingEntityUseItemEvent.Start event) {
+        if (!(event.getEntity() instanceof Player player) || !ScriptEvents.has(ScriptEventDef.ITEM_CONSUME) || !(player.level() instanceof ServerLevel level)) { return; }
+        if (fireWith(ScriptEventDef.ITEM_CONSUME, level, player.blockPosition(), null, player, event.getItem(), player, ScriptEvents.PHASE, ScriptEvents.START)) { event.setCanceled(true); }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onCraft(PlayerEvent.ItemCraftedEvent event) { crafted(event.getEntity(), event.getCrafting(), "craft"); }
@@ -205,16 +225,31 @@ public final class ScriptEventHandlers {
         fireWith(ScriptEventDef.ITEM_CRAFT, level, player.blockPosition(), null, player, stack, player, "source", source);
     }
 
+    @SubscribeEvent(priority = EventPriority.LOW) public static void onPickupBefore(ItemEntityPickupEvent.Pre event) {
+        Player player = event.getPlayer();
+        ItemEntity ground = event.getItemEntity();
+        if (!ScriptEvents.has(ScriptEventDef.ITEM_PICKUP) || !(player.level() instanceof ServerLevel level) || event.canPickup().isFalse()) { return; }
+        if (!event.canPickup().isTrue() && (ground.hasPickUpDelay() || ground.getTarget() != null && !ground.getTarget().equals(player.getUUID()))) { return; }
+        ItemStack stack = ground.getItem();
+        if (!fitsAny(player, stack)) { return; }
+        if (fireWith(ScriptEventDef.ITEM_PICKUP, level, player.blockPosition(), null, player, stack, player, ScriptEvents.PHASE, ScriptEvents.BEFORE)) { event.setCanPickup(TriState.FALSE); }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOW) public static void onPickup(ItemEntityPickupEvent.Post event) {
         Player player = event.getPlayer();
         if (!ScriptEvents.has(ScriptEventDef.ITEM_PICKUP) || !(player.level() instanceof ServerLevel level)) { return; }
-        fireWith(ScriptEventDef.ITEM_PICKUP, level, player.blockPosition(), null, player, event.getOriginalStack(), player);
+        fireWith(ScriptEventDef.ITEM_PICKUP, level, player.blockPosition(), null, player, event.getOriginalStack(), player, ScriptEvents.PHASE, "after");
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onToss(ItemTossEvent event) {
         Player player = event.getPlayer();
         if (!ScriptEvents.has(ScriptEventDef.ITEM_TOSS) || !(player.level() instanceof ServerLevel level)) { return; }
-        fireWith(ScriptEventDef.ITEM_TOSS, level, player.blockPosition(), null, player, event.getEntity().getItem(), player);
+        if (fireWith(ScriptEventDef.ITEM_TOSS, level, player.blockPosition(), null, player, event.getEntity().getItem(), player)) { WeightEnforce.refuseToss(event); }
+    }
+
+    public static void craftDenied(Player player, String rule, ItemStack output) {
+        if (!ScriptEvents.has(ScriptEventDef.CRAFT_DENIED) || !(player.level() instanceof ServerLevel level)) { return; }
+        fireWith(ScriptEventDef.CRAFT_DENIED, level, player.blockPosition(), null, player, output, player, "rule", rule, "output", output);
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onTravel(EntityTravelToDimensionEvent event) {
@@ -224,9 +259,15 @@ public final class ScriptEventHandlers {
         if (fireWith(ENTITY_TRAVEL, level, entity.blockPosition(), null, entity, held(entity), player, ScriptEvents.ENTITY, entity, ScriptEvents.FROM, level.dimension().identifier().toString(), ScriptEvents.TO, event.getDimension().identifier().toString())) { event.setCanceled(true); }
     }
 
-    public static void despawn(Mob entity) {
-        if (entity.isRemoved() || !(entity.level() instanceof ServerLevel level) || !ScriptEvents.has(ENTITY_DESPAWN)) { return; }
-        fireWith(ENTITY_DESPAWN, level, entity.blockPosition(), null, entity, ItemStack.EMPTY, null, ScriptEvents.ENTITY, entity);
+    public static boolean despawnVetoed(Entity entity) {
+        if (entity.isRemoved() || !(entity.level() instanceof ServerLevel level) || !ScriptEvents.has(ENTITY_DESPAWN)) { return false; }
+        return fireWith(ENTITY_DESPAWN, level, entity.blockPosition(), null, entity, ItemStack.EMPTY, null, ScriptEvents.ENTITY, entity);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST) public static void onDespawnAllowed(MobDespawnEvent event) {
+        Mob mob = event.getEntity();
+        if (event.getResult() != MobDespawnEvent.Result.ALLOW || mob.level().getDifficulty() == Difficulty.PEACEFUL && !mob.getType().isAllowedInPeaceful() || !despawnVetoed(mob)) { return; }
+        event.setResult(MobDespawnEvent.Result.DENY);
     }
 
     private static void playerEvent(String kind, Player player) {
@@ -295,7 +336,10 @@ public final class ScriptEventHandlers {
         return fireWith(ScriptEventDef.PORTWAY_TRAVEL, level, player.blockPosition(), null, player, held(player), player, ScriptEvents.FROM, from, ScriptEvents.TO, portway, EventFilter.PORTWAY, portway, NETWORK, network);
     }
 
-    public static void containerOpen(Player player, BlockPos pos, String container) { atPlace(ScriptEventDef.CONTAINER_OPEN, player.level(), pos, player, ScriptEvents.POS, pos, EventFilter.CONTAINER, container); }
+    public static boolean containerOpen(Player player, BlockPos pos, String container) {
+        if (!ScriptEvents.has(ScriptEventDef.CONTAINER_OPEN) || !(player.level() instanceof ServerLevel level)) { return false; }
+        return fireWith(ScriptEventDef.CONTAINER_OPEN, level, pos, level.getBlockState(pos), player, held(player), player, ScriptEvents.POS, pos, EventFilter.CONTAINER, container);
+    }
 
     public static void cardShow(Player player, String card) { atPlayer(ScriptEventDef.CARD_SHOW, player, "card", card); }
 
@@ -385,6 +429,13 @@ public final class ScriptEventHandlers {
         for (int i = 0; i < extra.length; i += 2) { bindings.put((String) extra[i], extra[i + 1]); }
         ScriptEvents.complete(bindings, pos, entity, item, player);
         return ScriptEvents.fire(kind, level, pos, state, entity, item, bindings);
+    }
+
+    private static boolean fitsAny(Player player, ItemStack stack) {
+        if (stack.isEmpty()) { return false; }
+        try (Transaction look = Transaction.openRoot()) {
+            return ResourceHandlerUtil.insertStacking(PlayerInventoryWrapper.of(player).getMainSlots(), ItemResource.of(stack), stack.getCount(), look) > 0;
+        }
     }
 
     private static ItemStack placing(@Nullable Player player, @Nullable Entity placer) {

@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentDimensionParser;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -42,7 +43,7 @@ public final class ContentWorldTemplates {
         for (WorldTemplateDef def : builtins()) { DEFS.put(def.key(), def); }
         Json.eachFile(PackManager.WORLDTEMPLATES, "world template", (key, contents) -> {
             WorldTemplateDef def = parse(key, contents);
-            if (def != null) { DEFS.put(key, def); }
+            if (def != null) { LastWins.put(DEFS, "World template", key, def); }
         });
         active = select();
         for (WorldTemplateDef def : DEFS.values()) { ContentControl.check(def); }

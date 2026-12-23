@@ -51,6 +51,7 @@ Este guia é para a versão 26.x, que abrange a 26.1.2, a 26.2, a 26.3 e a 26.4.
 - [Contêineres](03-blocks-and-items-1.md#contêineres)
 - [Tipos de espaço do Curios](03-blocks-and-items-1.md#tipos-de-espaço-do-curios)
 - [Sinos](03-blocks-and-items-1.md#sinos)
+- [Rotas](03-blocks-and-items-1.md#rotas)
 - [Modelos, blockstates e texturas](03-blocks-and-items-1.md#modelos-blockstates-e-texturas)
 - [Fazendo o vanilla tratar seu bloco corretamente](03-blocks-and-items-1.md#fazendo-o-vanilla-tratar-seu-bloco-corretamente)
 - [Itens](03-blocks-and-items-1.md#itens)
@@ -60,6 +61,8 @@ Este guia é para a versão 26.x, que abrange a 26.1.2, a 26.2, a 26.3 e a 26.4.
 - [Materiais, abas, sons, tags](03-blocks-and-items-2.md#materiais-abas-sons-tags)
 - [Substituições de propriedades](03-blocks-and-items-2.md#substituições-de-propriedades)
 - [Grupos de dureza](03-blocks-and-items-2.md#grupos-de-dureza)
+- [Compostáveis](03-blocks-and-items-2.md#compostáveis)
+- [Sementes de grama](03-blocks-and-items-2.md#sementes-de-grama)
 
 **Criação, saque e comércio**
 - [Blocos e itens desativados](04-crafting-loot-and-trade.md#blocos-e-itens-desativados)
@@ -84,18 +87,29 @@ Este guia é para a versão 26.x, que abrange a 26.1.2, a 26.2, a 26.3 e a 26.4.
 - [Mineração de veios](04-crafting-loot-and-trade.md#mineração-de-veios)
 - [Colunas que caem](04-crafting-loot-and-trade.md#colunas-que-caem)
 - [Decomposição de folhas](04-crafting-loot-and-trade.md#decomposição-de-folhas)
+- [Regras de crescimento de árvores](04-crafting-loot-and-trade.md#regras-de-crescimento-de-árvores)
 - [Propagação de flores](04-crafting-loot-and-trade.md#propagação-de-flores)
 - [Carregar](04-crafting-loot-and-trade.md#carregar)
 - [Portas pareadas](04-crafting-loot-and-trade.md#portas-pareadas)
+- [Conversões de pistão](04-crafting-loot-and-trade.md#conversões-de-pistão)
 - [Remoções de saque](04-crafting-loot-and-trade.md#remoções-de-saque)
 - [Saques de mobs](04-crafting-loot-and-trade.md#saques-de-mobs)
 - [Saque de jogadores](04-crafting-loot-and-trade.md#saque-de-jogadores)
 - [Itens vinculados à alma](04-crafting-loot-and-trade.md#itens-vinculados-à-alma)
 - [Variedade de comida](04-crafting-loot-and-trade.md#variedade-de-comida)
 - [Aldeões e trocas](04-crafting-loot-and-trade.md#aldeões-e-trocas)
+- [Comerciante andarilho](04-crafting-loot-and-trade.md#comerciante-andarilho)
+- [Injeções de saque](04-crafting-loot-and-trade.md#injeções-de-saque)
+- [Comportamentos de dispensador](04-crafting-loot-and-trade.md#comportamentos-de-dispensador)
+- [Conversões de itens no mundo](04-crafting-loot-and-trade.md#conversões-de-itens-no-mundo)
+- [Conversões de explosão](04-crafting-loot-and-trade.md#conversões-de-explosão)
 
 **Criaturas e perigos**
 - [Variantes de entidades](05-creatures-and-hazards.md#variantes-de-entidades)
+- [Tarefas](05-creatures-and-hazards.md#tarefas)
+- [Alimentos de reprodução](05-creatures-and-hazards.md#alimentos-de-reprodução)
+- [Alterando um mob existente](05-creatures-and-hazards.md#alterando-um-mob-existente)
+- [Tipos de entidades](05-creatures-and-hazards.md#tipos-de-entidades)
 - [Níveis de mobs](05-creatures-and-hazards.md#níveis-de-mobs)
 - [Recompensas de vida máxima](05-creatures-and-hazards.md#recompensas-de-vida-máxima)
 - [Ordens de trabalho](05-creatures-and-hazards.md#ordens-de-trabalho)
@@ -108,6 +122,7 @@ Este guia é para a versão 26.x, que abrange a 26.1.2, a 26.2, a 26.3 e a 26.4.
 - [Dimensões](06-the-world.md#dimensões)
 - [Portais e passagens](06-the-world.md#portais-e-passagens)
 - [O mundo profundo](06-the-world.md#o-mundo-profundo)
+- [Terra do céu](06-the-world.md#terra-do-céu)
 - [Regiões de cavernas](06-the-world.md#regiões-de-cavernas)
 
 **Gerando o mundo**
@@ -131,6 +146,7 @@ Este guia é para a versão 26.x, que abrange a 26.1.2, a 26.2, a 26.3 e a 26.4.
 - [Cartas](08-game-modes.md#cartas)
 - [Diálogos](08-game-modes.md#diálogos)
 - [Dados e baralhos](08-game-modes.md#dados-e-baralhos)
+- [Jogos de tabuleiro](08-game-modes.md#jogos-de-tabuleiro)
 
 **Controle**
 - [Scripts](09-control-1.md#scripts)
@@ -139,11 +155,13 @@ Este guia é para a versão 26.x, que abrange a 26.1.2, a 26.2, a 26.3 e a 26.4.
 
 **Outros mods**
 - [Integração com Blast Plaster](10-other-mods.md#integração-com-blast-plaster)
+- [Arquivos de visualizador de receitas](10-other-mods.md#arquivos-de-visualizador-de-receitas)
 
 **Referência**
 - [Listas de valores](11-reference.md#listas-de-valores)
+- [Chaves de atalho, HUD e eventos do cliente](11-reference.md#chaves-de-atalho-hud-e-eventos-do-cliente)
 - [Lista de pastas](11-reference.md#lista-de-pastas)
-- [Comandos](09-control-2.md#comandos)
+- [Comandos](11-reference.md#comandos)
 - [Bom saber](11-reference.md#bom-saber)
 - [Quando algo não funciona](11-reference.md#quando-algo-não-funciona)
 - [Bônus: ajustes do vanilla](11-reference.md#bônus-ajustes-do-vanilla)

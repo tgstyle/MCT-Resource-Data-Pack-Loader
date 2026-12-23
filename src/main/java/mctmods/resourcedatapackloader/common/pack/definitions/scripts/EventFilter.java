@@ -7,6 +7,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatch;
 import mctmods.resourcedatapackloader.common.util.BlockMatches;
 import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.common.util.dimension.WorldWhere;
+import mctmods.resourcedatapackloader.common.util.entity.Audiences;
+import mctmods.resourcedatapackloader.common.util.entity.Scores;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -28,12 +30,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.scores.PlayerTeam;
 
 public final class EventFilter {
     public static final String DIMENSION = "dimension";
     public static final String BLOCK = "block";
     public static final String ENTITY = "entity";
     public static final String ITEM = "item";
+    public static final String FOOD = "food";
     public static final String RANK = "rank";
     public static final String BIOMES = "biomes";
     public static final String CAVE_REGIONS = "caveRegions";
@@ -52,10 +56,24 @@ public final class EventFilter {
     public static final String DETECTOR = "detector";
     public static final String STAGE = "stage";
     public static final String CHANGE = "change";
-    private static final List<String> NAMED = List.of(GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON, TABLE, TARGET_TYPE, KEYBIND, DETECTOR, STAGE, CHANGE);
-    private static final Set<String> KEYS = Set.of(DIMENSION, BLOCK, ENTITY, ITEM, RANK, BIOMES, CAVE_REGIONS, RAID, GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON, TABLE, TARGET_TYPE, KEYBIND, DETECTOR, STAGE, CHANGE);
-    public static final EventFilter ALL = new EventFilter(Collections.emptyList(), null, null, null, null, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyMap());
+    public static final String TEAM = "team";
+    public static final String CLAIM = "claim";
+    public static final String STRUCTURE = "structure";
+    public static final String SEASON = "season";
+    public static final String ZONE = "zone";
+    public static final String LOCK = "lock";
+    public static final String GROUP = "group";
+    public static final String DATA = "data";
+    public static final String NETWORK = "network";
+    public static final String KINDS = "kinds";
+    public static final String LIVING_KIND = "living";
+    private static final String SPAWN_KIND = "entity_spawn";
+    private static final List<String> NAMED = List.of(GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON, TABLE, TARGET_TYPE, KEYBIND, DETECTOR, STAGE, CHANGE, ZONE, LOCK, GROUP, DATA, NETWORK, KINDS);
+    private static final Set<String> KEYS = Set.of(DIMENSION, BLOCK, ENTITY, ITEM, FOOD, RANK, BIOMES, CAVE_REGIONS, RAID, GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON, TABLE, TARGET_TYPE, KEYBIND, DETECTOR, STAGE, CHANGE, TEAM, CLAIM, STRUCTURE, SEASON, ZONE, LOCK, GROUP, DATA, NETWORK, KINDS);
+    private static final List<String> WHERE = List.of(TEAM, CLAIM, STRUCTURE, SEASON);
+    public static final EventFilter ALL = new EventFilter(Collections.emptyList(), null, null, null, null, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
     private final Map<String, List<String>> named;
+    private final Map<String, List<String>> where;
     private final List<String> dimensions;
     @Nullable private final BlockMatch block;
     @Nullable private final List<Identifier> entityIds;
@@ -66,7 +84,8 @@ public final class EventFilter {
     private final List<Identifier> caveRegions;
     private final List<String> raids;
 
-    private EventFilter(List<String> dimensions, @Nullable BlockMatch block, @Nullable List<Identifier> entityIds, @Nullable List<String> entityKinds, @Nullable ItemMatch item, List<String> ranks, List<String> biomes, List<Identifier> caveRegions, List<String> raids, Map<String, List<String>> named) {
+    private EventFilter(List<String> dimensions, @Nullable BlockMatch block, @Nullable List<Identifier> entityIds, @Nullable List<String> entityKinds, @Nullable ItemMatch item, List<String> ranks, List<String> biomes, List<Identifier> caveRegions, List<String> raids, Map<String, List<String>> named, Map<String, List<String>> where) {
+        this.where = where;
         this.raids = raids;
         this.named = named;
         this.dimensions = dimensions;
@@ -81,7 +100,10 @@ public final class EventFilter {
 
     @Nullable public static EventFilter read(Identifier owner, @Nullable JsonObject json, String kind, @Nullable Set<String> allowed) {
         if (json == null) { return ALL; }
+        boolean strayKinds = json.has(KINDS) && !SPAWN_KIND.equals(kind);
+        if (strayKinds) { ContentLog.LOGGER.error("{}: the filter key 'kinds' is only read for entity_spawn, ignoring it on {}", owner, kind); }
         for (Map.Entry<String, JsonElement> member : json.entrySet()) {
+            if (strayKinds && KINDS.equals(member.getKey())) { continue; }
             if (!KEYS.contains(member.getKey())) {
                 ContentLog.LOGGER.error("{}: unknown filter key '{}', skipping the entry", owner, member.getKey());
                 return null;
@@ -107,8 +129,9 @@ public final class EventFilter {
             for (String name : names(json.get(ENTITY), ENTITY)) { listed.add(name); }
             if (!MobStats.entities(ownerName, "filter entity", listed, entityIds, entityKinds) || (entityIds.isEmpty() && entityKinds.isEmpty())) { return skipped(owner); }
         }
-        ItemMatch item = json.has(ITEM) ? ItemMatch.parse(owner, Json.text(json, ITEM)) : null;
-        if (json.has(ITEM) && item == null) { return skipped(owner); }
+        boolean food = Json.getBoolean(json, FOOD, false);
+        ItemMatch item = json.has(ITEM) || food ? ItemMatch.parseFood(owner, json.has(ITEM) ? Json.text(json, ITEM) : "", food) : null;
+        if ((json.has(ITEM) || food) && item == null) { return skipped(owner); }
         List<String> ranks = new ArrayList<>();
         if (json.has(RANK)) {
             for (String rank : names(json.get(RANK), RANK)) { ranks.add(IdNames.namespaced(rank, owner.getNamespace())); }
@@ -127,12 +150,36 @@ public final class EventFilter {
         }
         Map<String, List<String>> named = new HashMap<>();
         for (String key : NAMED) {
-            if (json.has(key)) { named.put(key, names(json.get(key), key)); }
+            if (json.has(key) && !(strayKinds && KINDS.equals(key))) { named.put(key, names(json.get(key), key)); }
         }
-        return new EventFilter(Collections.unmodifiableList(dimensions), block, entityIds, entityKinds, item, Collections.unmodifiableList(ranks), biomes, Collections.unmodifiableList(regions), Collections.unmodifiableList(raids), Collections.unmodifiableMap(named));
+        Map<String, List<String>> where = new HashMap<>();
+        for (String key : WHERE) {
+            if (json.has(key)) { where.put(key, names(json.get(key), key)); }
+        }
+        return new EventFilter(Collections.unmodifiableList(dimensions), block, entityIds, entityKinds, item, Collections.unmodifiableList(ranks), biomes, Collections.unmodifiableList(regions), Collections.unmodifiableList(raids), Collections.unmodifiableMap(named), Collections.unmodifiableMap(where));
+    }
+
+    private boolean whereFails(Level level, @Nullable BlockPos pos, @Nullable Entity entity) {
+        for (Map.Entry<String, List<String>> wanted : where.entrySet()) {
+            boolean fails = switch (wanted.getKey()) {
+                case TEAM -> entity == null || !wanted.getValue().contains(teamOf(entity));
+                case CLAIM -> pos == null || !wanted.getValue().contains(Audiences.claimLabel(level, pos));
+                case STRUCTURE -> pos == null || !WorldWhere.inStructures(level, pos, wanted.getValue(), CardPlace.NEAR);
+                default -> WorldWhere.outsideSeasons(level, "", wanted.getValue());
+            };
+            if (fails) { return true; }
+        }
+        return false;
+    }
+
+    private static String teamOf(Entity entity) {
+        PlayerTeam held = Scores.teamOf(entity);
+        return held == null ? "" : held.getName();
     }
 
     public boolean named(Map<String, Object> bindings) {
+        Object spawned = bindings.get(KINDS);
+        if (spawned != null && !LIVING_KIND.equals(spawned) && !named.containsKey(KINDS)) { return false; }
         for (Map.Entry<String, List<String>> wanted : named.entrySet()) {
             Object given = bindings.get(wanted.getKey());
             String value = given == null ? "" : given.toString();
@@ -170,6 +217,7 @@ public final class EventFilter {
         if (!ranks.isEmpty() && (entity == null || !ranks.contains(ContentRanks.rankOf(entity)))) { return false; }
         if (!biomes.isEmpty() && (pos == null || WorldWhere.outsideBiomes(level, pos, biomes))) { return false; }
         if (!caveRegions.isEmpty() && (pos == null || !(level instanceof ServerLevel server) || !WorldWhere.inCaveRegions(server, pos, caveRegions))) { return false; }
+        if (!where.isEmpty() && whereFails(level, pos, entity)) { return false; }
         return item == null || stack != null && item.matches(stack);
     }
 }

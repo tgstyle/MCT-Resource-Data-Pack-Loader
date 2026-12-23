@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.entities.made;
 
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Set;
@@ -39,7 +40,10 @@ public class PackThrown extends ThrowableItemProjectile {
     @Override public void tick() {
         super.tick();
         life++;
-        if (!level().isClientSide() && PackBehavior.expired(this, life)) { discard(); }
+        if (!level().isClientSide() && PackBehavior.expired(this, life)) {
+            if (ScriptEventHandlers.despawnVetoed(this)) { life = 0; }
+            else { discard(); }
+        }
     }
 
     @Override protected void onHitEntity(@Nonnull EntityHitResult result) {

@@ -8,6 +8,8 @@ import mctmods.resourcedatapackloader.common.board.ContentBoards;
 import mctmods.resourcedatapackloader.common.board.ContentDice;
 import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.cards.CardRules;
+import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
+import mctmods.resourcedatapackloader.common.pack.loading.RestartWatch;
 import mctmods.resourcedatapackloader.common.enchantments.ContentEnchanting;
 import mctmods.resourcedatapackloader.common.gates.ContentGates;
 import mctmods.resourcedatapackloader.common.generators.Generators;
@@ -354,11 +356,12 @@ public final class CommandShared {
         }
         PackMarks.reset();
         PackManager.get().scan(root);
+        Generators.rerun();
         PackManager.get().report();
         LangGates.logActive();
+        RestartWatch.warnChanged();
         BrewingRecipes.reload();
         ContentOverrides.reload();
-        Generators.rerun();
         OwnershipSettings.reload();
         ClaimSettings.reload();
         ContentWeights.load();
@@ -402,6 +405,7 @@ public final class CommandShared {
         HurtRules.load();
         ContentWeights.load();
         ContentAnvils.load();
+        ContentAnvils.select();
         ContentAffixes.load();
         ContentEnchanting.load();
         ContentSleep.load();
@@ -413,10 +417,12 @@ public final class CommandShared {
         VanillaFluidRules.resolve();
         ContentStructureMaps.load();
         ContentDungeons.load();
+        ContainerLinks.reset();
         WeightSync.resendAll(server);
         ContentItemLocks.report(server);
         RecipeLocks.report(server);
         CraftRules.checkCards();
+        RecipeLocks.checkCards();
         ContentWeights.report(server);
         ItemLockSync.resendAll(server);
         for (ServerLevel level : server.getAllLevels()) {

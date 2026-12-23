@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentFenceGateBlock extends FenceGateBlock {
+public class ContentFenceGateBlock extends FenceGateBlock {
     private final BlockDef def;
 
     public ContentFenceGateBlock(BlockDef def, Properties properties, SoundEvent open, SoundEvent close) {

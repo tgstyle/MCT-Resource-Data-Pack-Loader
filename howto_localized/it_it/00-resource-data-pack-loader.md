@@ -51,6 +51,7 @@ Questa guida è per la build 26.x, che copre 26.1.2, 26.2, 26.3 e 26.4.1; tutte 
 - [Contenitori](03-blocks-and-items-1.md#contenitori)
 - [Tipi di slot Curios](03-blocks-and-items-1.md#tipi-di-slot-curios)
 - [Campane](03-blocks-and-items-1.md#campane)
+- [Passaggi](03-blocks-and-items-1.md#passaggi)
 - [Modelli, blockstate e texture](03-blocks-and-items-1.md#modelli-blockstate-e-texture)
 - [Far sì che vanilla gestisca correttamente il tuo blocco](03-blocks-and-items-1.md#far-sì-che-vanilla-gestisca-correttamente-il-tuo-blocco)
 - [Oggetti](03-blocks-and-items-1.md#oggetti)
@@ -60,6 +61,8 @@ Questa guida è per la build 26.x, che copre 26.1.2, 26.2, 26.3 e 26.4.1; tutte 
 - [Materiali, schede, suoni, tag](03-blocks-and-items-2.md#materiali-schede-suoni-tag)
 - [Override delle proprietà](03-blocks-and-items-2.md#override-delle-proprietà)
 - [Gruppi di durezza](03-blocks-and-items-2.md#gruppi-di-durezza)
+- [Compostabili](03-blocks-and-items-2.md#compostabili)
+- [Semi dell'erba](03-blocks-and-items-2.md#semi-dellerba)
 
 **Crafting, bottino e scambi**
 - [Blocchi e oggetti disattivati](04-crafting-loot-and-trade.md#blocchi-e-oggetti-disattivati)
@@ -84,18 +87,29 @@ Questa guida è per la build 26.x, che copre 26.1.2, 26.2, 26.3 e 26.4.1; tutte 
 - [Estrazione di filoni](04-crafting-loot-and-trade.md#estrazione-di-filoni)
 - [Colonne che cadono](04-crafting-loot-and-trade.md#colonne-che-cadono)
 - [Decadimento delle foglie](04-crafting-loot-and-trade.md#decadimento-delle-foglie)
+- [Regole di crescita degli alberi](04-crafting-loot-and-trade.md#regole-di-crescita-degli-alberi)
 - [Diffusione dei fiori](04-crafting-loot-and-trade.md#diffusione-dei-fiori)
 - [Trasporto](04-crafting-loot-and-trade.md#trasporto)
 - [Porte accoppiate](04-crafting-loot-and-trade.md#porte-accoppiate)
+- [Conversioni a pistone](04-crafting-loot-and-trade.md#conversioni-a-pistone)
 - [Rimozioni di loot](04-crafting-loot-and-trade.md#rimozioni-di-loot)
 - [Drop dei mob](04-crafting-loot-and-trade.md#drop-dei-mob)
 - [Bottino dei giocatori](04-crafting-loot-and-trade.md#bottino-dei-giocatori)
 - [Oggetti legati all'anima](04-crafting-loot-and-trade.md#oggetti-legati-allanima)
 - [Varietà del cibo](04-crafting-loot-and-trade.md#varietà-del-cibo)
 - [Villici e scambi](04-crafting-loot-and-trade.md#villici-e-scambi)
+- [Mercante errante](04-crafting-loot-and-trade.md#mercante-errante)
+- [Iniezioni di loot](04-crafting-loot-and-trade.md#iniezioni-di-loot)
+- [Comportamenti dei dispenser](04-crafting-loot-and-trade.md#comportamenti-dei-dispenser)
+- [Conversioni di oggetti nel mondo](04-crafting-loot-and-trade.md#conversioni-di-oggetti-nel-mondo)
+- [Conversioni da esplosione](04-crafting-loot-and-trade.md#conversioni-da-esplosione)
 
 **Creature e pericoli**
 - [Varianti delle entità](05-creatures-and-hazards.md#varianti-delle-entità)
+- [Compiti](05-creatures-and-hazards.md#compiti)
+- [Cibi per l'allevamento](05-creatures-and-hazards.md#cibi-per-lallevamento)
+- [Modificare un mob esistente](05-creatures-and-hazards.md#modificare-un-mob-esistente)
+- [Tipi di entità](05-creatures-and-hazards.md#tipi-di-entità)
 - [Ranghi dei mob](05-creatures-and-hazards.md#ranghi-dei-mob)
 - [Ricompense di salute massima](05-creatures-and-hazards.md#ricompense-di-salute-massima)
 - [Ordini di lavoro](05-creatures-and-hazards.md#ordini-di-lavoro)
@@ -108,6 +122,7 @@ Questa guida è per la build 26.x, che copre 26.1.2, 26.2, 26.3 e 26.4.1; tutte 
 - [Dimensioni](06-the-world.md#dimensioni)
 - [Portali e varchi](06-the-world.md#portali-e-varchi)
 - [Il mondo profondo](06-the-world.md#il-mondo-profondo)
+- [Terra nel cielo](06-the-world.md#terra-nel-cielo)
 - [Regioni di grotte](06-the-world.md#regioni-di-grotte)
 
 **Generazione del mondo**
@@ -131,6 +146,7 @@ Questa guida è per la build 26.x, che copre 26.1.2, 26.2, 26.3 e 26.4.1; tutte 
 - [Carte](08-game-modes.md#carte)
 - [Dialoghi](08-game-modes.md#dialoghi)
 - [Dadi e mazzi](08-game-modes.md#dadi-e-mazzi)
+- [Giochi da tavolo](08-game-modes.md#giochi-da-tavolo)
 
 **Controllo**
 - [Script](09-control-1.md#script)
@@ -139,11 +155,13 @@ Questa guida è per la build 26.x, che copre 26.1.2, 26.2, 26.3 e 26.4.1; tutte 
 
 **Altre mod**
 - [Integrazione con Blast Plaster](10-other-mods.md#integrazione-con-blast-plaster)
+- [File di visualizzazione delle ricette](10-other-mods.md#file-di-visualizzazione-delle-ricette)
 
 **Riferimento**
 - [Elenchi di valori](11-reference.md#elenchi-di-valori)
+- [Chiavi di tasti, HUD ed eventi client](11-reference.md#chiavi-di-tasti-hud-ed-eventi-client)
 - [Elenco delle cartelle](11-reference.md#elenco-delle-cartelle)
-- [Comandi](09-control-2.md#comandi)
+- [Comandi](11-reference.md#comandi)
 - [Da sapere](11-reference.md#da-sapere)
 - [Quando qualcosa non funziona](11-reference.md#quando-qualcosa-non-funziona)
 - [Bonus: ritocchi vanilla](11-reference.md#bonus-ritocchi-vanilla)

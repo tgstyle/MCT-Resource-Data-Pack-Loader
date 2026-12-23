@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
+import mctmods.resourcedatapackloader.common.pack.io.port.cross.CrossJson;
+import mctmods.resourcedatapackloader.common.pack.io.port.cross.CrossStacks;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -10,6 +12,8 @@ import mctmods.resourcedatapackloader.core.util.json.JsonTree;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.serialization.DynamicOps;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,13 +22,20 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import javax.annotation.Nullable;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.Level;
 
@@ -39,6 +50,8 @@ public final class RecipeSelector {
     private static final String PATHS = "paths";
     private static final String MATCH = "match";
     public static final List<String> KEYS = List.of(NAMES, NAMESPACES, REGEX, TYPES, INPUTS, OUTPUTS, GROUPS, PATHS, MATCH);
+    public static final String BREWING = "minecraft:brewing";
+    public static final String ANVIL = "minecraft:anvil";
     private static final List<String> JUDGED = List.of(TYPES, NAMES, NAMESPACES, REGEX, OUTPUTS, INPUTS, GROUPS);
     private final Set<String> named = new LinkedHashSet<>();
     private final Set<String> prefixes = new LinkedHashSet<>();
@@ -54,6 +67,8 @@ public final class RecipeSelector {
     private boolean all;
     private boolean badMatch;
     private int invalid;
+    @Nullable private CompoundTag outputNbt;
+    @Nullable private RecipeGrid grid;
 
     int invalid() { return invalid; }
 
@@ -71,7 +86,11 @@ public final class RecipeSelector {
         return null;
     }
 
-    boolean selectsNothing() { return named.isEmpty() && prefixes.isEmpty() && spaces.isEmpty() && outputItems.isEmpty() && outputTags.isEmpty() && patterns.isEmpty() && groups.isEmpty() && types.isEmpty() && inputs.unnamed(); }
+    boolean selectsNothing() { return baseEmpty() && !filtering(); }
+
+    private boolean baseEmpty() { return named.isEmpty() && prefixes.isEmpty() && spaces.isEmpty() && outputItems.isEmpty() && outputTags.isEmpty() && patterns.isEmpty() && groups.isEmpty() && types.isEmpty() && inputs.unnamed(); }
+
+    private boolean filtering() { return outputNbt != null || grid != null; }
 
     boolean badMatch() { return badMatch; }
 
@@ -107,7 +126,43 @@ public final class RecipeSelector {
         all = "all".equals(match);
         badMatch = !all && !"any".equals(match);
         if (badMatch) { ContentLog.LOGGER.error("{} has match '{}', which is not any or all, so it selects nothing", key, match); }
+        readFilters(key, json);
     }
+
+    private void readFilters(Identifier key, JsonObject json) {
+        outputNbt = null;
+        grid = null;
+        if (json.has("outputNbt")) {
+            String written = Json.getString(json, "outputNbt", "");
+            try { outputNbt = TagParser.parseCompoundFully(written); }
+            catch (CommandSyntaxException wrong) {
+                ContentLog.LOGGER.error("The outputNbt '{}' in {} is not readable NBT, so it selects nothing: {}", written, key, wrong.getMessage());
+                badMatch = true;
+            }
+        }
+        if (json.has("grid")) {
+            grid = RecipeGrid.read(key, json.get("grid"));
+            if (grid == null) { badMatch = true; }
+        }
+    }
+
+    private boolean holdsNbt(ItemStack stack) {
+        if (outputNbt == null || stack.isEmpty()) { return false; }
+        CompoundTag wanted = CrossStacks.up(ContentStacks.id(stack.getItem()), outputNbt.copy()).getCompoundOrEmpty(CrossJson.COMPONENTS);
+        DynamicOps<Tag> ops = RecipeSubject.tagOps();
+        Tag settled = DataComponentPatch.CODEC.parse(ops, wanted).flatMap(patch -> DataComponentPatch.CODEC.encodeStart(ops, patch)).result().orElse(wanted);
+        Tag have = DataComponentPatch.CODEC.encodeStart(ops, stack.getComponentsPatch()).result().orElse(null);
+        return !wanted.isEmpty() && have != null && NbtUtils.compareNbt(settled, have, true);
+    }
+
+    private boolean filtersHit(RecipeSubject subject, @Nullable ItemStack made) {
+        Recipe<?> recipe = subject.recipe();
+        if (recipe == null || baseEmpty() && recipe.getType() != RecipeType.CRAFTING) { return false; }
+        if (outputNbt != null && (made == null || !holdsNbt(made))) { return false; }
+        return grid == null || grid.matches(recipe);
+    }
+
+    private boolean entryFiltered(List<ItemStack> outputStacks) { return grid != null || outputNbt != null && outputStacks.stream().noneMatch(this::holdsNbt); }
 
     private void readOutput(Identifier key, String value) {
         if (value.startsWith("#")) {
@@ -122,22 +177,50 @@ public final class RecipeSelector {
 
     private void readType(Identifier key, String value) {
         Identifier id = Identifier.tryParse(value);
-        if (id == null || !BuiltInRegistries.RECIPE_TYPE.containsKey(id)) { ContentLog.LOGGER.error("Recipe type '{}' in {} is not a registered recipe type, skipping it", value, key); }
+        if (id == null || !BuiltInRegistries.RECIPE_TYPE.containsKey(id) && !BREWING.equals(id.toString()) && !ANVIL.equals(id.toString())) { ContentLog.LOGGER.error("Recipe type '{}' in {} is not a registered recipe type, skipping it", value, key); }
         else { types.addNamed(id.toString()); }
+    }
+
+    boolean namesType(String type) { return !badMatch && types.names(type); }
+
+    boolean selectsNamedEntry(String type, List<ItemStack> inputStacks, List<ItemStack> outputStacks) {
+        if (!namesType(type) || entryFiltered(outputStacks)) { return false; }
+        return !all || allEntry(inputStacks, outputStacks);
+    }
+
+    public boolean selectsAnyEntry(List<ItemStack> inputStacks, List<ItemStack> outputStacks) {
+        boolean byInput = listed.contains(INPUTS);
+        boolean byOutput = listed.contains(OUTPUTS);
+        if (badMatch || !byInput && !byOutput || entryFiltered(outputStacks)) { return false; }
+        if (all) { return allEntry(inputStacks, outputStacks); }
+        return byInput && inputStacks.stream().anyMatch(inputs::matches) || byOutput && outputStacks.stream().anyMatch(this::outputHit);
+    }
+
+    private boolean allEntry(List<ItemStack> inputStacks, List<ItemStack> outputStacks) {
+        if (listed.contains(NAMES) || listed.contains(NAMESPACES) || listed.contains(REGEX) || listed.contains(GROUPS)) { return false; }
+        if (listed.contains(INPUTS) && inputStacks.stream().noneMatch(inputs::matches)) { return false; }
+        return !listed.contains(OUTPUTS) || outputStacks.stream().anyMatch(this::outputHit);
     }
 
     boolean selects(RecipeSubject subject, @Nullable ItemStack made) { return judge(subject, made) != null; }
 
-    public boolean selects(RecipeHolder<?> holder, Level level) { return selects(RecipeSubject.of(holder.id().identifier(), holder.value()), RecipeLoading.result(holder.value(), SlotDisplayContext.fromLevel(level), level.registryAccess())); }
+    public boolean selects(RecipeHolder<?> holder, Level level) {
+        RecipeSubject.join(level.registryAccess());
+        return selects(RecipeSubject.of(holder.id().identifier(), holder.value()), RecipeLoading.result(holder.value(), SlotDisplayContext.fromLevel(level), level.registryAccess()));
+    }
 
     boolean selectsResultOf(ItemStack stack) {
-        if (badMatch) { return false; }
+        if (badMatch || grid != null || outputNbt != null && !holdsNbt(stack)) { return false; }
         if (!all) { return outputHit(stack); }
         return listed.size() == 1 && listed.contains(OUTPUTS) && outputHit(stack);
     }
 
     @Nullable String judge(RecipeSubject subject, @Nullable ItemStack made) {
         if (badMatch) { return null; }
+        if (filtering()) {
+            if (!filtersHit(subject, made)) { return null; }
+            if (baseEmpty()) { return outputNbt != null ? OUTPUTS : INPUTS; }
+        }
         Look look = new Look(subject, made);
         if (!all) {
             for (String key : JUDGED) {
@@ -245,7 +328,7 @@ public final class RecipeSelector {
 
         private boolean hitsOutput() {
             if (outputItems.isEmpty() && outputTags.isEmpty()) { return false; }
-            if (made != null) { return outputHit(made); }
+            if (made != null && !(made.isEmpty() && BREWING.equals(subject.type()))) { return outputHit(made); }
             load();
             if (base == null) { return false; }
             if (outputHit(base, tags) || extra != null && outputHit(extra, tags)) { return true; }

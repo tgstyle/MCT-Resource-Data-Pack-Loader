@@ -39,6 +39,7 @@ import org.joml.Vector4f;
 
 public final class ContentSkyExtras {
     private static final RenderPipeline BOX = RenderPipelines.CELESTIAL.toBuilder().withLocation(ResourceDataPackLoader.id("pipeline/sky_box")).withColorTargetState(ColorTargetState.DEFAULT).withCull(false).build();
+    private static final RenderPipeline DIM_BOX = BOX.toBuilder().withLocation(ResourceDataPackLoader.id("pipeline/sky_box_dimmed")).withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).build();
     private static final RenderPipeline GLOW = RenderPipelines.SUNRISE_SUNSET.toBuilder().withLocation(ResourceDataPackLoader.id("pipeline/sky_glow")).withColorTargetState(new ColorTargetState(BlendFunction.OVERLAY)).withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS).withCull(false).build();
     private static final RenderPipeline AURA = RenderPipelines.SUNRISE_SUNSET.toBuilder().withLocation(ResourceDataPackLoader.id("pipeline/sun_aura")).withColorTargetState(new ColorTargetState(new BlendFunction(SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ZERO))).withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS).withCull(false).build();
     private static final RenderPipeline SHADE = RenderPipelines.CELESTIAL.toBuilder().withLocation(ResourceDataPackLoader.id("pipeline/sun_shade")).withColorTargetState(new ColorTargetState(new BlendFunction(SourceFactor.ZERO, DestFactor.ONE_MINUS_SRC_COLOR))).build();
@@ -61,9 +62,10 @@ public final class ContentSkyExtras {
         if (skybox == null || color == null) { return; }
         AbstractTexture[] images = ContentSkyShapes.images(skybox);
         GpuBuffer mesh = skybox.panorama() != null ? panorama() : box();
-        GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(ContentSkyShapes.oriented(new Matrix4f(RenderSystem.getModelViewStack()), skybox, ContentSkyShapes.ticks(), Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.STAR_ANGLE, ContentSkyShapes.partialTick()) * Mth.DEG_TO_RAD), new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), new Vector3f(), new Matrix4f());
+        Vector4f tinted = ContentFogSampler.boxTint(Minecraft.getInstance().level);
+        GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(ContentSkyShapes.oriented(new Matrix4f(RenderSystem.getModelViewStack()), skybox, ContentSkyShapes.ticks(), Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.STAR_ANGLE, ContentSkyShapes.partialTick()) * Mth.DEG_TO_RAD), tinted, new Vector3f(), new Matrix4f());
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "RDPL skybox", color, OptionalInt.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
-            pass.setPipeline(BOX);
+            pass.setPipeline(tinted.w < 1.0F ? DIM_BOX : BOX);
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transforms);
             pass.setVertexBuffer(0, mesh);

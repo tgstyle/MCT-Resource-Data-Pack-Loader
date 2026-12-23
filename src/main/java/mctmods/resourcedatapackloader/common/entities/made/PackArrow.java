@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.entities.made;
 
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+
 import javax.annotation.Nonnull;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
@@ -22,7 +24,10 @@ public final class PackArrow extends AbstractArrow {
     @Override public void tick() {
         super.tick();
         life++;
-        if (!level().isClientSide() && PackBehavior.expired(this, life)) { discard(); }
+        if (!level().isClientSide() && PackBehavior.expired(this, life)) {
+            if (ScriptEventHandlers.despawnVetoed(this)) { life = 0; }
+            else { discard(); }
+        }
     }
 
     @Override protected void addAdditionalSaveData(@Nonnull ValueOutput output) {

@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
@@ -25,6 +26,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.crafting.BrewingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.PotionIngredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
@@ -47,6 +49,8 @@ public final class BrewingRecipes {
         }
         if (added > 0) { Summary.info("content_brewing", "Added " + added + " brewing recipe(s) from packs"); }
         if (removed > 0) { Summary.info("content_brewing_removed", "Removed " + removed + " brewing recipe(s) for packs"); }
+        brewing.removeSelected();
+        brewing.swapSelected();
         ContentPotions.registerContainers(brewing.containers::add);
         List<RecipeHolder<?>> remaining = new ArrayList<>(out);
         for (BrewingRecipe recipe : brewing.recipes) { out.add(brewing.holder(recipe)); }
@@ -62,6 +66,37 @@ public final class BrewingRecipes {
         }
         return out;
     }
+
+    private void removeSelected() {
+        RecipeRemovals.reload();
+        int before = mixes.size() + recipes.size();
+        mixes.removeIf(each -> RecipeRemovals.removesNamed(RecipeSelector.BREWING, inputsOf(each), outputsOf(each)));
+        recipes.removeIf(each -> RecipeRemovals.removesNamed(RecipeSelector.BREWING, inputsOf(each), outputsOf(each)));
+        int removed = before - mixes.size() - recipes.size();
+        if (removed > 0) { Summary.info("recipes.removed.brewing", "Removed " + removed + " brewing recipe(s)"); }
+    }
+
+    private void swapSelected() {
+        int swapped = 0;
+        for (SwapEntry entry : SwapEntry.naming(RecipeSelector.BREWING)) {
+            for (int i = 0; i < recipes.size(); i++) {
+                BrewingRecipe each = recipes.get(i);
+                if (!entry.reaches(RecipeSelector.BREWING, inputsOf(each), outputsOf(each))) { continue; }
+                Ingredient input = entry.swapped(each.getInput().ingredient());
+                Ingredient reagent = entry.swapped(each.getReagent().ingredient());
+                ItemStack made = each.getOutput().create();
+                ItemStack output = entry.result(made);
+                if (input == each.getInput().ingredient() && reagent == each.getReagent().ingredient() && output == made) { continue; }
+                recipes.set(i, new BrewingRecipe(new PotionIngredient(input, each.getInput().potions()), new PotionIngredient(reagent, each.getReagent().potions()), output == made ? each.getOutput() : ItemStackTemplate.fromNonEmptyStack(output)));
+                swapped++;
+            }
+        }
+        if (swapped > 0) { Summary.info("recipes.swapped.brewing", "Replaced items in " + swapped + " brewing recipe(s)"); }
+    }
+
+    private static List<ItemStack> inputsOf(BrewingRecipe recipe) { return Stream.concat(RecipeDisabled.alternatives(recipe.getInput().ingredient()), RecipeDisabled.alternatives(recipe.getReagent().ingredient())).map(ItemStack::new).toList(); }
+
+    private static List<ItemStack> outputsOf(BrewingRecipe recipe) { return List.of(recipe.getOutput().create()); }
 
     private static boolean potionMix(BrewingRecipe recipe) {
         if (recipe.getInput().potions().isEmpty() || recipe.getOutput().typeHolder().value() != Items.POTION) { return false; }

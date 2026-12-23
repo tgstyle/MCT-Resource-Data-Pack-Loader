@@ -1,0 +1,39 @@
+package mctmods.resourcedatapackloader.common.util;
+
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
+import mctmods.resourcedatapackloader.common.scripts.call.ScriptCall;
+import mctmods.resourcedatapackloader.core.util.json.Json;
+
+import com.google.gson.JsonObject;
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.Level;
+
+public final class ConversionGate {
+    public static final List<String> KEYS = Lists.plus(ScriptRef.KEYS, List.of("when"));
+    @Nullable private final CardWhen when;
+    @Nullable private final ScriptRef script;
+
+    private ConversionGate(@Nullable CardWhen when, @Nullable ScriptRef script) {
+        this.when = when;
+        this.script = script;
+    }
+
+    @Nullable public static ConversionGate read(Identifier key, JsonObject json, String kind) {
+        CardWhen when = json.has("when") ? CardParser.when(Json.getJsonObject(json, "when"), key, kind) : null;
+        ScriptRef script = ScriptRef.read(key, json);
+        return when == null && script == null ? null : new ConversionGate(when, script);
+    }
+
+    public static boolean blocks(@Nullable ConversionGate gate, Level level, BlockPos pos, Map<String, Object> bindings) { return gate != null && gate.blocks(level, pos, bindings); }
+
+    private boolean blocks(Level level, BlockPos pos, Map<String, Object> bindings) {
+        if (when != null && when.failsAt(level, pos)) { return true; }
+        return script != null && ScriptCall.holdsBack(script, level, null, pos, bindings);
+    }
+}

@@ -25,7 +25,7 @@ public final class ContentStarField {
 
     public static boolean replacesVanilla(@Nullable Level level) {
         SkyLookDef look = ContentFogSampler.look(level);
-        return look != null && look.tintsStars();
+        return look != null && (look.tintsStars() || look.fogDimsSky() > 0.0F);
     }
 
     public static Vector4f[] colors(@Nullable Level level, float brightness) {
@@ -36,9 +36,10 @@ public final class ContentStarField {
         float green = ARGB.greenFloat(color);
         float blue = ARGB.blueFloat(color);
         float time = level == null ? 0.0F : (level.getGameTime() % SharedConstants.TICKS_PER_GAME_DAY + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)) / SharedConstants.TICKS_PER_SECOND;
+        float clear = brightness * (1.0F - ContentFogSampler.skyDim(level));
         Vector4f[] colors = new Vector4f[GROUPS];
         for (int group = 0; group < GROUPS; ++group) {
-            float shown = brightness * (1.0F - twinkle * MathUtil.wave(time * SPEED[group] + group * PHASE, 0.5F, 0.5F));
+            float shown = clear * (1.0F - twinkle * MathUtil.wave(time * SPEED[group] + group * PHASE, 0.5F, 0.5F));
             colors[group] = new Vector4f(red * shown, green * shown, blue * shown, shown);
         }
         return colors;

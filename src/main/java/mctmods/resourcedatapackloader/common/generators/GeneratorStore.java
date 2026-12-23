@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -20,27 +21,38 @@ import net.minecraft.resources.Identifier;
 public final class GeneratorStore {
     private static final String DATA_PREFIX = RDPLPack.DATA + "/";
     private static final String RECIPE_MARKER = "/recipe/";
-    private static final Set<String> STARTUP_ONLY = new HashSet<>(Arrays.asList(PackManager.ITEMS, PackManager.BLOCKS));
+    private static final Set<String> STARTUP_ONLY = new HashSet<>(Arrays.asList(PackManager.ITEMS, PackManager.BLOCKS, PackManager.ENTITIES, PackManager.FLUIDS, PackManager.MATERIALS, PackManager.TABS, PackManager.POTIONS, PackManager.POTION_TYPES,
+            PackManager.ENCHANTMENTS, PackManager.VILLAGERS, PackManager.BIOMES, PackManager.DIMENSIONS, PackManager.SOUNDS, PackManager.CURIOSLOTS));
     private static final Map<GeneratorFile.Pass, Map<String, String>> FILES = new EnumMap<>(GeneratorFile.Pass.class);
-    private static final Map<String, String> OWNERS = new LinkedHashMap<>();
-    private static final String STARTUP_OWNER = "startup";
+    private static final Map<String, Owner> OWNERS = new LinkedHashMap<>();
+    private static final Owner STARTUP_OWNER = new Owner("startup", null);
     private static Map<String, String> startup = Collections.emptyMap();
+    private static Map<String, Owner> startupOwners = Collections.emptyMap();
+
+    private record Owner(String generator, @Nullable String pack) {}
 
     private GeneratorStore() {}
 
-    public static synchronized void put(GeneratorFile.Pass pass, String path, String json, String owner) {
+    public static synchronized void put(GeneratorFile.Pass pass, String path, String json, String generator, @Nullable String pack) { put(pass, path, json, new Owner(generator, pack)); }
+
+    private static void put(GeneratorFile.Pass pass, String path, String json, Owner owner) {
         String lowered = lowered(path);
         if (lowered.contains("/" + PackManager.FOR_EACH + "/")) {
-            ContentLog.LOGGER.warn("Generator {} writes {}: a generator never reads its own output, ignoring the file", owner, path);
+            ContentLog.LOGGER.warn("Generator {} writes {}: a generator never reads its own output, ignoring the file", owner.generator(), path);
             return;
         }
-        String first = OWNERS.get(lowered);
-        if (first != null && !first.equals(owner)) {
-            ContentLog.LOGGER.warn("Generators {} and {} both write {}, keeping the first", first, owner, path);
+        Owner first = OWNERS.get(lowered);
+        if (first != null && !first.generator().equals(owner.generator())) {
+            ContentLog.LOGGER.warn("Generators {} and {} both write {}, keeping the first", first.generator(), owner.generator(), path);
             return;
         }
         OWNERS.put(lowered, owner);
         FILES.computeIfAbsent(pass, _ -> new LinkedHashMap<>()).put(path, json);
+    }
+
+    @Nullable public static synchronized String source(String path) {
+        Owner owner = OWNERS.get(lowered(path));
+        return owner == null ? null : owner.pack();
     }
 
     public static synchronized boolean clear(GeneratorFile.Pass pass) {
@@ -81,7 +93,10 @@ public final class GeneratorStore {
 
     public static synchronized Map<String, String> files() { return Collections.unmodifiableMap(all()); }
 
-    public static synchronized void snapshotStartup() { startup = all(); }
+    public static synchronized void snapshotStartup() {
+        startup = all();
+        startupOwners = new HashMap<>(OWNERS);
+    }
 
     public static synchronized Set<String> changedSinceStartup() {
         Map<String, String> now = all();
@@ -101,7 +116,7 @@ public final class GeneratorStore {
             for (Map<String, String> files : FILES.values()) { files.remove(path); }
             OWNERS.remove(lowered(path));
             String text = startup.get(path);
-            if (text != null) { put(GeneratorFile.Pass.REGISTRY, path, text, STARTUP_OWNER); }
+            if (text != null) { put(GeneratorFile.Pass.REGISTRY, path, text, startupOwners.getOrDefault(lowered(path), STARTUP_OWNER)); }
         }
     }
 

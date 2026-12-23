@@ -35,8 +35,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.context.ContextMap;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
@@ -189,15 +189,14 @@ public final class RecipeLoading {
     }
 
     private static ItemStack original(Identifier id, ItemStack result) {
-        Identifier made = RecipeSwaps.originalResult(id);
-        Item item = made == null ? null : ContentStacks.item(made);
-        return item == null ? result : new ItemStack(item, result.getCount());
+        ItemStackTemplate was = RecipeSwaps.originalResult(id);
+        return was == null || result.isEmpty() ? result : was.withCount(result.getCount()).create();
     }
 
-    public static boolean late(Identifier id, Recipe<?> recipe, ItemStack result) { return usesDisabled(recipe, result) || !FurnaceRecipes.resolvedAtLoad() && recipe instanceof AbstractCookingRecipe cooking && FurnaceRecipes.removesLate(id, List.of(cooking.input()), result, spared(id)); }
+    public static boolean late(Identifier id, Recipe<?> recipe, ItemStack result) { return usesDisabled(id, recipe, result) || !FurnaceRecipes.resolvedAtLoad() && recipe instanceof AbstractCookingRecipe cooking && FurnaceRecipes.removesLate(cooking.getType(), id, List.of(cooking.input()), result, spared(id)); }
 
-    private static boolean usesDisabled(Recipe<?> recipe, ItemStack result) {
-        if (!RecipeDisabled.uses(recipe, result)) { return false; }
+    private static boolean usesDisabled(Identifier id, Recipe<?> recipe, ItemStack result) {
+        if (!RecipeDisabled.uses(recipe, result) && !RecipeDisabled.usesRead(id, recipe)) { return false; }
         removedDisabled++;
         return true;
     }
@@ -222,7 +221,9 @@ public final class RecipeLoading {
         pending = true;
     }
 
-    private static boolean spared(Identifier id) { return !LOADED.contains(id) || SCRIPTED.contains(id.getNamespace().toLowerCase(Locale.ROOT)); }
+    private static boolean spared(Identifier id) { return !LOADED.contains(id) || scripted(id); }
+
+    static boolean scripted(Identifier id) { return SCRIPTED.contains(id.getNamespace().toLowerCase(Locale.ROOT)); }
 
     public static void afterReload(IRecipeFilter filter) {
         Generators.publish();

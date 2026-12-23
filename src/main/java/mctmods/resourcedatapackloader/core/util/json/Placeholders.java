@@ -6,6 +6,8 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -14,6 +16,17 @@ import javax.annotation.Nullable;
 
 public final class Placeholders {
     private Placeholders() {}
+
+    public static final class Fields extends LinkedHashMap<String, String> {
+        private final Map<String, JsonPrimitive> typed = new HashMap<>();
+
+        public void put(String name, JsonPrimitive value) {
+            put(name, value.getAsString());
+            if (!value.isString()) { typed.put(name, value); }
+        }
+
+        @Nullable JsonPrimitive typed(String name) { return typed.get(name); }
+    }
 
     @Nullable public static JsonElement fill(JsonElement template, Map<String, String> fields, String prefix) {
         List<String> unknown = new ArrayList<>();
@@ -34,6 +47,12 @@ public final class Placeholders {
     }
 
     private static Pattern pattern(String prefix) { return Pattern.compile("\\{" + Pattern.quote(prefix) + "\\.([A-Za-z0-9_.\\-]+)}"); }
+
+    @Nullable private static JsonPrimitive typedValue(String text, Pattern pattern, Map<String, String> fields) {
+        if (!(fields instanceof Fields held)) { return null; }
+        Matcher matcher = pattern.matcher(text);
+        return matcher.matches() ? held.typed(matcher.group(1)) : null;
+    }
 
     private static String replace(String text, Pattern pattern, Map<String, String> fields, List<String> unknown) {
         Matcher matcher = pattern.matcher(text);
@@ -58,7 +77,10 @@ public final class Placeholders {
             for (JsonElement entry : template.getAsJsonArray()) { out.add(copy(entry, pattern, fields, unknown)); }
             return out;
         }
-        if (template.isJsonPrimitive() && template.getAsJsonPrimitive().isString()) { return new JsonPrimitive(replace(template.getAsString(), pattern, fields, unknown)); }
+        if (template.isJsonPrimitive() && template.getAsJsonPrimitive().isString()) {
+            JsonPrimitive typed = typedValue(template.getAsString(), pattern, fields);
+            return typed != null ? typed : new JsonPrimitive(replace(template.getAsString(), pattern, fields, unknown));
+        }
         return template.isJsonNull() ? JsonNull.INSTANCE : template;
     }
 }

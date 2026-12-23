@@ -558,5 +558,22 @@
   "rdpl.command.portalowned": "La dimensión %s contiene %s portal(es) del jugador: %s",
   "death.attack.rdpl.darkness": "%1$s fue engullido por la oscuridad",
   "text.betterf3.module.debugtextleft": "Texto de depuración de RDPL (izquierda)",
-  "text.betterf3.module.debugtextright": "Texto de depuración de RDPL (derecha)"
+  "text.betterf3.module.debugtextright": "Texto de depuración de RDPL (derecha)",
+  "rdpl.container.tooltip.ender.team": "Abre el almacén ender de tu equipo",
+  "rdpl.container.tooltip.ender.placer": "Abre el almacén ender de quien lo colocó",
+  "rdpl.jei.world.item_in_fluid": "Ítem en fluido",
+  "rdpl.jei.world.burn": "Ítem quemándose",
+  "rdpl.jei.world.explosion": "Explosión",
+  "rdpl.jei.world.piston": "Empuje de pistón",
+  "rdpl.jei.world.chance": "%s%% de probabilidad",
+  "rdpl.jei.world.ticks": "%s ticks",
+  "rdpl.jei.world.max_per_push": "Hasta %s por empuje",
+  "rdpl.jei.world.harvest": "Nivel de cosecha %s o superior",
+  "rdpl.jei.world.conditional": "Condicional",
+  "rdpl.container.tooltip.ender": "Abre tu propio almacén ender",
+  "rdpl.container.tooltip.places": "Se coloca como %s",
+  "rdpl.container.tooltip.washes": "Se convierte en %s",
+  "rdpl.container.tooltip.uses": "Usos restantes: %s",
+  "rdpl.container.tooltip.bauble": "Se lleva en una ranura de abalorio (%s)",
+  "rdpl.pack.warnings": "%s advertencias registradas, consulta rdpl.log para más información"
 }

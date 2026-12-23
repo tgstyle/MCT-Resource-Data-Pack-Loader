@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.common.collect.ImmutableSet;
@@ -41,7 +42,7 @@ public final class ContentDisabled {
     private static final String ITEM_TAGS = Registries.tagsDirPath(Registries.ITEM);
     private static final String BLOCK_TAGS = Registries.tagsDirPath(Registries.BLOCK);
     private static final String FLUID_TAGS = Registries.tagsDirPath(Registries.FLUID);
-    private static final List<String> KEYS = List.of("requires", "hideOnly", "untag", "hideCategories", "fluids", "names", "namespaces", "tags", "dimensions");
+    private static final List<String> KEYS = List.of("requires", "hideOnly", "untag", "hideCategories", "fluids", "names", "namespaces", "tags", "dimensions", "bridges", "withPlacedForm");
     private static final ItemSelection SELECTION = new ItemSelection("Disabled", "disables");
     private static final List<Scoped> SCOPED = new CopyOnWriteArrayList<>();
     private static volatile List<Scoped> applied = List.of();
@@ -53,24 +54,27 @@ public final class ContentDisabled {
     private static final Set<Identifier> EMPTIED = ConcurrentHashMap.newKeySet();
     private static final Set<String> CATEGORIES = ConcurrentHashMap.newKeySet();
     private static volatile boolean active;
+    private static volatile boolean bridges;
     private static volatile Set<Identifier> globalItems = Set.of();
     private static volatile Set<Identifier> globalBlocks = Set.of();
+    private static volatile Set<Identifier> globalPlaced = Set.of();
+    private static volatile Set<Identifier> allPlaced = Set.of();
 
     private ContentDisabled() {}
 
     public static boolean disabled(ItemStack stack) { return !stack.isEmpty() && stack.is(ITEMS); }
 
-    public static boolean disabled(BlockState state) { return state.is(BLOCKS); }
+    public static boolean disabled(BlockState state) { return state.is(BLOCKS) || !allPlaced.isEmpty() && allPlaced.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock())); }
 
     public static boolean disabled(ItemStack stack, Level level) { return disabled(stack) && applies(BuiltInRegistries.ITEM.getKey(stack.getItem()), level, true); }
 
     public static boolean disabled(BlockState state, Level level) { return disabled(state) && applies(BuiltInRegistries.BLOCK.getKey(state.getBlock()), level, false); }
 
     private static boolean applies(Identifier id, Level level, boolean items) {
-        if (applied.isEmpty() || (items ? globalItems : globalBlocks).contains(id)) { return true; }
+        if (applied.isEmpty() || (items ? globalItems : globalBlocks).contains(id) || !items && globalPlaced.contains(id)) { return true; }
         boolean scoped = false;
         for (Scoped each : applied) {
-            if (!each.ids(items).contains(id)) { continue; }
+            if (!each.ids(items).contains(id) && (items || !each.placed.contains(id))) { continue; }
             if (each.in(level)) { return true; }
             scoped = true;
         }
@@ -97,7 +101,18 @@ public final class ContentDisabled {
         Set<Identifier> ids = items ? selection.items() : selection.blocks();
         selection.tagged(built, ids, tag -> ContentLog.LOGGER.debug("Disabled tag {} is no {} tag", tag, items ? "item" : "block"));
         if (items) { selection.unknown(); }
+        ids.addAll(selection.placed(items ? built : Map.of()));
         return ids;
+    }
+
+    private static <T> void placeForms(Map<Identifier, List<T>> itemTags) {
+        globalPlaced = SELECTION.placed(itemTags);
+        Set<Identifier> all = new LinkedHashSet<>(globalPlaced);
+        for (Scoped each : SCOPED) {
+            each.placed = each.selection.placed(itemTags);
+            all.addAll(each.placed);
+        }
+        allPlaced = all;
     }
 
     public static boolean hidden(ItemStack stack) { return !stack.isEmpty() && stack.is(HIDDEN); }
@@ -108,6 +123,10 @@ public final class ContentDisabled {
         reload();
         return Set.copyOf(CATEGORIES);
     }
+
+    public static boolean bridges() { return bridges; }
+
+    public static boolean emptied(Identifier tag) { return EMPTIED.contains(tag); }
 
     public static boolean emptiedTag(ItemStack stack) {
         if (!stack.is(Items.BARRIER)) { return false; }
@@ -133,6 +152,7 @@ public final class ContentDisabled {
         if (items) {
             untag(built, UNTAG_ITEMS, UNTAG_ITEMS.items(), "item");
             hide(built, lookup);
+            placeForms(built);
         }
         if (allUnnamed()) { return; }
         Set<Identifier> global = resolve(SELECTION, built, items);
@@ -170,6 +190,7 @@ public final class ContentDisabled {
         Set<Identifier> ids = HIDE.items();
         HIDE.tagged(built, ids, tag -> ContentLog.LOGGER.debug("Hidden tag {} is no item tag", tag));
         HIDE.unknown();
+        ids.addAll(HIDE.placed(built));
         List<T> values = new ArrayList<>();
         for (Identifier id : ids) { lookup.apply(id).ifPresent(values::add); }
         built.put(HIDDEN.location(), ImmutableSet.copyOf(values).asList());
@@ -198,6 +219,7 @@ public final class ContentDisabled {
         UNTAG_ITEMS.clear();
         UNTAG_FLUIDS.clear();
         CATEGORIES.clear();
+        bridges = false;
         if (!Config.content.disabled()) { return; }
         Json.eachFile(PackManager.DISABLED, "disabled file", ContentDisabled::read);
     }
@@ -207,14 +229,18 @@ public final class ContentDisabled {
         if (json == null) { return; }
         Json.unknownKeys(json, "the top level", KEYS);
         if (!ContentRegistry.available(Json.strings(json, "requires"), key)) { return; }
-        selection(json).read(json, key);
+        selection(key, json).read(json, key);
         UNTAG_ITEMS.readNames(Json.strings(json, "untag"), key);
         UNTAG_FLUIDS.readNames(Json.strings(json, "fluids"), key);
         CATEGORIES.addAll(Json.strings(json, "hideCategories"));
+        if (Json.getBoolean(json, "bridges", false)) { bridges = true; }
     }
 
-    private static ItemSelection selection(JsonObject json) {
-        if (Json.getBoolean(json, "hideOnly", false)) { return HIDE; }
+    private static ItemSelection selection(Identifier key, JsonObject json) {
+        if (Json.getBoolean(json, "hideOnly", false)) {
+            VanillaClients.clientDrawn("Disabled file " + key, "hideOnly");
+            return HIDE;
+        }
         List<String> dimensions = CardPlace.dimensionIds(Json.strings(json, "dimensions"));
         if (dimensions.isEmpty()) { return SELECTION; }
         Scoped scoped = new Scoped(dimensions);
@@ -227,6 +253,7 @@ public final class ContentDisabled {
         private final List<String> dimensions;
         private volatile Set<Identifier> items = Set.of();
         private volatile Set<Identifier> blocks = Set.of();
+        private volatile Set<Identifier> placed = Set.of();
 
         private Scoped(List<String> dimensions) { this.dimensions = dimensions; }
 

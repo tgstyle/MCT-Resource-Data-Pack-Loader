@@ -10,6 +10,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 final class ScriptActions {
@@ -19,18 +20,21 @@ final class ScriptActions {
 
     static boolean apply(ScriptEventDef entry, ServerLevel level, BlockPos pos, Map<String, Object> bindings, boolean disable) {
         Player player = bindings.get(ScriptEvents.PLAYER) instanceof Player given ? given : null;
-        if (entry.when() != null && failsWhen(entry.when(), entry, player)) { return false; }
-        if (entry.runs() != null) { entry.runs().start(player, level, pos); }
+        Entity entity = bindings.get(ScriptEvents.ENTITY) instanceof Entity actor ? actor : null;
+        if (entry.when() != null && failsWhen(entry, entry.when(), level, pos, player, entity)) { return entry.denyCancels(); }
+        if (entry.runs() != null) { entry.runs().start(player, entity, level, pos); }
         boolean cancelled = entry.cancel();
         if (entry.script() != null && scriptVerdict(entry, bindings, disable)) { cancelled = true; }
         return cancelled;
     }
 
-    private static boolean failsWhen(CardWhen when, ScriptEventDef entry, @Nullable Player player) {
-        if (!(player instanceof ServerPlayer shown)) { return true; }
-        if (!when.fails(shown)) { return false; }
-        if (entry.deny() != null) { Denials.show(shown, entry.id(), entry.deny()); }
-        return true;
+    private static boolean failsWhen(ScriptEventDef entry, CardWhen when, ServerLevel level, BlockPos pos, @Nullable Player player, @Nullable Entity entity) {
+        boolean fails;
+        if (player instanceof ServerPlayer shown) { fails = when.fails(shown); }
+        else if (entity != null && !(entity instanceof Player)) { fails = when.failsForMob(entity); }
+        else { fails = when.failsAt(level, pos); }
+        if (fails && player instanceof ServerPlayer shown && entry.deny() != null) { Denials.show(shown, entry.id(), entry.deny()); }
+        return fails;
     }
 
     private static boolean scriptVerdict(ScriptEventDef entry, Map<String, Object> bindings, boolean disable) {

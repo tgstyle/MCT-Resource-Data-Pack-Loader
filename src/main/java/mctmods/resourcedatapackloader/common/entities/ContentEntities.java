@@ -20,6 +20,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.entity.Goals;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.Compat;
@@ -130,7 +131,7 @@ public final class ContentEntities {
                 ContentLog.LOGGER.debug("Entity variant {} needs {}, which is not here, so it is left out", key, def.requires());
                 return;
             }
-            DEFS.put(key, def);
+            LastWins.put(DEFS, "Entity variant", key, def);
         });
         if (!DEFS.isEmpty()) {
             long types = DEFS.values().stream().filter(def -> def.type() != null).count();
@@ -146,7 +147,7 @@ public final class ContentEntities {
 
     @Nullable public static EntityVariantDef def(Entity entity) {
         EntityVariantDef variant = def(entity.getType());
-        return variant != null ? variant : ContentEntityOverrides.of(entity);
+        return variant != null ? ContentEntityOverrides.overPack(entity, variant) : ContentEntityOverrides.of(entity);
     }
 
     public static boolean isVariant(Entity entity) { return def(entity.getType()) != null; }
@@ -260,7 +261,10 @@ public final class ContentEntities {
         }
         if (def.despawnTicks() > 0 && timeIsUp(mob, def)) {
             if (def.flags().dropsLeadOnDespawn()) { mob.dropLeash(); } else { mob.removeLeash(); }
-            ScriptEventHandlers.despawn(mob);
+            if (ScriptEventHandlers.despawnVetoed(mob)) {
+                mob.getPersistentData().putLong(BORN, mob.level().getGameTime());
+                return;
+            }
             mob.discard();
             return;
         }
@@ -400,7 +404,7 @@ public final class ContentEntities {
         for (PickDef choice : def.becomes()) {
             Identifier id = Identifier.tryParse(choice.name());
             EntityVariantDef other = id == null ? null : DEFS.get(id);
-            if (other == null || !other.base().equals(def.base())) { continue; }
+            if (other == null || !other.base().equals(def.base()) || def.type() != null && !def.key().equals(other.key()) && (other.type() == null || !def.type().sharesModelBase(other.type()))) { continue; }
             List<TeamDef> theirs = ContentTeams.claiming(other.key().toString());
             if (sides.isEmpty() ? theirs.isEmpty() : sides.stream().anyMatch(theirs::contains)) { kept.add(choice); }
         }

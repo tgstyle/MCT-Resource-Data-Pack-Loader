@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.serialization.DynamicOps;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
@@ -14,6 +15,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -24,6 +26,8 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public final class ContentStacks {
+    @Nullable private static volatile DynamicOps<Tag> loading;
+
     private ContentStacks() {}
 
     public static ItemStack parse(Identifier key, String value, int count) { return parse(key, value, count, ""); }
@@ -41,13 +45,20 @@ public final class ContentStacks {
 
     public static ItemStack tagged(ItemStack stack, CompoundTag tag) {
         if (tag.isEmpty()) { return stack; }
-        ItemStack fixed = ItemStack.CODEC.parse(registries().createSerializationContext(NbtOps.INSTANCE), CrossStacks.up(id(stack.getItem()), tag)).resultOrPartial(error -> ContentLog.LOGGER.error("Tried to load invalid item: '{}'", error)).orElse(ItemStack.EMPTY);
+        ItemStack fixed = ItemStack.CODEC.parse(ops(), CrossStacks.up(id(stack.getItem()), tag)).resultOrPartial(error -> ContentLog.LOGGER.error("Tried to load invalid item: '{}'", error)).orElse(ItemStack.EMPTY);
         if (fixed.isEmpty()) {
             ContentLog.LOGGER.error("The item nbt {} on {} did not convert to item components, so it is ignored", tag, id(stack.getItem()));
             return stack;
         }
         fixed.setCount(stack.getCount());
         return fixed;
+    }
+
+    public static void provide(DynamicOps<Tag> ops) { loading = ops; }
+
+    private static DynamicOps<Tag> ops() {
+        DynamicOps<Tag> held = loading;
+        return held != null && ServerLifecycleHooks.getCurrentServer() == null ? held : registries().createSerializationContext(NbtOps.INSTANCE);
     }
 
     public static HolderLookup.Provider registries() {
@@ -61,8 +72,15 @@ public final class ContentStacks {
     }
 
     @Nullable public static ItemStackTemplate template(Identifier key, String value, int count) {
-        Item item = find(key, value);
-        return item == null || item == Items.AIR || count <= 0 ? null : new ItemStackTemplate(item, count);
+        int brace = value == null ? -1 : value.indexOf('{');
+        Item item = find(key, brace < 0 ? value : value.substring(0, brace).trim());
+        if (item == null || item == Items.AIR || count <= 0) { return null; }
+        CompoundTag tag = new CompoundTag();
+        if (brace >= 0) { merge(tag, key, value.substring(brace)); }
+        ItemStackTemplate plain = new ItemStackTemplate(item, count);
+        if (tag.isEmpty()) { return plain; }
+        ItemStackTemplate fixed = ItemStackTemplate.CODEC.parse(ops(), CrossStacks.up(id(item), tag)).resultOrPartial(error -> ContentLog.LOGGER.error("The item nbt {} on {} in {} did not convert to item components, so it is ignored: {}", tag, id(item), key, error)).orElse(null);
+        return fixed == null ? plain : new ItemStackTemplate(fixed.item(), count, fixed.components());
     }
 
     public static boolean matches(ItemStack found, ItemStack wanted) { return wanted.getComponentsPatch().isEmpty() ? ItemStack.isSameItem(found, wanted) : ItemStack.isSameItemSameComponents(found, wanted); }

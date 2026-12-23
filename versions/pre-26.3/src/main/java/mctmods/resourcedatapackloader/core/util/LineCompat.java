@@ -211,7 +211,7 @@ public final class LineCompat {
     public static void rebuildBrewing() { BrewingTable.rebuild(); }
 
     public static void listen(@SuppressWarnings("unused") IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener(RegisterBrewingRecipesEvent.class, event -> {
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, RegisterBrewingRecipesEvent.class, event -> {
             ContentPotions.registerContainers(event.getBuilder()::addContainer);
             BrewingTable.apply(event.getBuilder());
         });

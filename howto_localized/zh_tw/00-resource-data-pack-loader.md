@@ -51,6 +51,7 @@
 - [容器](03-blocks-and-items-1.md#容器)
 - [Curios 欄位類型](03-blocks-and-items-1.md#curios-欄位類型)
 - [鐘](03-blocks-and-items-1.md#鐘)
+- [傳送通道](03-blocks-and-items-1.md#傳送通道)
 - [模型、方塊狀態與材質](03-blocks-and-items-1.md#模型方塊狀態與材質)
 - [讓原版正確對待你的方塊](03-blocks-and-items-1.md#讓原版正確對待你的方塊)
 - [物品](03-blocks-and-items-1.md#物品)
@@ -60,6 +61,8 @@
 - [材料、分頁、音效、標籤](03-blocks-and-items-2.md#材料分頁音效標籤)
 - [屬性覆寫](03-blocks-and-items-2.md#屬性覆寫)
 - [硬度群組](03-blocks-and-items-2.md#硬度群組)
+- [可堆肥物](03-blocks-and-items-2.md#可堆肥物)
+- [從草取得的種子](03-blocks-and-items-2.md#從草取得的種子)
 
 **合成、戰利品與交易**
 - [停用的方塊與物品](04-crafting-loot-and-trade.md#停用的方塊與物品)
@@ -84,18 +87,29 @@
 - [礦脈連鎖挖掘](04-crafting-loot-and-trade.md#礦脈連鎖挖掘)
 - [下落方塊柱](04-crafting-loot-and-trade.md#下落方塊柱)
 - [樹葉消失](04-crafting-loot-and-trade.md#樹葉消失)
+- [樹木生長規則](04-crafting-loot-and-trade.md#樹木生長規則)
 - [花朵擴散](04-crafting-loot-and-trade.md#花朵擴散)
 - [搬運](04-crafting-loot-and-trade.md#搬運)
 - [成對的門](04-crafting-loot-and-trade.md#成對的門)
+- [活塞轉換](04-crafting-loot-and-trade.md#活塞轉換)
 - [戰利品移除](04-crafting-loot-and-trade.md#戰利品移除)
 - [生物掉落](04-crafting-loot-and-trade.md#生物掉落)
 - [玩家戰利品](04-crafting-loot-and-trade.md#玩家戰利品)
 - [靈魂綁定物品](04-crafting-loot-and-trade.md#靈魂綁定物品)
 - [飲食多樣性](04-crafting-loot-and-trade.md#飲食多樣性)
 - [村民與交易](04-crafting-loot-and-trade.md#村民與交易)
+- [流浪商人](04-crafting-loot-and-trade.md#流浪商人)
+- [戰利品注入](04-crafting-loot-and-trade.md#戰利品注入)
+- [發射器行為](04-crafting-loot-and-trade.md#發射器行為)
+- [世界中的物品轉換](04-crafting-loot-and-trade.md#世界中的物品轉換)
+- [爆炸轉換](04-crafting-loot-and-trade.md#爆炸轉換)
 
 **生物與危險**
 - [實體變體](05-creatures-and-hazards.md#實體變體)
+- [任務](05-creatures-and-hazards.md#任務)
+- [繁殖食物](05-creatures-and-hazards.md#繁殖食物)
+- [更改既有的生物](05-creatures-and-hazards.md#更改既有的生物)
+- [實體類型](05-creatures-and-hazards.md#實體類型)
 - [生物等級](05-creatures-and-hazards.md#生物等級)
 - [最大生命值獎勵](05-creatures-and-hazards.md#最大生命值獎勵)
 - [工作訂單](05-creatures-and-hazards.md#工作訂單)
@@ -108,6 +122,7 @@
 - [維度](06-the-world.md#維度)
 - [傳送門與閘門](06-the-world.md#傳送門與閘門)
 - [深層世界](06-the-world.md#深層世界)
+- [天空陸地](06-the-world.md#天空陸地)
 - [洞穴區域](06-the-world.md#洞穴區域)
 
 **生成世界**
@@ -131,6 +146,7 @@
 - [卡片](08-game-modes.md#卡片)
 - [對話](08-game-modes.md#對話)
 - [骰子與牌組](08-game-modes.md#骰子與牌組)
+- [桌上遊戲](08-game-modes.md#桌上遊戲)
 
 **控制**
 - [腳本](09-control-1.md#腳本)
@@ -139,11 +155,13 @@
 
 **其他模組**
 - [Blast Plaster 整合](10-other-mods.md#blast-plaster-整合)
+- [配方檢視檔](10-other-mods.md#配方檢視檔)
 
 **參考資料**
 - [值清單](11-reference.md#值清單)
+- [按鍵綁定、HUD 與用戶端事件的鍵](11-reference.md#按鍵綁定hud-與用戶端事件的鍵)
 - [資料夾清單](11-reference.md#資料夾清單)
-- [指令](09-control-2.md#指令)
+- [指令](11-reference.md#指令)
 - [須知](11-reference.md#須知)
 - [遇到問題時](11-reference.md#遇到問題時)
 - [額外功能：原版調整](11-reference.md#額外功能原版調整)

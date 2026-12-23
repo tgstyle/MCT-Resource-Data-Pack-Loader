@@ -170,7 +170,8 @@ public final class ContentGenerated {
         String name = entry.id().getPath();
         ItemDef def = entry.def();
         if (!provided(PackType.CLIENT_RESOURCES, namespace, "models/item/" + name + PackManager.JSON_SUFFIX)) {
-            String parent = def != null && "tool".equals(def.type()) ? ITEM_HANDHELD : ITEM_GENERATED;
+            Boolean full3d = def == null || def.traits() == null ? null : def.traits().full3d();
+            String parent = full3d != null ? full3d ? ITEM_HANDHELD : ITEM_GENERATED : def != null && "tool".equals(def.type()) ? ITEM_HANDHELD : ITEM_GENERATED;
             asset(namespace, "models/item/" + name + PackManager.JSON_SUFFIX, Json.obj("parent", parent, "textures", Json.obj("layer0", namespace + ":item/" + name)));
         }
         ContentGeneratedItems.item(entry);
@@ -317,7 +318,7 @@ public final class ContentGenerated {
             tag(blockTags, tag, id);
             if (hasItem) { tag(itemTags, tag, id); }
         }
-        harvestTags(blockTags, id, def.harvestTool(), ContentBlockTypes.harvestLevel(def, entry.variant()));
+        harvestTags(blockTags, id.toString(), def.harvestTool(), ContentBlockTypes.harvestLevel(def, entry.variant()));
         materialTags(blockTags, id, def);
         LineCompat.fluidTags(entry.block().defaultBlockState(), tag -> tag(blockTags, tag, id));
         boolean wood = "wood".equals(def.material());
@@ -385,17 +386,17 @@ public final class ContentGenerated {
         tags(blockTags, removed, ContentFormats.BLOCK_TAGS);
     }
 
-    public static void harvestTags(Map<String, Set<String>> tags, Identifier id, String tool, int level) {
+    public static void harvestTags(Map<String, Set<String>> tags, String value, String tool, int level) {
         switch (tool) {
-            case "pickaxe", "axe", "shovel", "hoe" -> tag(tags, "minecraft:mineable/" + tool, id);
-            case "sword" -> tag(tags, ContentFormats.MINEABLE_SWORD, id);
+            case "pickaxe", "axe", "shovel", "hoe" -> tag(tags, "minecraft:mineable/" + tool, value);
+            case "sword" -> tag(tags, ContentFormats.MINEABLE_SWORD, value);
             default -> { }
         }
-        if (level == 1) { tag(tags, "minecraft:needs_stone_tool", id); }
-        else if (level == 2) { tag(tags, "minecraft:needs_iron_tool", id); }
-        else if (level == 3) { tag(tags, "minecraft:needs_diamond_tool", id); }
-        else if (level >= 4) { tag(tags, ContentFormats.NEEDS_NETHERITE_TOOL, id); }
-        if (level >= 5) { tag(tags, ContentMaterials.needsTag(level), id); }
+        if (level == 1) { tag(tags, "minecraft:needs_stone_tool", value); }
+        else if (level == 2) { tag(tags, "minecraft:needs_iron_tool", value); }
+        else if (level == 3) { tag(tags, "minecraft:needs_diamond_tool", value); }
+        else if (level >= 4) { tag(tags, ContentFormats.NEEDS_NETHERITE_TOOL, value); }
+        if (level >= 5) { tag(tags, ContentMaterials.needsTag(level), value); }
     }
 
     private static void materialTags(Map<String, Set<String>> tags, Identifier id, BlockDef def) {
@@ -412,7 +413,11 @@ public final class ContentGenerated {
         }
     }
 
-    public static void tag(Map<String, Set<String>> tags, String tag, Identifier id) { tags.computeIfAbsent(tag, _ -> new LinkedHashSet<>()).add(id.toString()); }
+    public static void tag(Map<String, Set<String>> tags, String tag, Identifier id) { tag(tags, tag, id.toString()); }
+
+    public static void tag(Map<String, Set<String>> tags, String tag, String value) { tags.computeIfAbsent(tag, _ -> new LinkedHashSet<>()).add(value); }
+
+    private static JsonElement tagEntry(String value) { return value.endsWith("?") ? Json.obj("id", value.substring(0, value.length() - 1), "required", false) : new JsonPrimitive(value); }
 
     private static void tags(Map<String, Set<String>> tags, Map<String, Set<String>> removed, String folder) {
         Set<String> names = new LinkedHashSet<>(tags.keySet());
@@ -421,12 +426,12 @@ public final class ContentGenerated {
             Identifier tag = Identifier.tryParse(name);
             if (tag == null) { continue; }
             JsonArray values = new JsonArray();
-            for (String value : tags.getOrDefault(name, Set.of())) { values.add(value); }
+            for (String value : tags.getOrDefault(name, Set.of())) { values.add(tagEntry(value)); }
             JsonObject file = Json.obj("replace", false, "values", values);
             Set<String> gone = removed.get(name);
             if (gone != null) {
                 JsonArray remove = new JsonArray();
-                for (String value : gone) { remove.add(value); }
+                for (String value : gone) { remove.add(tagEntry(value)); }
                 file.add("remove", remove);
             }
             data(tag.getNamespace(), folder + "/" + tag.getPath() + PackManager.JSON_SUFFIX, file);
