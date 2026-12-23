@@ -39,7 +39,9 @@ public class StandingCondition implements ConstantCondition {
     @Nullable private static ServerPlayer player(LootContext context) {
         if (LineCompat.param(context, LootContextParams.LAST_DAMAGE_PLAYER) instanceof ServerPlayer killer) { return killer; }
         Entity by = LineCompat.param(context, LootContextParams.ATTACKING_ENTITY);
-        return by instanceof ServerPlayer player ? player : null;
+        if (by instanceof ServerPlayer player) { return player; }
+        Entity looted = LineCompat.param(context, LootContextParams.THIS_ENTITY);
+        return looted instanceof ServerPlayer self && !context.hasParameter(LootContextParams.DAMAGE_SOURCE) ? self : null;
     }
 
     private static StandingCondition read(JsonObject json) {
