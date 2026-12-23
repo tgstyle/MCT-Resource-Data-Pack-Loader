@@ -21,6 +21,7 @@ import net.neoforged.fml.loading.FMLEnvironment;
 
 public final class Generators {
     private static boolean settled;
+    private static boolean served;
     private static boolean pending;
 
     private Generators() {}
@@ -32,6 +33,7 @@ public final class Generators {
 
     public static void assets() {
         assetsPass();
+        if (!settled && !Config.contentOff()) { settle(); }
         publish();
     }
 
@@ -53,7 +55,8 @@ public final class Generators {
 
     public static void tagsAndRecipes(Map<ResourceLocation, Set<ResourceLocation>> itemTags, Function<GeneratorFile, List<Map<String, String>>> recipeMatcher, Map<ResourceLocation, JsonElement> recipes) {
         if (Config.contentOff()) { return; }
-        boolean again = settled;
+        boolean again = served;
+        served = true;
         if (again) { redo(); }
         GeneratorStore.clear(GeneratorFile.Pass.TAGS);
         GeneratorStore.clear(GeneratorFile.Pass.RECIPES);
@@ -61,16 +64,19 @@ public final class Generators {
         run(GeneratorFile.Pass.RECIPES, recipeMatcher);
         if (FMLEnvironment.dist != Dist.CLIENT) { run(GeneratorFile.Pass.ASSETS, file -> GeneratorSelect.matches(file, Map.of()), true); }
         if (again) { report(); }
-        else {
-            settled = true;
-            GeneratorStore.snapshotStartup();
-        }
+        else { settle(); }
         inject(recipes);
     }
 
     public static void rerun() {
         redo();
+        if (settled) { report(); }
         publish();
+    }
+
+    private static void settle() {
+        settled = true;
+        GeneratorStore.snapshotStartup();
     }
 
     private static void redo() {
