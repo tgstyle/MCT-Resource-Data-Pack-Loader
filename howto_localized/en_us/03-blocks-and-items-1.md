@@ -683,13 +683,15 @@ An entry in `wornEffects` takes `potion`, `amplifier`, `ambient` and `showPartic
 
 Each entry of `paths` can also set these, which decide how the contents move.
 
-| Path setting | Type    | Default     | What it does                                                                                                                                                                                                                                                                                                                                                         |
-| ------------ | ------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contents`   | text    | `container` | What the path moves. `container` is the change between two containers of this loader; `slots` moves the items through the inventory, so it works with any storage block of any mod; `nbt` keeps the block entity's saved data whole, for two blocks that save alike. The slot rule of `toBlock` holds on `container`, and on `slots` unless `fewerSlots` is `fit`    |
-| `linked`     | text    | `refuse`    | On a `slots` path, what to do with a double chest or any block that shares its storage with another. `refuse` turns it away; `half` upgrades only the block that was clicked. An `nbt` path always refuses it                                                                                                                                                        |
-| `fewerSlots` | text    | `refuse`    | On a `slots` path, whether a target with fewer slots than the old block shows is allowed. `refuse` turns it away; `fit` packs the items into the slots there are, and still refuses when they do not all fit                                                                                                                                                         |
-| `strict`     | boolean | `true`      | `true`: on a `slots` path, it refuses what it cannot move exactly: a fluid, fuel a block keeps only in its saved data included, and a block whose slots show other items than it saves. `false` moves whatever the slots show                                                                                                                                        |
-| `state`      | text    | `carry`     | On a `slots` or `nbt` path, the state of the new block. `carry` keeps the facing, axis, rotation and waterlogging of the old one where the new block has them; `named` gives it the state written in `toBlock`, where the brackets after the name hold its properties, as in `mypack:iron_chest[facing=north]`. A `toBlock` with brackets is always taken as written |
+| Path setting  | Type      | Default     | What it does                                                                                                                                                                                                                                                                                                                                                         |
+| ------------- | --------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contents`    | text      | `container` | What the path moves. `container` is the change between two containers of this loader; `slots` moves the items through the inventory, so it works with any storage block of any mod; `nbt` keeps the block entity's saved data whole, for two blocks that save alike. The slot rule of `toBlock` holds on `container`, and on `slots` unless `fewerSlots` is `fit`    |
+| `linked`      | text      | `refuse`    | On a `slots` path, what to do with a double chest or any block that shares its storage with another. `refuse` turns it away; `half` upgrades only the block that was clicked. An `nbt` path always refuses it                                                                                                                                                        |
+| `fewerSlots`  | text      | `refuse`    | On a `slots` path, whether a target with fewer slots than the old block shows is allowed. `refuse` turns it away; `fit` packs the items into the slots there are, and still refuses when they do not all fit                                                                                                                                                         |
+| `strict`      | boolean   | `true`      | `true`: on a `slots` path, it refuses what it cannot move exactly: a fluid, fuel a block keeps only in its saved data included, and a block whose slots show other items than it saves. `false` moves whatever the slots show                                                                                                                                        |
+| `state`       | text      | `carry`     | On a `slots` or `nbt` path, the state of the new block. `carry` keeps the facing, axis, rotation and waterlogging of the old one where the new block has them; `named` gives it the state written in `toBlock`, where the brackets after the name hold its properties, as in `mypack:iron_chest[facing=north]`. A `toBlock` with brackets is always taken as written |
+| `advancement` | text      | empty       | An advancement the player must have earned to use this path. Without it the action bar says so and the item is kept                                                                                                                                                                                                                                                  |
+| `gate`        | gate name | empty       | A [gate](06-the-world-1.md#gates) that must be open for the player to use this path. A closed gate turns it away and keeps the item                                                                                                                                                                                                                                  |
 
 **What moves.** Every item stays in its slot number, along with the facing, the custom name and the lock. A target with more columns shows the same items in a different arrangement, because slots count left to right and top to bottom. A loot table set on the target is ignored for a container that already has contents. A path matches on the block id alone, with no metadata. The target takes its default state, with the facing copied.
 
@@ -1579,16 +1581,17 @@ A `firework` object on any item, whatever its `type`, makes a right-click launch
 
 **Keys of a `burst` entry**
 
-| Key        | Required               | Value                                    | Default                                         | What it does                                                                                                                            |
-| ---------- | ---------------------- | ---------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `particle` | yes                    | item name                                | none                                            | The item whose icon the particles show. Without it the entry is left out with an error in the log                                       |
-| `count`    | no                     | int `1` to `200`                         | `40`                                            | How many particles                                                                                                                      |
-| `speed`    | no                     | float                                    | `0.3`                                           | Particle speed, in blocks per tick                                                                                                      |
-| `pattern`  | no                     | `sphere`, `ring`, `fountain` or `points` | `sphere`                                        | `sphere`: every direction. `ring`: a flat horizontal circle. `fountain`: an upward cone. `points`: the `points` list                    |
-| `points`   | with `pattern: points` | list of `[x, y, z]`                      | none                                            | One particle per point, thrown along that direction scaled to `speed`. `count` is ignored. Without a usable point the entry is left out |
-| `spread`   | no                     | float `0` to `1`                         | `0`                                             | Random jitter added to each direction                                                                                                   |
-| `delay`    | no                     | int `0` to `40`                          | `0`                                             | Ticks after the detonation that this entry fires, from where the rocket burst                                                           |
-| `sound`    | no                     | sound name                               | the blast when `explosions` is empty, else none | A sound the server plays at the detonation. The vanilla burst plays its own                                                             |
+| Key        | Required               | Value                                    | Default                                         | What it does                                                                                                                                                                                                                                                          |
+| ---------- | ---------------------- | ---------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `particle` | yes                    | item name                                | none                                            | The item whose icon the particles show. Without it the entry is left out with an error in the log                                                                                                                                                                     |
+| `texture`  | no                     | texture path                             | none                                            | A particle drawn from a texture instead of an item: `mypack:particle/popcorn` is `assets/mypack/textures/particle/popcorn.png`. Needs RDPL on the client, a client without it sees no particle from this entry. With both `particle` and `texture`, `texture` is used |
+| `count`    | no                     | int `1` to `200`                         | `40`                                            | How many particles                                                                                                                                                                                                                                                    |
+| `speed`    | no                     | float                                    | `0.3`                                           | Particle speed, in blocks per tick                                                                                                                                                                                                                                    |
+| `pattern`  | no                     | `sphere`, `ring`, `fountain` or `points` | `sphere`                                        | `sphere`: every direction. `ring`: a flat horizontal circle. `fountain`: an upward cone. `points`: the `points` list                                                                                                                                                  |
+| `points`   | with `pattern: points` | list of `[x, y, z]`                      | none                                            | One particle per point, thrown along that direction scaled to `speed`. `count` is ignored. Without a usable point the entry is left out                                                                                                                               |
+| `spread`   | no                     | float `0` to `1`                         | `0`                                             | Random jitter added to each direction                                                                                                                                                                                                                                 |
+| `delay`    | no                     | int `0` to `40`                          | `0`                                             | Ticks after the detonation that this entry fires, from where the rocket burst                                                                                                                                                                                         |
+| `sound`    | no                     | sound name                               | the blast when `explosions` is empty, else none | A sound the server plays at the detonation. The vanilla burst plays its own                                                                                                                                                                                           |
 
 **Any shape is data.** A `points` pattern takes the directions you write, so a heart, a letter or a ring of kernels needs no code. Give it as many entries as the shape needs, and use `delay` to draw one after another.
 
@@ -1613,7 +1616,62 @@ A `firework` object on any item, whatever its `type`, makes a right-click launch
 }
 ```
 
-**The trigger is a right-click.** Throwing and hitting are not triggers, since no item key models them. `cooldown` is the ordinary item key and is applied after a launch. A rocket with `explosions` hurts nearby creatures exactly like a vanilla rocket, and with an empty list it does no damage. Firework stars, crafting and the elytra boost are not covered.
+**Crafting a firework**
+
+A pack can craft a rocket and a star as recipes of their own. The recipes are dynamic, so neither is in the recipe book or JEI. A crafted rocket launches with the flight and the vanilla bursts from its grid, not the `flight` and `explosions` of the item's `firework` object, and its own `burst` entries still come from that object. A crafted rocket with no star has no vanilla bursts, and the `explosions` are not added, as in vanilla.
+
+```json
+{
+  "type": "resourcedatapackloader:firework_rocket",
+  "result": { "id": "mypack:popcorn_rocket", "count": 3 },
+  "paper": { "item": "minecraft:paper" },
+  "powder": { "item": "minecraft:gunpowder" },
+  "star": { "item": "mypack:popcorn_star" },
+  "maxPowder": 3
+}
+```
+
+```json
+{
+  "type": "resourcedatapackloader:firework_star",
+  "result": { "id": "mypack:popcorn_star" },
+  "powder": { "item": "minecraft:gunpowder" },
+  "shapes": [
+    { "ingredient": { "item": "mypack:kernel" }, "shape": "large_ball" },
+    { "ingredient": { "item": "mypack:corn_cob" }, "shape": "star" }
+  ],
+  "flicker": { "item": "minecraft:glowstone_dust" },
+  "trail": { "item": "minecraft:diamond" }
+}
+```
+
+**Keys of a firework rocket recipe**
+
+| Key         | Required | Value                                    | Default                                | What it does                                                                                                           |
+| ----------- | -------- | ---------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `type`      | yes      | `resourcedatapackloader:firework_rocket` | none                                   | The recipe type                                                                                                        |
+| `result`    | no       | item object with `id` and `count`        | `minecraft:firework_rocket`, count `3` | The crafted rocket                                                                                                     |
+| `paper`     | no       | item object                              | `minecraft:paper`                      | The one paper the grid takes                                                                                           |
+| `powder`    | no       | item object                              | `minecraft:gunpowder`                  | The flight: the number of powder in the grid, from `1` to `maxPowder`                                                  |
+| `star`      | no       | item object                              | `minecraft:firework_star`              | Each star in the grid adds its vanilla burst, from its `Explosion`. A star with none adds nothing. Any number of stars |
+| `maxPowder` | no       | int `1` to `3`                           | `3`                                    | The most powder the grid takes                                                                                         |
+
+**Keys of a firework star recipe**
+
+| Key                   | Required | Value                                                    | Default                                                                       | What it does                                                                                                                     |
+| --------------------- | -------- | -------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `type`                | yes      | `resourcedatapackloader:firework_star`                   | none                                                                          | The recipe type                                                                                                                  |
+| `result`              | no       | item object with `id` and `count`                        | `minecraft:firework_star`, count `1`                                          | The crafted star                                                                                                                 |
+| `powder`              | no       | item object                                              | `minecraft:gunpowder`                                                         | Exactly one in the grid makes a new star. With none, the grid fades one star of the result item: its dyes become the fade colors |
+| `shapes`              | no       | list of objects with `ingredient` and `shape`            | fire charge `large_ball`, gold nugget `star`, head `creeper`, feather `burst` | The shapes. A listed `shapes` replaces the vanilla list. At most one shape item in the grid                                      |
+| `shapes[].ingredient` | yes      | item object                                              | none                                                                          | The item that gives the shape                                                                                                    |
+| `shapes[].shape`      | yes      | `small_ball`, `large_ball`, `star`, `creeper` or `burst` | none                                                                          | The vanilla shape it gives                                                                                                       |
+| `flicker`             | no       | item object                                              | `minecraft:glowstone_dust`                                                    | Adds the vanilla flicker. At most one in the grid                                                                                |
+| `trail`               | no       | item object                                              | `minecraft:diamond`                                                           | Adds the vanilla trail. At most one in the grid                                                                                  |
+
+The dyes in the grid give the colors, as in vanilla. A pack star item shows the same colors and shape tooltip as a vanilla star. An ingredient that matches two keys, such as a powder that is also a star, matches the first key checked, so overlapping powder and star ingredients are not supported.
+
+**The trigger is a right-click.** Throwing and hitting are not triggers, since no item key models them. `cooldown` is the ordinary item key and is applied after a launch. A rocket with `explosions` hurts nearby creatures exactly like a vanilla rocket, and with an empty list it does no damage. The elytra boost is not covered.
 
 ### Item variant keys
 
@@ -1627,6 +1685,7 @@ A `firework` object on any item, whatever its `type`, makes a right-click launch
 | `saturation` | food        | float                                | `0.0`    | Saturation restored                                                                                                                                                                                                                                         |
 | `tags`       | no          | list of tag ids                      | none     | Item tags this variant is written into; the tag files are generated for you                                                                                                                                                                                 |
 | `potion`     | food, drink | `potion,duration,amplifier`          | none     | An effect applied when the variant is eaten or drunk. A fourth part, `true`, makes it ambient. A beneficial effect is named in green in the tooltip, followed by the amplifier in Roman numerals when it is above 0, and no effect it gives shows particles |
+| `potions`    | food, drink | list of objects                      | none     | Several effects applied when the variant is eaten or drunk, each with `potion` (an effect name), `duration` (ticks, `200`), `amplifier` (`0`) and `chance` (percent, `100`; each entry rolls on its own)                                                    |
 
 ### Weapons
 

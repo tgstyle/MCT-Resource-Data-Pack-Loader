@@ -683,13 +683,15 @@ Uma entrada de `wornEffects` aceita `potion`, `amplifier`, `ambient` e `showPart
 
 Cada entrada de `paths` pode também definir estas opções, que decidem como o conteúdo se move.
 
-| Definição do caminho | Tipo     | Predefinição | O que faz                                                                                                                                                                                                                                                                                                                                                                                                             |
-| -------------------- | -------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contents`           | texto    | `container`  | O que o caminho move. `container` é a troca entre dois contentores deste carregador; `slots` move os itens pelo inventário, pelo que funciona com qualquer bloco de armazenamento de qualquer mod; `nbt` mantém intactos os dados guardados da entidade do bloco, para dois blocos que guardam da mesma forma. A regra de ranhuras de `toBlock` vale em `container` e em `slots`, a menos que `fewerSlots` seja `fit` |
-| `linked`             | texto    | `refuse`     | Num caminho `slots`, o que fazer com uma arca dupla ou com qualquer bloco que partilha o seu armazenamento com outro. `refuse` recusa-o; `half` melhora apenas o bloco clicado. Um caminho `nbt` recusa-o sempre                                                                                                                                                                                                      |
-| `fewerSlots`         | texto    | `refuse`     | Num caminho `slots`, se um destino com menos ranhuras do que o bloco antigo mostra é aceite. `refuse` recusa-o; `fit` arruma os itens nas ranhuras que existem e continua a recusar se não couberem todos                                                                                                                                                                                                             |
-| `strict`             | booleano | `true`       | `true`: num caminho `slots`, recusa o que não consegue mover com exatidão: um fluido, incluindo combustível que um bloco guarda apenas nos dados guardados, e um bloco cujas ranhuras mostram itens diferentes dos que ele guarda. `false`: move o que as ranhuras mostram                                                                                                                                            |
-| `state`              | texto    | `carry`      | Num caminho `slots` ou `nbt`, o estado do bloco novo. `carry` mantém a orientação, o eixo, a rotação e o alagamento do antigo onde o novo os tem; `named` dá-lhe o estado escrito em `toBlock`, onde os parênteses retos depois do nome indicam as suas propriedades, como em `mypack:iron_chest[facing=north]`. Um `toBlock` com parênteses retos é sempre tomado tal como está escrito                              |
+| Definição do caminho | Tipo             | Predefinição | O que faz                                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------------- | ---------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contents`           | texto            | `container`  | O que o caminho move. `container` é a troca entre dois contentores deste carregador; `slots` move os itens pelo inventário, pelo que funciona com qualquer bloco de armazenamento de qualquer mod; `nbt` mantém intactos os dados guardados da entidade do bloco, para dois blocos que guardam da mesma forma. A regra de ranhuras de `toBlock` vale em `container` e em `slots`, a menos que `fewerSlots` seja `fit` |
+| `linked`             | texto            | `refuse`     | Num caminho `slots`, o que fazer com uma arca dupla ou com qualquer bloco que partilha o seu armazenamento com outro. `refuse` recusa-o; `half` melhora apenas o bloco clicado. Um caminho `nbt` recusa-o sempre                                                                                                                                                                                                      |
+| `fewerSlots`         | texto            | `refuse`     | Num caminho `slots`, se um destino com menos ranhuras do que o bloco antigo mostra é aceite. `refuse` recusa-o; `fit` arruma os itens nas ranhuras que existem e continua a recusar se não couberem todos                                                                                                                                                                                                             |
+| `strict`             | booleano         | `true`       | `true`: num caminho `slots`, recusa o que não consegue mover com exatidão: um fluido, incluindo combustível que um bloco guarda apenas nos dados guardados, e um bloco cujas ranhuras mostram itens diferentes dos que ele guarda. `false`: move o que as ranhuras mostram                                                                                                                                            |
+| `state`              | texto            | `carry`      | Num caminho `slots` ou `nbt`, o estado do bloco novo. `carry` mantém a orientação, o eixo, a rotação e o alagamento do antigo onde o novo os tem; `named` dá-lhe o estado escrito em `toBlock`, onde os parênteses retos depois do nome indicam as suas propriedades, como em `mypack:iron_chest[facing=north]`. Um `toBlock` com parênteses retos é sempre tomado tal como está escrito                              |
+| `advancement`        | texto            | vazio        | Um progresso que o jogador tem de ter obtido para usar este caminho. Sem ele, a barra de ações di-lo e o item é mantido                                                                                                                                                                                                                                                                                               |
+| `gate`               | nome de passagem | vazio        | Uma [passagem](06-the-world-1.md#passagens) que tem de estar aberta para o jogador usar este caminho. Uma passagem fechada recusa-o e mantém o item                                                                                                                                                                                                                                                                   |
 
 **O que se mantém.** Cada item fica no mesmo número de ranhura, tal como a orientação, o nome personalizado e o bloqueio. Um destino com mais colunas mostra os mesmos itens por outra ordem, porque as ranhuras contam-se da esquerda para a direita e de cima para baixo. Uma tabela de saque definida no destino é ignorada num contentor que já tenha conteúdo. Um percurso corresponde apenas ao identificador do bloco, sem metadados. O destino assume o seu estado predefinido, com a orientação copiada.
 
@@ -1579,16 +1581,17 @@ Um objeto `firework` em qualquer item, seja qual for o seu `type`, faz de um cli
 
 **Chaves de uma entrada de `burst`**
 
-| Chave      | Obrigatória           | Valor                                    | Predefinição                                            | O que faz                                                                                                                             |
-| ---------- | --------------------- | ---------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `particle` | sim                   | nome de item                             | nenhum                                                  | O item cujo ícone as partículas mostram. Sem ele a entrada é omitida, com um erro no registo                                          |
-| `count`    | não                   | inteiro de `1` a `200`                   | `40`                                                    | Quantas partículas                                                                                                                    |
-| `speed`    | não                   | decimal                                  | `0.3`                                                   | Velocidade das partículas, em blocos por tick                                                                                         |
-| `pattern`  | não                   | `sphere`, `ring`, `fountain` ou `points` | `sphere`                                                | `sphere`: todas as direções. `ring`: um círculo horizontal plano. `fountain`: um cone para cima. `points`: a lista `points`           |
-| `points`   | com `pattern: points` | lista de `[x, y, z]`                     | nenhum                                                  | Uma partícula por ponto, lançada nessa direção escalada para `speed`. `count` é ignorado. Sem um ponto utilizável a entrada é omitida |
-| `spread`   | não                   | decimal de `0` a `1`                     | `0`                                                     | Variação aleatória somada a cada direção                                                                                              |
-| `delay`    | não                   | inteiro de `0` a `40`                    | `0`                                                     | Ticks depois da detonação em que esta entrada dispara, a partir de onde o foguete rebentou                                            |
-| `sound`    | não                   | nome de som                              | o estrondo quando `explosions` está vazio, senão nenhum | Um som que o servidor toca na detonação. O rebentamento vanilla toca o seu                                                            |
+| Chave      | Obrigatória           | Valor                                    | Predefinição                                            | O que faz                                                                                                                                                                                                                                                                                          |
+| ---------- | --------------------- | ---------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `particle` | sim                   | nome de item                             | nenhum                                                  | O item cujo ícone as partículas mostram. Sem ele a entrada é omitida, com um erro no registo                                                                                                                                                                                                       |
+| `texture`  | não                   | caminho da textura                       | nenhum                                                  | Uma partícula desenhada a partir de uma textura em vez de um item: `mypack:particle/popcorn` é `assets/mypack/textures/particle/popcorn.png`. Precisa do RDPL no cliente; um cliente sem ele não vê nenhuma partícula desta entrada. Com `particle` e `texture` ambos definidos, é usado `texture` |
+| `count`    | não                   | inteiro de `1` a `200`                   | `40`                                                    | Quantas partículas                                                                                                                                                                                                                                                                                 |
+| `speed`    | não                   | decimal                                  | `0.3`                                                   | Velocidade das partículas, em blocos por tick                                                                                                                                                                                                                                                      |
+| `pattern`  | não                   | `sphere`, `ring`, `fountain` ou `points` | `sphere`                                                | `sphere`: todas as direções. `ring`: um círculo horizontal plano. `fountain`: um cone para cima. `points`: a lista `points`                                                                                                                                                                        |
+| `points`   | com `pattern: points` | lista de `[x, y, z]`                     | nenhum                                                  | Uma partícula por ponto, lançada nessa direção escalada para `speed`. `count` é ignorado. Sem um ponto utilizável a entrada é omitida                                                                                                                                                              |
+| `spread`   | não                   | decimal de `0` a `1`                     | `0`                                                     | Variação aleatória somada a cada direção                                                                                                                                                                                                                                                           |
+| `delay`    | não                   | inteiro de `0` a `40`                    | `0`                                                     | Ticks depois da detonação em que esta entrada dispara, a partir de onde o foguete rebentou                                                                                                                                                                                                         |
+| `sound`    | não                   | nome de som                              | o estrondo quando `explosions` está vazio, senão nenhum | Um som que o servidor toca na detonação. O rebentamento vanilla toca o seu                                                                                                                                                                                                                         |
 
 **Qualquer forma são dados.** Um padrão `points` aceita as direções que escreveres, por isso um coração, uma letra ou um anel de grãos não precisa de código. Dá-lhe as entradas que a forma pedir, e usa `delay` para desenhar uma depois da outra.
 
@@ -1613,7 +1616,62 @@ Um objeto `firework` em qualquer item, seja qual for o seu `type`, faz de um cli
 }
 ```
 
-**O gatilho é um clique direito.** Atirar e bater não são gatilhos, porque nenhuma chave de item os modela. `cooldown` é a chave de item habitual e aplica-se depois de um lançamento. Um foguete com `explosions` fere as criaturas próximas exatamente como um foguete vanilla, e com uma lista vazia não faz dano. Estrelas de fogo de artifício, fabrico e o impulso do élitro não estão cobertos.
+**Fabrico de um fogo de artifício**
+
+Um pacote pode fabricar um foguete e uma estrela como receitas próprias. As receitas são dinâmicas, por isso nenhuma aparece no livro de receitas nem no JEI. Um foguete fabricado é lançado com o voo e as explosões vanilla da sua grelha, e não com o `flight` e os `explosions` do objeto `firework` do item; as suas entradas `burst` continuam a vir desse objeto. Um foguete fabricado sem estrela não tem explosões vanilla, e os `explosions` não são acrescentados, como no vanilla.
+
+```json
+{
+  "type": "resourcedatapackloader:firework_rocket",
+  "result": { "id": "mypack:popcorn_rocket", "count": 3 },
+  "paper": { "item": "minecraft:paper" },
+  "powder": { "item": "minecraft:gunpowder" },
+  "star": { "item": "mypack:popcorn_star" },
+  "maxPowder": 3
+}
+```
+
+```json
+{
+  "type": "resourcedatapackloader:firework_star",
+  "result": { "id": "mypack:popcorn_star" },
+  "powder": { "item": "minecraft:gunpowder" },
+  "shapes": [
+    { "ingredient": { "item": "mypack:kernel" }, "shape": "large_ball" },
+    { "ingredient": { "item": "mypack:corn_cob" }, "shape": "star" }
+  ],
+  "flicker": { "item": "minecraft:glowstone_dust" },
+  "trail": { "item": "minecraft:diamond" }
+}
+```
+
+**Chaves de uma receita de foguete**
+
+| Chave       | Obrigatório | Valor                                    | Predefinição                              | O que faz                                                                                                                                                       |
+| ----------- | ----------- | ---------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`      | sim         | `resourcedatapackloader:firework_rocket` | nenhum                                    | O tipo de receita                                                                                                                                               |
+| `result`    | não         | objeto de item com `id` e `count`        | `minecraft:firework_rocket`, contagem `3` | O foguete fabricado                                                                                                                                             |
+| `paper`     | não         | objeto de item                           | `minecraft:paper`                         | O único papel que a grelha aceita                                                                                                                               |
+| `powder`    | não         | objeto de item                           | `minecraft:gunpowder`                     | O voo: o número de pólvora na grelha, de `1` até `maxPowder`                                                                                                    |
+| `star`      | não         | objeto de item                           | `minecraft:firework_star`                 | Cada estrela na grelha acrescenta a sua explosão vanilla, a partir do seu `Explosion`. Uma estrela sem nenhuma não acrescenta nada. Qualquer número de estrelas |
+| `maxPowder` | não         | número inteiro `1` a `3`                 | `3`                                       | A pólvora máxima que a grelha aceita                                                                                                                            |
+
+**Chaves de uma receita de estrela**
+
+| Chave                 | Obrigatório | Valor                                                    | Predefinição                                                                      | O que faz                                                                                                                                                             |
+| --------------------- | ----------- | -------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`                | sim         | `resourcedatapackloader:firework_star`                   | nenhum                                                                            | O tipo de receita                                                                                                                                                     |
+| `result`              | não         | objeto de item com `id` e `count`                        | `minecraft:firework_star`, contagem `1`                                           | A estrela fabricada                                                                                                                                                   |
+| `powder`              | não         | objeto de item                                           | `minecraft:gunpowder`                                                             | Exatamente um na grelha cria uma estrela nova. Sem nenhum, a grelha desvanece uma estrela do item resultado: os seus corantes passam a ser as cores de desvanecimento |
+| `shapes`              | não         | lista de objetos com `ingredient` e `shape`              | carga de fogo `large_ball`, pepita de ouro `star`, cabeça `creeper`, pena `burst` | As formas. Uma lista `shapes` definida substitui a lista vanilla. No máximo um item de forma na grelha                                                                |
+| `shapes[].ingredient` | sim         | objeto de item                                           | nenhum                                                                            | O item que dá a forma                                                                                                                                                 |
+| `shapes[].shape`      | sim         | `small_ball`, `large_ball`, `star`, `creeper` ou `burst` | nenhum                                                                            | A forma vanilla que dá                                                                                                                                                |
+| `flicker`             | não         | objeto de item                                           | `minecraft:glowstone_dust`                                                        | Acrescenta a cintilação vanilla. No máximo uma na grelha                                                                                                              |
+| `trail`               | não         | objeto de item                                           | `minecraft:diamond`                                                               | Acrescenta o rasto vanilla. No máximo um na grelha                                                                                                                    |
+
+Os corantes na grelha dão as cores, como no vanilla. Um item de estrela do pacote mostra as mesmas cores e a mesma descrição da forma que uma estrela vanilla. Um ingrediente que corresponda a duas chaves, como uma pólvora que também é uma estrela, corresponde à primeira chave verificada, por isso ingredientes de pólvora e estrela sobrepostos não são suportados.
+
+**O gatilho é um clique direito.** Atirar e bater não são gatilhos, porque nenhuma chave de item os modela. `cooldown` é a chave de item habitual e aplica-se depois de um lançamento. Um foguete com `explosions` fere as criaturas próximas exatamente como um foguete vanilla, e com uma lista vazia não faz dano. O impulso do élitro não está coberto.
 
 ### Chaves de variantes de itens
 
@@ -1627,6 +1685,7 @@ Um objeto `firework` em qualquer item, seja qual for o seu `type`, faz de um cli
 | `saturation` | food        | número decimal                       | `0.0`        | Saturação restaurada                                                                                                                                                                                                                                                      |
 | `tags`       | não         | lista de ids de tags                 | nenhum       | Tags de itens em que esta variante é escrita; os ficheiros de tags são gerados para ti                                                                                                                                                                                    |
 | `potion`     | food, drink | `potion,duration,amplifier`          | nenhum       | Um efeito aplicado quando a variante é comida ou bebida. Uma quarta parte, `true`, torna-o ambiente. Um efeito benéfico aparece com o nome a verde na dica, seguido do amplificador em algarismos romanos quando é superior a 0, e nenhum efeito que dê mostra partículas |
+| `potions`    | food, drink | lista de objetos                     | nenhum       | Vários efeitos aplicados quando a variante é comida ou bebida, cada um com `potion` (um nome de efeito), `duration` (ticks, `200`), `amplifier` (`0`) e `chance` (percentagem, `100`; cada entrada sorteia por si)                                                        |
 
 ### Armas
 
@@ -2036,11 +2095,11 @@ Um bloco derivado é um bloco próprio que funciona com base no comportamento de
 
 Os nomes de campos e métodos, os objetos aninhados e as regras do que uma cópia não recebe são os de um item derivado acima. Um nome de bloco já registado é saltado. Nas linhas do log abaixo, as que dizem `Derived item {}` passam a dizer `Derived block {}` quando se trata de um bloco derivado.
 
+Uma cópia de um bloco `container` ou detetor do pacote comporta-se como a sua base, mas as ligações de contentor não são transferidas: ficam com a base. Uma cópia de detetor dispara o nome de detetor da base. O log avisa sobre as duas situações.
+
 #### Mensagens do log
 
 `{}` representa um nome ou valor que o log preenche.
-
-Uma cópia de um bloco `container` ou detetor do pacote comporta-se como a sua base, mas as ligações de contentor não são transferidas: ficam com a base. Uma cópia de detetor dispara o nome de detetor da base. O log avisa sobre as duas situações.
 
 | Mensagem                                                                                                                  | O que significa                                                                           |
 | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |

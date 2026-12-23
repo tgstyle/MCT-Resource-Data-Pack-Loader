@@ -258,7 +258,7 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `reviveSeconds` | 數字                    | `5`                                                                             | 未倒地的隊友需要潛行站在倒地玩家 2 格以內多少秒才能將其救起。一旦停止潛行或走遠，進度會重新開始                                                                                               |
 | `says`          | 文字                    | `You are down and bleed out in {seconds} seconds unless a teammate revives you` | 玩家倒地時對其說的話。`{seconds}` 是距離失血而死的時間。留空則不說任何話                                                                                                                      |
 | `revivedSays`   | 文字                    | `You were revived`                                                              | 隊友將玩家救起時對其說的話。留空則不說任何話                                                                                                                                                  |
-| `bleedOutAs`    | `outOfWorld` or `cause` | `outOfWorld`                                                                    | 時間耗盡時玩家的死亡方式。`outOfWorld` 為一般的流血致死。`cause` 以使其倒地的傷害致死，因此死亡訊息、掉落物與任何 `player_death` 腳本都會看到原始的擊殺者與傷害類型。該原因只保存在記憶體中。 |
+| `bleedOutAs`    | `outOfWorld` 或 `cause` | `outOfWorld`                                                                    | 時間耗盡時玩家的死亡方式。`outOfWorld` 為一般的流血致死。`cause` 以使其倒地的傷害致死，因此死亡訊息、掉落物與任何 `player_death` 腳本都會看到原始的擊殺者與傷害類型。該原因只保存在記憶體中。 |
 
 帶有 `down` 的陣營成員不會死亡，而是倒地：生命值維持在 1，既不能移動也不能跳躍（會被從坐騎上拉下，一旦移動就被放回倒地的位置，緩速效果拉滿作為提示），會發光，除虛空、`/kill` 和失血而死外不受任何傷害，也不能攻擊、使用物品或點擊方塊與實體。虛空和 `/kill` 會直接殺死未倒地的玩家，失血而死則算作把他擊倒的敵人的擊殺。被救起的玩家以最大生命值的一半回來。沒有陣營的玩家照常死亡，生物不受影響。該狀態只保存在記憶體中：倒地時登出的玩家會死亡，伺服器在有人倒地時停止，則此人會以 1 點生命值且沒有效果的狀態回來。這些訊息以 `rdpl:downed` 和 `rdpl:revived` 卡片的形式顯示
 
@@ -321,55 +321,61 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 }
 ```
 
-| 設定                     | 類型   | 預設          | 作用                                                                                                                                                        |
-| ------------------------ | ------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `methods`                | 清單   | 空            | 宣告的方式：`command` 為 `/rdplserver claim` 的各種形式，`item` 為宣告物品，`block` 為宣告方塊，可任意組合。為空則無法宣告任何區塊                          |
-| `claimWho`               | 文字   | `team`        | 宣告歸誰所有。`team` 歸給宣告者所在的隊伍，需要有隊伍；`teamOrPlayer` 對沒有隊伍的宣告者歸其本人；`player` 永遠歸給宣告者                                   |
-| `commandRadius`          | 數字   | `3`           | `/rdplserver claim <radius>` 最多可以宣告的區塊數（每個方向）（0 到 64）                                                                                    |
-| `commandLevel`           | 數字   | `0`           | 宣告、取消宣告和清單指令所需的權限等級。0 表示所有人（0 到 4）                                                                                              |
-| `opLevel`                | 數字   | `2`           | 可以操作其他擁有者宣告的權限等級，並且 `claim for` 會略過下面的限制（0 到 4）                                                                               |
-| `item`                   | 文字   | 空            | 宣告物品，格式為 `modid:name`。為空則沒有宣告物品                                                                                                           |
-| `itemConsume`            | 布林值 | `false`       | `true`：每宣告一個區塊消耗一個宣告物品，取消宣告時不退還。`false`：宣告不消耗宣告物品                                                                       |
-| `block`                  | 文字   | 空            | 宣告方塊，格式為 `modid:name`。為空則沒有宣告方塊                                                                                                           |
-| `blockRadius`            | 數字   | `0`           | 放置的宣告方塊會佔用其四周各方向的區塊數。0 表示只佔自己所在的區塊（0 到 64）                                                                               |
-| `blockOverlap`           | 文字   | `refuse`      | 宣告方塊的正方形與其他擁有者的區塊相交時的處理方式。`refuse` 取消放置，`skip` 只佔用空閒的區塊                                                              |
-| `claimCheckTicks`        | 數字   | `100`         | 多久檢查一次已載入的宣告方塊是否被破壞或移動，單位為 tick（1 到 1200）                                                                                      |
-| `limitMode`              | 文字   | `flat`        | `flat` 給每人 `limit`；`perMember` 按隊伍中每名成員給 `limitPerMember`；`score` 讀取計分板目標 `limitScore`                                                 |
-| `limit`                  | 數字   | `16`          | `flat` 模式下，每個宣告者最多可持有的區塊數。0 表示該擁有者不能宣告                                                                                         |
-| `limitPerMember`         | 數字   | `4`           | `perMember` 模式下，每名隊伍成員增加的區塊數。一名玩家即為一名成員                                                                                          |
-| `limitScore`             | 文字   | 空            | `score` 模式下保存每個宣告者上限的目標。隊伍的上限為其成員分數之和                                                                                          |
-| `mustTouch`              | 布林值 | `false`       | `true`：新區塊必須與擁有者已有的某個區塊共享一條邊，擁有者的第一次宣告除外。`false`：新區塊可以與擁有者既有的區塊分開                                       |
-| `minDistance`            | 數字   | `0`           | 新宣告與其他擁有者的宣告之間至少保留的區塊數。0 允許相接                                                                                                    |
-| `spawnRadius`            | 數字   | `0`           | 距離維度出生點此區塊數之內不允許宣告（0 到 64）                                                                                                             |
-| `dimensions`             | 清單   | 空            | 允許宣告的維度 ID。為空則所有維度均可                                                                                                                       |
-| `dimensionsAreBlacklist` | 布林值 | `false`       | `true`：宣告不在 `dimensions` 中生效。`false`：只在其中生效                                                                                                 |
-| `orphanAccess`           | 文字   | `locked`      | 擁有者已不存在的土地。`locked` 將除管理員以外的人拒於門外；`open` 允許所有人進入並忽略其中的保護，但區塊仍保持被宣告狀態                                    |
-| `fakePlayers`            | 文字   | `deny`        | 機器等假玩家能否在他人的宣告中行動。`deny` 阻止，`allow` 允許；`owner` 允許 UUID 屬於宣告擁有者成員的假玩家。沒有連線的玩家算作假玩家                       |
-| `denyMessage`            | 布林值 | `true`        | `true`：被宣告阻止的玩家會收到提示，且至多每秒一次。`false`：不發送提示                                                                                     |
-| `protectBreak`           | 布林值 | `false`       | `true`：其他人不能在宣告內破壞方塊，也不能擊打物品展示框、畫和盔甲架。`false`：可以                                                                         |
-| `protectPlace`           | 布林值 | `false`       | `true`：其他人不能在宣告內放置方塊或用桶裝填液體。`false`：可以                                                                                             |
-| `protectUse`             | 布林值 | `false`       | `true`：其他人不能使用 `useBlocks` 所列的方塊，除非 `useExceptions` 允許；也不能打開宣告內實體的物品欄。`false`：可以使用這些方塊，並打開宣告內實體的物品欄 |
-| `useBlocks`              | 清單   | `*`           | `protectUse` 阻止他人使用的方塊，格式為 `modid:name`、`modid:*`，或用 `*` 表示所有方塊                                                                      |
-| `useExceptions`          | 清單   | 空            | 即使有 `protectUse`，他人仍可使用的方塊，寫法同 `useBlocks`                                                                                                 |
-| `protectExplosions`      | 布林值 | `false`       | `true`：爆炸不會破壞宣告內的方塊。`false`：會                                                                                                               |
-| `protectMobGriefing`     | 布林值 | `false`       | `true`：站在宣告內的生物不能改變其中的方塊，例如末影人拿走方塊或殭屍破壞門。`false`：可以                                                                   |
-| `protectFluids`          | 布林值 | `false`       | `true`：液體不會從他人所有的土地流入宣告內。`false`：會                                                                                                     |
-| `protectPistons`         | 布林值 | `false`       | `true`：活塞不能從宣告外把方塊推入宣告內或推出宣告。`false`：可以                                                                                           |
-| `protectFire`            | 布林值 | `false`       | `true`：火不會從宣告外蔓延進來，也不會燒毀其中的方塊。`false`：會                                                                                           |
-| `protectPvp`             | 布林值 | `false`       | `true`：玩家不能在宣告內互相傷害。擁有者的成員之間也不豁免。`false`：可以互相傷害                                                                           |
-| `message`                | 布林值 | `false`       | `true`：跨過宣告邊界的玩家會被告知這是誰的土地。`false`：不會被告知任何訊息                                                                                 |
-| `messageWilderness`      | 布林值 | `false`       | `true`：玩家從宣告走入未宣告土地時也會被告知。`false`：不會被告知任何訊息                                                                                   |
-| `claimOnDissolve`        | 文字   | `keep`        | 已消失的擁有者的宣告如何處理。`keep` 保留在已消失的擁有者名下；`release` 釋放為無主土地；`remove` 收回土地，並撤銷其上所建的內容                            |
-| `restore`                | 布林值 | `false`       | `true`：配合 `remove` 使用時，若原始副本覆蓋該區塊，則先將其從原始副本還原。`false`：不從原始副本還原任何區塊                                               |
-| `regenerate`             | 布林值 | `false`       | `true`：配合 `remove` 使用時，還原時未被覆蓋的區塊，將根據世界種子重新生成。`false`：不重新生成任何區塊                                                     |
-| `restorePerTick`         | 數字   | `1`           | 每個 tick 還原或重新生成的段數，所有區塊合計（1 及以上）                                                                                                    |
-| `movePlayers`            | 布林值 | `true`        | `true`：正在被還原或重新生成的區塊內的玩家會先被移出。`false`：他們不會被移出                                                                               |
-| `entities`               | 文字   | `keep`        | 被還原或重新生成的區塊中的實體如何處理。`keep` 保留它們；`remove` 移除所有非玩家實體                                                                        |
-| `ftbPolicy`              | 文字   | `independent` | 宣告如何與 FTB Chunks 的宣告並存。`independent` 忽略它們；`yield` 把 FTB 的區塊交給 FTB；`exclusive` 在 FTB 宣告生效期間拒絕 RDPL 的宣告                    |
-| `ftbAllies`              | 文字   | `none`        | 當 `teamSource` 為 `ftb` 時：`none` 只允許宣告擁有者隊伍的成員進入；`ally` 也允許該隊伍的 FTB 盟友以成員身分進入                                            |
-| `ftbClaimsOnRdpl`        | 文字   | `allow`       | `allow` 允許 FTB Chunks 宣告被 RDPL 宣告占有的區塊；`deny` 則拒絕，並顯示訊息「這個區塊已被 RDPL 認領占用」，`dimensions` 禁止的維度中同樣如此              |
-| `dissolveOnFtbLand`      | 文字   | `purge`       | 當 `claimOnDissolve` 為 `remove` 時：`purge` 會處理已釋放的區塊，即使 FTB 之後已宣告了它；`skip` 則放棄 FTB 所持有區塊的工作，不動其中任何東西              |
-| `fakePlayerBlocks`       | 文字   | `source`      | 假玩家在 `ownership` 下放置的方塊：`source` 給出隊伍來源為其 UUID 找到的擁有者；`none` 則在所有來源下都不設擁有者                                           |
+| 設定                     | 類型   | 預設          | 作用                                                                                                                                                                                      |
+| ------------------------ | ------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `methods`                | 清單   | 空            | 宣告的方式：`command` 為 `/rdplserver claim` 的各種形式，`item` 為宣告物品，`block` 為宣告方塊，可任意組合。為空則無法宣告任何區塊                                                        |
+| `claimWho`               | 文字   | `team`        | 宣告歸誰所有。`team` 歸給宣告者所在的隊伍，需要有隊伍；`teamOrPlayer` 對沒有隊伍的宣告者歸其本人；`player` 永遠歸給宣告者                                                                 |
+| `commandRadius`          | 數字   | `3`           | `/rdplserver claim <radius>` 最多可以宣告的區塊數（每個方向）（0 到 64）                                                                                                                  |
+| `commandLevel`           | 數字   | `0`           | 宣告、取消宣告和清單指令所需的權限等級。0 表示所有人（0 到 4）                                                                                                                            |
+| `opLevel`                | 數字   | `2`           | 可以操作其他擁有者宣告的權限等級，並且 `claim for` 會略過下面的限制（0 到 4）                                                                                                             |
+| `item`                   | 文字   | 空            | 宣告物品，格式為 `modid:name`。為空則沒有宣告物品                                                                                                                                         |
+| `itemConsume`            | 布林值 | `false`       | `true`：每宣告一個區塊消耗一個宣告物品，取消宣告時不退還。`false`：宣告不消耗宣告物品                                                                                                     |
+| `block`                  | 文字   | 空            | 宣告方塊，格式為 `modid:name`。為空則沒有宣告方塊                                                                                                                                         |
+| `blockRadius`            | 數字   | `0`           | 放置的宣告方塊會佔用其四周各方向的區塊數。0 表示只佔自己所在的區塊（0 到 64）                                                                                                             |
+| `blockOverlap`           | 文字   | `refuse`      | 宣告方塊的正方形與其他擁有者的區塊相交時的處理方式。`refuse` 取消放置，`skip` 只佔用空閒的區塊                                                                                            |
+| `claimCheckTicks`        | 數字   | `100`         | 多久檢查一次已載入的宣告方塊是否被破壞或移動，單位為 tick（1 到 1200）                                                                                                                    |
+| `limitMode`              | 文字   | `flat`        | `flat` 給每人 `limit`；`perMember` 按隊伍中每名成員給 `limitPerMember`；`score` 讀取計分板目標 `limitScore`                                                                               |
+| `limit`                  | 數字   | `16`          | `flat` 模式下，每個宣告者最多可持有的區塊數。0 表示該擁有者不能宣告                                                                                                                       |
+| `limitPerMember`         | 數字   | `4`           | `perMember` 模式下，每名隊伍成員增加的區塊數。一名玩家即為一名成員                                                                                                                        |
+| `limitScore`             | 文字   | 空            | `score` 模式下保存每個宣告者上限的目標。隊伍的上限為其成員分數之和                                                                                                                        |
+| `mustTouch`              | 布林值 | `false`       | `true`：新區塊必須與擁有者已有的某個區塊共享一條邊，擁有者的第一次宣告除外。`false`：新區塊可以與擁有者既有的區塊分開                                                                     |
+| `minDistance`            | 數字   | `0`           | 新宣告與其他擁有者的宣告之間至少保留的區塊數。0 允許相接                                                                                                                                  |
+| `spawnRadius`            | 數字   | `0`           | 距離維度出生點此區塊數之內不允許宣告（0 到 64）                                                                                                                                           |
+| `dimensions`             | 清單   | 空            | 允許宣告的維度 ID。為空則所有維度均可                                                                                                                                                     |
+| `dimensionsAreBlacklist` | 布林值 | `false`       | `true`：宣告不在 `dimensions` 中生效。`false`：只在其中生效                                                                                                                               |
+| `orphanAccess`           | 文字   | `locked`      | 擁有者已不存在的土地。`locked` 將除管理員以外的人拒於門外；`open` 允許所有人進入並忽略其中的保護，但區塊仍保持被宣告狀態                                                                  |
+| `fakePlayers`            | 文字   | `deny`        | 機器等假玩家能否在他人的宣告中行動。`deny` 阻止，`allow` 允許；`owner` 允許 UUID 屬於宣告擁有者成員的假玩家。沒有連線的玩家算作假玩家                                                     |
+| `denyMessage`            | 布林值 | `true`        | `true`：被宣告阻止的玩家會收到提示，且至多每秒一次。`false`：不發送提示                                                                                                                   |
+| `protectBreak`           | 布林值 | `false`       | `true`：其他人不能在宣告內破壞方塊，也不能擊打物品展示框、畫和盔甲架。`false`：可以                                                                                                       |
+| `protectPlace`           | 布林值 | `false`       | `true`：其他人不能在宣告內放置方塊或用桶裝填液體。`false`：可以                                                                                                                           |
+| `protectUse`             | 布林值 | `false`       | `true`：其他人不能使用 `useBlocks` 所列的方塊，除非 `useExceptions` 允許；也不能打開宣告內實體的物品欄。`false`：可以使用這些方塊，並打開宣告內實體的物品欄                               |
+| `useBlocks`              | 清單   | `*`           | `protectUse` 阻止他人使用的方塊，格式為 `modid:name`、`modid:*`，或用 `*` 表示所有方塊                                                                                                    |
+| `useExceptions`          | 清單   | 空            | 即使有 `protectUse`，他人仍可使用的方塊，寫法同 `useBlocks`                                                                                                                               |
+| `protectExplosions`      | 布林值 | `false`       | `true`：爆炸不會破壞宣告內的方塊。`false`：會                                                                                                                                             |
+| `protectMobGriefing`     | 布林值 | `false`       | `true`：站在宣告內的生物不能改變其中的方塊，例如末影人拿走方塊或殭屍破壞門。`false`：可以                                                                                                 |
+| `protectFluids`          | 布林值 | `false`       | `true`：液體不會從他人所有的土地流入宣告內。`false`：會                                                                                                                                   |
+| `protectPistons`         | 布林值 | `false`       | `true`：活塞不能從宣告外把方塊推入宣告內或推出宣告。`false`：可以                                                                                                                         |
+| `protectFire`            | 布林值 | `false`       | `true`：火不會從宣告外蔓延進來，也不會燒毀其中的方塊。`false`：會                                                                                                                         |
+| `mobGriefingAt`          | 文字   | `mob`         | `protectMobGriefing` 檢查的位置。`mob`：生物所站的方塊。`block`：生物正在作用的方塊，例如挖掘的生物或破門的襲擊者所作用的方塊。`either`：兩者皆檢查。鐵砧操作與生物撿起物品也依同樣的規則 |
+| `mobGriefingOwners`      | 布林值 | `false`       | `true`：所屬計分板隊伍擁有該宣告的生物，仍可改變其中的方塊。`false`：擁有者自己的生物與其他生物一樣會被拒絕                                                                               |
+| `protectGrowth`          | 布林值 | `false`       | `true`：依 `tree_growth` 規則生長的樹木，會略過每一個會落在他人宣告中、或被區域 `place` 規則拒絕的方塊。`false`：樹木可以長進任何宣告中                                                   |
+| `protectMobSpawning`     | 布林值 | `false`       | `true`：敵對生物不會在宣告中生成。只有在 `gateSpawners` 為 `true` 時，刷怪箱才會被擋下。`false`：照常生成                                                                                 |
+| `gateSpawners`           | 布林值 | `false`       | `true`：刷怪箱也會遵守生成條件、生成鎖與 `protectMobSpawning`。`false`：刷怪箱會忽略它們                                                                                                  |
+| `protectPvp`             | 布林值 | `false`       | `true`：玩家不能在宣告內互相傷害。擁有者的成員之間也不豁免。`false`：可以互相傷害                                                                                                         |
+| `protectStorageMobs`     | 布林值 | `false`       | `true`：其他人不能以潛行點擊的方式開啟宣告中生物的儲存空間，也不能對其倒入水桶。宣告擁有者的成員與管理員可以通過。`false`：其他人可以                                                     |
+| `message`                | 布林值 | `false`       | `true`：跨過宣告邊界的玩家會被告知這是誰的土地。`false`：不會被告知任何訊息                                                                                                               |
+| `messageWilderness`      | 布林值 | `false`       | `true`：玩家從宣告走入未宣告土地時也會被告知。`false`：不會被告知任何訊息                                                                                                                 |
+| `claimOnDissolve`        | 文字   | `keep`        | 已消失的擁有者的宣告如何處理。`keep` 保留在已消失的擁有者名下；`release` 釋放為無主土地；`remove` 收回土地，並撤銷其上所建的內容                                                          |
+| `restore`                | 布林值 | `false`       | `true`：配合 `remove` 使用時，若原始副本覆蓋該區塊，則先將其從原始副本還原。`false`：不從原始副本還原任何區塊                                                                             |
+| `regenerate`             | 布林值 | `false`       | `true`：配合 `remove` 使用時，還原時未被覆蓋的區塊，將根據世界種子重新生成。`false`：不重新生成任何區塊                                                                                   |
+| `restorePerTick`         | 數字   | `1`           | 每個 tick 還原或重新生成的段數，所有區塊合計（1 及以上）                                                                                                                                  |
+| `movePlayers`            | 布林值 | `true`        | `true`：正在被還原或重新生成的區塊內的玩家會先被移出。`false`：他們不會被移出                                                                                                             |
+| `entities`               | 文字   | `keep`        | 被還原或重新生成的區塊中的實體如何處理。`keep` 保留它們；`remove` 移除所有非玩家實體                                                                                                      |
+| `ftbPolicy`              | 文字   | `independent` | 宣告如何與 FTB Chunks 的宣告並存。`independent` 忽略它們；`yield` 把 FTB 的區塊交給 FTB；`exclusive` 在 FTB 宣告生效期間拒絕 RDPL 的宣告                                                  |
+| `ftbAllies`              | 文字   | `none`        | 當 `teamSource` 為 `ftb` 時：`none` 只允許宣告擁有者隊伍的成員進入；`ally` 也允許該隊伍的 FTB 盟友以成員身分進入                                                                          |
+| `ftbClaimsOnRdpl`        | 文字   | `allow`       | `allow` 允許 FTB Chunks 宣告被 RDPL 宣告占有的區塊；`deny` 則拒絕，並顯示訊息「這個區塊已被 RDPL 認領占用」，`dimensions` 禁止的維度中同樣如此                                            |
+| `dissolveOnFtbLand`      | 文字   | `purge`       | 當 `claimOnDissolve` 為 `remove` 時：`purge` 會處理已釋放的區塊，即使 FTB 之後已宣告了它；`skip` 則放棄 FTB 所持有區塊的工作，不動其中任何東西                                            |
+| `fakePlayerBlocks`       | 文字   | `source`      | 假玩家在 `ownership` 下放置的方塊：`source` 給出隊伍來源為其 UUID 找到的擁有者；`none` 則在所有來源下都不設擁有者                                                                         |
 
 **宣告。** `command` 僅在 `methods` 包含它時才列出 `/rdplserver claim` 的各種形式。`item` 對其所使用的區塊進行宣告；若在空中使用，則對玩家所站的區塊宣告；潛行時使用則取消宣告。`block` 對放置的宣告方塊所在的區塊宣告，或對其周圍 `blockRadius` 正方形內的每個區塊宣告；破壞該方塊會精確釋放它所宣告的區塊。由於計分板隊伍沒有隊長，隊伍中的任何成員都可以代表隊伍進行宣告和取消宣告。
 
@@ -440,19 +446,28 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `open`            | 否   | 物件       | 無規則             | 玩家可以開啟哪些容器                                                                                                                                                                                                                                                                                       |
 | `denyToolActions` | 否   | 文本或列表 | 無                 | 區域內拒絕的工具操作：`hoe_till`（鋤頭把泥土或草地變為耕地）、`axe_strip`（斧頭剝去原木）和 `shovel_flatten`（鏟子把草地變為小徑）。名稱不分大小寫。被操作的方塊必須在區域內，被拒絕的玩家會看到區域的 `message`。既不是文本也不是清單的值、不是文本的條目，以及不屬於這三者的名稱，都會各自記入日誌並忽略 |
 | `damage`          | 否   | 物件       | 無                 | 保護區域內的生物免於受傷。見下方                                                                                                                                                                                                                                                                           |
+| `mobs`            | 否   | 物件       | 無                 | `{"deny": [ids or kinds]}`：這些 ID 的生物，或 `#monster` 等種類的生物，在區域內生成或被召喚時會被移除，且該處的自然生成會被拒絕。世界中已存在的生物會保留。玩家與 `except` 不影響此項                                                                                                                     |
 | `fly`             | 否   | 布林值     | `true`             | `false`：每秒一次，區域內飛行中的玩家會被帶回地面並失去飛行能力；若該玩家處於創造或旁觀模式，則只停止飛行                                                                                                                                                                                                  |
 | `message`         | 否   | 文字       | `rdpl.zone.denied` | 顯示給被拒絕玩家的語言鍵，會出現在快捷欄上方，至多每兩秒一次。預設內容為「你不能在這裡這樣做」                                                                                                                                                                                                             |
 
-| `where` 鍵  | 值           | 作用                                                                                                     |
-| ----------- | ------------ | -------------------------------------------------------------------------------------------------------- |
-| `dimension` | 維度名稱     | 只限此維度，寫法與 RDPL 其他地方相同，可帶或不帶命名空間。省略則涵蓋所有維度                             |
-| `box`       | 六個方塊座標 | `[x1, y1, z1, x2, y2, z2]`，兩個對角，順序任意，兩端皆包含在內。被操作的方塊必須位於其中。省略則不設限制 |
-| `claim`     | 布林值       | `true`：只限於[已宣告的區塊](#已宣告的區塊)中的區塊內。`false` 或省略：宣告與否無關緊要                  |
+| `where` 鍵     | 值           | 作用                                                                                                     |
+| -------------- | ------------ | -------------------------------------------------------------------------------------------------------- |
+| `dimension`    | 維度名稱     | 只限此維度，寫法與 RDPL 其他地方相同，可帶或不帶命名空間。省略則涵蓋所有維度                             |
+| `dimensions`   | 維度名稱清單 | 只限這些維度，名稱寫法相同。省略則為所有維度。若同時有 `dimension`，兩者都必須符合                       |
+| `environments` | 名稱清單     | 只在方塊所在處有其中一種環境生效時適用，如[環境](06-the-world-1.md#環境)所述。省略則為任何環境           |
+| `seasons`      | 名稱清單     | 只在維度處於其中一個季節時適用。省略則為任何季節                                                         |
+| `biomes`       | 名稱清單     | 只在這些生態域中適用，名稱寫法與其他地方相同，生態域類型則以 `#名稱` 表示。省略則為任何生態域            |
+| `structures`   | 名稱清單     | 只在這些結構的 32 格範圍內適用，名稱寫法與卡片的 `structures` 相同。省略則為任何結構                     |
+| `team`         | 隊伍名稱清單 | 只對屬於其中一支計分板隊伍的玩家適用。含有 `team` 的區域不適用於沒有玩家攻擊者的傷害。省略則為所有玩家   |
+| `box`          | 六個方塊座標 | `[x1, y1, z1, x2, y2, z2]`，兩個對角，順序任意，兩端皆包含在內。被操作的方塊必須位於其中。省略則不設限制 |
+| `claim`        | 布林值       | `true`：只限於[已宣告的區塊](#已宣告的區塊)中的區塊內。`false` 或省略：宣告與否無關緊要                  |
 
-| `except` 鍵 | 值     | 作用                                         |
-| ----------- | ------ | -------------------------------------------- |
-| `creative`  | 布林值 | `true`：創造模式的玩家略過                   |
-| `tag`       | 文字   | 帶有此計分板標籤（以 `/tag` 設定）的玩家略過 |
+| `except` 鍵 | 值           | 作用                                                                                                                                                        |
+| ----------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `creative`  | 布林值       | `true`：創造模式的玩家略過                                                                                                                                  |
+| `tag`       | 文字         | 帶有此計分板標籤（以 `/tag` 設定）的玩家略過                                                                                                                |
+| `team`      | 隊伍名稱清單 | 屬於其中一支計分板隊伍的玩家會被略過                                                                                                                        |
+| `standing`  | 物件         | 符合條件的玩家會被略過。它使用與閘門 standing 相同的鍵：`team`、`notTeam`、`anyTeam`、`tag`、`objective` 搭配 `scoreAtLeast`、`scoreOf`，以及 `dietAtLeast` |
 
 `break`、`place`、`use` 與 `open` 各自接受以下鍵。每個鍵都是可選的，沒有任何鍵的規則會被忽略，並在日誌中說明。
 
@@ -564,14 +579,16 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 
 *計分*
 
-| 設定             | 類型   | 預設    | 作用                                                                                                                                                                                                     |
-| ---------------- | ------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `points.kill`    | 物件   | 空      | 實體 id 對應積分，計給擊殺者的陣營。`minecraft:player` 計算擊殺玩家的分數；`entity@rank`，例如 `minecraft:zombie@brute`，只對該等級的生物計分                                                            |
-| `points.death`   | 整數   | `0`     | 成員死亡時的積分，無論死因為何。可以為負                                                                                                                                                                 |
-| `points.revive`  | 整數   | `0`     | 使倒地隊友復活的成員獲得的分數，記在復活者名下。可以為負                                                                                                                                                 |
-| `points.raid`    | 布林值 | `false` | `true`：接收每場獲勝[突襲](#突襲)的 `points`：範圍內的每位玩家都會獲得相應積分，記在所屬陣營的一列上，啟用 `individuals` 時也記在本人的一列上。`false`：突襲不給予積分                                   |
-| `points.order`   | 布林值 | `false` | `true`：計入每個已完成[工作訂單](05-creatures-and-hazards.md#工作訂單)的 `points`：每位獲得獎勵的玩家在其陣營的列上獲得該點數，`individuals` 為 `true` 時在自己的列上也獲得。`false`：工作訂單不給予積分 |
-| `points.ownKill` | 整數   | `0`     | 擊殺者自己陣營的成員被擊殺時的積分，取代 `kill` 的值。0 表示不計分；負數是懲罰                                                                                                                           |
+| 設定                | 類型   | 預設    | 作用                                                                                                                                                                                                                                                               |
+| ------------------- | ------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `points.kill`       | 物件   | 空      | 實體 id 對應積分，計給擊殺者的陣營。`minecraft:player` 計算擊殺玩家的分數；`entity@rank`，例如 `minecraft:zombie@brute`，只對該等級的生物計分                                                                                                                      |
+| `points.kill` 鍵    | 文字   | 無      | 除了 `id` 與 `id@rank` 外，鍵也可以是種類（`#monster`、`#creature`、`#ambient` 或 `#water_creature`），會為該種類的任何生物計分；或是 `*`，會為任何實體計分。擊殺時取最符合的鍵：先是 `id@rank`，然後是 `id`，接著是種類，最後是 `*`。省略時，只有 ID 與等級會計分 |
+| `points.dimensions` | 清單   | 全部    | 會計分的維度 ID。擊殺、死亡、復活、突襲或工作指令的分數，只有在這些維度之一發生時才會計入。省略或為空時，所有維度都會計分                                                                                                                                          |
+| `points.death`      | 整數   | `0`     | 成員死亡時的積分，無論死因為何。可以為負                                                                                                                                                                                                                           |
+| `points.revive`     | 整數   | `0`     | 使倒地隊友復活的成員獲得的分數，記在復活者名下。可以為負                                                                                                                                                                                                           |
+| `points.raid`       | 布林值 | `false` | `true`：接收每場獲勝[突襲](#突襲)的 `points`：範圍內的每位玩家都會獲得相應積分，記在所屬陣營的一列上，啟用 `individuals` 時也記在本人的一列上。`false`：突襲不給予積分                                                                                             |
+| `points.order`      | 布林值 | `false` | `true`：計入每個已完成[工作訂單](05-creatures-and-hazards.md#工作訂單)的 `points`：每位獲得獎勵的玩家在其陣營的列上獲得該點數，`individuals` 為 `true` 時在自己的列上也獲得。`false`：工作訂單不給予積分                                                           |
+| `points.ownKill`    | 整數   | `0`     | 擊殺者自己陣營的成員被擊殺時的積分，取代 `kill` 的值。0 表示不計分；負數是懲罰                                                                                                                                                                                     |
 
 `points` 是本模組在遊戲自己計算的內容之上額外加入的部分，會送進同一個目標，所以 `/scoreboard` 仍然讀得到。`kill` 表示每擊殺一個實體 id 值多少分，計給擊殺者的陣營；`death` 表示每當陣營的一名成員死亡值多少分，可以為負。搭配 `teamTotals`，積分會記在以隊伍命名的一列上，這讓側邊欄能顯示四個陣營，而不是每隻生物各佔一列。`individuals` 會另外為每位成員加一列，預設為 `false`，因為每個生物 UUID 各佔一列讀起來只是雜訊。
 
@@ -983,42 +1000,72 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 
 `login` 在每次登入時觸發，`first_join` 只在第一次加入時觸發。指令 `/rdplserver card mypack:found Steve item=Ruby value=50` 會顯示第二張卡片，並以 `key=value` 配對中的值填入 `{item}` 和 `{value}`。
 
-| 觸發器               | 需要                 | 觸發時機                                                                                                                                                                                |
-| -------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `command`            | 無                   | 執行 `/rdplserver card <rule> [players]`。該指令會略過 `when`、`repeat` 和 `cooldown`，但仍會執行 `runs`。任何規則都可以這樣顯示，無論其觸發器為何                                      |
-| `first_join`         | 無                   | 玩家第一次加入世界                                                                                                                                                                      |
-| `login`              | 無                   | 玩家每次登入時都會觸發，不只是第一次。`runs` 與其他任何觸發器一樣執行                                                                                                                   |
-| `dimension_enter`    | `dimension`          | 玩家抵達該維度                                                                                                                                                                          |
-| `biome_enter`        | `biomes`             | 玩家從別處走進其中一個生態域                                                                                                                                                            |
-| `structure_enter`    | `structures`         | 玩家從外面走進其中一個結構                                                                                                                                                              |
-| `advancement`        | `advancement`        | 玩家獲得該進度                                                                                                                                                                          |
-| `time_of_day`        | `time`               | 當玩家在該維度中時，日夜時鐘經過該刻，範圍 `0` 到 `23999`，與 `time.windows` 使用相同刻度，並依該維度的 `dayLength` 換算。設有 `fixedTime` 的維度永遠不會觸發。以指令或床設定的時鐘不算 |
-| `day`                | 無，或 `day`         | 該維度中新的一天開始；有 `day` 時，只在那一天                                                                                                                                           |
-| `craft`              | `item`               | 玩家合成該物品                                                                                                                                                                          |
-| `pickup`             | `item`               | 玩家撿起該物品                                                                                                                                                                          |
-| `kill`               | `entity`             | 玩家擊殺該實體，或其中第 `count` 個                                                                                                                                                     |
-| `raid_won`           | 無，或 `raid`        | 突襲獲勝時，範圍內的每位玩家各觸發一次。帶 `raid` 時，只有該突襲會觸發                                                                                                                  |
-| `raid_lost`          | 無，或 `raid`        | 突襲失敗時，範圍內的每位玩家各觸發一次。帶 `raid` 時，只有該突襲會觸發                                                                                                                  |
-| `respawn`            | 無                   | 玩家死亡後重生                                                                                                                                                                          |
-| `death`              | 無                   | 玩家死亡                                                                                                                                                                                |
-| `y_level`            | `below` 或 `above`   | 玩家的高度低於或高於該值                                                                                                                                                                |
-| `play_time`          | `minutes`            | 玩家在世界中的時間達到這麼多分鐘，從世界介紹關閉時算起，若沒有向其顯示介紹則從加入時算起                                                                                                |
-| `roll`               | 無，或 `roll`        | 玩家用 `/rdplserver game` 或帶 `rolls` 的物品擲骰時。填了 `roll` 就只有那一種擲骰會觸發，`atLeast` 和 `atMost` 限定總和                                                                 |
-| `order_done`         | 無，或 `order`       | 工作訂單完成，對每位獲得獎勵的玩家各觸發一次。帶有 `order` 時，只有 `sign` 為該詞的訂單才會觸發                                                                                         |
-| `portway_activate`   | 無                   | 玩家按右鍵啟動一個傳送通道。用 `portway` 或 `network` 限定其一                                                                                                                          |
-| `portway_travel`     | 無                   | 行程通過所有檢查，即將在玩家動身之前發生                                                                                                                                                |
-| `portway_arrive`     | 無                   | 玩家透過傳送通道抵達                                                                                                                                                                    |
-| `portway_refused`    | 無                   | 傳送通道或傳送物品拒絕了玩家，`reason` 給出原因                                                                                                                                         |
-| `portway_paid`       | 無                   | 一次行程扣除了不為 0 的消耗                                                                                                                                                             |
-| `portway_forget`     | 無                   | 一個站點離開玩家的清單：被玩家遺忘、被指令移除，或傳送通道已不存在                                                                                                                      |
-| `portway_bind`       | 無                   | 玩家把傳送物品綁定到一個傳送通道                                                                                                                                                        |
-| `downed`             | 無                   | 擁有 `down` 的一方的成員倒地而不是死亡時                                                                                                                                                |
-| `revived`            | 無                   | 倒地的玩家被隊友救起時。卡片發給被救起的玩家                                                                                                                                            |
-| `score`              | `objective`          | 玩家在該目標上的分數達到 `score`                                                                                                                                                        |
-| `exposure_level`     | 無，或 `exposure`    | 玩家在某種危險中的等級發生變化，無論升高還是降低。帶有 `exposure` 時，只對該危險生效；帶有 `level` 時，只有達到該等級的變化才會觸發。加入後的第一次檢查絕不會觸發                       |
-| `round_start`        | 無                   | 倒數結束後回合開啟：對每位玩家各觸發一次，或對 `audience` 觸發一次。重設之後和 `/rdplserver round start` 之後都會觸發                                                                   |
-| `worn`               | `when.worn`          | 不是一個時刻，而是一個儀表：玩家穿著 `when.worn` 的物品時，卡片會每隔 `every` 刻再次顯示給該玩家。見下方。沒有 `when.worn` 的規則會被略過，日誌會說明                                   |
-| `environment_change` | 無，或 `environment` | 維度中的某個環境因指令或季節而啟用，或 `default` 恢復時：對其中每位玩家各觸發一次，或對 `audience` 觸發一次。帶有 `environment` 時，只對該環境生效。載入已儲存的世界絕不會觸發          |
+| 觸發器               | 需要                    | 觸發時機                                                                                                                                                                                                                                                                                                                       |
+| -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `command`            | 無                      | 執行 `/rdplserver card <rule> [players]`。該指令會略過 `when`、`repeat` 和 `cooldown`，但仍會執行 `runs`。任何規則都可以這樣顯示，無論其觸發器為何                                                                                                                                                                             |
+| `first_join`         | 無                      | 玩家第一次加入世界                                                                                                                                                                                                                                                                                                             |
+| `login`              | 無                      | 玩家每次登入時都會觸發，不只是第一次。`runs` 與其他任何觸發器一樣執行                                                                                                                                                                                                                                                          |
+| `dimension_enter`    | `dimension`             | 玩家抵達該維度                                                                                                                                                                                                                                                                                                                 |
+| `biome_enter`        | `biomes`                | 玩家從別處走進其中一個生態域                                                                                                                                                                                                                                                                                                   |
+| `structure_enter`    | `structures`            | 玩家從外面走進其中一個結構                                                                                                                                                                                                                                                                                                     |
+| `advancement`        | `advancement`           | 玩家獲得該進度                                                                                                                                                                                                                                                                                                                 |
+| `time_of_day`        | `time`                  | 當玩家在該維度中時，日夜時鐘經過該刻，範圍 `0` 到 `23999`，與 `time.windows` 使用相同刻度，並依該維度的 `dayLength` 換算。設有 `fixedTime` 的維度永遠不會觸發。以指令或床設定的時鐘不算                                                                                                                                        |
+| `day`                | 無，或 `day`            | 該維度中新的一天開始；有 `day` 時，只在那一天                                                                                                                                                                                                                                                                                  |
+| `craft`              | `item`                  | 玩家合成該物品                                                                                                                                                                                                                                                                                                                 |
+| `pickup`             | `item`                  | 玩家撿起該物品                                                                                                                                                                                                                                                                                                                 |
+| `kill`               | `entity`                | 玩家擊殺該實體，或其中第 `count` 個                                                                                                                                                                                                                                                                                            |
+| `raid_won`           | 無，或 `raid`           | 突襲獲勝時，範圍內的每位玩家各觸發一次。帶 `raid` 時，只有該突襲會觸發                                                                                                                                                                                                                                                         |
+| `raid_lost`          | 無，或 `raid`           | 突襲失敗時，範圍內的每位玩家各觸發一次。帶 `raid` 時，只有該突襲會觸發                                                                                                                                                                                                                                                         |
+| `respawn`            | 無                      | 玩家死亡後重生                                                                                                                                                                                                                                                                                                                 |
+| `death`              | 無                      | 玩家死亡                                                                                                                                                                                                                                                                                                                       |
+| `y_level`            | `below` 或 `above`      | 玩家的高度低於或高於該值                                                                                                                                                                                                                                                                                                       |
+| `play_time`          | `minutes`               | 玩家在世界中的時間達到這麼多分鐘，從世界介紹關閉時算起，若沒有向其顯示介紹則從加入時算起                                                                                                                                                                                                                                       |
+| `roll`               | 無，或 `roll`           | 玩家用 `/rdplserver game` 或帶 `rolls` 的物品擲骰時。填了 `roll` 就只有那一種擲骰會觸發，`atLeast` 和 `atMost` 限定總和                                                                                                                                                                                                        |
+| `order_done`         | 無，或 `order`          | 工作訂單完成，對每位獲得獎勵的玩家各觸發一次。帶有 `order` 時，只有 `sign` 為該詞的訂單才會觸發                                                                                                                                                                                                                                |
+| `portway_activate`   | 無                      | 玩家按右鍵啟動一個傳送通道。用 `portway` 或 `network` 限定其一                                                                                                                                                                                                                                                                 |
+| `portway_travel`     | 無                      | 行程通過所有檢查，即將在玩家動身之前發生                                                                                                                                                                                                                                                                                       |
+| `portway_arrive`     | 無                      | 玩家透過傳送通道抵達                                                                                                                                                                                                                                                                                                           |
+| `portway_refused`    | 無                      | 傳送通道或傳送物品拒絕了玩家，`reason` 給出原因                                                                                                                                                                                                                                                                                |
+| `portway_paid`       | 無                      | 一次行程扣除了不為 0 的消耗                                                                                                                                                                                                                                                                                                    |
+| `portway_forget`     | 無                      | 一個站點離開玩家的清單：被玩家遺忘、被指令移除，或傳送通道已不存在                                                                                                                                                                                                                                                             |
+| `portway_bind`       | 無                      | 玩家把傳送物品綁定到一個傳送通道                                                                                                                                                                                                                                                                                               |
+| `downed`             | 無                      | 擁有 `down` 的一方的成員倒地而不是死亡時                                                                                                                                                                                                                                                                                       |
+| `revived`            | 無                      | 倒地的玩家被隊友救起時。卡片發給被救起的玩家                                                                                                                                                                                                                                                                                   |
+| `environment_change` | 無，或 `environment`    | 維度中的某個環境因指令或季節而啟用，或 `default` 恢復時：對其中每位玩家各觸發一次，或對 `audience` 觸發一次。帶有 `environment` 時，只對該環境生效。將 `change` 設為 `leave` 時，改為在環境關閉時觸發，設為 `both` 則兩者皆觸發。載入已儲存的世界絕不會觸發                                                                    |
+| `worn`               | `when.worn`             | 不是一個時刻，而是一個儀表：玩家穿著 `when.worn` 的物品時，卡片會每隔 `every` 刻再次顯示給該玩家。見下方。沒有 `when.worn` 的規則會被略過，日誌會說明                                                                                                                                                                          |
+| `score`              | `objective`             | 玩家在該目標上的分數達到 `score`                                                                                                                                                                                                                                                                                               |
+| `exposure_level`     | 無，或 `exposure`       | 玩家在某種危險中的等級發生變化，無論升高還是降低。帶有 `exposure` 時，只對該危險生效；帶有 `level` 時，只有達到該等級的變化才會觸發。加入後的第一次檢查絕不會觸發                                                                                                                                                              |
+| `round_start`        | 無                      | 倒數結束後回合開啟：對每位玩家各觸發一次，或對 `audience` 觸發一次。重設之後和 `/rdplserver round start` 之後都會觸發                                                                                                                                                                                                          |
+| `cave_region_enter`  | `caveRegions`           | 玩家從外面走進其中一個洞穴區域                                                                                                                                                                                                                                                                                                 |
+| `consume`            | `item`                  | 玩家使用完該物品，例如吃完食物、喝完飲料或喝完藥水                                                                                                                                                                                                                                                                             |
+| `smelt`              | `item`                  | 玩家從熔爐中取出該物品                                                                                                                                                                                                                                                                                                         |
+| `toss`               | `item`                  | 玩家丟棄該物品                                                                                                                                                                                                                                                                                                                 |
+| `harvest`            | 無，或 `item`           | 玩家以右鍵收穫成熟的作物，見「右鍵收穫」。帶有 `item` 時，只計入該作物的物品，例如 `minecraft:wheat`                                                                                                                                                                                                                           |
+| `trade`              | 無，或 `item`           | 玩家完成一次村民交易。帶有 `item` 時，只計入會給出該物品的交易                                                                                                                                                                                                                                                                 |
+| `eat`                | 無，或 `item`           | 玩家吃完食物。帶有 `item` 時，只計入該食物                                                                                                                                                                                                                                                                                     |
+| `carry`              | 無，或 `item`           | 玩家依搬運規則拿起或放下方塊或生物。`change` 指定時機：`enter`（預設）為拿起，`leave` 為放下，`both` 為兩者皆觸發。帶有 `item` 時，只計入該物品的方塊；被搬運的生物沒有物品                                                                                                                                                    |
+| `player_hurt_entity` | 無，或 `entity`、`rank` | 玩家傷害活體實體，卡片只顯示給該玩家。帶有 `entity` 時，只計入該實體或該類型；帶有 `rank` 時，只計入該等級的生物。每次未被無敵時間擋下的攻擊都會觸發，因此請用 `cooldown` 或 `repeat` 避免重複觸發                                                                                                                             |
+| `entity_hurt_player` | 無，或 `entity`、`rank` | 實體傷害玩家，卡片顯示給受傷的玩家。`entity` 與 `rank` 描述攻擊者。重複觸發的規則同上                                                                                                                                                                                                                                          |
+| `raid_start`         | 無，或 `raid`           | 襲擊開始時，對範圍內的每位玩家各觸發一次。帶有 `raid` 時，只有該襲擊會觸發                                                                                                                                                                                                                                                     |
+| `raid_wave`          | 無，或 `raid`           | 襲擊的一波敵人抵達時，對範圍內的每位玩家各觸發一次。帶有 `raid` 時，只有該襲擊會觸發                                                                                                                                                                                                                                           |
+| `dialog_pick`        | 無，或 `dialog`         | 玩家在對話中選擇一個回覆，卡片只顯示給該玩家。帶有 `dialog` 時，只有在該對話中的選擇會觸發                                                                                                                                                                                                                                     |
+| `data_change`        | 無，或 `data`           | 同步值發生變化時，卡片會顯示給其影響到的每位上線玩家：玩家的值顯示給該玩家，隊伍的值顯示給該隊伍的上線成員，世界的值則顯示給每位上線玩家。帶有 `data` 時，只有該值的變化會觸發。觸發發生在變化所在遊戲刻的結尾，位於該遊戲刻其餘工作之後，因此若某條規則的 `sets` 改動了它所監看的值，會在下一刻再次觸發，而不會在同一刻內觸發 |
+| `portal_lit`         | 無，或 `portal`         | 玩家使用點火器點燃維度傳送門框。`portal` 將其限制為指定 id 的傳送門方塊。以流體點燃時沒有玩家，因此不會顯示卡片                                                                                                                                                                                                                |
+| `portal_travel`      | 無，或 `portal`         | 玩家即將穿越維度傳送門方塊，於維度改變之前觸發                                                                                                                                                                                                                                                                                 |
+| `gate_unlock`        | 無，或 `gate`           | 閘門為玩家開啟，原因可能是卡片、指令、物品或腳本。`gate` 將其限制為單一閘門，可用鍵或檔名指定                                                                                                                                                                                                                                  |
+| `gate_refused`       | 無，或 `gate`           | 閘門將玩家擋回                                                                                                                                                                                                                                                                                                                 |
+| `gate_spent`         | 無，或 `gate`           | 玩家在閘門內的停留時間已用盡，或在時間用盡後嘗試進入。見 `stayMinutes`                                                                                                                                                                                                                                                         |
+| `hearts_change`      | 無，`reward` 或 `loss`  | 玩家獲得心數獎勵或損失時觸發。`reward` 與條目的 `id` 相符，`loss` 為 `true` 代表損失，為 `false` 代表獎勵                                                                                                                                                                                                                      |
+| `round_end`          | 無                      | 一局結束（不論原因），且排名結算完成後觸發：對每位上線玩家各觸發一次，或對 `audience` 觸發一次。`objective` 將其限制為單一計分檔案的局。`{winner}` 為該計分檔案目標上唯一領先的隊伍或玩家的顯示名稱；若最高分並列（`tiebreak` 平手不會填入）、無人得分，或該局已重置，則為空                                                   |
+| `team_joined`        | 無，或 `team`           | 玩家透過挑選（包括抽籤）、投票或指令加入資源包的隊伍時觸發。`team` 將其限制為單一隊伍 id。`{team}` 與 `{teamName}` 為所加入的隊伍                                                                                                                                                                                              |
+| `team_left`          | 無，或 `team`           | 玩家退出隊伍、轉入另一隊伍，或在重新抽籤時從已抽中的隊伍被釋放時觸發。`team` 將其限制為所離開的隊伍。`{team}` 與 `{teamName}` 為所離開的隊伍                                                                                                                                                                                   |
+| `turn_start`         | 無，`group` 或 `team`   | 回合開始，顯示給輪到該回合的群組中的每位玩家。`group` 將其限制為單一群組（隊伍 id、生物標籤或生物實體 id），`team` 則限制為屬於某一計分板隊伍的玩家                                                                                                                                                                            |
+| `board_won`          | 無，或 `game`           | 棋盤遊戲以有勝者結束時，顯示給每位持有勝方的上線玩家。帶有 `game` 時，只有該遊戲檔案會觸發                                                                                                                                                                                                                                     |
+| `board_lost`         | 無，或 `game`           | 棋盤遊戲以有勝者結束時，顯示給每位持有敗方的上線玩家。帶有 `game` 時，只有該遊戲檔案會觸發                                                                                                                                                                                                                                     |
+| `board_drawn`        | 無，或 `game`           | 棋盤遊戲以平手結束時，顯示給每位持有任一方的上線玩家。帶有 `game` 時，只有該遊戲檔案會觸發                                                                                                                                                                                                                                     |
+| `board_move`         | 無，或 `game`           | 棋盤遊戲中走了一步時，顯示給每位持有該走棋方的上線玩家。電腦的走步不會顯示給任何人。帶有 `game` 時，只有該遊戲檔案會觸發                                                                                                                                                                                                       |
+| `turn_end`           | 無，`group` 或 `team`   | 回合結束，無論是時間到、被跳過，或群組因此變空，都會顯示給輪到該回合的群組中的每位玩家。篩選方式與 `turn_start` 相同                                                                                                                                                                                                           |
+| `structure_respawn`  | 無，或 `structures`     | 可重生的結構重置。顯示給距其起點 `radius` 格內的每位玩家，預設為 `32`。帶有 `structures` 時，只有以鍵指定的這些結構會觸發                                                                                                                                                                                                      |
 
 危險等級在每次掃描時讀取，因此 `exposure_level` 卡片會在變化後該危險的 `scanInterval` 之內觸發。
 
@@ -1080,11 +1127,15 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `biomes`             | 清單                         | 無       | 生態域 id，例如 `minecraft:desert`，或用 `#tag` 表示生態域標籤，例如 `#minecraft:is_ocean`                                                                                                                          |
 | `structures`         | 清單                         | 無       | 結構 id，例如 `minecraft:village_plains`，或用 `#tag` 表示結構標籤，例如 `#minecraft:village`，在玩家位於其中某個部件內時計入；也可以是資源包透過 `structures` 放置的結構的名稱，在距其放置位置 `radius` 範圍內計入 |
 | `radius`             | 整數                         | `32`     | 多近才算位於資源包自己的結構之內                                                                                                                                                                                    |
+| `caveRegions`        | 清單                         | 無       | 洞穴區域名稱，例如 `mypack:glowdeep`，用於 `cave_region_enter`。只寫名稱時使用該規則自身的命名空間                                                                                                                  |
 | `advancement`        | 文字                         | 無       | 進度 id                                                                                                                                                                                                             |
 | `item`               | 文字                         | 無       | 物品，寫法與資源包中其他地方相同，例如 `minecraft:diamond_sword`                                                                                                                                                    |
 | `entity`             | 文字                         | 無       | 實體 id，例如 `minecraft:zombie`                                                                                                                                                                                    |
 | `count`              | 整數                         | `1`      | 用於 `kill`：需要擊殺多少次。規則觸發後重新開始計數                                                                                                                                                                 |
 | `killedBy`           | 文字或清單                   | 無       | 用於 `death`：擊殺者必須是其中之一，寫法與 `entities` 相同。只寫名稱但沒有可用內容的規則會被略過，並在日誌中說明                                                                                                    |
+| `includeVariants`    | 布林值                       | `false`  | `true`：實體變種會被視為其所依據的原版或模組實體，適用於 `entity`、`entities` 與 `killedBy`。`false`：只計入完全相同的 id                                                                                           |
+| `at`                 | 文字                         | `killer` | 用於 `kill`：`killer` 在玩家所站位置判定 `when`，`victim` 在生物死亡位置判定                                                                                                                                        |
+| `damageType`         | 文字或清單                   | 無       | 用於 `kill`：只計入由這些傷害來源名稱造成的擊殺，例如 `arrow` 或 `fireworks`                                                                                                                                        |
 | `rank`               | 文字                         | 無       | 用於 `kill`：只計入抽到此生物等級的生物。只寫名稱時使用該卡片的命名空間                                                                                                                                             |
 | `raid`               | 文字                         | 無       | 用於 `raid_won` 和 `raid_lost`：突襲的註冊鍵。留空表示任何突襲                                                                                                                                                      |
 | `below`, `above`     | 整數                         | 無       | 用於 `y_level`：要降到其下或升到其上的高度                                                                                                                                                                          |
@@ -1104,6 +1155,9 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `scoreOf`            | 文字                         | `player` | 用於 `score`：`team` 會讀取玩家所屬隊伍的列，而不是玩家自己的列                                                                                                                                                     |
 | `every`              | 整數，刻                     | `40`     | 用於 `worn`：數值刷新之間的刻數。不是 20 倍數的值會向上進位到下一個倍數，日誌會說明。最小值為 `20`                                                                                                                  |
 | `portway`            | 文字                         | 無       | 用於 `portway_*` 觸發：傳送通道的方塊 id，例如 `mypack:northgate`。不填則任何傳送通道都符合                                                                                                                         |
+| `portal`             | 文字                         | 無       | 用於 `portal_lit` 與 `portal_travel`：傳送門的方塊 id，例如 `mypack:ember_portal`。未設定時，任何傳送門皆計入                                                                                                       |
+| `gate`               | 文字                         | 無       | 用於 `gate_unlock`、`gate_refused` 與 `gate_spent`：閘門的鍵，例如 `mypack:ember`，或其檔名。未設定時，任何閘門皆計入                                                                                               |
+| `group`              | 文字                         | 無       | 用於 `turn_start` 與 `turn_end`：回合群組，即隊伍 id、生物標籤或生物實體 id。未設定時，每個群組都會觸發此規則                                                                                                       |
 | `network`            | 文字                         | 無       | 用於 `portway_*` 觸發：傳送通道的網路。不填則任何網路都符合                                                                                                                                                         |
 | `reason`             | 文字                         | 無       | 用於 `portway_refused`：`gate`、`dimension`、`cost`、`cooldown`、`nowhere`、`network`、`travel` 或 `item`；用於 `portway_forget`：`gone`、`player` 或 `command`。不填則任何原因都符合                               |
 | `requires`           | 模組 id 或資源包命名空間清單 | 無       | 除非全部存在，否則跳過該檔案                                                                                                                                                                                        |
@@ -1127,7 +1181,11 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `timeFrom`, `timeTo`        | 整數       | 日夜時鐘在此區間內，區間可以跨越午夜，例如 `13000` 到 `1000`                                                                                                               |
 | `dayAtLeast`                | 整數       | 天數至少為此值                                                                                                                                                             |
 | `advancement`               | 文字       | 玩家擁有此進度                                                                                                                                                             |
-| `dimensionIs`               | 清單       | 玩家位於其中一個維度，每項可為維度 id（例如 `-1`）或名稱（例如 `the_nether`）。`dimension` 只用來選擇季節時鐘，因此這裡才是判斷玩家所在位置的條件                          |
+| `dimensionIs`               | 清單       | 玩家位於這些維度之一，每一項為維度 id，例如 `minecraft:the_nether`。`dimension` 只決定季節時鐘，因此這裡才是判斷玩家所在位置的條件。                                       |
+| `structures`, `radius`      | 清單，整數 | 玩家位於其中一個結構之內，寫法同卡片的 `structures` 設定。`radius`（預設 `32`）為判定為位於資源包自身結構內的距離                                                          |
+| `caveRegions`               | 清單       | 玩家位於其中一個洞穴區域內，例如 `mypack:glowdeep`。只寫名稱時使用該檔案自身的命名空間                                                                                     |
+| `gate`                      | 清單       | 所列的每個閘門（可用鍵或檔名指定）對玩家都必須為開啟狀態。不存在的閘門視為關閉                                                                                             |
+| `tag`                       | 清單       | 玩家擁有以 `/tag` 設定的所有計分板標籤                                                                                                                                     |
 | `noTag`                     | 清單       | 玩家不具有以下任何計分板標籤                                                                                                                                               |
 | `holds`                     | 物件       | 玩家任一手持有此物品：`{ "item": "minecraft:diamond", "count": 2 }`。`item` 的寫法與資料包其他處相同，`count` 預設為 `1`，即該堆疊需要的數量                               |
 | `portway`、`network`        | 文字       | 玩家的清單或全域站點中有一個具有該方塊 id 或屬於該網路的傳送通道。兩者都可以省略其一                                                                                       |
@@ -1168,24 +1226,28 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 }
 ```
 
-| 設定         | 類型    | 預設             | 作用                                                                                                                                                  |
-| ------------ | ------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`      | 文字    | 無               | 第一行，在中央卡片上以較大字級繪製                                                                                                                    |
-| `lines`      | 清單    | 無               | 最多十六行。除了內建規則外，規則需要標題或行。`{player}`、`{dim}`、`{biome}` 和 `{day}` 會被填入；`{text}` 是內建訊息，單獨放在一行時會給出它的每一行 |
-| `style`      | 文字    | `corner`         | `corner` 是 `saysCard` 所顯示的右下角卡片；`center` 是畫面中央的卡片；`chat` 是聊天行；`bar` 是動作列                                                 |
-| `icon`       | 文字    | `saysIcon`       | 繪製在角落卡片上的一個物品。留空則不繪製                                                                                                              |
-| `color`      | 文字    | `saysColor`      | 卡片的背景顏色，十六進位                                                                                                                              |
-| `image`      | 文字    | `saysImage`      | 來自資源包用戶端資源的一張 PNG，拉伸後鋪滿卡片作為其背景                                                                                              |
-| `background` | 布林值  | `saysBackground` | `true`：繪製面板、其邊框和顏色條，依 `saysBackground` 設定。`false`：去掉面板、其邊框和顏色條；文字保留其陰影，`image` 仍會繪製                       |
-| `font`       | 文字    | `saysFont`       | 繪製卡片文字所用的字型，格式為 `namespace:name`。留空則使用 RDPL 字型                                                                                 |
-| `sound`      | 音效 ID | 無               | 卡片顯示給每位玩家時播放的音效事件 ID，例如 `minecraft:entity.player.levelup`。留空則不播放                                                           |
-| `ticks`      | 整數    | `0`              | 卡片停留多久，包括淡出。`0` 沿用標準的 160                                                                                                            |
-| `audience`   | 文字    | `player`         | 誰會看到：`player`、`everyone`、`dimension`（玩家所在維度中的所有人）或 `team`（玩家的計分板隊伍）                                                    |
-| `repeat`     | 文字    | `always`         | `always`、`once_per_player`、`once_per_world` 或 `once_per_session`（玩家重新登入後再次出現）                                                         |
-| `cooldown`   | 整數    | `0`              | 同一位玩家再次觸發該規則之前的秒數                                                                                                                    |
-| `runs`       | 文字    | 無               | 規則觸發時以該玩家的身分執行的函式                                                                                                                    |
-| `sets`       | 物件    | 無               | 規則觸發時為該玩家設定的同步值，格式為 `name: value`。見[同步資料](05-creatures-and-hazards.md#同步資料)                                              |
-| `worldSets`  | 物件    | 無               | 為整個世界設定的同步值，格式相同                                                                                                                      |
+| 設定         | 類型    | 預設             | 作用                                                                                                                                                                                            |
+| ------------ | ------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`      | 文字    | 無               | 第一行，在中央卡片上以較大字級繪製                                                                                                                                                              |
+| `lines`      | 清單    | 無               | 最多十六行。除了內建規則外，規則需要標題或行。`{player}`、`{dim}`、`{biome}` 和 `{day}` 會被填入；`{text}` 是內建訊息，單獨放在一行時會給出它的每一行                                           |
+| `style`      | 文字    | `corner`         | `corner` 是 `saysCard` 所顯示的右下角卡片；`center` 是畫面中央的卡片；`chat` 是聊天行；`bar` 是動作列                                                                                           |
+| `icon`       | 文字    | `saysIcon`       | 繪製在角落卡片上的一個物品。留空則不繪製                                                                                                                                                        |
+| `color`      | 文字    | `saysColor`      | 卡片的背景顏色，十六進位                                                                                                                                                                        |
+| `image`      | 文字    | `saysImage`      | 來自資源包用戶端資源的一張 PNG，拉伸後鋪滿卡片作為其背景                                                                                                                                        |
+| `background` | 布林值  | `saysBackground` | `true`：繪製面板、其邊框和顏色條，依 `saysBackground` 設定。`false`：去掉面板、其邊框和顏色條；文字保留其陰影，`image` 仍會繪製                                                                 |
+| `font`       | 文字    | `saysFont`       | 繪製卡片文字所用的字型，格式為 `namespace:name`。留空則使用 RDPL 字型                                                                                                                           |
+| `sound`      | 音效 ID | 無               | 卡片顯示給每位玩家時播放的音效事件 ID，例如 `minecraft:entity.player.levelup`。留空則不播放                                                                                                     |
+| `ticks`      | 整數    | `0`              | 卡片停留多久，包括淡出。`0` 沿用標準的 160                                                                                                                                                      |
+| `audience`   | 文字    | `player`         | 誰會看到：`player`、`everyone`、`dimension`（玩家所在維度中的所有人）或 `team`（玩家的計分板隊伍）                                                                                              |
+| `repeat`     | 文字    | `always`         | `always`、`once_per_player`、`once_per_world` 或 `once_per_session`（玩家重新登入後再次出現）                                                                                                   |
+| `cooldown`   | 整數    | `0`              | 同一位玩家再次觸發該規則之前的秒數                                                                                                                                                              |
+| `runs`       | 文字    | 無               | 規則觸發時以該玩家的身分執行的函式                                                                                                                                                              |
+| `sets`       | 物件    | 無               | 規則觸發時為該玩家設定的同步值，格式為 `name: value`。見[同步資料](05-creatures-and-hazards.md#同步資料)                                                                                        |
+| `worldSets`  | 物件    | 無               | 為整個世界設定的同步值，格式相同                                                                                                                                                                |
+| `teamSets`   | 物件    | 無               | 要為觸發該規則之玩家所屬的隊伍設定的同步值，格式相同                                                                                                                                            |
+| `points`     | 物件    | 無               | `objective` 與 `amount`（預設 `1`）：每次規則觸發時，玩家在該計分檔案的目標上會獲得 `amount` 分，如同擊殺一樣，因此隊伍總分、`endsAtScore` 與已結束的局都會生效。沒有計分檔案保存的目標則不計分 |
+| `loot`       | 文字    | 無               | 每次觸發時，為卡片所顯示的玩家擲一次的戰利品表。留空則不擲                                                                                                                                      |
+| `dialog`     | 文字    | 無               | 用於 `dialog_pick` 規則：對話 id，只有在該對話中的選擇會觸發                                                                                                                                    |
 
 當 `saysCard` 為 `false` 時，角落卡片會改走聊天。玩家看過什麼會隨玩家保存，所以死亡和在維度之間移動後依然保留；`once_per_world` 則隨世界保存。
 
@@ -1339,10 +1401,12 @@ RDPL 隨附這些字型和字元。卡片、提示或介紹的 `font` 可以用�
 | `runs`      | 文字   | 無                      | 選擇該回覆時以玩家身分執行的函式。回覆就是這樣執行指令的                                                                                                                                           |
 | `when`      | 物件   | 無                      | [時機](#時機) 中的條件。不符合條件的回覆會被隱藏                                                                                                                                                   |
 | `takes`     | 物件   | 無                      | 回應取走的物品，寫法為 `{ "item", "count" }`，`count` 預設為 1。玩家缺少該物品時，此回應對其隱藏。選擇時會再次檢查玩家，若缺少則重新繪製該節點，否則取走物品。無法使用的物品會略過此回應並記錄錯誤 |
+| `loot`      | 文字   | 無                      | 為選擇該回覆的玩家擲出的戰利品表，位於選擇後的 `runs` 與 `card` 之後                                                                                                                               |
 | `close`     | 布林值 | 沒有 `goto` 時為 `true` | `true`：選擇後結束對話。設定了 `goto` 時不起作用。`false`：選擇後對話不會結束                                                                                                                      |
 | `trade`     | 布林值 | `false`                 | 選擇後開啟說話者自己的交易並結束對話，因此 `goto` 會被忽略。不是商人或正在交易的說話者什麼也不會開啟，對話仍然結束。`false`：不開啟任何交易                                                        |
 | `sets`      | 物件   | 無                      | 選擇者為該玩家設定的同步值，格式為 `name: value`。見[同步資料](05-creatures-and-hazards.md#同步資料)                                                                                               |
 | `worldSets` | 物件   | 無                      | 為整個世界設定的同步值，格式相同                                                                                                                                                                   |
+| `teamSets`  | 物件   | 無                      | 要為觸發該規則之玩家所屬隊伍設定的同步值，格式相同                                                                                                                                                 |
 
 選擇一個回覆時，先執行 `runs`，再顯示 `card`，然後前往 `goto` 或結束對話。對話本身不保存任何狀態：它不會被存檔，已關閉的對話，或因玩家登出而中斷的對話，都無法恢復。需要記住某件事的分支，應在其函式中設定一個分數或標籤。
 
@@ -1423,6 +1487,13 @@ RDPL 隨附這些字型和字元。卡片、提示或介紹的 `font` 可以用�
   }
 }
 ```
+
+| 牌組鍵 | 類型             | 預設值 | 作用                                                                                 |
+| ------ | ---------------- | ------ | ------------------------------------------------------------------------------------ |
+| `runs` | 文字對文字的物件 | 空     | 牌面文字對應到抽到該牌時執行的函數，於 `loot` 之後執行。執行函數時的身分為抽牌的玩家 |
+| `loot` | 文字對文字的物件 | 空     | 牌面文字對應到抽到該牌時，擲入抽牌玩家物品欄的戰利品表，於函數執行前完成             |
+
+`roll` 牌可以用 `drew` 比對一張抽到的牌，而腳本可以用 `dice_roll` 監聽每一次擲骰。
 
 | 鍵         | 類型 | 預設  | 作用                                                                                                                                                                                                        |
 | ---------- | ---- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1564,6 +1635,7 @@ RDPL 隨附這些字型和字元。卡片、提示或介紹的 `font` 可以用�
 | `result.paysClosed`  | true 或 false | `true`           | `true`：計分關閉時（例如等待大廳）仍發放分數。`false`：計分關閉時不發放任何分數。分數絕不會發放到已經結束的回合中                                         |
 | `result.paysMembers` | true 或 false | `false`          | `true`：分數依目標的 `individuals` 與 `teamTotals` 所指定，發給持有者隊伍中每位在線成員。`false`：只發放給持有者自己的列                                  |
 | `result.draws`       | 文字          | 無               | 對局以和局結束時，以每位持有任一方的在線玩家身分執行的函式。同時持有雙方的玩家適用相同規則                                                                |
+| `result.loot`        | 文字          | 無               | 對每位持有勝方的線上玩家擲出的戰利品表，物品堆會放入該玩家的物品欄。平手時不擲出任何戰利品                                                                |
 | `seat`               | 物件          | 無               | 玩家需符合的 `when` 條件（寫法與卡片相同），才能佔用空位。未通過的玩家會收到一行聊天訊息而被拒絕，不會佔有該座位。已被佔用的座位不會再次檢查              |
 | `quiet`              | true 或 false | `false`          | `true`：不在聊天中發送走棋、選子和將軍的訊息。拒絕提示和對局結果照常發送，每一步也照常寫入 `logs/rdpl.log`。`false`：走棋、選子和將軍的訊息也發送到聊天中 |
 
@@ -1585,6 +1657,8 @@ RDPL 隨附這些字型和字元。卡片、提示或介紹的 `font` 可以用�
 | `quietDraw`      | 雙方合計連續多少步沒有吃子、也沒有可升變棋子走動之後，對局判和。0 表示永不判和                                                                                                    |
 | `repeatDraw`     | 同一局面在同一方走棋時出現這麼多次後，對局判和；3 即西洋棋的三次重複局面。只計算上次吃子或可升變棋子走動之後的局面。0 表示永不判和                                                |
 | `respectsClaims` | `true`：玩家需在該格（點擊格子或棋子時為該格的方塊，`game board move` 則為起始格）具有領地權限，才能選子、移動或就座；被拒絕的玩家會收到一行聊天訊息。`false`（預設）：不檢查領地 |
+| `fakePlayers`    | `false`：假玩家（例如機器或部署器）在每次點擊與移動時都會被拒絕。`true`（預設值）：假玩家的遊玩方式與一般玩家相同                                                                 |
+| `reach`          | 玩家須位於棋盤所在維度中、距離棋盤起始位置不超過多少格，才能點擊棋子或方格，或使用 `game board move`。0（預設值）表示不設上限                                                     |
 
 一方屬於第一個對其棋子按右鍵的玩家；若該玩家在計分板隊伍中，則屬於該隊伍，因此之後任何成員都能操作這一方。無人執掌的一方，會在另一方已有人執掌後由電腦來走，或在 `game board ai` 為其設定等級時立即由電腦來走；電腦在伺服器執行緒之外思考，其著法則在伺服器執行緒上執行。對一枚棋子按右鍵會顯示它能去哪裡，再對一個格子或對方的一枚棋子按右鍵即可移動過去。`game board move` 以格子名稱做同樣的事，例如 `e2 e4`，升變時在末尾加上棋子名稱。當一步棋造成升變且 `promotes` 列出不只一種棋子時，玩家要從聊天中可點擊的選項裡挑選；10 秒內沒有選擇，或玩家改為點擊棋盤時，會採用第一項。電腦會選擇它判斷最好的一項。吃子的棋子會先攻擊被吃的棋子，帶有揮擊動作、受傷閃紅與擊中音效，但不造成傷害，之後被吃的棋子會移到棋盤旁屬於它的那一列。
 
