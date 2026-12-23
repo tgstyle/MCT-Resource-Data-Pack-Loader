@@ -56,9 +56,11 @@ public final class Functions {
         Commands.executeCommandInContext(runner, context -> ExecutionContext.queueInitialFunctionCall(context, filled, runner, CommandResultCallback.EMPTY));
     }
 
-    public static boolean command(ServerLevel level, @Nullable Entity entity, String command) {
+    public static boolean command(ServerLevel level, @Nullable Entity entity, String command) { return command(level, entity, level.getSharedSpawnPos(), command); }
+
+    public static boolean command(ServerLevel level, @Nullable Entity entity, BlockPos pos, String command) {
         MinecraftServer server = level.getServer();
-        CommandSourceStack source = entity == null ? server.createCommandSourceStack().withLevel(level).withPosition(Vec3.atBottomCenterOf(level.getSharedSpawnPos())) : entity.createCommandSourceStack();
+        CommandSourceStack source = entity == null ? server.createCommandSourceStack().withLevel(level).withPosition(Vec3.atBottomCenterOf(pos)) : entity.createCommandSourceStack();
         boolean[] done = {false};
         server.getCommands().performPrefixedCommand(source.withPermission(Config.commands.scriptLevel()).withSuppressedOutput().withCallback((success, result) -> done[0] |= success && result > 0), command);
         return done[0];

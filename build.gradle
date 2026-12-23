@@ -18,7 +18,7 @@ class JarStamp {
             digest.update(root.toPath().relativize(file.toPath()).toString().getBytes('UTF-8'))
             digest.update(file.bytes)
         }
-        versionProps.collectMany { it.readLines() }.findAll { !it.startsWith('#') && !it.startsWith('build_number=') }.sort().each { digest.update(it.getBytes('UTF-8')) }
+        versionProps.collectMany { File props -> props.readLines() }.findAll { !it.startsWith('#') && !it.startsWith('build_number=') }.sort().each { digest.update(it.getBytes('UTF-8')) }
         digest.digest().encodeHex().toString()
     }
 
@@ -170,7 +170,7 @@ repositories {
     maven { name = 'Modrinth' ; url = 'https://api.modrinth.com/maven' ; content { includeGroup 'maven.modrinth' } }
     maven { name = 'JEI' ; url = 'https://maven.blamejared.com' ; content { includeGroup 'mezz.jei' ; includeGroup 'net.mezzdev.config' } }
     maven { url = 'https://www.cursemaven.com' ; content { includeGroup 'curse.maven' } }
-    maven { name = 'REI' ; url = 'https://maven.shedaniel.me/' ; content { includeGroup 'me.shedaniel' } }
+    maven { name = 'REI' ; url = 'https://maven.shedaniel.me/' ; content { includeGroup 'me.shedaniel' ; includeGroup 'me.shedaniel.cloth' } }
     maven { name = 'EMI' ; url = 'https://maven.terraformersmc.com/' ; content { includeGroup 'dev.emi' } }
     maven { name = 'Resourceful' ; url = 'https://maven.teamresourceful.com/repository/maven-public/' ; content { includeGroup 'earth.terrarium.common_storage_lib' } }
 }
@@ -229,6 +229,7 @@ dependencies {
     compileOnly("me.shedaniel:RoughlyEnoughItems-api-neoforge:${version_rei}") { transitive = false }
     compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-neoforge:${version_rei}") { transitive = false }
     compileOnly("dev.emi:emi-neoforge:${version_emi}") { transitive = false }
+    compileOnly "me.shedaniel.cloth:basic-math:0.6.1"
     if (bpJar != null) {
         implementation files(bpJar)
     }

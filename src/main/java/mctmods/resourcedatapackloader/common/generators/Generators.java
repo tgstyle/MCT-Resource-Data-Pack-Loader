@@ -5,7 +5,6 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
-import mctmods.resourcedatapackloader.core.util.json.Json;
 import mctmods.resourcedatapackloader.core.util.json.Placeholders;
 
 import com.google.gson.JsonElement;
@@ -60,6 +59,7 @@ public final class Generators {
         GeneratorStore.clear(GeneratorFile.Pass.RECIPES);
         run(GeneratorFile.Pass.TAGS, file -> GeneratorSelect.matches(file, itemTags));
         run(GeneratorFile.Pass.RECIPES, recipeMatcher);
+        if (FMLEnvironment.dist != Dist.CLIENT) { run(GeneratorFile.Pass.ASSETS, file -> GeneratorSelect.matches(file, Map.of()), true); }
         if (again) { report(); }
         else {
             settled = true;
@@ -74,6 +74,7 @@ public final class Generators {
     }
 
     private static void redo() {
+        GeneratorFiles.reset();
         GeneratorStore.clear(GeneratorFile.Pass.REGISTRY);
         GeneratorStore.clear(GeneratorFile.Pass.ASSETS);
         registryPass();
@@ -94,7 +95,9 @@ public final class Generators {
         }
     }
 
-    private static void run(GeneratorFile.Pass pass, Function<GeneratorFile, List<Map<String, String>>> matcher) {
+    private static void run(GeneratorFile.Pass pass, Function<GeneratorFile, List<Map<String, String>>> matcher) { run(pass, matcher, false); }
+
+    private static void run(GeneratorFile.Pass pass, Function<GeneratorFile, List<Map<String, String>>> matcher, boolean dry) {
         int written = 0;
         int generators = 0;
         int skipped = 0;
@@ -102,16 +105,16 @@ public final class Generators {
             if (file.pass() != pass) { continue; }
             generators++;
             for (Map<String, String> match : matcher.apply(file)) {
-                int made = produce(file, match);
+                int made = produce(file, match, dry);
                 if (made < 0) { skipped++; }
                 else { written += made; }
             }
         }
-        ContentLog.LOGGER.info("Generators {} pass: {} file(s) from {} generator(s), {} skipped", pass.name().toLowerCase(Locale.ROOT), written, generators, skipped);
-        if (written > 0) { pending = true; }
+        ContentLog.LOGGER.info("Generators {} pass{}: {} file(s) from {} generator(s), {} skipped", pass.name().toLowerCase(Locale.ROOT), dry ? " (checked, not stored)" : "", written, generators, skipped);
+        if (written > 0 && !dry) { pending = true; }
     }
 
-    private static int produce(GeneratorFile file, Map<String, String> match) {
+    private static int produce(GeneratorFile file, Map<String, String> match, boolean dry) {
         String prefix = file.alias();
         int made = 0;
         for (Map.Entry<String, JsonElement> template : file.files().entrySet()) {
@@ -122,13 +125,19 @@ public final class Generators {
                 ContentLog.LOGGER.error("Generator {} match {} has no value for {} in {}, skipping the match", file.id(), match, unknown, template.getKey());
                 return -1;
             }
-            GeneratorStore.put(file.pass(), path, Json.PRETTY.toJson(json), file.id().toString());
+            store(file, path, GeneratorFile.text(template.getKey(), json), dry);
             made++;
         }
         for (Map.Entry<String, JsonElement> written : GeneratorScript.produce(file, match).entrySet()) {
-            GeneratorStore.put(file.pass(), written.getKey(), Json.PRETTY.toJson(written.getValue()), file.id().toString());
+            store(file, written.getKey(), GeneratorFile.text(written.getKey(), written.getValue()), dry);
             made++;
         }
         return made;
+    }
+
+    private static void store(GeneratorFile file, String path, String text, boolean dry) {
+        for (Map.Entry<String, String> output : GeneratorPort.outputs(file, path, text).entrySet()) {
+            if (!dry) { GeneratorStore.put(file.pass(), output.getKey(), output.getValue(), file.id().toString(), file.pack()); }
+        }
     }
 }

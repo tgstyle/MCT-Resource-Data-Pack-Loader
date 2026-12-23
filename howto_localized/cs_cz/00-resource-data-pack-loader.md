@@ -51,6 +51,7 @@ Tento průvodce platí pro verze 1.20.1 a 1.21.1. Čtou stejné balíčky; těch
 - [Kontejnery](03-blocks-and-items-1.md#kontejnery)
 - [Typy slotů Curios](03-blocks-and-items-1.md#typy-slotů-curios)
 - [Zvony](03-blocks-and-items-1.md#zvony)
+- [Průchody](03-blocks-and-items-1.md#průchody)
 - [Modely, stavy bloků a textury](03-blocks-and-items-1.md#modely-stavy-bloků-a-textury)
 - [Jak donutit vanillu zacházet s tvým blokem správně](03-blocks-and-items-1.md#jak-donutit-vanillu-zacházet-s-tvým-blokem-správně)
 - [Předměty](03-blocks-and-items-1.md#předměty)
@@ -60,6 +61,8 @@ Tento průvodce platí pro verze 1.20.1 a 1.21.1. Čtou stejné balíčky; těch
 - [Materiály, karty, zvuky, tagy](03-blocks-and-items-2.md#materiály-karty-zvuky-tagy)
 - [Přepsání vlastností](03-blocks-and-items-2.md#přepsání-vlastností)
 - [Skupiny tvrdosti](03-blocks-and-items-2.md#skupiny-tvrdosti)
+- [Kompostovatelné](03-blocks-and-items-2.md#kompostovatelné)
+- [Semínka z trávy](03-blocks-and-items-2.md#semínka-z-trávy)
 
 **Výroba, kořist a obchod**
 - [Zakázané bloky a předměty](04-crafting-loot-and-trade.md#zakázané-bloky-a-předměty)
@@ -84,6 +87,7 @@ Tento průvodce platí pro verze 1.20.1 a 1.21.1. Čtou stejné balíčky; těch
 - [Těžení žil](04-crafting-loot-and-trade.md#těžení-žil)
 - [Padající sloupce](04-crafting-loot-and-trade.md#padající-sloupce)
 - [Rychlé opadávání listí](04-crafting-loot-and-trade.md#rychlé-opadávání-listí)
+- [Pravidla růstu stromů](04-crafting-loot-and-trade.md#pravidla-růstu-stromů)
 - [Šíření květin](04-crafting-loot-and-trade.md#šíření-květin)
 - [Nošení](04-crafting-loot-and-trade.md#nošení)
 - [Spárované dveře](04-crafting-loot-and-trade.md#spárované-dveře)
@@ -93,10 +97,20 @@ Tento průvodce platí pro verze 1.20.1 a 1.21.1. Čtou stejné balíčky; těch
 - [Předměty vázané k duši](04-crafting-loot-and-trade.md#předměty-vázané-k-duši)
 - [Pestrost jídla](04-crafting-loot-and-trade.md#pestrost-jídla)
 - [Vesničané a obchody](04-crafting-loot-and-trade.md#vesničané-a-obchody)
+- [Potulný obchodník](04-crafting-loot-and-trade.md#potulný-obchodník)
+- [Přeměny pístem](04-crafting-loot-and-trade.md#přeměny-pístem)
+- [Přeměny předmětů ve světě](04-crafting-loot-and-trade.md#přeměny-předmětů-ve-světě)
+- [Chování dispenzerů](04-crafting-loot-and-trade.md#chování-dispenzerů)
+- [Přeměny při výbuchu](04-crafting-loot-and-trade.md#přeměny-při-výbuchu)
+- [Vkládání kořisti](04-crafting-loot-and-trade.md#vkládání-kořisti)
 
 **Tvorové a nebezpečí**
 - [Varianty entit](05-creatures-and-hazards.md#varianty-entit)
   - [Rakety Ad Astra](05-creatures-and-hazards.md#rakety-ad-astra)
+- [Úkoly](05-creatures-and-hazards.md#úkoly)
+- [Krmiva k rozmnožování](05-creatures-and-hazards.md#krmiva-k-rozmnožování)
+- [Úprava existujícího moba](05-creatures-and-hazards.md#úprava-existujícího-moba)
+- [Typy entit](05-creatures-and-hazards.md#typy-entit)
 - [Hodnosti mobů](05-creatures-and-hazards.md#hodnosti-mobů)
 - [Odměny za maximální zdraví](05-creatures-and-hazards.md#odměny-za-maximální-zdraví)
 - [Zakázky](05-creatures-and-hazards.md#zakázky)
@@ -113,6 +127,7 @@ Tento průvodce platí pro verze 1.20.1 a 1.21.1. Čtou stejné balíčky; těch
   - [Vesmírné stanice Ad Astra](06-the-world-1.md#vesmírné-stanice-ad-astra)
 - [Portály a brány](06-the-world-1.md#portály-a-brány)
 - [Hluboký svět](06-the-world-1.md#hluboký-svět)
+- [Nebeská země](06-the-world-1.md#nebeská-země)
 - [Oblasti jeskyní](06-the-world-2.md#oblasti-jeskyní)
 
 **Generování světa**
@@ -136,6 +151,7 @@ Tento průvodce platí pro verze 1.20.1 a 1.21.1. Čtou stejné balíčky; těch
 - [Karty](08-game-modes.md#karty)
 - [Dialogy](08-game-modes.md#dialogy)
 - [Kostky a balíčky karet](08-game-modes.md#kostky-a-balíčky-karet)
+- [Deskové hry](08-game-modes.md#deskové-hry)
 
 **Ovládání**
 - [Skriptování](09-control-1.md#skriptování)
@@ -144,11 +160,13 @@ Tento průvodce platí pro verze 1.20.1 a 1.21.1. Čtou stejné balíčky; těch
 
 **Další módy**
 - [Integrace Blast Plaster](10-other-mods.md#integrace-blast-plaster)
+- [Soubory pro prohlížeč receptů](10-other-mods.md#soubory-pro-prohlížeč-receptů)
 
 **Reference**
 - [Seznamy hodnot](11-reference.md#seznamy-hodnot)
+- [Klíče keybind, HUD a událostí klienta](11-reference.md#klíče-keybind-hud-a-událostí-klienta)
 - [Seznam složek](11-reference.md#seznam-složek)
-- [Příkazy](09-control-2.md#příkazy)
+- [Příkazy](11-reference.md#příkazy)
 - [Dobré vědět](11-reference.md#dobré-vědět)
 - [Když něco nefunguje](11-reference.md#když-něco-nefunguje)
 - [Bonus: úpravy vanilla hry](11-reference.md#bonus-úpravy-vanilla-hry)

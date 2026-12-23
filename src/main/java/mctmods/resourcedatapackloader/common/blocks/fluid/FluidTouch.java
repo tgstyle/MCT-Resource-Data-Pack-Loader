@@ -84,8 +84,10 @@ public final class FluidTouch {
         }
         Fluid fluid = Registered.find(BuiltInRegistries.FLUID, ResourceLocation.tryParse(Settings.lower(entry)));
         if (fluid == null || fluid == Fluids.EMPTY) { ContentLog.LOGGER.error("{} touches {}, which is neither a block nor a fluid, so that entry is skipped", owner, entry); }
-        else { fluids.add(fluid instanceof FlowingFluid flowing ? flowing.getSource() : fluid); }
+        else { fluids.add(sourceOf(fluid)); }
     }
+
+    static Fluid sourceOf(Fluid fluid) { return fluid instanceof FlowingFluid flowing ? flowing.getSource() : fluid; }
 
     private void addTag(String name, String entry, Object owner) {
         ResourceLocation id = ResourceLocation.tryParse(name);

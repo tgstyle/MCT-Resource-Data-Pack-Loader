@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.recipes.IRecipeFilter;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLoading;
 import mctmods.resourcedatapackloader.common.recipes.RecipeRemainders;
 import mctmods.resourcedatapackloader.common.recipes.RecipeSwaps;
+import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.TabItems;
 import mctmods.resourcedatapackloader.mixin.integration.forge.IContextAwareReloadListener;
 
@@ -46,7 +47,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(RecipeManager.class) public abstract class RecipeManagerMixin implements IRecipeFilter {
-    @Unique private static final int rdpl$COOKING_TIME = 200;
     @Shadow @Final private HolderLookup.Provider registries;
     @Shadow private Multimap<RecipeType<?>, RecipeHolder<?>> byType;
     @Shadow private Map<ResourceLocation, RecipeHolder<?>> byName;
@@ -54,6 +54,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("HEAD")) private void rdpl$beforeRecipes(Map<ResourceLocation, JsonElement> object, ResourceManager resourceManager, ProfilerFiller profiler, CallbackInfo ci) {
         ConditionalOps<JsonElement> ops = ((IContextAwareReloadListener) this).rdpl$makeConditionalOps();
         TabItems.provide(registries);
+        ContentStacks.provide(registries);
         RecipeLoading.begin(object, resourceManager, json -> ICondition.conditionsMatched(ops, json), (id, json) -> Recipe.CONDITIONAL_CODEC.parse(ops, json).getOrThrow(JsonParseException::new).map(WithConditions::carrier).orElse(null));
     }
 
@@ -98,7 +99,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         if (late) {
             for (FurnaceRecipes.Addition addition : FurnaceRecipes.settle()) {
                 if (named.containsKey(addition.id())) { continue; }
-                RecipeHolder<SmeltingRecipe> holder = new RecipeHolder<>(addition.id(), new SmeltingRecipe("", CookingBookCategory.MISC, Ingredient.of(addition.input()), addition.output(), addition.output().getCount() * Math.min(addition.experience(), 1.0F), rdpl$COOKING_TIME));
+                RecipeHolder<SmeltingRecipe> holder = new RecipeHolder<>(addition.id(), new SmeltingRecipe("", CookingBookCategory.MISC, Ingredient.of(addition.input()), addition.output(), addition.output().getCount() * Math.min(addition.experience(), 1.0F), addition.time()));
                 kept.put(RecipeType.SMELTING, holder);
                 named.put(addition.id(), holder);
             }

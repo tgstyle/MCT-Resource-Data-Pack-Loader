@@ -56,7 +56,7 @@ final class ContentSkyRenderer {
 
     private static SkyOccluder[] occluders(DimensionTraitsDef.Sky sky, ResourceLocation moonTexture, float moonSize, float moonTilt, SkyPoseDef moonPose, boolean moonPhases) {
         List<SkyOccluder> bodies = new ArrayList<>();
-        if (sky.sunSize() > 0.0F) { bodies.add(new SkyOccluder(0.0F, sky.sunTilt(), sky.sunSize(), sky.sunPose(), false, false, new ResourceLocation[] {sky.sunTexture()}, 1, 1, "")); }
+        if (sky.sunSize() > 0.0F) { bodies.add(new SkyOccluder(0.0F, sky.sunTilt(), sky.sunSize(), sky.sunPose(), false, false, new ResourceLocation[] {sky.sunTexture()}, 1, 1, sky.sunGate())); }
         if (sky.bodies() == null) {
             if (moonSize > 0.0F) { bodies.add(new SkyOccluder((float) Math.PI, moonTilt, moonSize, moonPose, true, false, new ResourceLocation[] {moonTexture}, moonPhases ? 4 : 1, moonPhases ? 2 : 1, "")); }
         }
@@ -88,7 +88,7 @@ final class ContentSkyRenderer {
         sunrise(level, partialTick, poseStack);
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         poseStack.pushPose();
-        float clear = 1.0F - level.getRainLevel(partialTick);
+        float clear = (1.0F - level.getRainLevel(partialTick)) * (1.0F - ContentFogSampler.skyDim(level));
         float sunAlpha = clear * ContentDimensionEffects.sun(level);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, sunAlpha);
         poseStack.mulPose(Axis.YP.rotationDegrees(-90.0F));
@@ -97,7 +97,7 @@ final class ContentSkyRenderer {
         poseStack.pushPose();
         poseStack.mulPose(Axis.XP.rotationDegrees(turn));
         double ticks = level.getGameTime() + (double) partialTick;
-        if (sky.sunSize() > 0.0F) {
+        if (sky.sunSize() > 0.0F && !ContentSkyGates.hides(sky.sunGate())) {
             poseStack.pushPose();
             orient(poseStack, sky.sunTilt(), sky.sunPose().degrees(ticks));
             Matrix4f pose = poseStack.last().pose();

@@ -482,7 +482,7 @@
 | `seaFluid`         | 否   | 流体 ID                                              | `minecraft:water` | 对于 `cave`，海所用的流体                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `dungeonAttempts`  | 否   | 整数，0 或更大                                       | `0`               | 对于 `cave`，每个区块尝试生成原版地牢的次数。大多数尝试找不到空间，什么也不放；主世界尝试 `8` 次                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
-`cave` 会构建一个封闭的世界，高 256 格：基岩封住地面和顶部，两层的厚度各自随机，为一到五格；两者之间全部是 `fillBlock`，并由 RDPL 自己的洞穴与隧道开凿出空间。`generatorOptions` 对它无效。`structures` 设为 `true` 时，矿井会穿过岩层。
+`cave` 会构建一个封闭的世界，高 256 格：基岩封住地面和顶部，两层的厚度各自随机，为一到五格；两者之间全部是 `fillBlock`，并由 RDPL 自己的洞穴与隧道开凿出空间。`generatorOptions` 对它无效，在本线的现代版本中，`minHeight` 与 `maxHeight` 也无效。`structures` 设为 `true` 时，矿井会穿过岩层。
 
 ### `biomes` 块
 
@@ -571,13 +571,14 @@
 
 `tilt`、`roll` 和 `spin` 用来转动太阳、月亮和天体。`tilt` 让太阳或月亮偏离轨迹，作用与 `bodies[].tilt` 对天体相同。`roll` 让图片绕自身中心转动，`spin` 让它持续转动，因此图片会以该角度沿轨迹运行。`spin` 按游戏刻计数，每秒 20 刻，所以睡觉和 `/time` 不会让它跳变。星星仍然被转动后的图片遮住。给出 `bodies` 时，月亮的键会被忽略。
 
-天体可以等待研究解锁。给它设置 `gate`，即一个[闸门](#闸门)的名称，在该闸门为玩家打开之前，它不会出现在玩家的天空中。闸门不需要 `dimension`。环境给出的列表会替换维度的列表，闸门也一并替换。
+天体或太阳可以等待研究解锁。为它设置 `gate`，即[闸门](#闸门)的名称，在该闸门为玩家开启之前，它不会出现在玩家的天空中。闸门不需要 `dimension`。环境给出的列表会替换维度的列表，闸门也一并替换。
 
 | 键                     | 必需 | 值                               | 默认值           | 作用                                                                                                                                                                                                   |
 | ---------------------- | ---- | -------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `sun.texture`          | 否   | 纹理路径                         | 原版太阳         | 太阳的图片                                                                                                                                                                                             |
 | `sun.size`             | 否   | 浮点数                           | `30`             | 在距离 100 处太阳宽度的一半。`0` 将其隐藏                                                                                                                                                              |
 | `sun.color`            | 否   | 十六进制颜色                     | 白色             | 太阳的色调                                                                                                                                                                                             |
+| `sun.gate`             | 否   | 闸门名称                         | 无               | 在该闸门为各玩家开启之前，隐藏其太阳。没有任何闸门使用该名称时会显示太阳，并记录一条错误                                                                                                               |
 | `sun.auraColor`        | 否   | 十六进制颜色                     | 无               | 太阳周围光晕的颜色。不设置则没有光晕                                                                                                                                                                   |
 | `sun.auraSize`         | 否   | 浮点数                           | `1.5`            | 光晕半径，以太阳半宽的倍数计，`8` 即光晕宽度是太阳的八倍。`0` 隐藏光晕                                                                                                                                 |
 | `sun.auraHorizon`      | 否   | 浮点数，单位为度                 | `0`              | `0` 表示光晕全天保持满强度。大于 `0` 时光晕随太阳高度减弱：在地平线处最强，高出地平线该角度时消失                                                                                                      |
@@ -639,7 +640,8 @@
     ],
     "sunBrightness": 0.5,
     "moonBrightness": 0.3,
-    "heat": { "strength": 0.1, "minTemperature": 1.5, "dayOnly": true, "mode": "world", "startDistance": 32 }
+    "heat": { "strength": 0.1, "minTemperature": 1.5, "dayOnly": true, "mode": "world", "startDistance": 32 },
+    "fogDimsSky": 0.8
   }
 }
 ```
@@ -651,6 +653,8 @@
 没有 `cloudLayers` 时，`cloudSpeed` 改变位于 `cloudHeight` 的那一层原版云的速度。有了 `cloudLayers`，每个条目是自己的一层，而 `cloudHeight`、`cloudSpeed` 和 `cloudColor` 会补上条目所省略的内容。`renderClouds: false` 仍然一层也不绘制。
 
 `sunBrightness` 和 `moonBrightness` 在原版的雨天淡化之外，再让太阳和月亮淡出，对原版天空和你自己的[天空渲染器](#天空渲染器)均有效。
+
+`fogDimsSky` 让浓雾遮住天空。[你自己的天空](#天空渲染器)中的太阳、月亮、天体和星星，以及[天空盒与极光](#天空盒极光与彩虹)，会按 `fogDimsSky` 乘以当前雾的浓度而淡出，[时间窗口](#time-块)内的也包括在内；天空盒淡出时会带上雾的颜色。彩虹不会随之淡出。
 
 `heat` 在玩家所处生物群系至少与 `minTemperature` 一样温暖时，在视野上覆盖一层波动的闪烁。沙漠是 2.0，平原是 0.8。闪烁在几秒内淡入淡出，在水下保持关闭。它需要显卡的着色器支持，并在另一个全屏着色器（如旁观视角）开启时保持关闭。
 
@@ -666,6 +670,7 @@
 | `heat.dayOnly`         | 否   | 布尔值         | `true`        | `true`：闪烁随日光淡去，夜间消失。`false`：闪烁不随日光淡去 |
 | `heat.mode`            | 否   | 字符串         | `screen`      | 闪烁落在哪里，`screen` 或 `world`                           |
 | `heat.startDistance`   | 否   | 浮点数         | `32`          | 在 `world` 模式下，闪烁从多少格外开始                       |
+| `fogDimsSky`           | 否   | 浮点数，0 到 1 | `0`           | 雾淡化天空的程度。`0` 表示不作用                            |
 
 ### 真正的黑暗
 
@@ -785,6 +790,17 @@
 
 `rainbow` 在白天雨停后于太阳对面显示一道彩虹。彩虹会在雨停后的两分钟内逐渐淡去，再次下雨会让它消失。
 
+天空盒、极光和彩虹各自都可以等待研究解锁，与[天体](#天空渲染器)相同。为它设置 `gate`，即[闸门](#闸门)的名称，只有在该闸门为玩家开启后它才会显示。对于彩虹，可以用一个对象代替 `true`。
+
+```json
+{
+  "sky": {
+    "aurora": { "gate": "research_aurora" },
+    "rainbow": { "gate": "research_rainbow" }
+  }
+}
+```
+
 原版没有任何键能给维度设置自己的天空图片、极光或彩虹，因此这些键在所有版本中的效果都相同。
 
 `skybox.yaw` 从上方看让天空盒顺时针旋转，`skybox.pitch` 让它绕东西轴倾斜，`skybox.roll` 让它绕南北轴倾斜，`skybox.spin` 让它绕自己的极点持续转动，单位为每秒（游戏时间）的度数，在 `pitch` 和 `roll` 之后应用，正值与 `yaw` 一样从上方看顺时针转动。`skybox.followsTime` 设为 `true` 时，它在一天中随星星一起转动。`aurora.yaw` 从上方看让光幕顺时针旋转。彩虹、日出日落的光晕和星星不会转动。
@@ -797,20 +813,23 @@
 }
 ```
 
-| 键                   | 必需 | 值                               | 默认值   | 作用                                                                                 |
-| -------------------- | ---- | -------------------------------- | -------- | ------------------------------------------------------------------------------------ |
-| `skybox.<face>`      | 否   | 纹理路径                         | 无       | 立方体的一个面：`up`、`down`、`north`、`east`、`south` 或 `west`。六个面都要给出     |
-| `skybox.panorama`    | 否   | 纹理路径                         | 无       | 一张包住整个天空的图片，代替各个面                                                   |
-| `skybox.yaw`         | 否   | 浮点数，单位为度                 | `0`      | 从上方看，让天空盒顺时针旋转                                                         |
-| `skybox.pitch`       | 否   | 浮点数，单位为度                 | `0`      | 让天空盒绕东西轴倾斜                                                                 |
-| `skybox.roll`        | 否   | 浮点数，单位为度                 | `0`      | 让天空盒绕南北轴倾斜                                                                 |
-| `skybox.spin`        | 否   | 浮点数，单位为度/秒              | `0`      | 让天空盒绕自己的极点持续转动，在 `pitch` 和 `roll` 之后应用                          |
-| `skybox.flip`        | 否   | `horizontal`, `vertical`, `both` | 无       | 将每个面或全景图左右、上下或同时翻转。不区分大小写。未知的值会写入日志，按不翻转处理 |
-| `skybox.followsTime` | 否   | 布尔值                           | `false`  | `true`：天空盒在一天中随星星一同转动。`false`：不随星星转动                          |
-| `aurora.color`       | 否   | 十六进制颜色                     | `40FF90` | 光幕底部的颜色                                                                       |
-| `aurora.topColor`    | 否   | 十六进制颜色                     | `8040FF` | 光幕顶部淡出处的颜色                                                                 |
-| `aurora.yaw`         | 否   | 浮点数，单位为度                 | `0`      | 从上方看，让光幕顺时针旋转。`0` 为北方                                               |
-| `rainbow`            | 否   | 布尔值                           | `false`  | `true`：雨后显示彩虹。`false`：不显示彩虹                                            |
+| 键                   | 必需 | 值                               | 默认值   | 作用                                                                                         |
+| -------------------- | ---- | -------------------------------- | -------- | -------------------------------------------------------------------------------------------- |
+| `skybox.<face>`      | 否   | 纹理路径                         | 无       | 立方体的一个面：`up`、`down`、`north`、`east`、`south` 或 `west`。六个面都要给出             |
+| `skybox.panorama`    | 否   | 纹理路径                         | 无       | 一张包住整个天空的图片，代替各个面                                                           |
+| `skybox.yaw`         | 否   | 浮点数，单位为度                 | `0`      | 从上方看，让天空盒顺时针旋转                                                                 |
+| `skybox.pitch`       | 否   | 浮点数，单位为度                 | `0`      | 让天空盒绕东西轴倾斜                                                                         |
+| `skybox.roll`        | 否   | 浮点数，单位为度                 | `0`      | 让天空盒绕南北轴倾斜                                                                         |
+| `skybox.spin`        | 否   | 浮点数，单位为度/秒              | `0`      | 让天空盒绕自己的极点持续转动，在 `pitch` 和 `roll` 之后应用                                  |
+| `skybox.flip`        | 否   | `horizontal`, `vertical`, `both` | 无       | 将每个面或全景图左右、上下或同时翻转。不区分大小写。未知的值会写入日志，按不翻转处理         |
+| `skybox.followsTime` | 否   | 布尔值                           | `false`  | `true`：天空盒在一天中随星星一同转动。`false`：不随星星转动                                  |
+| `aurora.color`       | 否   | 十六进制颜色                     | `40FF90` | 光幕底部的颜色                                                                               |
+| `aurora.topColor`    | 否   | 十六进制颜色                     | `8040FF` | 光幕顶部淡出处的颜色                                                                         |
+| `aurora.yaw`         | 否   | 浮点数，单位为度                 | `0`      | 从上方看，让光幕顺时针旋转。`0` 为北方                                                       |
+| `rainbow`            | 否   | 布尔值或对象                     | `false`  | `true` 或一个对象：雨后显示彩虹。`false`：不显示彩虹                                         |
+| `skybox.gate`        | 否   | 闸门名称                         | 无       | 在该闸门为各玩家开启之前，隐藏其天空盒。没有任何闸门使用该名称时会显示天空盒，并记录一条错误 |
+| `aurora.gate`        | 否   | 闸门名称                         | 无       | 极光同上                                                                                     |
+| `rainbow.gate`       | 否   | 闸门名称                         | 无       | 彩虹同上                                                                                     |
 
 ### `physics` 块
 
@@ -1047,7 +1066,7 @@
 }
 ```
 
-`environments` 为维度提供可在游戏进行中切换的其他外观。每个环境是一组叠加在维度自身键之上的 `sky` 与 `ambience` 键：省略的键沿用维度的值，`sun` 或 `aurora` 这样的对象与维度的对象合并，`cloudLayers` 或 `bodies` 这样的列表则替换维度的列表。设置 `sun`、`moon`、`bodies` 或 `stars` 会启用[天空渲染器](#天空渲染器)，`renderSky`、`renderClouds` 和 `renderWeather` 可以关闭并重新打开原版渲染。
+`environments` 为维度提供可在游戏进行中切换的其他外观。每个环境是一组叠加在维度自身键之上的 `sky` 与 `ambience` 键：省略的键沿用维度的值，`sun` 或 `aurora` 这样的对象与维度的对象合并，`cloudLayers` 或 `bodies` 这样的列表则替换维度的列表。设置 `sun`、`moon`、`bodies` 或 `stars` 会启用[天空渲染器](#天空渲染器)，`renderSky`、`renderClouds` 和 `renderWeather` 可以关闭并重新打开原版渲染。环境还可以设置[时间 `windows`](#time-块)，在重叠的地方排在维度自身的窗口之前。环境中无法修改 `dayLength`：环境中的 `time.dayLength` 会被忽略并在日志中报错，对应的键见下文的 `rules.dayLength`。
 
 `/rdplserver environment <dimension> <name>` 把维度切换到某个环境，`default` 则恢复它自己的外观；单独使用 `/rdplserver environment` 会列出每个带有环境的维度及其当前使用的环境。该命令需要权限等级 2，因此函数可以运行它：[卡片规则](08-game-modes.md#卡片)的 `runs`、计分的回合或轮次、袭击或命令方块都能这样改变天空，可以在一天中的某个时刻、某一天、玩了一段时间之后或任何其他触发时进行。维度用其 ID 指定，例如 `minecraft:overworld` 或 `mypack:mars`。当前环境随世界一起保存，所以重启后仍然保留，服务器会在每位玩家加入时、以及环境改变时向所有人发送它。[时间窗口](#time-块)仍会叠加在它之上生效。
 
@@ -1065,7 +1084,7 @@
 
 在 `growth` 里，`sneak` 让玩家下蹲时催生周围的植物。玩家每次在地面上开始下蹲，距离其左右 `radius` 格、上下 `height` 格以内的每株植物都有 `chance` 的概率生长，最多 `most` 株，由近到远。`mode` 为 `bonemeal` 时，植物如同被施了骨粉一样生长，不受光照影响；为 `tick` 时，它会获得 `ticks` 次随机刻（默认一次），仍受光照和其他生长规则约束，通常比骨粉慢。`mode` 为 `auto` 时，能吃骨粉的植物以骨粉方式生长，其他会随机刻的植物（甘蔗、仙人掌、成熟的茎等）获得 `ticks` 次随机刻，最多 16 次，这也是 `tick` 模式的随机刻次数上限。不设 `blocks` 时，植物为作物、茎、可可豆、下界疣和树苗，另加 `minecraft:crops` 和 `minecraft:saplings` 标签中的所有方块（包括 Dynamic Trees 的树苗）；`blocks` 可改用方块 ID 列表或 `#名称`（方块标签，例如 `#minecraft:saplings`）取代这一默认范围，`except` 列出即使被 `blocks` 或默认范围选中也永不生长的方块。在该环境中生长速度为 `0` 的植物（通过 `crops`、`saplings`、`byBlock` 或 `waiver` 设定）不会因下蹲而生长，其他速度不改变这一点。`hunger` 让每次生长了东西的下蹲消耗相应的饥饿值点数，直接从饥饿值中扣除，玩家饥饿值低于它时下蹲会被忽略；创造模式玩家不消耗。`cooldown` 是同一玩家两次计入的下蹲之间的最少游戏刻数，因此按住按键或快速连按不会多长出植物。`particles` 在每株生长的植物上显示骨粉火花，`sound` 添加骨粉音效，`gameModes` 限定哪些游戏模式计入，旁观者永远不计入。`items` 让下蹲只在任一手中持有匹配物品时计入，`equipment` 只在列出的每个槽位都有匹配物品时计入，`enchantment` 还要求每件匹配物品都带有该附魔；每生长一株植物，`damage` 会从这些物品上扣除相应的耐久度，创造模式玩家的物品不扣耐久。`grass` 让副手持草方块的玩家把范围内的泥土以 `chance` 的概率变为草。`toggle` 允许每位玩家用 `/rdplserver sneak on` 和 `/rdplserver sneak off` 为自己开启或关闭此效果（不带参数则切换）；选择会被记住，只有 `toggle` 不为 `true` 时，该命令才只报告效果已关闭。`radius` 最大可达 16，范围越大开销越大，因此 `most` 仍会限制每次下蹲生长的植物数量。它只在服务器或集成服务器上生效，假玩家（以玩家身份运行的机器）永远不计入。
 
-环境还可以带一个 `mobs` 块，在环境开启期间改变该维度中的生物，可用于血月之类的事件。`entities` 用 id 指定要改变的生物，或用 `#monster`、`#creature`、`#ambient`、`#water_creature` 按类别指定；省略时涵盖所有怪物。`health`、`damage` 和 `speed` 分别乘以生物的最大生命值、近战攻击伤害和行走速度；生物的当前生命值随最大值一起缩放。`equipment` 会给每个生物一件放在其空栏位中的物品，并设定它死亡时掉落的概率。生物采用哪个环境，取决于它生成或被加载时所站的位置，并且每当切换环境时，对每个已加载的生物重新判定；`biomes` 和重叠的处理方式与天空相同。只要该环境保持开启，生物就保留这些改变，重启后也一样。环境关闭时，生物的生命值、伤害和速度恢复原状，环境给予的装备若仍在生物身上则会消失。箭、火球和爆炸的伤害不变，玩家永远不会被改变。
+环境还可以带一个 `mobs` 块，在该环境开启期间改变维度中的生物，适用于血月等事件。`entities` 按 ID 指定要改变的生物，或按类别用 `#monster`、`#creature`、`#ambient`、`#water_creature` 或 `#skeleton` 指定；省略时涵盖所有怪物。`except` 指定该块不改变的生物，格式相同；只有被 `entities` 涵盖的生物才会受其影响。将 `fireImmune` 设为 `true` 后，只要该环境开启，生物便不会因阳光、火焰或岩浆而燃烧。`mobs` 也可以是此类对象的列表，每个对象带有各自的 `entities`；生物采用列表中第一个涵盖它的对象。`health`、`damage` 和 `speed` 分别乘以生物的最大生命值、近战攻击伤害和行走速度；生物当前生命值随其最大值按比例变化。`equipment` 为每个生物在其空置的槽位中放入一件物品，并设定其死亡时掉落的几率。生物采用哪个环境，由它生成或加载时所站的位置决定；每次切换环境时，所有已加载的生物都会重新判定一次。`biomes` 与重叠的处理方式和天空相同。只要该环境保持开启，生物就保留这些改变，重启后同样如此。环境关闭时，生物的生命值、伤害和速度恢复原状；如果生物仍持有环境给予的装备，该装备也会被收回。`effects` 为每个生物提供药水效果，只要该环境开启便持续生效。每项包含一个 `potion` ID 和一个 `amplifier`（0 为 I 级），且不显示粒子；已拥有该药水效果的生物保留自身的效果，不死生物不会获得再生或中毒效果。环境关闭时这些效果随之消失。`effectPool` 的作用与 `effects` 相似，但每个生物最多获得一种效果，从池中随机选取，其 `chance` 决定该生物是否获得效果。将 `vanish` 设为 `true` 后，环境关闭时，或生物在环境结束后才加载时，这些生物会像自然消失一样无掉落地消失；而永不自然消失的生物（例如用命名牌命名的生物，或拾取过物品的生物）则会保留下来并恢复正常。`targets` 列出环境开启期间生物会追击的实体 ID，可包括 `minecraft:player`，因此设置 `"targets": ["minecraft:player"]` 的狼会转而攻击玩家，眼睛变红。只有自带攻击能力的行走生物（如狼、蜘蛛或僵尸）才会执行此项，已驯服的生物则永远不会。环境关闭时生物放弃追击，狼也会恢复平静。箭矢、火球和爆炸的伤害保持不变，玩家则永远不会被改变。
 
 环境还可以带有 `loot` 块，在环境开启期间把一张战利品表换成另一张：生物掉落、钓鱼、进度奖励，以及世界生成的箱子和运输矿车。箱子在第一次打开时才被填充，所以由那一刻开启的环境决定里面的内容。把一张表对应到 `minecraft:empty`，就什么都不会掉落。`trades` 块按[交易](04-crafting-loot-and-trade.md#交易)的格式列出交易；它提到的职业的村民，在环境开启期间会提供这些交易（最高到自己的等级）来代替自己原有的交易，环境关闭后则恢复自己的交易。每个村民两份都会保留：已完成的交易、售罄的交易和补货，会在环境回来时从原处继续，重启之后也一样。列出的每个职业都要给出 1 级交易，否则该职业的新村民没有任何交易可提供。流浪商人不会被改变。`biomes` 和重叠的处理与天空相同。
 
@@ -1083,6 +1102,7 @@
 | `environments.<name>.fade`                             | 否                 | 刻数的整数，0 到 1200                      | `0`                                   | 环境启用时天空出现、停用时消退所用的刻数（叠加的环境或生物群系环境在玩家看到它开始或结束时渐变）。渐变的是雾的浓度和颜色以及太阳颜色；天空的其他键都一次改变。`0` 全部一次改变                                                                                                                    |
 | `environments.<name>.sky`                              | 否                 | 对象                                       | 无                                    | [`sky` 块](#sky-块)中的键，但世界加载时只设定一次的键除外：`hasSkyLight`、`surfaceWorld`、`respawn`、`respawnDimension`、`spawning`、`nether`、`beds`、`waterVaporizes`、`groundLevel`、`movementFactor`、`fixedTime` 和 `ambientLight`                                                           |
 | `environments.<name>.ambience`                         | 否                 | 对象                                       | 无                                    | [`ambience` 块](#ambience-块)中的键                                                                                                                                                                                                                                                               |
+| `environments.<name>.time.windows`                     | 否                 | 对象列表                                   | 无                                    | 添加在维度自身窗口之前的[时间窗口](#time-块)。此处不能设置其他 `time` 键                                                                                                                                                                                                                          |
 | `environments.<name>.spawning`                         | 否                 | 对象                                       | 无                                    | [生成](09-control-1.md#生成)中的倍率和上限键，外加 `weights`                                                                                                                                                                                                                                      |
 | `environments.<name>.spawning.weights`                 | 否                 | 实体 ID 到倍率的对象                       | 无                                    | 在该生物所在的每个生成列表中缩放它的权重；`0` 使它不再自然生成                                                                                                                                                                                                                                    |
 | `environments.<name>.growth`                           | 否                 | 对象                                       | 无                                    | `crops`、`saplings`、`animals` 和 `breeding` 的速度                                                                                                                                                                                                                                               |
@@ -1134,13 +1154,18 @@
 | `environments.<name>.growth.sneak.grass`               | 否                 | `true` 或 `false`                          | `false`                               | `true`：副手持草方块时，范围内的泥土变为草。`false`：泥土不会变化                                                                                                                                                                                                                                 |
 | `environments.<name>.growth.sneak.toggle`              | 否                 | `true` 或 `false`                          | `false`                               | `true`：玩家可以用 `/rdplserver sneak` 为自己开关此效果。`false`：玩家不能开关此效果                                                                                                                                                                                                              |
 | `environments.<name>.mobs`                             | 否                 | 对象                                       | 无                                    | 在环境开启期间改变生物                                                                                                                                                                                                                                                                            |
-| `environments.<name>.mobs.entities`                    | 否                 | 实体 ID 或类别的列表                       | `["#monster"]`                        | 诸如 `minecraft:zombie` 的 ID，或 `#monster`、`#creature`、`#ambient`、`#water_creature`                                                                                                                                                                                                          |
+| `environments.<name>.mobs.entities`                    | 否                 | 实体 ID 或类别的列表                       | `["#monster"]`                        | ID，如 `minecraft:zombie`，或 `#monster`、`#creature`、`#ambient`、`#water_creature` 或 `#skeleton`                                                                                                                                                                                               |
+| `environments.<name>.mobs.except`                      | 否                 | 实体 ID 或类别的列表                       | 无                                    | 即使 `entities` 涵盖，本块也不改变的生物                                                                                                                                                                                                                                                          |
+| `environments.<name>.mobs.fireImmune`                  | 否                 | `true` 或 `false`                          | `false`                               | `true`：环境开启期间，生物不会着火                                                                                                                                                                                                                                                                |
 | `environments.<name>.mobs.health`                      | 否                 | 大于 0 的数字                              | `1`                                   | 乘以最大生命值                                                                                                                                                                                                                                                                                    |
 | `environments.<name>.mobs.damage`                      | 否                 | 0 或更大的数字                             | `1`                                   | 乘以近战攻击伤害                                                                                                                                                                                                                                                                                  |
 | `environments.<name>.mobs.speed`                       | 否                 | 0 或更大的数字                             | `1`                                   | 乘以行走速度；`0` 使生物停在原地                                                                                                                                                                                                                                                                  |
 | `environments.<name>.mobs.equipment`                   | 否                 | 栏位到物品的对象                           | 无                                    | 栏位有 `mainhand`、`offhand`、`head`、`chest`、`legs`、`feet`；只会填入空栏位                                                                                                                                                                                                                     |
 | `environments.<name>.mobs.equipment.<slot>.item`       | 是                 | 物品 ID                                    | 无                                    | 给予的物品                                                                                                                                                                                                                                                                                        |
 | `environments.<name>.mobs.equipment.<slot>.dropChance` | 否                 | 数字，0 到 1                               | `0.085`                               | 生物死亡时该物品掉落的概率                                                                                                                                                                                                                                                                        |
+| `environments.<name>.mobs.effects`                     | 否                 | 对象列表                                   | 无                                    | 环境开启期间生物携带的药水效果                                                                                                                                                                                                                                                                    |
+| `environments.<name>.mobs.vanish`                      | 否                 | true 或 false                              | `false`                               | `true`：环境结束时生物消失，永不消失的生物除外                                                                                                                                                                                                                                                    |
+| `environments.<name>.mobs.targets`                     | 否                 | 实体 id 列表                               | 无                                    | 环境开启期间生物会追捕的目标，可以是生物，或 `minecraft:player`                                                                                                                                                                                                                                   |
 | `environments.<name>.mobs.effectPool`                  | 否                 | 对象                                       | 无                                    | 环境首次影响到生物时，一次性给每个生物最多一个从 `effects` 中随机选出的效果；与 `effects` 一样，持续时间与环境相同，已有该药水效果的生物保留自己的                                                                                                                                                |
 | `environments.<name>.mobs.effectPool.chance`           | 否                 | 0 到 1 的数                                | `1`                                   | 生物从池中获得效果的几率。`0.45` 会让 55% 的生物没有效果                                                                                                                                                                                                                                          |
 | `environments.<name>.mobs.effectPool.effects`          | 是                 | 对象列表                                   | 无                                    | 效果池。每个条目接受 `potion`（必填）、`amplifier`（0 到 255，默认 `0`）和 `weight`（从 1 起的整数，默认 `1`）；按权重比例选出一个条目                                                                                                                                                            |
@@ -1217,12 +1242,24 @@
 }
 ```
 
-| 键               | 必需              | 值                         | 默认值 | 作用                                                                                                                                                                                                                                                           |
-| ---------------- | ----------------- | -------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `seasons`        | 否                | 对象                       | 无     | 按年周期开启和关闭维度的环境                                                                                                                                                                                                                                   |
-| `seasons.days`   | 有 `seasons` 时是 | 大于 0 的整数              | 无     | 每个季节持续的天数                                                                                                                                                                                                                                             |
-| `seasons.tracks` | 否                | 轨道对象列表               | 无     | 拥有各自周期的生物群系。每个轨道包含 `biomes`（必需，生物群系 ID 列表）、`days`（大于 0，默认为 `seasons.days`）和 `order`（必需，写法与 `seasons.order` 相同）。轨道所指的环境不能同时出现在 `seasons.order` 或其他轨道中；违反此规则的轨道会被记入日志并跳过 |
-| `seasons.order`  | 有 `seasons` 时是 | 环境名或名称列表组成的列表 | 无     | 季节的先后顺序。列表项会让其中的环境一起切换                                                                                                                                                                                                                   |
+`exclude` 列出生物群系，写法与 `biomes` 相同（可用名称或 `#tag`），在这些群系中季节环境不作用于植物生长，也不作用于草、树叶和桦树的着色：不会因季节（无论是其自身的、轨道的还是生物群系环境的）获得生长速度，也不会改变普通的生物群系颜色。维度自身的着色和你手动切换的环境仍然生效，天空仍照常随季节变化。季节的 `rules`、`spawning` 和 `raids` 块同样如此，除非 `excludeRules` 为 `true`：此时被排除的生物群系也不会从季节获得这些设置。`exclude` 优先于轨道中指定同一生物群系的设置。
+
+```json
+{
+  "seasons": { "days": 2, "order": ["spring", "winter"], "exclude": ["#minecraft:is_ocean"], "excludeRules": true }
+}
+```
+
+| 键                     | 必需              | 值                                 | 默认值      | 作用                                                                                                                                                                                                                                                           |
+| ---------------------- | ----------------- | ---------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `seasons`              | 否                | 对象                               | 无          | 按年周期开启和关闭维度的环境                                                                                                                                                                                                                                   |
+| `seasons.days`         | 有 `seasons` 时是 | 大于 0 的整数                      | 无          | 每个季节持续的天数                                                                                                                                                                                                                                             |
+| `seasons.start`        | 否                | 整数                               | 0           | 循环向前偏移的天数；负数则向后偏移                                                                                                                                                                                                                             |
+| `seasons.clock`        | 否                | `worldTime`、`totalTime`、`ownDay` | `worldTime` | 季节以什么计算天数：主世界的时间、世界已运行的游戏刻，或一个保存的独立日计数器                                                                                                                                                                                 |
+| `seasons.tracks`       | 否                | 轨道对象列表                       | 无          | 拥有各自周期的生物群系。每个轨道包含 `biomes`（必需，生物群系 ID 列表）、`days`（大于 0，默认为 `seasons.days`）和 `order`（必需，写法与 `seasons.order` 相同）。轨道所指的环境不能同时出现在 `seasons.order` 或其他轨道中；违反此规则的轨道会被记入日志并跳过 |
+| `seasons.order`        | 有 `seasons` 时是 | 环境名或名称列表组成的列表         | 无          | 季节的先后顺序。列表项会让其中的环境一起切换                                                                                                                                                                                                                   |
+| `seasons.exclude`      | 否                | 生物群系名称列表                   | 无          | 季节不改变生长速度，也不改变草、树叶和桦树色调的生物群系                                                                                                                                                                                                       |
+| `seasons.excludeRules` | 否                | 布尔值                             | `false`     | `true`：季节的 `rules`、`spawning` 和 `raids` 同样不作用于被排除的生物群系。`false`：这些设置生效                                                                                                                                                              |
 
 ### 季节时钟
 
@@ -1543,7 +1580,7 @@
 | 键                | 必需 | 值                  | 默认值                | 作用                                                                                                                            |
 | ----------------- | ---- | ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `dimension`       | 是   | 维度 id             |                       | 它把你送到哪里                                                                                                                  |
-| `returnDimension` | 否   | 维度 id             | `minecraft:overworld` | 返回时传送到的维度，或出发地已不存在时的备用维度                                                                                |
+| `returnDimension` | 否   | 维度 id             | `minecraft:overworld` | 返回时传送到的维度，或当 `returnTo` 为 `origin` 且出发地未知或已不存在时的备用维度                                              |
 | `returnTo`        | 否   | `fixed` 或 `origin` | `fixed`               | `fixed` 总是把你送回 `returnDimension`。`origin` 把你送回来时的维度，下界与末地也算在内                                         |
 | `landing`         | 否   | `surface` 或 `same` | `surface`             | `surface` 落在最高的实心方块上。`same` 落在离开时的同一高度（距离按维度缩放的方式换算），落在传送门周围挖出的一间带地板的房间里 |
 | `torches`         | 否   | 布尔值              | `false`               | `true`：`landing` 为 `same` 且 `platform` 为 `true` 时，在落脚房间的角落里放两支火把。`false`：不放火把                         |
@@ -1551,7 +1588,7 @@
 | `mounted`         | 否   | 布尔值              | `true`                | `true`：骑乘着东西的玩家可以使用它。`false`：骑乘着东西的玩家不能使用它                                                         |
 | `gate`            | 否   | 闸门名称            | 无                    | 必须处于开启状态才能通过的闸门                                                                                                  |
 | `cooldown`        | 否   | 整数，单位为刻      | `60`                  | 同一名玩家再次使用前的等待时间                                                                                                  |
-| `platform`        | 否   | 布尔值              | `true`                | `true`：抵达时建造一个落脚平台。`false`：抵达时不建造落脚平台                                                                   |
+| `platform`        | 否   | 布尔值              | `true`                | `true`：抵达时建造一个落脚平台。使用 `landing` 为 `same` 时，它就是落脚房间的地板。`false`：抵达时不建造落脚平台                |
 | `platformBlock`   | 否   | 方块名称            | 石头                  | 该平台由什么方块构成                                                                                                            |
 | `sound`           | 否   | 音效名称            | 无                    | 通过时播放。参见[音效名称](11-reference.md#值列表)                                                                              |
 | `owned`           | 否   | 布尔值              | `true`                | `true`：只有建造者及其允许的人可以使用。有主的传送门同时免疫爆炸。`false`：任何人都可以使用                                     |
@@ -1638,15 +1675,15 @@
 | `return`          | 否   | `built`、`player` 或 `none` | `built`                     | 是否提供返回的路：自动建好、由玩家建造，或完全不提供                                                                                                                             |
 | `gate`            | 否   | 闸门名称                    | 无                          | 必须处于开启状态才能通过的闸门                                                                                                                                                   |
 | `cooldown`        | 否   | 整数，单位为刻              | `60`                        | 同一名玩家再次通过前的等待时间                                                                                                                                                   |
-| `returnDimension` | 否   | 维度 id                     | `minecraft:overworld`       | 返回时传送到的维度，或出发地已不存在时的备用维度                                                                                                                                 |
-| `returnTo`        | 否   | `fixed` 或 `origin`         | `fixed`                     | `origin` 把你送回来时的维度，下界与末地也算在内                                                                                                                                  |
+| `returnDimension` | 否   | 维度 id                     | `minecraft:overworld`       | 返回时传送到的维度，或当 `returnTo` 为 `origin` 且出发地未知或已不存在时的备用维度                                                                                               |
+| `returnTo`        | 否   | `fixed` 或 `origin`         | `fixed`                     | `fixed` 总是把你送回 `returnDimension`。`origin` 把你送回来时的维度，下界与末地也算在内                                                                                          |
 | `landing`         | 否   | `surface` 或 `same`         | `surface`                   | `same` 落在离开时的高度，位于带地板的房间里                                                                                                                                      |
 | `sameHeight`      | 否   | `absolute` 或 `window`      | `absolute`                  | 配合 `landing` 为 `same` 时：`absolute` 保持离开时的高度，并限制在抵达世界的地板与天花板之间。`window` 还会加上抵达世界的地形偏移，适用于陆地比离开的世界更高或更低的 Rubic 世界 |
 | `avoidStructures` | 否   | 布尔值                      | `false`                     | `true`：抵达点会远离会重生的结构和地牢的位置。`false`：可能落在其中。无论哪种情况，抵达点都不会覆盖箱子、刷怪笼或不可破坏的方块，并会在其框架会覆盖时让开                        |
 | `torches`         | 否   | 布尔值                      | `false`                     | `true`：`landing` 为 `same` 且 `platform` 为 `true` 时，房间里放两支火把。`false`：不放火把                                                                                      |
 | `useRange`        | 否   | 整数，单位为格              | `0`                         | 大于 0 时，玩家必须站在传送门高度附近才能使用                                                                                                                                    |
 | `mounted`         | 否   | 布尔值                      | `true`                      | `true`：骑乘着东西的玩家可以使用它。`false`：骑乘着东西的玩家不能使用它                                                                                                          |
-| `platform`        | 否   | 布尔值                      | `true`                      | `true`：抵达时建造一个落脚平台。`false`：抵达时不建造落脚平台                                                                                                                    |
+| `platform`        | 否   | 布尔值                      | `true`                      | `true`：抵达时建造一个落脚平台。使用 `landing` 为 `same` 时，它就是落脚房间的地板。`false`：抵达时不建造落脚平台                                                                 |
 | `platformBlock`   | 否   | 方块名称                    | 石头                        | 该平台由什么方块构成                                                                                                                                                             |
 | `sound`           | 否   | 音效名称                    | 无                          | 通过时播放。参见[音效名称](11-reference.md#值列表)                                                                                                                               |
 | `owned`           | 否   | 布尔值                      | `false`                     | `true`：只有点燃者及其允许的人可以使用。`false`：任何人都可以使用                                                                                                                |
@@ -1665,9 +1702,9 @@
 
 `<namespace>/gates/*.json`
 
-没有 `dimension` 的闸门也可以隐藏天空中的天体，见[天空渲染器](#天空渲染器)。
-
 文件路径就是闸门的注册名，传送门方块随后在 `gate` 中引用它。
+
+没有 `dimension` 的闸门也可以隐藏天空中的天体，见[天空渲染器](#天空渲染器)。
 
 下面一次列出了所有键。实际的文件只写需要的那些。
 
@@ -1730,7 +1767,7 @@
 | `dropOnLeave`     | 否   | `true` 或对象                | 无                               | 标记玩家在该维度中获得的物品，并在其离开时将其掉落。`true` 采用下方所有默认值。需要 `dimension`；没有它则日志会说明，且不标记任何物品                                                                                                                                                                                                                     |
 | `when`            | 否   | 对象                         | 无                               | 与卡片的 `when` 相同的条件，在玩家尝试通过时检查。其 `script` 成员（`script` 或 `scriptFile`，附带 `args` 和 `include`）在脚本返回假值时拒绝该玩家。脚本失败时不拒绝任何人                                                                                                                                                                                |
 
-`unlock` 接受 `hold`（必须手持的物品）、`consume` 及 `consumeCount`（`1`）、`craft`（必须已合成过的物品）、`advancement`，以及 `killed`（一个实体名称，谁击杀了一个，闸门就为谁开启，因此可以让某个 Boss 持有通往一个世界的钥匙），当一个不够时可配合 `killedCount`（`1`），按 scope 的设定逐玩家或针对整个世界统计。`killedRank`（一个生物等级名称）只统计抽到该等级的生物的击杀。加上 `killedDrops`（一个物品名称）后，被计入的击杀会把该物品放到击杀者脚边而不是开启闸门，并让计数从头开始，因此钥匙可以再次获得，并交给从未战斗过的人；对同一物品使用 `hold` 或 `consume` 来设置闸门条件，即可使它成为钥匙。`%item%`、`%mob%` 和 `%dim%` 会自动填入。怪物掉落的钥匙在这里不需要任何特殊处理：给怪物设置掉落物，再用 `hold` 或 `consume` 设置闸门条件即可。`team`，以及 `objective` 搭配 `scoreAtLeast`，会为属于该计分板队伍、且在该目标中分数不低于该值的玩家开启闸门，这与卡片的 `when` 所用的条件相同；两者也可以单独使用。条件在玩家穿过时检查，满足后闸门会像其他解锁方式一样按其作用域开启。作用域为 `team` 时，解锁归开启者的队伍所有：队伍中的每个人都能通过，包括之后加入的玩家；不属于任何队伍的玩家开启时，只对自己开放。`teamAndScore` 决定这两项如何计算：`alone`（默认）时它们单独就能开启闸门；`with` 时它们成为附加条件，只有在满足另一个解锁键之后，且玩家同时属于该队伍并达到该分数，闸门才会开启。`killedTally` 设为 `team` 时，`killedCount` 会合计击杀者所在队伍的全部击杀，而不是按每名玩家各自计算（`player`，默认）；不属于任何队伍的击杀者仍单独计数。`teamless` 设为 `refuse` 时，作用域为 `team` 的闸门会拒绝不属于任何队伍的玩家，而不是让其只为自己解锁（`player`，默认）。
+`unlock` 接受 `hold`（必须手持的物品）、`holdIn`（`inventory`，默认值；或 `contents`：设为 `contents` 时，物品即使装在玩家所携带的背包或其他容器物品中也计入，而不仅限于散放在物品栏里）、`consume` 及 `consumeCount`（`1`）、`craft`（必须已合成过的物品）、`smelt`（从熔炉中取出的物品）、`advancement`，以及 `killed`（一个实体名称，谁击杀了一个，闸门就为谁开启，因此可以让某个 Boss 持有通往一个世界的钥匙），当一个不够时可配合 `killedCount`（`1`），按 scope 的设定逐玩家或针对整个世界统计。`killedRank`（一个生物等级名称）只统计抽到该等级的生物的击杀。加上 `killedDrops`（一个物品名称）后，被计入的击杀会把该物品放到击杀者脚边而不是开启闸门，并让计数从头开始，因此钥匙可以再次获得，并交给从未战斗过的人；对同一物品使用 `hold` 或 `consume` 来设置闸门条件，即可使它成为钥匙。`%item%`、`%mob%` 和 `%dim%` 会自动填入。怪物掉落的钥匙在这里不需要任何特殊处理：给怪物设置掉落物，再用 `hold` 或 `consume` 设置闸门条件即可。`team`，以及 `objective` 搭配 `scoreAtLeast`，会为属于该计分板队伍、且在该目标中分数不低于该值的玩家开启闸门，这与卡片的 `when` 所用的条件相同；两者也可以单独使用。条件在玩家穿过时检查，满足后闸门会像其他解锁方式一样按其作用域开启。作用域为 `team` 时，解锁归开启者的队伍所有：队伍中的每个人都能通过，包括之后加入的玩家；不属于任何队伍的玩家开启时，只对自己开放。`teamAndScore` 决定这两项如何计算：`alone`（默认）时它们单独就能开启闸门；`with` 时它们成为附加条件，只有在满足另一个解锁键之后，且玩家同时属于该队伍并达到该分数，闸门才会开启。`killedTally` 设为 `team` 时，`killedCount` 会合计击杀者所在队伍的全部击杀，而不是按每名玩家各自计算（`player`，默认）；不属于任何队伍的击杀者仍单独计数。`teamless` 设为 `refuse` 时，作用域为 `team` 的闸门会拒绝不属于任何队伍的玩家，而不是让其只为自己解锁（`player`，默认）。
 
 | 键             | 类型                      | 默认值      | 作用                                                                                               |
 | -------------- | ------------------------- | ----------- | -------------------------------------------------------------------------------------------------- |

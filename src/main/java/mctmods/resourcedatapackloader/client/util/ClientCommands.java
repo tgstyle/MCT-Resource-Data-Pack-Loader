@@ -44,6 +44,7 @@ public final class ClientCommands {
                 .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(ReloadGroups.names(), suggestions))
                 .executes(context -> reloadGroup(context, StringArgumentType.getString(context, "group")))));
         event.getDispatcher().register(tree);
+        ClientPackCommands.register(event.getDispatcher());
     }
 
     private static CompletableFuture<Suggestions> suggest(String sent, SuggestionsBuilder suggestions) {

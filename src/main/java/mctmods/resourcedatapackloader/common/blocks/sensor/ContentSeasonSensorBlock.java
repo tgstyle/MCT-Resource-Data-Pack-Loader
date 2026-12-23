@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
-public final class ContentSeasonSensorBlock extends Block implements IContentBlock {
+public class ContentSeasonSensorBlock extends Block implements IContentBlock {
     public static final IntegerProperty POWER = IntegerProperty.create("power", 0, 15);
     private static final int POLL = 100;
     private final BlockDef def;

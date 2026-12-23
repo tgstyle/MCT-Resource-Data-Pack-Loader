@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.effects.BrewingDef
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.recipes.RecipeRemovals;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -59,6 +60,14 @@ public final class BrewingRecipes {
     }
 
     public static void apply(PotionBrewing.Builder builder) {
+        addPacked(builder);
+        RecipeRemovals.reload();
+        List<IBrewingRecipe> recipes = builderList(builder, "recipes");
+        BrewingSelected.remove(recipes, builderList(builder, "potionMixes"));
+        BrewingSwaps.apply(recipes);
+    }
+
+    private static void addPacked(PotionBrewing.Builder builder) {
         if (Config.contentOff() || !Config.content.brewing()) { return; }
         load();
         int added = 0;
@@ -241,7 +250,7 @@ public final class BrewingRecipes {
         catch (NoSuchMethodException e) { return null; }
     }
 
-    @Nullable private static Object part(Object mix, String name) {
+    @Nullable static Object part(Object mix, String name) {
         try {
             Method method = mix.getClass().getDeclaredMethod(name);
             method.setAccessible(true);

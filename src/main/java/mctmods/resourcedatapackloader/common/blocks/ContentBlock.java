@@ -73,7 +73,7 @@ public class ContentBlock extends Block implements IContentBlock {
 
     @Override protected void onPlace(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState oldState, boolean moving) {
         super.onPlace(state, level, pos, oldState, moving);
-        Detectors.placed(level, pos, state, def);
+        Detectors.placed(level, pos, state, oldState, def);
     }
 
     @Override protected void neighborChanged(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Block neighbor, @Nonnull BlockPos from, boolean moving) {

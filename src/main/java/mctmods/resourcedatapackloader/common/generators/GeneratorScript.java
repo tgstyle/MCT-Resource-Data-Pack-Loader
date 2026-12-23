@@ -42,8 +42,8 @@ final class GeneratorScript {
         for (Map.Entry<?, ?> entry : ((Map<?, ?>) result).entrySet()) {
             String path = String.valueOf(entry.getKey());
             JsonElement json = json(entry.getValue());
-            if (json == null || !GeneratorFile.writable(path)) {
-                ContentLog.LOGGER.error("Generator {} script wrote '{}', which is not assets/<namespace>/<folder>/<name>.json or data/<namespace>/<folder>/<name>.json with a json value, writing nothing", file.id(), path);
+            if (json == null || GeneratorFile.unwritable(path, json, file.layout() != null)) {
+                ContentLog.LOGGER.error("Generator {} script wrote '{}', which is not assets/<namespace>/<folder>/<name>.json or data/<namespace>/<folder>/<name>.json with a json value, or a text value in a folder that takes text, writing nothing", file.id(), path);
                 return Collections.emptyMap();
             }
             if (!file.readsFolderOf(path)) {

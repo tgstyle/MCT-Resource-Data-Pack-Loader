@@ -10,6 +10,8 @@
 
 등록은 로더가 제공하는 가장 낮은 우선순위에서 일어나므로, 실제 모드가 같은 이름을 등록하면 모드가 이기고 여러분의 파일은 무시됩니다. 여기서는 어떤 것도 모드를 대체할 수 없습니다.
 
+팩 두 개가 같은 id를 정의하면 불러오는 순서상 마지막 팩이 이기고, 로그에는 어느 정의를 대체했는지 기록됩니다. 팀과 점수 목표 이름은 예외입니다. 처음 것이 유지되고, 로그에는 나중 것이 오류로 기록됩니다.
+
 **한계선.** 자체 블록 엔티티, 화면, 인벤토리, 자체 틱 로직이 필요한 것은 실제 모드가 필요합니다. 단 하나의 예외는 인벤토리와 자체 화면을 갖는 [컨테이너](03-blocks-and-items-1.md#컨테이너) 유형입니다. 그에 못 미치는 것은 모두 해도 됩니다.
 
 ### 네임스페이스가 곧 내 모드
@@ -19,7 +21,7 @@
 선택한 네임스페이스는 실질적으로 모드 id와 다름없습니다. 모드로 로드되지도 않고 모드 목록에 나타나지도 않지만, 모드 id를 읽는 모든 것이 여러분의 네임스페이스도 똑같이 읽습니다.
 
 - 레지스트리 이름은 모드의 이름과 똑같이 `mypack:ruby_ore` 형태이며, 그것을 포함하는 모든 저장된 월드에 기록됩니다.
-- 설정의 광석, 생물 군계, 레시피 화이트리스트가 이를 기준으로 일치하므로, `oreWhitelist = mypack`이면 여러분의 광석은 유지되고 다른 모든 광석은 막힙니다.
+- 설정의 광석, 생물 군계, 레시피 화이트리스트가 [월드 템플릿](06-the-world-1.md#월드-템플릿)의 `settings`에서 이를 기준으로 일치하므로, `"oreWhitelist": ["mypack"]`이면 여러분의 광석은 유지되고 다른 모든 광석은 막힙니다.
 - `/rdpl which`, `/rdplserver oregen`, 보고서는 모두 이를 기준으로 묶습니다.
 - JEI, 태그, 다른 모드의 조회도 똑같이 인식합니다.
 
@@ -85,6 +87,8 @@
 최상위 `stages` 객체는 옵션으로 읽히지 않습니다. `hasStage`, `addStage`, `removeStage`와 스테이지 조건이 쓰는 스테이지의 제공자를 정합니다. 이 버전에는 GameStages 빌드가 없으므로 스테이지는 언제나 플레이어의 태그입니다. `tags`는 그것을 뜻하며, `gamestages`는 로그에 남기고 `tags`로 읽습니다. `provider`를 처음 설정한 팩의 값이 적용되며, 이후 다른 값을 지정한 팩은 로그에 남기고 무시합니다. 알 수 없는 값도 무시합니다. 루트 팩은 이 값을 읽지 않습니다.
 
 실행할 때 팩의 옵션 파일들은 사용자가 소유하는 실제 설정 파일 하나가 되며, 팩 이름을 따라 `rdploader/config/PackA.json`이라는 이름으로 팩의 기본값과 함께 만들어지고, 팩이 업데이트될 때 병합되므로 사용자가 이미 정한 값은 건드리지 않은 채 새 옵션이 들어옵니다. 변경은 다음 게임 시작 때 적용됩니다. 다만 [언어 게이트](04-crafting-loot-and-trade.md#조건부-언어-항목)가 읽는 옵션은 완료를 누르는 즉시 적용됩니다. 플레이어는 월드 선택 화면과 월드 만들기 화면의 팩 옵션 버튼에서 옵션을 바꿉니다. 옵션은 생성되는 파일이 팩 이름을 따르므로 이름 있는 팩, 즉 zip에만 속합니다. `rdploader/assets`와 `rdploader/data` 아래의 낱개 파일은 팩 이름이 없어 옵션을 가질 수 없으므로, 스위치가 필요한 낱개 콘텐츠는 이름 있는 팩으로 zip해 두세요.
+
+이 파일 중 하나가 올바른 JSON이 아니면 팩의 기본값으로 다시 쓰이고, 기존 파일은 `<pack>.json.bak`이라는 이름으로 옆에 남으며 로그에 그 사실이 기록됩니다.
 
 이후 어떤 정의의 `requires` 목록이든 `config:` 항목으로 옵션을 지정할 수 있습니다. `"requires": ["config:enableTestingContent"]`는 옵션이 true인 동안에만 그 콘텐츠를 등록하며, 없는 모드가 건너뛰게 하는 것과 똑같습니다. 이름만 쓰면 모든 팩의 파일을 확인하고 그것을 정의한 모든 팩이 일치해야 하며, `"config:PackA:enableTestingContent"`는 팩 하나를 지정합니다. 어떤 팩도 정의하지 않은 옵션은 false로 간주되고 한 번 경고합니다.
 
@@ -192,12 +196,12 @@ RDPL은 레시피 한두 개를 교체하는 데 적합하며, 자기 콘텐츠�
 | `worldgen`, `worldtemplates`, `gamerules`, `structures`, `structuremaps`, `citymaps`, `villages`, `pathintersects`, `caveregions`, `biomes`, `dimensions`                                                                         | `blocks`, `items`, `fluids`, `materials`, `containers`                                                                                   |
 | `recipes`, `recipe_removals`, `recipe_swaps`, `craft_rules`, `furnace`, `fuels`, `brewing`, `anvils`, `affixes`, `gems`, `enchanting`, `enchantments`, `tags`, `disabled`, `for_each`(`assets/` 출력은 클라이언트에도 필요합니다) | `potions`, `potion_types`, `sounds`, `tabs`, `exposures`, `tooltips`(아이템과 마법 부여의 툴팁 줄, 접사와 소켓의 이름)                   |
 | `loot_tables`, `loot_injections`, `loot_removals`, `player_loot`, `soulbound`, `mob_drops`, `advancements`, `functions`, `veins`, `weights`, `spawn_swaps`                                                                        | `entities`, `villagers`, `portalframes`, `curioslots` (Curios는 바닐라 클라이언트를 거부합니다)                                          |
-| `gates`, `cards`, `trades`, `registry_remap`, `teams`, `scoring`, `ranks`, `raids`, `hardness`, `blastplaster`                                                                                                                    | `models`, `blockstates`, `textures`, `lang`, `worldintro`, `overrides`, `entity_overrides` (클라이언트 폴더: 클라이언트가 없으면 빼세요) |
+| `gates`, `cards`, `trades`, `registry_remap`, `teams`, `scoring`, `ranks`, `starting_items`, `raids`, `hardness`, `blastplaster`                                                                                                  | `models`, `blockstates`, `textures`, `lang`, `worldintro`, `overrides`, `entity_overrides` (클라이언트 폴더: 클라이언트가 없으면 빼세요) |
 | 제어 계층 전체, 설정, 사전 생성                                                                                                                                                                                                   |                                                                                                                                          |
 
 오른쪽 열은 절대적인 한계입니다. 바닐라 클라이언트에 없는 블록, 아이템, 엔티티 유형, 소리, 물약 효과는 클라이언트에 설명할 수 없고, 차원의 자체 포털도 팩의 블록 중 하나이며, 노출은 그 콘텐츠와 함께일 때만 로드됩니다. 왼쪽 열이 동작하는 것은 거기 있는 모든 것이 전부 서버 측에서 돌거나, 바닐라가 이미 읽는 데이터 팩 항목(생물 군계, 동굴 지역, 차원 유형, 마법 부여)으로 클라이언트에 전달되거나, 바닐라가 이미 쓰는 패킷(서버가 채우는 제작 결과 칸, 일반 발전 과제 패킷, 상태 메시지로 표시되는 게이트 거부, 바닐라의 게임 모드, 제목, 순간 이동 패킷으로 이루어진 사전 생성 대기)으로 전달되기 때문입니다.
 
-서버에만 남고 모드 자체 클라이언트만 그리는 항목은 다음과 같습니다: 보스 바의 `background`, 하트 파일의 `heartColors`, 모루 파일의 `tooExpensive`, 마법 부여 파일의 `enchantCosts`와 `lapisCosts`, 영혼 귀속 툴팁, 어펙스와 보석 소켓의 이름, 월드를 불러올 때 한 번 설정되는 것을 제외한 차원의 `sky` 키, 차원의 `ambience`와 날씨 `rain`, `wind`, 그리고 환경이 만드는 모든 `sky`와 `ambience` 변화(계절 색조 포함)입니다. `vanillaClients`를 `true`로 설정하면 팩이 설정한 각 항목이 로그에 이름으로 기록되고, 그 파일의 나머지는 계속 적용됩니다.
+서버에만 남고 모드 자체 클라이언트만 그리는 항목은 다음과 같습니다: 보스 바의 `background`, 하트 파일의 `heartColors`, 모루 파일의 `tooExpensive`, 마법 부여 파일의 `enchantCosts`와 `lapisCosts`, 어펙스와 보석 소켓의 이름, 영혼 귀속 파일의 `tooltip` 줄, 레시피 잠금의 `tooltip`, 제작 규칙의 `hideInViewer`, `hide`와 `tooltip`, 오버라이드의 `rarity`, 월드를 불러올 때 한 번 설정되는 것을 제외한 차원의 `sky` 키, 차원의 `ambience`와 날씨 `rain`, `wind`, 그리고 환경이 만드는 모든 `sky`와 `ambience` 변화(계절 색조 포함)입니다. `vanillaClients`를 `true`로 설정하면 팩이 설정한 각 항목이 로그에 이름으로 기록되고, 그 파일의 나머지는 계속 적용됩니다. 영혼 귀속 툴팁은 모든 영혼 귀속 파일에 있으므로 로그에 기록되지 않습니다.
 
 설정 방법:
 
@@ -273,7 +277,7 @@ thatmod.jar
 
 *팩의 작동 방식*
 
-1.12.2 라인용으로 만든 팩은 그대로 로드됩니다. 로더는 `pack.mcmeta` 형식, `data/` 없이 `assets/` 아래에 있는 정의 폴더, 또는 `.lang` 파일로 1.12.2 팩을 알아보고 이어 받습니다. zip은 한 번, 자기 안에서 변환됩니다. 이 버전이 다르게 읽는 모든 파일이 아래의 모든 처리를 마친 채 zip의 `versions/1.20.1/` 폴더(1.21.1: `versions/1.21.1/`)에 기록되고, 루트의 1.12.2 파일은 그대로 남으므로 [zip 하나로 모든 버전을](01-getting-started.md#팩-정리하기) 설명한 대로 같은 zip이 1.12.2에서도 여전히 로드됩니다. 포팅은 자신이 기록한 폴더에 RDPL의 버전을 담은 `port.stamp` 파일로 표시를 남깁니다. 이 버전의 폴더가 이미 있는 zip은 그 폴더를 통해 읽습니다. `port.stamp`가 RDPL의 다른 버전을 가리키면 포팅은 폴더를 새로 기록해 안의 모든 파일을 교체하고 파일마다 로그에 이름을 남기며, `port.stamp`가 없는 폴더, 예를 들어 팩 작성자가 직접 만든 폴더는 다시 변환되지 않습니다. 포팅이 교체한 루트의 1.12.2 파일, 즉 `assets/` 아래의 정의, `.lang` 파일, 1.12.2 블록 상태와 모델, `textures/blocks/`와 `textures/items/` 아래의 텍스처는 이 버전에서 읽지 않으며, 소리처럼 포팅이 그대로 통과시킨 루트 파일만 여전히 읽습니다. zip은 먼저 임시 파일로 기록되고 완성된 뒤에야 원본을 대체합니다. `rdploader/assets` 아래의 낱개 파일은 다시 기록되지 않고, 폴더를 스캔할 때마다 같은 포팅을 거쳐 읽힙니다.
+1.12.2 라인용으로 만든 팩은 그대로 로드됩니다. 로더는 `pack.mcmeta` 형식, `data/` 없이 `assets/` 아래에 있는 정의 폴더, 또는 `.lang` 파일로 1.12.2 팩을 알아보고 이어 받습니다. zip은 한 번, 자기 안에서 변환됩니다. 이 버전이 다르게 읽는 모든 파일이 아래의 모든 처리를 마친 채 zip의 `versions/1.20.1/` 폴더(1.21.1: `versions/1.21.1/`)에 기록되고, 루트의 1.12.2 파일은 그대로 남으므로 [zip 하나로 모든 버전을](01-getting-started.md#팩-정리하기) 설명한 대로 같은 zip이 1.12.2에서도 여전히 로드됩니다. 포팅은 자신이 기록한 폴더에 RDPL의 버전을 담은 `port.stamp` 파일로 표시를 남깁니다. 이 버전의 폴더가 이미 있는 zip은 그 폴더를 통해 읽습니다. `port.stamp`가 RDPL의 다른 버전을 가리키면 포팅은 폴더를 새로 기록해 안의 모든 파일을 교체하고 파일마다 로그에 이름을 남기며, `port.stamp`가 없는 폴더, 예를 들어 팩 작성자가 직접 만든 폴더는 다시 변환되지 않습니다. 포팅이 교체한 루트의 1.12.2 파일, 즉 `assets/` 아래의 정의, `.lang` 파일, 1.12.2 블록 상태와 모델, `textures/blocks/`와 `textures/items/` 아래의 텍스처는 이 버전에서 읽지 않으며, 소리처럼 포팅이 그대로 통과시킨 루트 파일만 여전히 읽습니다. zip은 먼저 임시 파일로 기록되고 완성된 뒤에야 원본을 대체합니다. `rdploader/assets` 아래의 낱개 파일은 다시 기록되지 않고, 폴더를 스캔할 때마다 같은 포팅을 거쳐 읽힙니다. 이 팩을 위해 생성기가 만드는 파일은 팩 자체의 파일과 같이 변환되며, 이 버전에 형식이 없는 파일(예: 광석 사전 파일)은 경고와 함께 버려집니다.
 
 - 정의 폴더가 `assets/<namespace>/`에서 `data/<namespace>/`로 옮겨지며, 바닐라 데이터 폴더인 레시피, 전리품 테이블, 전리품 주입, 발전 과제, 함수, 구조물도 함께 옮겨지고, 1.21.1이 읽는 단수형 이름(`recipe`, `loot_table`, `advancement`, `function`, `structure`, `tags/item`)으로 바뀝니다.
 - `textures/blocks/`와 `textures/items/`는 모델, 픽셀 맵, 파일 자체에서 `textures/block/`과 `textures/item/`으로 제공됩니다. `models/item/<file>/<variant>.json`의 아이템 모델은 `models/item/<variant>.json`으로 제공됩니다.

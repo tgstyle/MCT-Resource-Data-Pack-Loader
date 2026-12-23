@@ -51,6 +51,7 @@
 - [コンテナ](03-blocks-and-items-1.md#コンテナ)
 - [Curiosスロットの種類](03-blocks-and-items-1.md#curiosスロットの種類)
 - [鐘](03-blocks-and-items-1.md#鐘)
+- [ポートウェイ](03-blocks-and-items-1.md#ポートウェイ)
 - [モデル、ブロックステート、テクスチャ](03-blocks-and-items-1.md#モデルブロックステートテクスチャ)
 - [バニラにブロックを正しく扱わせる](03-blocks-and-items-1.md#バニラにブロックを正しく扱わせる)
 - [アイテム](03-blocks-and-items-1.md#アイテム)
@@ -60,6 +61,8 @@
 - [マテリアル、タブ、サウンド、タグ](03-blocks-and-items-2.md#マテリアルタブサウンドタグ)
 - [プロパティのオーバーライド](03-blocks-and-items-2.md#プロパティのオーバーライド)
 - [硬度グループ](03-blocks-and-items-2.md#硬度グループ)
+- [コンポスター用アイテム](03-blocks-and-items-2.md#コンポスター用アイテム)
+- [草の種](03-blocks-and-items-2.md#草の種)
 
 **クラフト、ルート、取引**
 - [無効にしたブロックとアイテム](04-crafting-loot-and-trade.md#無効にしたブロックとアイテム)
@@ -84,6 +87,7 @@
 - [鉱脈採掘](04-crafting-loot-and-trade.md#鉱脈採掘)
 - [落下する柱](04-crafting-loot-and-trade.md#落下する柱)
 - [葉の枯れ](04-crafting-loot-and-trade.md#葉の枯れ)
+- [木の成長ルール](04-crafting-loot-and-trade.md#木の成長ルール)
 - [花の広がり](04-crafting-loot-and-trade.md#花の広がり)
 - [持ち運び](04-crafting-loot-and-trade.md#持ち運び)
 - [ペアのドア](04-crafting-loot-and-trade.md#ペアのドア)
@@ -93,10 +97,20 @@
 - [ソウルバウンドアイテム](04-crafting-loot-and-trade.md#ソウルバウンドアイテム)
 - [食事のバリエーション](04-crafting-loot-and-trade.md#食事のバリエーション)
 - [村人と取引](04-crafting-loot-and-trade.md#村人と取引)
+- [旅商人](04-crafting-loot-and-trade.md#旅商人)
+- [ピストンによる変換](04-crafting-loot-and-trade.md#ピストンによる変換)
+- [世界でのアイテム変換](04-crafting-loot-and-trade.md#世界でのアイテム変換)
+- [ディスペンサーの動作](04-crafting-loot-and-trade.md#ディスペンサーの動作)
+- [爆発による変換](04-crafting-loot-and-trade.md#爆発による変換)
+- [ルートの注入](04-crafting-loot-and-trade.md#ルートの注入)
 
 **生物と危険要素**
 - [エンティティのバリアント](05-creatures-and-hazards.md#エンティティのバリアント)
   - [Ad Astra のロケット](05-creatures-and-hazards.md#ad-astra-のロケット)
+- [タスク](05-creatures-and-hazards.md#タスク)
+- [繁殖用の食べ物](05-creatures-and-hazards.md#繁殖用の食べ物)
+- [既存のモブを変更する](05-creatures-and-hazards.md#既存のモブを変更する)
+- [エンティティの種類](05-creatures-and-hazards.md#エンティティの種類)
 - [モブのランク](05-creatures-and-hazards.md#モブのランク)
 - [最大体力の報酬](05-creatures-and-hazards.md#最大体力の報酬)
 - [作業指示](05-creatures-and-hazards.md#作業指示)
@@ -113,6 +127,7 @@
   - [Ad Astra の宇宙ステーション](06-the-world-1.md#ad-astra-の宇宙ステーション)
 - [ポータルとゲート](06-the-world-1.md#ポータルとゲート)
 - [深層ワールド](06-the-world-1.md#深層ワールド)
+- [スカイランド](06-the-world-1.md#スカイランド)
 - [洞窟エリア](06-the-world-2.md#洞窟エリア)
 
 **ワールドの生成**
@@ -136,6 +151,7 @@
 - [カード](08-game-modes.md#カード)
 - [会話](08-game-modes.md#会話)
 - [サイコロとデッキ](08-game-modes.md#サイコロとデッキ)
+- [ボードゲーム](08-game-modes.md#ボードゲーム)
 
 **制御**
 - [スクリプト](09-control-1.md#スクリプト)
@@ -144,11 +160,13 @@
 
 **ほかのMod**
 - [Blast Plasterとの連携](10-other-mods.md#blast-plasterとの連携)
+- [レシピビューアーファイル](10-other-mods.md#レシピビューアーファイル)
 
 **リファレンス**
 - [値の一覧](11-reference.md#値の一覧)
+- [キーバインド、HUD、クライアントイベントのキー](11-reference.md#キーバインドhudクライアントイベントのキー)
 - [フォルダー一覧](11-reference.md#フォルダー一覧)
-- [コマンド](09-control-2.md#コマンド)
+- [コマンド](11-reference.md#コマンド)
 - [知っておくと便利なこと](11-reference.md#知っておくと便利なこと)
 - [うまく動かないとき](11-reference.md#うまく動かないとき)
 - [おまけ：バニラの調整](11-reference.md#おまけバニラの調整)

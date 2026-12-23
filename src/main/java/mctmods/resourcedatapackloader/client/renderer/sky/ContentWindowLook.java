@@ -43,7 +43,18 @@ final class ContentWindowLook {
 
     @Nullable private static DimensionDef current(@Nullable DimensionDef def) { return held != null && def == held ? held : null; }
 
-    static float fogDensity(@Nullable DimensionDef def, float base) {
+    static float fogDensity(@Nullable ClientLevel level, @Nullable DimensionDef def, float base) {
+        float now = windowed(def, base);
+        DimensionDef earlier = ContentEnvironmentFade.before();
+        if (level == null || earlier == null) { return now; }
+        SkyLookDef was = ContentEnvironmentFade.look();
+        float from = was == null ? 0.0F : was.fogDensity();
+        TimeWindowDef open = ContentTimeWindows.active(level, earlier);
+        if (open != null && open.gives(TimeWindowDef.FOG_DENSITY)) { from = open.fogDensity(); }
+        return Mth.lerp(ContentEnvironmentFade.progress(), from, now);
+    }
+
+    private static float windowed(@Nullable DimensionDef def, float base) {
         DimensionDef own = current(def);
         if (own == null) { return base; }
         float[] density = {base};

@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 
-public final class ContentLiquidBlock extends LiquidBlock {
+public class ContentLiquidBlock extends LiquidBlock {
     private final FluidDef def;
     private final List<MobEffectInstance> effects = new ArrayList<>();
 

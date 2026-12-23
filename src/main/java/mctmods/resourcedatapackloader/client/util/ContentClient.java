@@ -22,6 +22,7 @@ import mctmods.resourcedatapackloader.common.blocks.banner.logic.ContentBannerBl
 import mctmods.resourcedatapackloader.common.blocks.bell.logic.ContentBellBlockEntity;
 import mctmods.resourcedatapackloader.common.blocks.container.logic.ContentContainerBlockEntity;
 import mctmods.resourcedatapackloader.common.blocks.fluid.ContentFluids;
+import mctmods.resourcedatapackloader.common.blocks.fluid.FluidOverrides;
 import mctmods.resourcedatapackloader.common.containers.ContentContainers;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.entities.PullingHand;
@@ -33,6 +34,7 @@ import mctmods.resourcedatapackloader.common.items.ContentBannerItem;
 import mctmods.resourcedatapackloader.common.items.ContentBowItem;
 import mctmods.resourcedatapackloader.common.items.ContentLocatorItem;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
+import mctmods.resourcedatapackloader.common.items.derived.DerivedBlocks;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
@@ -44,9 +46,13 @@ import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.block.BlockColor;
+import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -68,12 +74,17 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.LodestoneTracker;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
@@ -110,6 +121,35 @@ public final class ContentClient {
         modBus.addListener(ContentRenderLayers::models);
         modBus.addListener(ContentSeasonTint::resolvers);
         modBus.addListener(ContentSeasonTint::colors);
+        modBus.addListener(EventPriority.LOWEST, ContentClient::derivedBlockColors);
+        modBus.addListener(EventPriority.LOWEST, ContentClient::derivedItemColors);
+        modBus.addListener(ContentClient::derivedLayers);
+    }
+
+    private static void derivedBlockColors(RegisterColorHandlersEvent.Block event) {
+        for (Map.Entry<Block, Block> pair : DerivedBlocks.bases().entrySet()) {
+            BlockColor color = event.getBlockColors().blockColors.get(pair.getValue());
+            if (color != null) { event.register(color, pair.getKey()); }
+        }
+    }
+
+    private static void derivedItemColors(RegisterColorHandlersEvent.Item event) {
+        for (Map.Entry<Block, Block> pair : DerivedBlocks.bases().entrySet()) {
+            Item item = pair.getKey().asItem();
+            Item base = pair.getValue().asItem();
+            if (item == Items.AIR || base == Items.AIR) { continue; }
+            ItemColor color = event.getItemColors().itemColors.get(base);
+            if (color != null) { event.register(color, item); }
+        }
+    }
+
+    @SuppressWarnings("deprecation") private static void derivedLayers(FMLLoadCompleteEvent event) {
+        event.enqueueWork(() -> {
+            for (Map.Entry<Block, Block> pair : DerivedBlocks.bases().entrySet()) {
+                if (pair.getKey() instanceof LeavesBlock) { continue; }
+                ItemBlockRenderTypes.setRenderLayer(pair.getKey(), ItemBlockRenderTypes.getRenderLayers(pair.getValue().defaultBlockState()));
+            }
+        });
     }
 
     private static void bellModels(ModelEvent.RegisterAdditional event) {
@@ -193,11 +233,16 @@ public final class ContentClient {
 
                 @Override @Nonnull public ResourceLocation getFlowingTexture() { return made.def.flowing(); }
 
-                @Override public int getTintColor() { return made.def.tint(); }
+                @Override @Nullable public ResourceLocation getOverlayTexture() { return made.def.overlay(); }
+
+                @Override public int getTintColor() { return FluidOverrides.tint(made.def); }
 
                 @Override public ResourceLocation getRenderOverlayTexture(@Nonnull Minecraft mc) { Boolean drown = made.def.behavior().creatures().drown(); return (drown == null ? made.def.waterMaterial() : drown) ? ResourceLocation.withDefaultNamespace("textures/misc/underwater.png") : null; }
 
-                @Override @Nonnull public Vector3f modifyFogColor(@Nonnull Camera camera, float partialTick, @Nonnull ClientLevel level, int renderDistance, float darkenWorldAmount, @Nonnull Vector3f fluidFogColor) { return new Vector3f(FastColor.ARGB32.red(made.def.color()) / 255.0F, FastColor.ARGB32.green(made.def.color()) / 255.0F, FastColor.ARGB32.blue(made.def.color()) / 255.0F); }
+                @Override @Nonnull public Vector3f modifyFogColor(@Nonnull Camera camera, float partialTick, @Nonnull ClientLevel level, int renderDistance, float darkenWorldAmount, @Nonnull Vector3f fluidFogColor) {
+                    int color = FluidOverrides.color(made.def);
+                    return new Vector3f(FastColor.ARGB32.red(color) / 255.0F, FastColor.ARGB32.green(color) / 255.0F, FastColor.ARGB32.blue(color) / 255.0F);
+                }
 
                 @Override public void modifyFogRender(@Nonnull Camera camera, @Nonnull FogRenderer.FogMode mode, float renderDistance, float partialTick, float nearDistance, float farDistance, @Nonnull FogShape shape) { RenderSystem.setShaderFogStart(0.0F); RenderSystem.setShaderFogEnd(made.def.lavaMaterial() ? 1.25F : 20.0F); }
             }, made.type);

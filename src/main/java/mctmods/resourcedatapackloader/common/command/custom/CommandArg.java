@@ -33,9 +33,9 @@ final class CommandArg {
         this.fallback = fallback;
     }
 
-    ArgumentType<?> brigadier() {
+    ArgumentType<?> brigadier(boolean client) {
         return switch (type) {
-            case PLAYER -> EntityArgument.player();
+            case PLAYER -> client ? StringArgumentType.word() : EntityArgument.player();
             case INT -> IntegerArgumentType.integer();
             case NUMBER -> DoubleArgumentType.doubleArg();
             case TEXT -> StringArgumentType.greedyString();
@@ -46,7 +46,7 @@ final class CommandArg {
     String value(CommandContext<CommandSourceStack> context, boolean given, String usage, boolean forScript) throws CommandSyntaxException {
         if (!given) { return absent(context.getSource(), usage); }
         return switch (type) {
-            case PLAYER -> EntityArgument.getPlayer(context, name).getGameProfile().getName();
+            case PLAYER -> local(context.getSource()) ? StringArgumentType.getString(context, name) : EntityArgument.getPlayer(context, name).getGameProfile().getName();
             case INT -> String.valueOf(IntegerArgumentType.getInteger(context, name));
             case NUMBER -> BigDecimal.valueOf(DoubleArgumentType.getDouble(context, name)).toPlainString();
             default -> clean(StringArgumentType.getString(context, name), usage, forScript);
@@ -56,8 +56,11 @@ final class CommandArg {
     private String absent(CommandSourceStack source, String usage) throws CommandSyntaxException {
         if (!PLAYER.equals(type)) { return fallback; }
         if (source.getEntity() instanceof ServerPlayer player) { return player.getGameProfile().getName(); }
+        if (local(source)) { return source.getTextName(); }
         throw wrong(usage);
     }
+
+    private static boolean local(CommandSourceStack source) { return source.getEntity() != null && source.getEntity().level().isClientSide(); }
 
     private String clean(String value, String usage, boolean forScript) throws CommandSyntaxException {
         if (STRING.equals(type) && value.indexOf(' ') >= 0) { throw wrong(usage); }

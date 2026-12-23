@@ -557,5 +557,22 @@
   "rdpl.command.portalowned": "ディメンション %s には %s 個のポータルがあります（所有者: %s）",
   "death.attack.rdpl.darkness": "%1$s は闇に飲み込まれました",
   "text.betterf3.module.debugtextleft": "RDPL デバッグテキスト（左）",
-  "text.betterf3.module.debugtextright": "RDPL デバッグテキスト（右）"
+  "text.betterf3.module.debugtextright": "RDPL デバッグテキスト（右）",
+  "rdpl.container.tooltip.ender.team": "チームのエンダーストレージを開く",
+  "rdpl.container.tooltip.ender.placer": "設置した人のエンダーストレージを開く",
+  "rdpl.jei.world.item_in_fluid": "液体中のアイテム",
+  "rdpl.jei.world.burn": "燃焼するアイテム",
+  "rdpl.jei.world.explosion": "爆発",
+  "rdpl.jei.world.piston": "ピストンによる押し出し",
+  "rdpl.jei.world.chance": "%s%% の確率",
+  "rdpl.jei.world.ticks": "%s tick",
+  "rdpl.jei.world.max_per_push": "1 回の押し出しで最大 %s 個",
+  "rdpl.jei.world.harvest": "採掘レベル %s 以上",
+  "rdpl.jei.world.conditional": "条件付き",
+  "rdpl.container.tooltip.ender": "自分のエンダーストレージを開きます",
+  "rdpl.container.tooltip.places": "%s として設置",
+  "rdpl.container.tooltip.washes": "%s に洗浄",
+  "rdpl.container.tooltip.uses": "残り使用回数: %s",
+  "rdpl.container.tooltip.bauble": "バウブルスロットに装備（%s）",
+  "rdpl.pack.warnings": "警告が %s 件記録されています。詳しくは rdpl.log を確認してください"
 }

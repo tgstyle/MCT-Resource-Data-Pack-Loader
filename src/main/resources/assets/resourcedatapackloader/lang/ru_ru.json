@@ -557,5 +557,22 @@
   "rdpl.command.portalowned": "В измерении %s порталов игрока: %s — %s",
   "death.attack.rdpl.darkness": "%1$s поглощён тьмой",
   "text.betterf3.module.debugtextleft": "Отладочный текст RDPL (слева)",
-  "text.betterf3.module.debugtextright": "Отладочный текст RDPL (справа)"
+  "text.betterf3.module.debugtextright": "Отладочный текст RDPL (справа)",
+  "rdpl.container.tooltip.ender.team": "Открывает хранилище Края вашей команды",
+  "rdpl.container.tooltip.ender.placer": "Открывает хранилище Края того, кто это поставил",
+  "rdpl.jei.world.item_in_fluid": "Предмет в жидкости",
+  "rdpl.jei.world.burn": "Сгорание предмета",
+  "rdpl.jei.world.explosion": "Взрыв",
+  "rdpl.jei.world.piston": "Толчок поршнем",
+  "rdpl.jei.world.chance": "Шанс %s%%",
+  "rdpl.jei.world.ticks": "%s тиков",
+  "rdpl.jei.world.max_per_push": "До %s за толчок",
+  "rdpl.jei.world.harvest": "Уровень добычи %s и выше",
+  "rdpl.jei.world.conditional": "Условное",
+  "rdpl.container.tooltip.ender": "Открывает ваше хранилище Края",
+  "rdpl.container.tooltip.places": "Ставится как %s",
+  "rdpl.container.tooltip.washes": "Отмывается в %s",
+  "rdpl.container.tooltip.uses": "Осталось использований: %s",
+  "rdpl.container.tooltip.bauble": "Надевается в слот украшений (%s)",
+  "rdpl.pack.warnings": "Предупреждений в логе: %s, подробности смотрите в rdpl.log"
 }

@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.CommonHooks;
 
-public final class ContentVineBlock extends VineBlock {
+public class ContentVineBlock extends VineBlock {
     private final BlockDef def;
     private final GrowthDef growth;
 

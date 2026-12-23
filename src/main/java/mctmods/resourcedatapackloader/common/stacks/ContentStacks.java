@@ -21,7 +21,11 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public final class ContentStacks {
+    @Nullable private static volatile HolderLookup.Provider loading;
+
     private ContentStacks() {}
+
+    public static void provide(HolderLookup.Provider provider) { loading = provider; }
 
     public static ItemStack parse(ResourceLocation key, String value, int count) { return parse(key, value, count, ""); }
 
@@ -38,7 +42,8 @@ public final class ContentStacks {
 
     public static ItemStack tagged(ItemStack stack, CompoundTag tag) {
         if (tag.isEmpty()) { return stack; }
-        ItemStack fixed = ItemStack.parseOptional(registries(), CrossStacks.up(id(stack.getItem()), tag));
+        HolderLookup.Provider held = loading;
+        ItemStack fixed = ItemStack.parseOptional(held != null && ServerLifecycleHooks.getCurrentServer() == null ? held : registries(), CrossStacks.up(id(stack.getItem()), tag));
         if (fixed.isEmpty()) {
             ContentLog.LOGGER.error("The item nbt {} on {} did not convert to item components, so it is ignored", tag, id(stack.getItem()));
             return stack;

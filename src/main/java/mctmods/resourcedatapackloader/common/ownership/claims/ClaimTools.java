@@ -53,7 +53,7 @@ public final class ClaimTools {
         if (!(event.getPlayer() instanceof ServerPlayer player)) { return; }
         if (ClaimSettings.protectBreak() && !ClaimOwners.passes(player, anchor.h)) {
             event.setCanceled(true);
-            ClaimMessages.deny(player, anchor.h);
+            ClaimMessages.deny(player, anchor.h, event.getPos());
             return;
         }
         say(player, ClaimActions.Result.yes(BLOCK_RELEASED, dissolve(index, anchor.id)));

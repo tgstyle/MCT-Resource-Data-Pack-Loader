@@ -113,6 +113,26 @@ public final class BlockDrops extends LootModifier {
 
     private record Drop(ItemStack item, boolean experience, AmountDef count, float chance, int fortune, String silkTouch) {}
 
+    public interface DropSink {
+        void accept(ItemStack item, String block, float chance);
+    }
+
+    public static void eachDrop(DropSink sink) {
+        if (Config.data.blockDropsOff()) { return; }
+        if (GENERATION.stale()) { reload(); }
+        for (Map.Entry<Block, List<Rule>> entry : BY_BLOCK.entrySet()) {
+            String block = BuiltInRegistries.BLOCK.getKey(entry.getKey()).toString();
+            for (Rule rule : entry.getValue()) { eachDrop(rule, block, sink); }
+        }
+        for (TagRule tag : BY_TAG) { eachDrop(tag.rule(), "a tagged block", sink); }
+    }
+
+    private static void eachDrop(Rule rule, String block, DropSink sink) {
+        for (Drop drop : rule.drops()) {
+            if (!drop.experience() && !drop.item().isEmpty()) { sink.accept(drop.item(), block, drop.chance()); }
+        }
+    }
+
     private static void reload() {
         int[] count = new int[1];
         GENERATION.load(!Config.data.blockDropsOff(), () -> {

@@ -16,7 +16,9 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 public final class WeightEnforce {
     private static final String TOO_HEAVY = "rdpl.weight.too_heavy";
@@ -74,6 +76,14 @@ public final class WeightEnforce {
     public static void endClick(Player player) {
         if (!(player instanceof ServerPlayer)) { return; }
         clicked = null;
+    }
+
+    public static void refuseToss(ItemTossEvent event) {
+        Player player = event.getPlayer();
+        event.setCanceled(true);
+        ItemHandlerHelper.giveItemToPlayer(player, event.getEntity().getItem());
+        if (!(player instanceof ServerPlayer) || player instanceof FakePlayer || clicked != null) { return; }
+        player.containerMenu.sendAllDataToRemote();
     }
 
     public static boolean refusesTake(Slot slot, Player player) {

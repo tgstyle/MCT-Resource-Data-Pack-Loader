@@ -23,7 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.LodestoneTracker;
 import net.minecraft.world.level.Level;
 
-public final class ContentLocatorItem extends Item {
+public class ContentLocatorItem extends Item {
     private final ItemDef def;
 
     public ContentLocatorItem(ItemDef def, Properties properties) {

@@ -8,6 +8,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.StackModifiers;
 import mctmods.resourcedatapackloader.common.util.ContentEffects;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.world.DayPhase;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -133,7 +134,7 @@ public final class ContentEnchantments {
             ResourceLocation id = ResourceLocation.tryParse(named);
             if (id != null) { incompatible.add(id.toString()); }
         }
-        ENCHANTMENTS.put(key, new EnchantmentDef(key,
+        LastWins.put(ENCHANTMENTS, "Enchantment", key, new EnchantmentDef(key,
                 Json.getString(json, "name", "enchantment." + key.getNamespace() + "." + key.getPath()),
                 maxLevel,
                 Json.choice(json, "rarity", "common", key, RARITIES),

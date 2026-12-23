@@ -13,6 +13,7 @@ import mctmods.resourcedatapackloader.common.raids.base.BaseLedger;
 import mctmods.resourcedatapackloader.common.raids.base.BaseSignals;
 import mctmods.resourcedatapackloader.common.rules.ContentRaidSwitch;
 import mctmods.resourcedatapackloader.common.util.ContentEffects;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.world.PosTags;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -39,6 +40,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -73,7 +75,7 @@ public final class ContentRaids {
         OMENS.clear();
         Json.eachFile(PackManager.RAIDS, "raid file", (key, contents) -> {
             RaidDef def = ContentParserGames.raidFile(key, contents);
-            if (def != null) { DEFS.put(key, def); }
+            if (def != null) { LastWins.put(DEFS, "Raid file", key, def); }
         });
         int largest = 0;
         for (RaidDef def : DEFS.values()) {
@@ -189,7 +191,13 @@ public final class ContentRaids {
     private static boolean raider(@Nullable Entity entity) { return entity != null && !entity.level().isClientSide() && entity.getPersistentData().contains(ActiveRaid.RAIDER); }
 
     public static void onJoin(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide() || DEFS.isEmpty() || !(event.getEntity() instanceof PathfinderMob raider) || !raider.getPersistentData().contains(ActiveRaid.RAIDER)) { return; }
+        Entity entity = event.getEntity();
+        if (event.getLevel().isClientSide() || DEFS.isEmpty() || !entity.getPersistentData().contains(ActiveRaid.RAIDER)) { return; }
+        if (!(entity instanceof PathfinderMob raider)) {
+            ContentLog.LOGGER.error("Raid mob {} is not a walking creature, so it cannot march or fight with the raid and is dropped from it", EntityType.getKey(entity.getType()));
+            entity.getPersistentData().remove(ActiveRaid.RAIDER);
+            return;
+        }
         CompoundTag tag = raider.getPersistentData();
         ActiveRaid raid = RaidStorage.get((ServerLevel) event.getLevel()).raidOf(PosTags.read(tag.getCompound(ActiveRaid.RAIDER)));
         if (raid == null) {

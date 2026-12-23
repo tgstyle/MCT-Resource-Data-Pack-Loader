@@ -19,6 +19,7 @@ import mctmods.resourcedatapackloader.common.entities.spawning.ContentEntitySpaw
 import mctmods.resourcedatapackloader.common.exposures.ContentExposures;
 import mctmods.resourcedatapackloader.common.generated.ContentGenerated;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
+import mctmods.resourcedatapackloader.common.items.MovedTabs;
 import mctmods.resourcedatapackloader.common.items.derived.DerivedBlocks;
 import mctmods.resourcedatapackloader.common.items.derived.DerivedItems;
 import mctmods.resourcedatapackloader.common.ownership.OwnedBlocksStore;
@@ -100,7 +101,9 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -118,6 +121,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 public final class ContentEvents {
+    private static final Set<ResourceLocation> OWN_TABS = new HashSet<>();
+
     private ContentEvents() {}
 
     private static ResourceLocation id(String path) { return ResourceDataPackLoader.id(path); }
@@ -320,16 +325,26 @@ public final class ContentEvents {
             count++;
         }
         Set<ResourceLocation> undeclared = new LinkedHashSet<>();
-        for (ContentRegistry.ItemEntry entry : ContentRegistry.items()) {
-            ResourceLocation named = entry.tab().isEmpty() ? null : ResourceLocation.tryParse(entry.tab());
-            if (named == null || "minecraft".equals(named.getNamespace()) || declared(entry.tab()) || BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(named)) { continue; }
-            undeclared.add(named);
-        }
+        for (ContentRegistry.ItemEntry entry : ContentRegistry.items()) { undeclared(undeclared, entry.tab()); }
+        for (String label : ContentEntityTypes.eggTabs().values()) { undeclared(undeclared, label); }
+        for (ResourceLocation moved : MovedTabs.named()) { undeclared(undeclared, moved.toString()); }
         for (ResourceLocation named : undeclared) {
             helper.register(ResourceKey.create(Registries.CREATIVE_MODE_TAB, named), tab(named, named, ""));
             count++;
         }
         if (count > 0) { Summary.info("content.tabs", "Registered " + count + " creative tab(s) from packs"); }
+    }
+
+    private static void undeclared(Set<ResourceLocation> found, String label) {
+        ResourceLocation named = label.isEmpty() ? null : ResourceLocation.tryParse(label);
+        if (named == null || "minecraft".equals(named.getNamespace()) || declared(label) || BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(named)) { return; }
+        found.add(named);
+    }
+
+    private static void eggs(ResourceLocation tab, Consumer<ItemStack> out) {
+        ContentEntityTypes.eggTabs().forEach((egg, label) -> {
+            if (tab.equals(ResourceLocation.tryParse(label))) { out.accept(new ItemStack(egg)); }
+        });
     }
 
     private static boolean declared(String label) {
@@ -338,6 +353,7 @@ public final class ContentEvents {
     }
 
     private static CreativeModeTab tab(ResourceLocation id, ResourceLocation source, String declared) {
+        OWN_TABS.add(id);
         return CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup." + id.getNamespace() + "." + id.getPath().replace('/', '.')))
                 .icon(() -> icon(id, source, declared))
@@ -348,6 +364,7 @@ public final class ContentEvents {
                             CompressedOrder.layers(entry.item(), out::accept);
                         }
                     }
+                    eggs(id, out::accept);
                 })
                 .build();
     }
@@ -366,15 +383,22 @@ public final class ContentEvents {
         for (ContentRegistry.ItemEntry entry : ContentRegistry.items()) {
             if (id.equals(ResourceLocation.tryParse(entry.tab()))) { return new ItemStack(entry.item()); }
         }
-        return new ItemStack(Blocks.STONE);
+        for (Map.Entry<Item, String> egg : ContentEntityTypes.eggTabs().entrySet()) {
+            if (id.equals(ResourceLocation.tryParse(egg.getValue()))) { return new ItemStack(egg.getKey()); }
+        }
+        Item moved = MovedTabs.first(id);
+        return new ItemStack(moved == null ? Blocks.STONE.asItem() : moved);
     }
 
     public static void onBuildTab(BuildCreativeModeTabContentsEvent event) {
         ResourceLocation tab = event.getTabKey().location();
-        if (declared(tab.toString())) { return; }
-        for (ContentRegistry.ItemEntry entry : ContentRegistry.items()) {
-            if (tab.equals(ResourceLocation.tryParse(entry.tab()))) { show(entry.item(), event::accept); }
+        if (!OWN_TABS.contains(tab)) {
+            for (ContentRegistry.ItemEntry entry : ContentRegistry.items()) {
+                if (tab.equals(ResourceLocation.tryParse(entry.tab()))) { show(entry.item(), event::accept); }
+            }
+            eggs(tab, event::accept);
+            CompressedOrder.arrange(event);
         }
-        CompressedOrder.arrange(event);
+        MovedTabs.onBuildTab(event);
     }
 }

@@ -21,7 +21,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.util.TriState;
 
-public final class ContentFallingBlock extends FallingBlock {
+public class ContentFallingBlock extends FallingBlock {
     private final BlockDef def;
     @Nullable private final VoxelShape shape;
 

@@ -2,6 +2,8 @@ package mctmods.resourcedatapackloader.common.stages;
 
 import mctmods.resourcedatapackloader.common.clientevents.ClientEvents;
 import mctmods.resourcedatapackloader.common.hud.HudFiles;
+import mctmods.resourcedatapackloader.common.keybinds.Keybinds;
+import mctmods.resourcedatapackloader.common.tooltips.ContentTooltips;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 
@@ -10,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 public final class StageSync {
@@ -19,8 +22,10 @@ public final class StageSync {
 
     public static void onTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 0) { return; }
-        if (HudFiles.needsStages() || ClientEvents.needsStages()) { send(player); }
+        if (HudFiles.needsStages() || ClientEvents.needsStages() || ContentTooltips.needsStages() || Keybinds.needsStages()) { send(player); }
     }
+
+    public static void onClone(PlayerEvent.Clone event) { Stages.carryTags(event.getOriginal(), event.getEntity()); }
 
     private static void send(ServerPlayer player) {
         Set<String> now = Stages.all(player);

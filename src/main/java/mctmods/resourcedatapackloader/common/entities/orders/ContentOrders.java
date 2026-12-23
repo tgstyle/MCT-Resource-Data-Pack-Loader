@@ -8,6 +8,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.villages.OrderDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.Nbts;
 import mctmods.resourcedatapackloader.common.util.entity.Scores;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
@@ -112,7 +113,7 @@ public final class ContentOrders {
             String name = key + "#" + i;
             OrderDef def = list.get(i).isJsonObject() ? order(key, name, list.get(i).getAsJsonObject()) : null;
             if (def == null) { continue; }
-            DEFS.put(name, def);
+            LastWins.put(DEFS, "Order", name, def);
             for (String taker : def.takers()) { anyGrouped |= grouped(taker); }
         }
     }

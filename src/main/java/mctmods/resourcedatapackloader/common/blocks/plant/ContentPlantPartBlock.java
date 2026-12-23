@@ -9,11 +9,8 @@ import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 
 import com.mojang.serialization.MapCodec;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
@@ -33,29 +30,27 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public final class ContentPlantPartBlock extends Block implements IContentBlock, BonemealableBlock {
+public class ContentPlantPartBlock extends Block implements IContentBlock, BonemealableBlock {
     public static final IntegerProperty AGE = BlockStateProperties.AGE_7;
     private static final VoxelShape SHAPE = Block.box(2.0D, 0.0D, 2.0D, 14.0D, 16.0D, 14.0D);
     private static final ThreadLocal<Boolean> PENDING = new ThreadLocal<>();
     private final BlockDef def;
-    private final ResourceLocation baseId;
     private final int part;
     private final boolean crop;
 
-    public static ContentPlantPartBlock crop(BlockDef def, ResourceLocation baseId, int part, Properties properties) { return create(def, baseId, part, properties, true); }
+    public static ContentPlantPartBlock crop(BlockDef def, int part, Properties properties) { return create(def, part, properties, true); }
 
-    public static ContentPlantPartBlock flower(BlockDef def, ResourceLocation baseId, int part, Properties properties) { return create(def, baseId, part, properties, false); }
+    public static ContentPlantPartBlock flower(BlockDef def, int part, Properties properties) { return create(def, part, properties, false); }
 
-    private static ContentPlantPartBlock create(BlockDef def, ResourceLocation baseId, int part, Properties properties, boolean crop) {
+    private static ContentPlantPartBlock create(BlockDef def, int part, Properties properties, boolean crop) {
         PENDING.set(crop);
-        try { return new ContentPlantPartBlock(def, baseId, part, properties, crop); }
+        try { return new ContentPlantPartBlock(def, part, properties, crop); }
         finally { PENDING.remove(); }
     }
 
-    private ContentPlantPartBlock(BlockDef def, ResourceLocation baseId, int part, Properties properties, boolean crop) {
+    private ContentPlantPartBlock(BlockDef def, int part, Properties properties, boolean crop) {
         super(properties.noOcclusion());
         this.def = def;
-        this.baseId = baseId;
         this.part = part;
         this.crop = crop;
         registerDefaultState(crop ? stateDefinition.any().setValue(AGE, 0) : stateDefinition.any());
@@ -79,7 +74,7 @@ public final class ContentPlantPartBlock extends Block implements IContentBlock,
     @Override @Nonnull protected VoxelShape getCollisionShape(@Nonnull BlockState state, @Nonnull BlockGetter level, @Nonnull BlockPos pos, @Nonnull CollisionContext context) { return Shapes.empty(); }
 
     @Override protected boolean canSurvive(@Nonnull BlockState state, @Nonnull LevelReader level, @Nonnull BlockPos pos) {
-        Block base = base();
+        Block base = TallPlants.baseBlockOf(this);
         if (base == null) { return false; }
         Block below = level.getBlockState(pos.below()).getBlock();
         return below == (part == 1 ? base : TallPlants.partBlock(base, part - 1));
@@ -93,7 +88,7 @@ public final class ContentPlantPartBlock extends Block implements IContentBlock,
     @Override protected void tick(@Nonnull BlockState state, @Nonnull ServerLevel level, @Nonnull BlockPos pos, @Nonnull RandomSource random) { if (!state.canSurvive(level, pos)) { level.destroyBlock(pos, true); } }
 
     @Override @Nonnull public ItemStack getCloneItemStack(@Nonnull BlockState state, @Nonnull HitResult target, @Nonnull LevelReader level, @Nonnull BlockPos pos, @Nonnull Player player) {
-        Block base = base();
+        Block base = TallPlants.baseBlockOf(this);
         if (base == null) { return ItemStack.EMPTY; }
         if (crop) { return base instanceof ContentCropBlock cropBlock ? new ItemStack(cropBlock.seed()) : ItemStack.EMPTY; }
         return new ItemStack(base);
@@ -139,6 +134,4 @@ public final class ContentPlantPartBlock extends Block implements IContentBlock,
         BlockState baseState = level.getBlockState(basePos);
         if (baseState.getBlock() instanceof BonemealableBlock growable) { growable.performBonemeal(level, random, basePos, baseState); }
     }
-
-    @Nullable private Block base() { return BuiltInRegistries.BLOCK.getOptional(baseId).orElse(null); }
 }

@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.items.derived;
 
+import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.DerivedBlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.DerivedDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
@@ -28,6 +30,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 public final class DerivedBlocks {
@@ -97,6 +101,21 @@ public final class DerivedBlocks {
         }
     }
 
+    public static void blockEntities(BlockEntityTypeAddBlocksEvent event) {
+        if (BASES.isEmpty()) { return; }
+        for (BlockEntityType<?> type : BuiltInRegistries.BLOCK_ENTITY_TYPE) { event.modify(type, sharing(type)); }
+    }
+
+    private static Block[] sharing(BlockEntityType<?> type) {
+        List<Block> found = new ArrayList<>();
+        for (Block made : BASES.keySet()) {
+            Block root = made;
+            while (BASES.containsKey(root)) { root = BASES.get(root); }
+            if (type.isValid(root.defaultBlockState())) { found.add(made); }
+        }
+        return found.toArray(Block[]::new);
+    }
+
     private static void item(ResourceLocation key, Block block, RegisterEvent.RegisterHelper<Item> helper) {
         Block base = BASES.get(block);
         Item baseItem = base == null ? Items.AIR : base.asItem();
@@ -138,6 +157,10 @@ public final class DerivedBlocks {
         if (base == null || base == Blocks.AIR) {
             DerivedLog.skip(key, "is based on {}, which nothing registers", derived.base());
             return;
+        }
+        if (base instanceof IContentBlock content) {
+            BlockDef baseDef = content.getDef();
+            if (baseDef.container() != null || baseDef.detector() != null) { ContentLog.LOGGER.warn("Derived block {} is based on {}, a {} block; the copy shares its behavior, but the base keeps the container link and a detector copy fires the base detector name", key, derived.base(), baseDef.container() != null ? "container" : "detector"); }
         }
         List<ItemClassMaker.Override> overrides = ItemOverrides.plan(base.getClass(), key, returns(derived, key), derived.calls(), base);
         Class<?> type = ItemOverrides.makeStored(base.getClass(), key, overrides);

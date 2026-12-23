@@ -44,7 +44,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 
-public final class ContentPortwayBlock extends ContentBlock implements EntityBlock {
+public class ContentPortwayBlock extends ContentBlock implements EntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
     private static final ThreadLocal<PortwayDef> PENDING = new ThreadLocal<>();

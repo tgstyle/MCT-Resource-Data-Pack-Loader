@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.Event;
@@ -19,12 +20,14 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class ModEventTable<T> {
     private static final String FORGE_BUS = "forge";
     private final String kind;
+    private final Function<T, EventPriority> priority;
     private final BiConsumer<List<T>, Event> handler;
     private final Map<Class<?>, List<Entry<T>>> byClass = new ConcurrentHashMap<>();
-    private final Map<Class<?>, Consumer<?>> listeners = new ConcurrentHashMap<>();
+    private final Map<Slot, Consumer<?>> listeners = new ConcurrentHashMap<>();
 
-    public ModEventTable(String kind, BiConsumer<List<T>, Event> handler) {
+    public ModEventTable(String kind, Function<T, EventPriority> priority, BiConsumer<List<T>, Event> handler) {
         this.kind = kind;
+        this.priority = priority;
         this.handler = handler;
     }
 
@@ -64,7 +67,7 @@ public final class ModEventTable<T> {
         }
         boolean heard = false;
         for (Class<? extends Event> target : targets(found.asSubclass(Event.class))) {
-            if (unheard(target)) { continue; }
+            if (unheard(target, priority.apply(def))) { continue; }
             byClass.computeIfAbsent(target, key -> new ArrayList<>()).add(new Entry<>(def, subclasses));
             heard = true;
         }
@@ -84,28 +87,31 @@ public final class ModEventTable<T> {
         return all;
     }
 
-    private <E extends Event> boolean unheard(Class<E> type) {
-        if (listeners.containsKey(type)) { return false; }
-        Consumer<E> listener = event -> onAny(type, event);
+    private <E extends Event> boolean unheard(Class<E> type, EventPriority at) {
+        Slot slot = new Slot(type, at);
+        if (listeners.containsKey(slot)) { return false; }
+        Consumer<E> listener = event -> onAny(slot, event);
         try {
-            NeoForge.EVENT_BUS.addListener(EventPriority.LOW, false, type, listener);
+            NeoForge.EVENT_BUS.addListener(at, false, type, listener);
         } catch (IllegalArgumentException e) {
             return true;
         }
-        listeners.put(type, listener);
+        listeners.put(slot, listener);
         return false;
     }
 
-    private void onAny(Class<?> type, Event event) {
-        List<Entry<T>> named = byClass.get(type);
+    private void onAny(Slot slot, Event event) {
+        List<Entry<T>> named = byClass.get(slot.type);
         if (named == null) { return; }
-        boolean exact = event.getClass() == type;
+        boolean exact = event.getClass() == slot.type;
         List<T> entries = new ArrayList<>();
         for (Entry<T> entry : named) {
-            if (exact || entry.subclasses) { entries.add(entry.def); }
+            if ((exact || entry.subclasses) && priority.apply(entry.def) == slot.at) { entries.add(entry.def); }
         }
         if (!entries.isEmpty()) { handler.accept(entries, event); }
     }
 
     private record Entry<T>(T def, boolean subclasses) {}
+
+    private record Slot(Class<?> type, EventPriority at) {}
 }

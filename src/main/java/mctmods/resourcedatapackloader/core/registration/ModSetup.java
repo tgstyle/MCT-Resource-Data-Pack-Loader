@@ -98,6 +98,7 @@ import mctmods.resourcedatapackloader.common.items.ItemModifiers;
 import mctmods.resourcedatapackloader.common.items.ItemNeeds;
 import mctmods.resourcedatapackloader.common.items.ItemWorldConversions;
 import mctmods.resourcedatapackloader.common.items.StartingItems;
+import mctmods.resourcedatapackloader.common.items.derived.DerivedBlocks;
 import mctmods.resourcedatapackloader.common.items.derived.DerivedUse;
 import mctmods.resourcedatapackloader.common.items.derived.ComponentPatch;
 import mctmods.resourcedatapackloader.common.leafdecay.ContentLeafDecay;
@@ -123,6 +124,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentServer;
 import mctmods.resourcedatapackloader.common.pack.loading.PackFinder;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.pack.loading.RestartWatch;
 import mctmods.resourcedatapackloader.common.portals.ContentPortalFrames;
 import mctmods.resourcedatapackloader.common.portals.ContentPortals;
 import mctmods.resourcedatapackloader.common.portals.PortalEvents;
@@ -216,6 +218,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent;
+import net.neoforged.neoforge.event.level.PistonEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
@@ -227,6 +230,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public class ModSetup {
     public static void construct(IEventBus modBus, ModContainer container) {
         Lang.load();
+        PackErrors.install();
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         ContentLog.LOGGER.setDebug(Config.worldgen.worldgenDebug());
         PackFinder.ensureScanned();
@@ -256,7 +260,8 @@ public class ModSetup {
         modBus.addListener(EventPriority.LOWEST, ScriptRegistries::onRegister);
         modBus.addListener(ComponentPatch::onModify);
         modBus.addListener(ContentEvents::onBuildTab);
-        NeoForge.EVENT_BUS.addListener(RegisterBrewingRecipesEvent.class, event -> {
+        modBus.addListener(DerivedBlocks::blockEntities);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, RegisterBrewingRecipesEvent.class, event -> {
             ContentPotions.registerContainers(event.getBuilder());
             BrewingRecipes.apply(event.getBuilder());
         });
@@ -271,6 +276,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(ContentTeams::onLogin);
         NeoForge.EVENT_BUS.addListener(StartingItems::onLogin);
         NeoForge.EVENT_BUS.addListener(ExplosionConversions::onDetonate);
+        NeoForge.EVENT_BUS.addListener((PistonEvent.Pre move) -> { if (!move.getLevel().isClientSide()) { PistonConversions.beginMove(); } });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre tick) -> ItemWorldConversions.load());
         NeoForge.EVENT_BUS.addListener(ItemWorldConversions::onEntityTick);
         NeoForge.EVENT_BUS.addListener(ItemWorldConversions::onInvulnerability);
@@ -278,6 +284,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(ContentTeams::onLogout);
         NeoForge.EVENT_BUS.addListener(PlayerLogout::onLogout);
         NeoForge.EVENT_BUS.addListener(StageSync::onTick);
+        NeoForge.EVENT_BUS.addListener(StageSync::onClone);
         NeoForge.EVENT_BUS.addListener(ContentTeams::onServerTick);
         NeoForge.EVENT_BUS.addListener(PackOptionsWorld::onLogin);
         NeoForge.EVENT_BUS.addListener(PackOptionsWorld::onLevelSave);
@@ -374,6 +381,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(ContentBoards::onServerStarted);
         NeoForge.EVENT_BUS.addListener(ContentEnvironments::onServerStarted);
         NeoForge.EVENT_BUS.addListener(ContentEnvironments::onLogin);
+        NeoForge.EVENT_BUS.addListener(ContentEnvironments::onServerTick);
         NeoForge.EVENT_BUS.addListener(ContentSeasons::onServerTick);
         NeoForge.EVENT_BUS.addListener(ContentSeasonSnow::onLevelTick);
         NeoForge.EVENT_BUS.addListener(ContentBoards::onTick);
@@ -520,9 +528,8 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(CardEvents::onUseItem);
         NeoForge.EVENT_BUS.addListener(CardEvents::onUseBlock);
         NeoForge.EVENT_BUS.addListener(CardEvents::onSmelt);
-        NeoForge.EVENT_BUS.addListener(CardEvents::onToss);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CardEvents::onToss);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, DialogEvents::onInteract);
-        PackErrors.install();
         NeoForge.EVENT_BUS.addListener(PackErrors::onTick);
         NeoForge.EVENT_BUS.addListener(CardScan::onTick);
         NeoForge.EVENT_BUS.addListener(FireworkBursts::onTick);
@@ -706,7 +713,7 @@ public class ModSetup {
 
     private static void onAddReloadListeners(AddReloadListenerEvent event) { RecipeTransfer.attach(event.getServerResources().getRecipeManager(), event.getRegistryAccess()); event.addListener((barrier, manager, profiler, profiler2, executor, executor2) -> { WeightStacks.release(); return barrier.wait(Unit.INSTANCE).thenRunAsync(() -> { if (event.getServerResources().getRecipeManager() instanceof IRecipeFilter filter) { RecipeLoading.afterReload(filter); } }, executor2); }); }
 
-    private static void onTagsUpdated(TagsUpdatedEvent event) { if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) { RecipeLoading.onTagsBound(); RecipeTransfer.apply(); CraftRules.apply(); VanillaFluidRules.tagsUpdated(); ContentWeights.load(); } }
+    private static void onTagsUpdated(TagsUpdatedEvent event) { if (event.shouldUpdateStaticData()) { ContentOverrides.tagsUpdated(); } if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) { RecipeLoading.onTagsBound(event.getRegistryAccess()); RecipeTransfer.apply(); CraftRules.apply(); VanillaFluidRules.tagsUpdated(); ContentWeights.load(); } }
 
     private static void onAddPackFinders(AddPackFindersEvent event) {
         event.addRepositorySource(new PackFinder(event.getPackType()));
@@ -722,6 +729,7 @@ public class ModSetup {
         Path root = PackManager.get().getRoot();
         if (root == null) { return; }
         PackManager.get().scan(root);
+        RestartWatch.snapshot();
         PackManager.get().report();
         ContentWorldTemplates.load();
         LangGates.logActive();
@@ -755,6 +763,7 @@ public class ModSetup {
         ContentHearts.load();
         CardRules.load();
         CraftRules.checkCards();
+        RecipeLocks.checkCards();
         ContentDialogs.load();
         CommandGuards.load();
         ZoneRules.load();

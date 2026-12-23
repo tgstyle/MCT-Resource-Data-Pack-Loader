@@ -3,7 +3,6 @@ package mctmods.resourcedatapackloader.common.itemlocks;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 import mctmods.resourcedatapackloader.common.util.PlayerValueSync;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
-import mctmods.resourcedatapackloader.core.network.StringListCodec;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.List;
@@ -46,9 +45,8 @@ public final class ItemLockSync {
     }
 
     private static void sendRecipes(ServerPlayer player, Set<String> barred) {
-        if (barred.size() > StringListCodec.MOST) { ContentLog.LOGGER.error("{} is barred from {} recipes, more than the {} a player can be told, so the rest stay shown in JEI", player.getName().getString(), barred.size(), StringListCodec.MOST); }
         boolean sent = RDPLNetwork.sendRecipeLocks(player, barred);
-        ContentLog.LOGGER.debug("recipe locks: {} barred from {} recipe(s), {}", player.getName().getString(), barred.size(), sent ? "sent" : "not reachable");
+        ContentLog.LOGGER.debug("recipe locks: {} barred from {} recipe(s), {}", player.getName().getString(), barred.stream().filter(entry -> !RecipeLocks.marksOutput(entry)).count(), sent ? "sent" : "not reachable");
     }
 
     private static void send(ServerPlayer player, Set<String> open) {

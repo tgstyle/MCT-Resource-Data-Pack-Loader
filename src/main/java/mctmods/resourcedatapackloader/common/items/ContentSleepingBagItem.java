@@ -9,7 +9,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 
-public final class ContentSleepingBagItem extends Item {
+public class ContentSleepingBagItem extends Item {
     private final ItemDef def;
 
     public ContentSleepingBagItem(ItemDef def, Properties properties) {

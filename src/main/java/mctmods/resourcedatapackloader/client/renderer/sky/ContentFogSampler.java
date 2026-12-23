@@ -40,6 +40,7 @@ public final class ContentFogSampler {
     @Nullable private static Vec3 target;
     @Nullable private static Vec3 current;
     @Nullable private static ResourceKey<Level> sampledIn;
+    private static Vec3 shown = new Vec3(1.0D, 1.0D, 1.0D);
 
     private ContentFogSampler() {}
 
@@ -127,10 +128,21 @@ public final class ContentFogSampler {
         return sky.scale(1.0D - weight).add(ground.scale(weight));
     }
 
-    public static void onFog(ViewportEvent.RenderFog event) {
-        DimensionDef def = ContentDimensions.def(Minecraft.getInstance().level);
+    private static float density(@Nullable ClientLevel level, @Nullable DimensionDef def, @Nullable SkyLookDef look) { return ContentWindowLook.fogDensity(level, def, look == null ? 0.0F : look.fogDensity()); }
+
+    public static float skyDim(@Nullable ClientLevel level) {
+        DimensionDef def = ContentDimensions.def(level);
         SkyLookDef look = def == null ? null : def.look();
-        float density = ContentWindowLook.fogDensity(def, ContentEnvironmentFade.density(look == null ? 0.0F : look.fogDensity()));
+        if (look == null || look.fogDimsSky() <= 0.0F) { return 0.0F; }
+        return look.fogDimsSky() * Mth.clamp(density(level, def, look), 0.0F, 1.0F);
+    }
+
+    public static Vec3 shownFog() { return shown; }
+
+    public static void onFog(ViewportEvent.RenderFog event) {
+        ClientLevel level = Minecraft.getInstance().level;
+        DimensionDef def = ContentDimensions.def(level);
+        float density = density(level, def, def == null ? null : def.look());
         if ((density <= 0.0F && (def == null || !def.showFog() || event.getMode() == FogRenderer.FogMode.FOG_SKY)) || event.getType() != FogType.NONE) { return; }
         if (event.getCamera().getEntity() instanceof LivingEntity living && (living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS))) { return; }
         if (density > 0.0F) {
@@ -151,7 +163,7 @@ public final class ContentFogSampler {
     public static void onFogColor(ViewportEvent.ComputeFogColor event) {
         Level level = Minecraft.getInstance().level;
         Vec3 own = new Vec3(event.getRed(), event.getGreen(), event.getBlue());
-        Vec3 shown = tintsFog(level) ? vision(level, event.getCamera().getEntity(), (float) event.getPartialTick(), own) : own;
+        shown = tintsFog(level) ? vision(level, event.getCamera().getEntity(), (float) event.getPartialTick(), own) : own;
         event.setRed((float) shown.x);
         event.setGreen((float) shown.y);
         event.setBlue((float) shown.z);

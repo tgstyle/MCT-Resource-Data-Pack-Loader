@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.MobCategory;
 
 public final class EntityTypeDef {
     public static final String LIVING = "living";
@@ -26,6 +27,9 @@ public final class EntityTypeDef {
     @Nullable public ResourceLocation model;
     @Nullable public ResourceLocation animations;
     public Map<String, String> animationStates = Map.of();
+    public String heldBone = "";
+    public String headBone = "";
+    public float babyScale = 1.0F;
     public String item = "";
     public int lifespan;
     public float damage = 2.0F;
@@ -49,10 +53,13 @@ public final class EntityTypeDef {
     public String arrowItem = "";
     public boolean pickup;
     public boolean brain;
+    @Nullable public MobCategory creatureType;
 
     public EntityTypeDef(String kind) { this.kind = kind; }
 
     public ResourceLocation base() { return modelBase != null ? modelBase : ResourceLocation.fromNamespaceAndPath("rdpl", kind); }
+
+    public boolean sharesModelBase(EntityTypeDef other) { return modelBase != null && modelBase.equals(other.modelBase); }
 
     public boolean living() { return LIVING.equals(kind) || MOB.equals(kind) || ANIMAL.equals(kind); }
 

@@ -10,9 +10,11 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -33,9 +35,9 @@ final class DerivedBlockAssets {
             ResourceLocation base = BuiltInRegistries.BLOCK.getKey(entry.getValue());
             try { blockstate(key, base); }
             catch (RuntimeException ex) { ContentLog.LOGGER.error("Could not generate the blockstate for derived block {}", key, ex); }
-            if (!BuiltInRegistries.ITEM.containsKey(key)) { continue; }
-            itemModel(key, base);
-            if (entry.getKey().getLootTable().location().equals(key.withPrefix("blocks/"))) { loot(key, base, BuiltInRegistries.ITEM.getKey(entry.getValue().asItem())); }
+            boolean item = BuiltInRegistries.ITEM.containsKey(key);
+            if (item) { itemModel(key, base); }
+            if (entry.getKey().getLootTable().location().equals(key.withPrefix("blocks/"))) { loot(key, base, item ? BuiltInRegistries.ITEM.getKey(entry.getValue().asItem()) : null); }
         }
     }
 
@@ -58,31 +60,39 @@ final class DerivedBlockAssets {
         else { ContentGenerated.asset(key.getNamespace(), path, Json.obj("parent", base.getNamespace() + ":block/" + base.getPath())); }
     }
 
-    private static JsonElement renamed(JsonElement element, String from, String to) {
+    private static JsonElement renamed(JsonElement element, String from, String to, boolean item) {
         if (element.isJsonObject()) {
             JsonObject copy = new JsonObject();
-            for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) { copy.add(entry.getKey(), renamed(entry.getValue(), from, to)); }
+            boolean named = !item && itemEntry(element.getAsJsonObject());
+            for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) { copy.add(entry.getKey(), named && "name".equals(entry.getKey()) ? entry.getValue() : renamed(entry.getValue(), from, to, item)); }
             return copy;
         }
         if (element.isJsonArray()) {
             JsonArray copy = new JsonArray();
-            for (JsonElement each : element.getAsJsonArray()) { copy.add(renamed(each, from, to)); }
+            for (JsonElement each : element.getAsJsonArray()) { copy.add(renamed(each, from, to, item)); }
             return copy;
         }
         return Json.isString(element) && element.getAsString().equals(from) ? new JsonPrimitive(to) : element;
     }
 
-    private static void loot(ResourceLocation key, ResourceLocation base, ResourceLocation baseItem) {
+    private static boolean itemEntry(JsonObject json) {
+        JsonElement type = json.get("type");
+        return type != null && Json.isString(type) && "minecraft:item".equals(String.valueOf(ResourceLocation.tryParse(type.getAsString())));
+    }
+
+    private static void loot(ResourceLocation key, ResourceLocation base, @Nullable ResourceLocation baseItem) {
         String path = ContentFormats.LOOT_FOLDER + "/blocks/" + key.getPath() + PackManager.JSON_SUFFIX;
         if (ContentGenerated.provided(PackType.SERVER_DATA, key.getNamespace(), path)) { return; }
         ResourceLocation baseTable = base.withPrefix("blocks/");
-        ResourceLocation file = base.withPrefix(ContentFormats.LOOT_FOLDER + "/blocks/").withSuffix(PackManager.JSON_SUFFIX);
-        JsonObject table = GameData.has(file) ? GameData.json(file) : null;
+        JsonObject table = baseLoot(base);
         if (table != null) {
-            JsonElement swapped = renamed(renamed(renamed(table, baseTable.toString(), key.withPrefix("blocks/").toString()), base.toString(), key.toString()), baseItem.toString(), key.toString());
+            boolean item = baseItem != null;
+            JsonElement swapped = renamed(renamed(table, baseTable.toString(), key.withPrefix("blocks/").toString(), item), base.toString(), key.toString(), item);
+            if (item) { swapped = renamed(swapped, baseItem.toString(), key.toString(), true); }
             GeneratedResources.put(PackType.SERVER_DATA, key.getNamespace(), path, Json.PRETTY.toJson(swapped));
             return;
         }
+        if (baseItem == null) { return; }
         var entries = Json.arr(Json.obj("type", "minecraft:item", "name", key.toString()));
         var survives = Json.arr(Json.obj("condition", "minecraft:survives_explosion"));
         var pool = Json.obj("rolls", 1, "bonus_rolls", 0, "entries", entries, "conditions", survives);
@@ -90,7 +100,25 @@ final class DerivedBlockAssets {
         GeneratedResources.put(PackType.SERVER_DATA, key.getNamespace(), path, Json.PRETTY.toJson(plain));
     }
 
+    @Nullable private static JsonObject baseLoot(ResourceLocation base) {
+        String path = ContentFormats.LOOT_FOLDER + "/blocks/" + base.getPath() + PackManager.JSON_SUFFIX;
+        byte[] bytes = packed(PackType.SERVER_DATA, base, path);
+        if (bytes != null) {
+            try { return Json.GSON.fromJson(new String(bytes, StandardCharsets.UTF_8), JsonObject.class); }
+            catch (JsonParseException unreadable) { return null; }
+        }
+        ResourceLocation file = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), path);
+        return GameData.has(file) ? GameData.json(file) : null;
+    }
+
+    @Nullable private static byte[] packed(PackType type, ResourceLocation base, String path) {
+        byte[] bytes = PackManager.get().bytes(type, base.getNamespace(), path);
+        return bytes == null ? GeneratedResources.get(type, base.getNamespace(), path) : bytes;
+    }
+
     @Nullable private static byte[] read(ResourceLocation base, String path) {
+        byte[] held = packed(PackType.CLIENT_RESOURCES, base, path);
+        if (held != null) { return held; }
         IModFileInfo info = ModList.get().getModFileById(base.getNamespace());
         if (info != null) {
             Path found = info.getFile().findResource("assets", base.getNamespace(), path);

@@ -14,11 +14,14 @@ import mctmods.resourcedatapackloader.client.renderer.sky.ContentSkyGates;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
 import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
+import mctmods.resourcedatapackloader.client.util.ClientReload;
 import mctmods.resourcedatapackloader.client.util.ClientStages;
+import mctmods.resourcedatapackloader.client.util.ClientStructureEnvironments;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.client.util.ToastFilter;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
+import mctmods.resourcedatapackloader.common.diet.DietSnapshot;
 import mctmods.resourcedatapackloader.common.dialogs.DialogTalk;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.gui.ContentPortwayMenu;
@@ -39,10 +42,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -51,7 +56,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class RDPLNetwork {
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
 
     private RDPLNetwork() {}
 
@@ -81,20 +86,29 @@ public final class RDPLNetwork {
         registrar.playToClient(TalkMessage.TYPE, TalkMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { TalkScreen.receive(message); } });
         registrar.playToServer(TalkPickMessage.TYPE, TalkPickMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { DialogTalk.pick(player, message.index()); } });
         registrar.playToServer(PortwayFilterMessage.TYPE, PortwayFilterMessage.CODEC, (message, context) -> { if (context.player().containerMenu instanceof ContentPortwayMenu menu) { menu.filter(message.text()); } });
-        registrar.playToClient(UnlocksMessage.TYPE, UnlocksMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientItemLocks.receive(message.open()); } });
-        registrar.playToClient(EatenMessage.TYPE, EatenMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientDiet.receive(message.eaten()); } });
+        registrar.playToClient(UnlocksMessage.TYPE, UnlocksMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientItemLocks.receive(message.open(), message.more()); } });
+        registrar.playToClient(EatenMessage.TYPE, EatenMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientDiet.receive(message.eaten(), message.recent()); } });
+        registrar.playToClient(StructureHereMessage.TYPE, StructureHereMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientStructureEnvironments.receive(message.names()); } });
         registrar.playToClient(WeightMessage.TYPE, WeightMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientWeights.receive(message); } });
         registrar.playToClient(BedStateMessage.TYPE, BedStateMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { SleepScreen.receive(message.state()); } });
         registrar.playToClient(SeasonClockMessage.TYPE, SeasonClockMessage.CODEC, (message, context) -> SeasonClock.received(message.ticks(), message.total(), message.days()));
         registrar.playToClient(SyncDataMessage.TYPE, SyncDataMessage.CODEC, (message, context) -> ClientSyncData.receive(message));
         registrar.playToServer(SetSpawnMessage.TYPE, SetSpawnMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { ContentSleep.setSpawnHere(player); } });
-        registrar.playToClient(RecipeLocksMessage.TYPE, RecipeLocksMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientRecipeLocks.receive(message.barred()); } });
+        registrar.playToClient(RecipeLocksMessage.TYPE, RecipeLocksMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientRecipeLocks.receive(message.barred(), message.more()); } });
         registrar.playToServer(PouchRenameMessage.TYPE, PouchRenameMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { PouchRenameMessage.apply(player, message.name()); } });
         registrar.playToServer(PickBlockMessage.TYPE, PickBlockMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { PickBlockMessage.apply(player, message.pos()); } });
         registrar.playToClient(ShadowHandMessage.TYPE, ShadowHandMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ShadowHandOverlay.show(message.texture(), message.ticks()); } });
         registrar.playToServer(KeyPressMessage.TYPE, KeyPressMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { KeyPressMessage.receive(player, message.id()); } });
         registrar.playToServer(ScriptSendMessage.TYPE, ScriptSendMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { ClientMessages.receive(player, message.name(), message.json()); } });
         registrar.playToClient(StageTagsMessage.TYPE, StageTagsMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientStages.receive(message.tags()); } });
+        registrar.playToClient(ReloadMessage.TYPE, ReloadMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientReload.run(); } });
+    }
+
+    public static void sendReload(MinecraftServer server) {
+        if (Config.content.vanillaClients()) { return; }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (server.isDedicatedServer() || !server.isSingleplayerOwner(player.getGameProfile())) { send(player, new ReloadMessage()); }
+        }
     }
 
     public static boolean sendWeight(ServerPlayer player, int total, int limit, int tier, boolean exempt) { return send(player, new WeightMessage(total, limit, tier, exempt)); }
@@ -142,9 +156,16 @@ public final class RDPLNetwork {
 
     public static void sendGates(ServerPlayer player, Set<String> open) { send(player, new GatesMessage(StringListCodec.capped(open))); }
 
-    public static boolean sendUnlocks(ServerPlayer player, Set<String> open) { return send(player, new UnlocksMessage(StringListCodec.capped(open))); }
+    public static boolean sendUnlocks(ServerPlayer player, Set<String> open) { return sendChunks(player, open, UnlocksMessage::new); }
 
-    public static boolean sendRecipeLocks(ServerPlayer player, Set<String> barred) { return send(player, new RecipeLocksMessage(StringListCodec.capped(barred))); }
+    public static boolean sendRecipeLocks(ServerPlayer player, Set<String> barred) { return sendChunks(player, barred, RecipeLocksMessage::new); }
+
+    private static boolean sendChunks(ServerPlayer player, Set<String> all, BiFunction<List<String>, Boolean, CustomPacketPayload> message) {
+        List<List<String>> parts = StringListCodec.chunks(all);
+        boolean sent = false;
+        for (int i = 0; i < parts.size(); i++) { sent = send(player, message.apply(parts.get(i), i < parts.size() - 1)); }
+        return sent;
+    }
 
     public static void sendShadowHand(ServerPlayer player, String texture, int ticks) { send(player, new ShadowHandMessage(texture, ticks)); }
 
@@ -152,7 +173,9 @@ public final class RDPLNetwork {
 
     public static void sendSeasonClock(ServerPlayer player, long ticks, long total, Map<ResourceLocation, Long> days) { send(player, new SeasonClockMessage(ticks, total, days)); }
 
-    public static void sendEaten(ServerPlayer player, Set<String> eaten) { send(player, new EatenMessage(StringListCodec.capped(eaten))); }
+    public static void sendEaten(ServerPlayer player, DietSnapshot diet) { send(player, new EatenMessage(StringListCodec.capped(diet.eaten()), diet.recent())); }
+
+    public static void sendStructureHere(ServerPlayer player, Collection<String> names) { send(player, new StructureHereMessage(StringListCodec.capped(names))); }
 
     private static List<Integer> boxed(int[] values) { return Arrays.stream(values).boxed().toList(); }
 

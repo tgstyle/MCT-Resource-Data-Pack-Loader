@@ -15,11 +15,22 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-public record ItemMatch(@Nullable Item item, @Nullable TagKey<Item> tag, int rank) {
+public record ItemMatch(@Nullable Item item, @Nullable TagKey<Item> tag, int rank, boolean foodOnly) {
     public static final String ANY = "*";
     private static final int ANY_RANK = 0;
     private static final int TAG_RANK = 1;
     private static final int ITEM_RANK = 2;
+
+    @Nullable public static ItemMatch parseFood(ResourceLocation key, String text, boolean food) {
+        if (!food) { return parse(key, text); }
+        if (text.trim().isEmpty()) { return new ItemMatch(null, null, TAG_RANK, true); }
+        ItemMatch base = parse(key, text);
+        return base == null ? null : new ItemMatch(base.item, base.tag, base.rank, true);
+    }
+
+    public static ItemMatch of(Item item) { return new ItemMatch(item, null, ITEM_RANK, false); }
+
+    public static ItemMatch of(TagKey<Item> tag) { return new ItemMatch(null, tag, TAG_RANK, false); }
 
     public static ItemMatch parseOrThrow(ResourceLocation key, String text, String what) {
         ItemMatch match = parse(key, text);
@@ -33,21 +44,21 @@ public record ItemMatch(@Nullable Item item, @Nullable TagKey<Item> tag, int ran
             ContentLog.LOGGER.error("{} names no item, item tag or {} to match, ignoring it", key, ANY);
             return null;
         }
-        if (ANY.equals(held)) { return new ItemMatch(null, null, ANY_RANK); }
+        if (ANY.equals(held)) { return new ItemMatch(null, null, ANY_RANK, false); }
         if (held.startsWith("#")) {
             ResourceLocation name = ResourceLocation.tryParse(held.substring(1).trim());
             if (name == null) {
                 ContentLog.LOGGER.error("{} names the tag '{}', which is not a valid tag id, ignoring it", key, held);
                 return null;
             }
-            return new ItemMatch(null, TagKey.create(Registries.ITEM, name), TAG_RANK);
+            return new ItemMatch(null, TagKey.create(Registries.ITEM, name), TAG_RANK, false);
         }
         Item item = ContentStacks.find(key, held);
-        return item == null ? null : new ItemMatch(item, null, ITEM_RANK);
+        return item == null ? null : new ItemMatch(item, null, ITEM_RANK, false);
     }
 
     public boolean matches(ItemStack stack) {
-        if (stack.isEmpty()) { return false; }
+        if (stack.isEmpty() || foodOnly && stack.getFoodProperties(null) == null) { return false; }
         if (tag != null) { return stack.is(tag); }
         return item == null || stack.is(item);
     }

@@ -557,5 +557,22 @@
   "rdpl.command.portalforgot": "%s esqueceu %s portal(is) guardado(s)",
   "rdpl.command.portalowned": "A dimensão %s tem %s portal(is) do jogador: %s",
   "text.betterf3.module.debugtextleft": "Texto de depuração do RDPL (esquerda)",
-  "text.betterf3.module.debugtextright": "Texto de depuração do RDPL (direita)"
+  "text.betterf3.module.debugtextright": "Texto de depuração do RDPL (direita)",
+  "rdpl.container.tooltip.ender.team": "Abre o armazenamento ender da tua equipa",
+  "rdpl.container.tooltip.ender.placer": "Abre o armazenamento ender de quem o colocou",
+  "rdpl.jei.world.item_in_fluid": "Item num fluido",
+  "rdpl.jei.world.burn": "Item a arder",
+  "rdpl.jei.world.explosion": "Explosão",
+  "rdpl.jei.world.piston": "Empurrão de pistão",
+  "rdpl.jei.world.chance": "%s%% de probabilidade",
+  "rdpl.jei.world.ticks": "%s ticks",
+  "rdpl.jei.world.max_per_push": "Até %s por empurrão",
+  "rdpl.jei.world.harvest": "Nível de colheita %s ou superior",
+  "rdpl.jei.world.conditional": "Condicional",
+  "rdpl.container.tooltip.ender": "Abre o teu armazenamento ender",
+  "rdpl.container.tooltip.places": "Coloca como %s",
+  "rdpl.container.tooltip.washes": "Lava para %s",
+  "rdpl.container.tooltip.uses": "Utilizações restantes: %s",
+  "rdpl.container.tooltip.bauble": "Usado num slot de bijuteria (%s)",
+  "rdpl.pack.warnings": "%s aviso(s) registado(s), consulte o rdpl.log para mais informações"
 }

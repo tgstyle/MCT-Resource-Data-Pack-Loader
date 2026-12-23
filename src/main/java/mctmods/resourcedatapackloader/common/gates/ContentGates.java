@@ -66,7 +66,6 @@ public final class ContentGates {
     public static void load() {
         if (!GENERATION.stale()) { return; }
         DEFS.clear();
-        GateSync.unwatchAll();
         BY_DIMENSION.clear();
         USABLE.clear();
         STAYING.clear();
@@ -75,7 +74,7 @@ public final class ContentGates {
         Json.eachFile(PackManager.GATES, "gate definition", (key, contents) -> {
             if (ContentRegistry.reserved(key)) { return; }
             GateDef def = parse(key, contents);
-            if (def != null) { DEFS.put(key, def); }
+            if (def != null) { LastWins.put(DEFS, "Gate definition", key, def); }
         });
         for (GateDef def : DEFS.values()) {
             if (!ContentRegistry.available(def.requires(), def.key())) { continue; }

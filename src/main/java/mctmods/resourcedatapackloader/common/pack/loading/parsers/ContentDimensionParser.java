@@ -1,7 +1,6 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
-import mctmods.resourcedatapackloader.common.gates.GateSync;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.PickDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.DimensionPortalDef;
@@ -265,11 +264,7 @@ public final class ContentDimensionParser {
                 Json.unknownKeys(body, "bodies", BODY_KEYS);
                 ResourceLocation texture = texture(key, Json.getString(body, "texture"));
                 if (texture == null) { continue; }
-                String gate = Json.getString(body, "gate", "").trim();
-                if (!gate.isEmpty()) {
-                    GateSync.watch(gate);
-                    VanillaClients.clientDrawn("Dimension " + key, "sky.bodies.gate");
-                }
+                String gate = ContentParserSkyLook.gate(key, body, "sky.bodies");
                 found.add(new DimensionTraitsDef.Body(texture, Math.max(0.0F, Json.getFloat(body, "size", 20.0F)),
                         Json.getFloat(body, "angle", 180.0F), Json.getFloat(body, "tilt", 0.0F), Json.getBoolean(body, "followsTime", true), ContentParserSkyLook.pose(key, body, "sky.bodies"), gate,
                         body.has("brightness") ? ContentParserSkyLook.unit(key, body, "brightness", 1.0F) : DimensionTraitsDef.Body.UNSET_BRIGHTNESS, ContentParserSkyLook.haze(key, body)));
@@ -278,7 +273,7 @@ public final class ContentDimensionParser {
         }
         ResourceLocation sunTexture = texture(key, Json.getString(sun, "texture", SUN));
         return new DimensionTraitsDef.Sky(sunTexture == null ? ResourceLocation.parse(SUN) : sunTexture, Math.max(0.0F, Json.getFloat(sun, "size", DimensionTraitsDef.VANILLA_SUN)),
-                Json.getFloat(sun, "tilt", 0.0F), ContentParserSkyLook.pose(key, sun, "sky.sun"), bodies, Math.max(0, Json.getInt(stars, "count", STARS)), Math.max(0.0F, Json.getFloat(stars, "size", STAR_SIZE)));
+                Json.getFloat(sun, "tilt", 0.0F), ContentParserSkyLook.pose(key, sun, "sky.sun"), ContentParserSkyLook.gate(key, sun, "sky.sun"), bodies, Math.max(0, Json.getInt(stars, "count", STARS)), Math.max(0.0F, Json.getFloat(stars, "size", STAR_SIZE)));
     }
 
     public static DimensionTraitsDef.Sky defaultSky(ResourceLocation key) {

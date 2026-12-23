@@ -9,6 +9,7 @@ import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
 final class RecipeTypeFilter {
+    private static final String VANILLA = ResourceLocation.DEFAULT_NAMESPACE + ":";
     private final Set<String> named = new LinkedHashSet<>();
     private final Set<String> prefixes = new LinkedHashSet<>();
 
@@ -35,10 +36,13 @@ final class RecipeTypeFilter {
 
     boolean isEmpty() { return named.isEmpty() && prefixes.isEmpty(); }
 
-    boolean matches(String type) {
-        if (named.contains(type)) { return true; }
+    boolean matches(String type) { return named.contains(type) || prefixed(type, false); }
+
+    boolean names(String type) { return named.contains(type) || prefixed(type, true); }
+
+    private boolean prefixed(String type, boolean naming) {
         for (String prefix : prefixes) {
-            if (type.startsWith(prefix)) { return true; }
+            if (type.startsWith(prefix) && !(naming && (prefix.isEmpty() || VANILLA.equals(prefix)))) { return true; }
         }
         return false;
     }

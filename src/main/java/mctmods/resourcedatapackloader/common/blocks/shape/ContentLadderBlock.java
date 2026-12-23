@@ -12,7 +12,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentLadderBlock extends LadderBlock {
+public class ContentLadderBlock extends LadderBlock {
     private final BlockDef def;
 
     public ContentLadderBlock(BlockDef def, Properties properties) {

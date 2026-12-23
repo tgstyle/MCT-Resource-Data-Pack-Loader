@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 
-public final class ContentTrapDoorBlock extends TrapDoorBlock {
+public class ContentTrapDoorBlock extends TrapDoorBlock {
     private final BlockDef def;
 
     public ContentTrapDoorBlock(BlockDef def, Properties properties, BlockSetType type) {

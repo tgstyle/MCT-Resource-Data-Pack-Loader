@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyLookDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.TimeWindowDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
@@ -64,6 +65,7 @@ final class ContentParserTimeWindows {
         JsonObject sun = Json.getJsonObject(sky, SUN, new JsonObject());
         JsonObject weather = Json.getJsonObject(window, WEATHER, new JsonObject());
         unknown(owner, window, WINDOW_KEYS);
+        if (!sky.isEmpty()) { VanillaClients.clientDrawn("Dimension file " + key, "time.windows sky"); }
         unknown(owner + " sky", sky, SKY_KEYS);
         unknown(owner + " sky.sun", sun, SUN_KEYS);
         unknown(owner + " weather", weather, WEATHER_KEYS);

@@ -80,15 +80,18 @@
 { "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
 ```
 
-| 键         | 必需 | 值         | 默认值 | 作用                                                                   |
-| ---------- | ---- | ---------- | ------ | ---------------------------------------------------------------------- |
-| `requires` | 否   | 字符串列表 | 无     | 必须存在的模组、命名空间或 `config:` 选项                              |
-| `key`      | 是   | 按键名称   | 无     | 被按下的键，如 `key.keyboard.g` 或 `key.mouse.left`                    |
-| `name`     | 是   | 文本       | 无     | 控制界面中的标签；语言键会被翻译                                       |
-| `category` | 否   | 文本       | `RDPL` | 控制界面中的分组                                                       |
-| `runs`     | 否   | 文本       | 无     | 按下时为玩家开始                                                       |
-| `cooldown` | 否   | 整数，刻   | `0`    | 两次按下之间的最短间隔                                                 |
-| `command`  | 否   | 小写名称   | 无     | 执行相同动作的包命令；需要函数形式的 `runs`。在 `/reload` 或重启后出现 |
+| 键         | 必需 | 值         | 默认值 | 作用                                                                                                                                              |
+| ---------- | ---- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | 否   | 字符串列表 | 无     | 必须存在的模组、命名空间或 `config:` 选项                                                                                                         |
+| `key`      | 是   | 按键名称   | 无     | 被按下的键，如 `key.keyboard.g` 或 `key.mouse.left`                                                                                               |
+| `name`     | 是   | 文本       | 无     | 控制界面中的标签；语言键会被翻译                                                                                                                  |
+| `category` | 否   | 文本       | `RDPL` | 控制界面中的分组                                                                                                                                  |
+| `runs`     | 否   | 文本       | 无     | 按下时为玩家开始                                                                                                                                  |
+| `cooldown` | 否   | 整数，刻   | `0`    | 两次按下之间的最短间隔                                                                                                                            |
+| `command`  | 否   | 小写名称   | 无     | 执行相同动作的包命令；需要函数形式的 `runs`。在 `/reload` 或重启后出现                                                                            |
+| `when`     | 否   | 对象       | 无     | 客户端可以检测的条件；条件未满足时按键不发送任何内容。只能由服务器检测的键会使整个文件被忽略。与卡牌的 [When](08-game-modes.md#时机) 使用相同的键 |
+
+重新加载会应用已更改的按键或类别，并保留玩家已重新绑定的按键。新增或重命名的键位需要重启游戏。被删除或重命名的键位会留在控制界面中直到游戏重启，且不起作用，日志会提示一次。
 
 ### 模组名称键
 
@@ -109,38 +112,42 @@
 { "anchor": "top_right", "offset": [-8, 8], "show": { "synced": "mana", "above": 0 }, "parts": [ { "type": "text", "text": "{mana} / {mana_max}" } ] }
 ```
 
-| 位置 | 键                                    | 值                                                                                                 | 默认值               | 作用                                      |
-| ---- | ------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------- | ----------------------------------------- |
-| 文件 | `requires`                            | 字符串列表                                                                                         | 无                   | 必须存在的模组、命名空间或 `config:` 选项 |
-| 文件 | `anchor`                              | `top_left`、`top`、`top_right`、`left`、`center`、`right`、`bottom_left`、`bottom`、`bottom_right` | `top_left`           | 该行在屏幕上的位置                        |
-| 文件 | `offset`                              | `[x, y]`                                                                                           | `[0, 0]`             | 将该行从其锚点移动，单位为像素            |
-| 文件 | `show`                                | 对象                                                                                               | 始终显示             | 该行何时显示                              |
-| 文件 | `parts`                               | 列表                                                                                               | 无                   | 部件，从左到右绘制                        |
-| 显示 | `synced`                              | 同步值名称                                                                                         | 无                   | 下面各键所检查的同步值                    |
-| 显示 | `is`、`isNot`                         | 文本、数字或 true/false                                                                            | 无                   | 等于，或不等于                            |
-| 显示 | `atLeast`、`atMost`、`above`、`below` | 数字                                                                                               | 无                   | 数值界限；`above` 和 `below` 为严格比较   |
-| 显示 | `set`                                 | 布尔值                                                                                             | `true`               | `false` 仅在该值未设置时显示              |
-| 显示 | `data`                                | 一项检查或列表                                                                                     | 无                   | 与同步数据中的检查相同                    |
-| 显示 | `stage`、`notStage`                   | 阶段名称或列表                                                                                     | 无                   | 在持有或不持有这些阶段时显示              |
-| 显示 | `holds`                               | 物品 ID、`#` 标签或 `*`                                                                            | 无                   | 当某只手持有匹配的物品时显示              |
-| 显示 | `screen`                              | `none`、`any`，或界面类名                                                                          | any                  | 允许哪种界面处于打开状态                  |
-| 部件 | `type`                                | `text`、`icon`、`bar`、`item`、`rectangle`、`gradient`、`line`                                     | 无                   | 要绘制的部件                              |
-| 部件 | `text`                                | 含 `{name}` 的文本                                                                                 | 空                   | 文本部件的文字                            |
-| 部件 | `texture`                             | `namespace:path`                                                                                   | 无                   | icon 或 rectangle 的图片                  |
-| 部件 | `item`                                | 物品 ID                                                                                            | 无                   | item 部件的物品                           |
-| 部件 | `value`、`max`                        | 数字或 `{name}`                                                                                    | `0`、`100`           | 进度条的填充值，相对于 `max`              |
-| 部件 | `color`                               | 十六进制颜色                                                                                       | `#FFFFFF`            | 进度条填充、矩形或线条的颜色              |
-| 部件 | `back`                                | 十六进制颜色                                                                                       | `#000000`            | 进度条的背景                              |
-| 部件 | `from`、`to`                          | 渐变的十六进制颜色                                                                                 | `#FFFFFF`、`#000000` | 渐变的起点和终点                          |
-| 部件 | `to`                                  | 线条的 `[x, y]`                                                                                    | 无                   | 线条的终点，相对于该部件                  |
-| 部件 | `direction`                           | `vertical` 或 `horizontal`                                                                         | `vertical`           | 渐变的走向                                |
-| 部件 | `width`、`height`                     | 整数像素                                                                                           | 视类型而定           | 部件的尺寸                                |
-| 部件 | `x`、`y`、`alpha`                     | 整数像素；0 到 1                                                                                   | `0`、`1`             | 微调位置及透明度                          |
+| 位置 | 键                                    | 值                                                                                                 | 默认值               | 作用                                                                                        |
+| ---- | ------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------- |
+| 文件 | `requires`                            | 字符串列表                                                                                         | 无                   | 必须存在的模组、命名空间或 `config:` 选项                                                   |
+| 文件 | `anchor`                              | `top_left`、`top`、`top_right`、`left`、`center`、`right`、`bottom_left`、`bottom`、`bottom_right` | `top_left`           | 该行在屏幕上的位置                                                                          |
+| 文件 | `offset`                              | `[x, y]`                                                                                           | `[0, 0]`             | 将该行从其锚点移动，单位为像素                                                              |
+| 文件 | `show`                                | 对象                                                                                               | 始终显示             | 该行何时显示                                                                                |
+| 文件 | `parts`                               | 列表                                                                                               | 无                   | 部件，从左到右绘制                                                                          |
+| 显示 | `synced`                              | 同步值名称                                                                                         | 无                   | 下面各键所检查的同步值                                                                      |
+| 显示 | `is`、`isNot`                         | 文本、数字或 true/false                                                                            | 无                   | 等于，或不等于                                                                              |
+| 显示 | `atLeast`、`atMost`、`above`、`below` | 数字                                                                                               | 无                   | 数值界限；`above` 和 `below` 为严格比较                                                     |
+| 显示 | `set`                                 | 布尔值                                                                                             | `true`               | `false` 仅在该值未设置时显示                                                                |
+| 显示 | `data`                                | 一项检查或列表                                                                                     | 无                   | 与同步数据中的检查相同                                                                      |
+| 显示 | `stage`、`notStage`                   | 阶段名称或列表                                                                                     | 无                   | 在持有或不持有这些阶段时显示                                                                |
+| 显示 | `holds`                               | 物品 ID、`#` 标签或 `*`                                                                            | 无                   | 当某只手持有匹配的物品时显示                                                                |
+| 显示 | `screen`                              | `none`、`any`，或界面类名                                                                          | any                  | 允许哪种界面处于打开状态                                                                    |
+| show | `when`                                | 对象                                                                                               | 无                   | 卡牌的 [When](08-game-modes.md#时机) 键中客户端可以检测的部分；仅限服务器的键会被记录并忽略 |
+| 部件 | `type`                                | `text`、`icon`、`bar`、`item`、`rectangle`、`gradient`、`line`、`script`                           | 无                   | 要绘制的部件                                                                                |
+| 部件 | `script`、`scriptFile`                | JavaScript，或 `scripts/` 下的路径                                                                 | 无                   | `script` 部件运行的内容，见 [HUD 脚本](09-control-1.md#hud-脚本)                            |
+| 部件 | `text`                                | 含 `{name}` 的文本                                                                                 | 空                   | 文本部件的文字                                                                              |
+| 部件 | `texture`                             | `namespace:path`                                                                                   | 无                   | icon 或 rectangle 的图片                                                                    |
+| 部件 | `item`                                | 物品 ID                                                                                            | 无                   | item 部件的物品                                                                             |
+| 部件 | `value`、`max`                        | 数字或 `{name}`                                                                                    | `0`、`100`           | 进度条的填充值，相对于 `max`                                                                |
+| 部件 | `color`                               | 十六进制颜色                                                                                       | `#FFFFFF`            | 进度条填充、矩形或线条的颜色                                                                |
+| 部件 | `back`                                | 十六进制颜色                                                                                       | `#000000`            | 进度条的背景                                                                                |
+| 部件 | `from`、`to`                          | 渐变的十六进制颜色                                                                                 | `#FFFFFF`、`#000000` | 渐变的起点和终点                                                                            |
+| 部件 | `to`                                  | 线条的 `[x, y]`                                                                                    | 无                   | 线条的终点，相对于该部件                                                                    |
+| 部件 | `direction`                           | `vertical` 或 `horizontal`                                                                         | `vertical`           | 渐变的走向                                                                                  |
+| 部件 | `width`、`height`                     | 整数像素                                                                                           | 视类型而定           | 部件的尺寸                                                                                  |
+| 部件 | `x`、`y`、`alpha`                     | 整数像素；0 到 1                                                                                   | `0`、`1`             | 微调位置及透明度                                                                            |
+
+部件可以像同步值一样读取以下内置名称：`screen_width`、`screen_height`、`mouse_x`、`mouse_y`、`weight`（携带的重量）、`weight_max`、`season`（文本）、`day` 和 `hunger`。与其同名的同步值永远不会显示出来，`show` 的 `synced` 和 `data` 检查也看不到这些内置值。
 
 ### 客户端事件键
 
 ```json
-{ "event": "block_highlight", "filter": { "dimension": "0" }, "color": "#3366FF", "alpha": 0.5, "sound": "minecraft:block.note.pling" }
+{ "event": "block_highlight", "filter": { "dimension": "0" }, "color": "#3366FF", "alpha": 0.5, "sound": "minecraft:block.note_block.pling" }
 ```
 
 | 键           | 必需                | 值                                                                                                                                                     | 默认值    | 作用                                                          |
@@ -165,26 +172,50 @@
 | `class`      | `client_event` 必需 | 事件类的完整名称                                                                                                                                       | 无        | 要监听的事件类                                                |
 | `bus`        | 否                  | `forge`                                                                                                                                                | `forge`   | 该类所发布到的事件总线，仅接受 `forge`，仅用于 `client_event` |
 | `subclasses` | 否                  | 布尔值                                                                                                                                                 | `false`   | 也针对继承 `class` 的类运行                                   |
+| `priority`   | 否                  | `highest`、`high`、`normal`、`low`、`lowest`                                                                                                           | `low`     | 监听器在事件总线上的位置，仅用于 `client_event`               |
 
-客户端事件的 `when` 键若客户端无法读取，则会使该条目被拒绝：`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`，以及队伍、计分和饮食键。带有 `script` 的 `when` 同样会被拒绝。`hud_draw` 是类型为 `script` 的 HUD 文件部件，不是此处的事件类型；`screen_close` 加载时会被拒绝。脚本参见：[客户端事件](09-control-1.md#客户端事件)。
+客户端事件的 `when` 键若客户端无法读取，则会使该条目被拒绝：`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`，以及计分和幸运键。带有 `script` 的 `when` 同样会被拒绝。`hud_draw` 是类型为 `script` 的 HUD 文件部件，不是此处的事件类型；`screen_close` 加载时会被拒绝。脚本参见：[客户端事件](09-control-1.md#客户端事件)。
 
 ### 查看器键
 
 ```json
-{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
+{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"], "anyCategory": false }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
 ```
 
-| 键             | 必需 | 值                                          | 默认值 | 作用                                                                 |
-| -------------- | ---- | ------------------------------------------- | ------ | -------------------------------------------------------------------- |
-| `requires`     | 否   | 字符串列表                                  | 无     | 必须存在的模组、命名空间或 `config:` 选项                            |
-| `info`         | 否   | 带 `items` 与 `text` 的对象列表             | 无     | 为列出的物品在 JEI 中提供的说明页；`text` 是语言键                   |
-| `hide_recipes` | 否   | 配方选择器，外加作为 JEI 分类 id 的 `types` | 无     | 隐藏选择器选中的合成配方，以及 `types` 中的每个分类                  |
-| `add_items`    | 否   | 物品 id 列表，允许 `{nbt}`                  | 无     | 添加到 JEI 物品列表的物品堆叠；仅因自定义数据而不同的需要 `subtypes` |
-| `hide_items`   | 否   | 方块和物品名称列表，允许 `#tag`             | 无     | 从 JEI 物品列表中隐藏的物品                                          |
-| `hide_fluids`  | 否   | 流体 id 列表                                | 无     | 从 JEI 中隐藏的流体                                                  |
-| `subtypes`     | 否   | 对象，物品 id 到自定义数据键列表            | 无     | 使某物品的堆叠被计为不同条目的自定义数据键                           |
-| `catalysts`    | 否   | 带 `category` 与 `items` 的对象列表         | 无     | 作为 JEI 某个分类催化剂显示的物品                                    |
-| `groups`       | 否   | 对象列表                                    | 无     | JEI 下不支持：记录一次且不显示                                       |
+| 键               | 必需 | 值                                                           | 默认值  | 作用                                                                                                                                                                                                               |
+| ---------------- | ---- | ------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `requires`       | 否   | 字符串列表                                                   | 无      | 必须存在的模组、命名空间或 `config:` 选项                                                                                                                                                                          |
+| `info`           | 否   | 带 `items` 与 `text` 的对象列表                              | 无      | 为列出的物品在 JEI 中提供的说明页；`text` 为语言键。`items` 中不接受 `*`                                                                                                                                           |
+| `hide_recipes`   | 否   | 配方选择器，外加作为 JEI 分类 id 的 `types` 和 `anyCategory` | 无      | 隐藏选择器选中的合成配方，以及 `types` 中的每个分类。`anyCategory`：为 `true` 时，`inputs` 和 `outputs` 会应用于每个 JEI 分类的配方，且只判断物品堆；`names`、`regex`、`namespaces` 和 `groups` 仍然只选择合成配方 |
+| `anyCategory`    | 否   | `true` 或 `false`，位于 `hide_recipes` 内                    | `false` | 见 `hide_recipes`                                                                                                                                                                                                  |
+| `add_items`      | 否   | 物品 id 列表，允许 `{nbt}`                                   | 无      | 添加到 JEI 物品列表的物品堆叠；仅因自定义数据而不同的需要 `subtypes`                                                                                                                                               |
+| `hide_items`     | 否   | 方块和物品名称列表，允许 `#tag` 或 `*`                       | 无      | 从 JEI 物品列表中隐藏的物品；`*` 表示所有物品                                                                                                                                                                      |
+| `withPlacedForm` | 否   | `true` 或 `false`                                            | `false` | `true` 还会为 `hide_items` 中的每个物品隐藏其放置后的形式                                                                                                                                                          |
+| `hide_fluids`    | 否   | 流体 id 列表                                                 | 无      | 从 JEI 中隐藏的流体                                                                                                                                                                                                |
+| `subtypes`       | 否   | 对象，物品 id 到自定义数据键列表                             | 无      | 使某物品的堆叠被计为不同条目的自定义数据键                                                                                                                                                                         |
+| `catalysts`      | 否   | 带 `category` 与 `items` 的对象列表                          | 无      | 作为 JEI 某个分类催化剂显示的物品                                                                                                                                                                                  |
+| `groups`         | 否   | 对象列表                                                     | 无      | JEI 下不支持：记录一次且不显示                                                                                                                                                                                     |
+| `drops`          | 否   | `true` 或 `false`                                            | `false` | 为 `true` 时，会为 `mob_drops` 或 `block_drops` 文件给出的每个物品添加一个 JEI 说明页，列出其掉落来源。专用服务器上的玩家会看到来自客户端自身资源包的说明页                                                        |
+| `categories`     | 否   | 类别对象列表                                                 | 无      | 添加你自己的 JEI 类别，见下文                                                                                                                                                                                      |
+
+自定义类别：
+
+```json
+{ "categories": [ { "id": "ritual", "title": "mypack.jei.ritual", "icon": "minecraft:torch", "rows": [ { "inputs": ["minecraft:iron_ingot", "minecraft:redstone"], "outputs": ["mypack:rune_blade"], "text": "mypack.jei.ritual.night" } ], "catalysts": ["minecraft:crafting_table"] } ] }
+```
+
+| 位置     | 键          | 必填 | 值               | 默认值 | 作用                                                                                                            |
+| -------- | ----------- | ---- | ---------------- | ------ | --------------------------------------------------------------------------------------------------------------- |
+| category | `id`        | 是   | 文本             | 无     | 为类别命名，在 JEI 中即 `resourcedatapackloader:viewer_<id>`；只能使用小写字母、数字，以及 `/`、`.`、`_` 和 `-` |
+| 类别     | `title`     | 否   | 语言键或文本     | id     | 标签页的标题                                                                                                    |
+| 类别     | `icon`      | 否   | 物品 id          | 无     | 标签页的图标                                                                                                    |
+| 类别     | `rows`      | 是   | 行对象列表       | 无     | 每行一个配方                                                                                                    |
+| 类别     | `catalysts` | 否   | 物品 id 列表     | 无     | 显示为该类别催化剂的物品                                                                                        |
+| 行       | `inputs`    | 是   | 1 到 9 个物品 id | 无     | 放入的物品                                                                                                      |
+| 行       | `outputs`   | 是   | 1 到 9 个物品 id | 无     | 产出的物品                                                                                                      |
+| 行       | `text`      | 否   | 语言键或文本     | 无     | 与配方一同显示的一行文字                                                                                        |
+
+没有 `id` 或没有可用行的类别会被跳过；没有 inputs 和 outputs 的行，或其中任一超过 9 个的行同样会被跳过，日志会说明原因。资源包中每种世界内转化方式，JEI 还会得到一个类别：`resourcedatapackloader:item_in_fluid`、`resourcedatapackloader:burn`、`resourcedatapackloader:explosion` 和 `resourcedatapackloader:piston`，无需查看器文件。带有 `when` 或脚本的转化会被标记为有条件。
 
 ## 文件夹列表
 
@@ -324,7 +355,7 @@
 
 | 命令                                                                                     | 等级 | 作用                                                                                                                                                                                                                                                                                             |
 | ---------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/rdplserver intro`                                                                      | 0    | 让世界介绍在你下次加入时再次播放。任何玩家都可以运行，且只会清除自己的记录；没有资源包设置介绍时会被拒绝                                                                                                                                                                                         |
+| `/rdplserver intro [player]`、`intro now`、`intro <player> now`                          | 0    | 让世界介绍在下次加入时再次播放，或使用 `now` 立即播放，方式与脚本调用 `rdpl.playIntro()` 相同。不指定玩家时即你自己，任何玩家都可以运行。为其他玩家指定时需要 3 级权限。对于原版客户端上的玩家、正在阅读介绍的玩家，或没有为其准备页面的玩家，`now` 不起作用。当没有任何资源包设置介绍时会被拒绝 |
 | `/rdplserver sneak [on\|off]`                                                            | 0    | 在环境设有 `growth.sneak.toggle` 的地方，为你自己开启或关闭潜行生长（不带参数则切换）；其他地方只会提示效果已关闭。任何玩家都可以运行                                                                                                                                                            |
 | `/rdplserver team`、`team join [name]`、`team leave`、`team vote <player>`、`team claim` | 0    | 资源包编排的阵营以及加入和离开它们的方式，仅在资源包编排阵营时提供，参见 [队伍](08-game-modes.md#队伍)                                                                                                                                                                                           |
 | `/rdplserver round start`、`round reset`、`round vote yes`、`round vote no`              | 0    | 开始资源包在大厅中等候的回合，重置正在进行的回合或发起投票，并在其中投票，具体按资源包的计分规则而定，且只有玩家才能开始回合；仅在资源包记分时才向玩家提供，参见 [计分](08-game-modes.md#计分)                                                                                                   |
@@ -505,17 +536,21 @@ $give $(who) mypack:ruby $(count)
 $say Gave $(count) ruby to $(who): $(note)
 ```
 
-| 键           | 必需     | 值              | 默认值 | 作用                                                                                                                           |
-| ------------ | -------- | --------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `name`       | 否       | 文本            | 文件名 | 斜杠后输入的词，只能包含小写字母、数字和下划线。其他内容会记入日志，并忽略该文件。与其他命令已用的名称重复时同样忽略           |
-| `runs`       | 三者之一 | 函数 ID         | 无     | 要运行的函数。三者都没有的文件会被忽略，日志中会说明。提供该函数的资源包不存在时，每次使用该命令都会记入日志                   |
-| `permission` | 否       | 整数 `0` 至 `4` | `2`    | 所需的权限等级。`0` 允许所有玩家使用，`2` 同时允许命令方块使用，`3` 为管理员。超出 `0` 至 `4` 范围的数字会记入日志，并改用 `2` |
-| `args`       | 否       | 对象列表        | 无     | 参数，按输入的顺序排列。见下文                                                                                                 |
-| `requires`   | 否       | 模组 id 列表    | 无     | 除非每一个都已加载，否则跳过该文件。`config:` 和 `file:` 条目的作用与其他任何地方相同                                          |
-| `script`     | 三者之一 | 文本            | 无     | 代替函数运行的内联 JavaScript。                                                                                                |
-| `scriptFile` | 三者之一 | 路径            | 无     | `scripts/` 下同一命名空间中以 `.js` 结尾的路径。                                                                               |
+| 键                | 必需                                | 值                   | 默认值   | 作用                                                                                                                           |
+| ----------------- | ----------------------------------- | -------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `name`            | 否                                  | 文本                 | 文件名   | 斜杠后输入的词，只能包含小写字母、数字和下划线。其他内容会记入日志，并忽略该文件。与其他命令已用的名称重复时同样忽略           |
+| `runs`            | `runs`、`script`、`scriptFile` 之一 | 函数 ID              | 无       | 要运行的函数。三者都没有的文件会被忽略，日志中会说明。提供该函数的资源包不存在时，每次使用该命令都会记入日志                   |
+| `permission`      | 否                                  | 整数 `0` 至 `4`      | `2`      | 所需的权限等级。`0` 允许所有玩家使用，`2` 同时允许命令方块使用，`3` 为管理员。超出 `0` 至 `4` 范围的数字会记入日志，并改用 `2` |
+| `args`            | 否                                  | 对象列表             | 无       | 参数，按输入的顺序排列。见下文                                                                                                 |
+| `requires`        | 否                                  | 模组 id 列表         | 无       | 除非每一个都已加载，否则跳过该文件。`config:` 和 `file:` 条目的作用与其他任何地方相同                                          |
+| `script`          | `runs`、`script`、`scriptFile` 之一 | 文本                 | 无       | 代替函数运行的内联 JavaScript。                                                                                                |
+| `scriptFile`      | `runs`、`script`、`scriptFile` 之一 | 路径                 | 无       | `scripts/` 下同一命名空间中以 `.js` 结尾的路径。                                                                               |
+| `side`            | 否                                  | `server` 或 `client` | `server` | `client` 会创建一个在玩家自己的游戏中运行的命令，见下文                                                                        |
+| `show`、`hide`    | 否                                  | HUD 文件 id 列表     | 无       | 仅限 `side` 为 `client`：要显示或隐藏的 HUD 元素                                                                               |
+| `sound`           | 否                                  | 声音事件 id          | 无       | 仅限 `side` 为 `client`：要播放的声音                                                                                          |
+| `volume`、`pitch` | 否                                  | 数字                 | `1.0`    | 仅限 `side` 为 `client`：声音的播放方式                                                                                        |
 
-命令文件必须恰好包含 `runs`、`script` 和 `scriptFile` 中的一个。三者都没有的文件会被忽略，同时包含多个的也会被忽略，并记入日志。脚本命令会将每个参数作为同名变量获取：`int` 为整数，`number` 为小数，其余为文本；参数未填写或不是数字时为空。参数不得命名为 `rdpl` 或 `sender`，因为脚本同样会获得这两个变量。`sender.reply(text)` 回复使用该命令的人，`sender.getName()` 为其名字，`sender.isPlayer()` 表示其是否为玩家，`sender.player()` 为该玩家，若不是玩家则为空。脚本失败、无法编译或超过时间限制时，命令会回复 `The command /<name> failed; the server log names the script`，且该脚本不会被关闭。
+命令文件必须恰好包含 `runs`、`script` 和 `scriptFile` 中的一项，但带有 `show`、`hide` 或 `sound` 的客户端命令除外，它不需要其中任何一项。三者都没有的文件会被忽略，同时包含多项的文件也会被忽略，日志会注明。脚本命令会将每个参数作为同名变量提供：`int` 为整数，`number` 为小数，其余为文本；参数未填写或不是数字时为空。参数不得命名为 `rdpl` 或 `sender`，因为脚本同样会获得这两个变量。`sender.reply(text)` 回复使用该命令的人，`sender.getName()` 为其名字，`sender.isPlayer()` 表示其是否为玩家，`sender.player()` 为该玩家，否则为空。脚本失败、无法编译或超过运行时限时，命令会回复 `The command /<name> failed; the server log names the script`，且该脚本不会因此被关闭。
 
 ```json
 {
@@ -540,6 +575,14 @@ sender.reply("Hello " + who);
 | `default`  | 否   | 文本                                        | 空       | 可选参数未填时函数获得的值。未填的 `player` 参数为输入命令的玩家；控制台则显示错误的用法信息，并忽略 `default`                                                                                                              |
 
 输入的参数过少，或最后一个参数不是 `text` 而输入过多时，会显示用法行，例如 `/giveruby [who] [count] [note]`，必需参数用尖括号括起，可选参数用方括号括起。以 `@` 开头，或包含 `{ } " \` 之一、或换行符的 `string` 或 `text` 值会被拒绝并显示用法行，因此玩家无法借此把选择器或额外的命令文本夹带进函数。`number` 以纯数字的形式传入。参数是真正的命令参数，因此玩家在输入时即可看到它们，不合适的值会在函数运行前被拒绝。函数以宏的形式接收这些参数：使用参数的每一行都要以 `$` 开头，例如 `$say Welcome $(who)`，`$(who)` 会被替换为对应的值。没有 `$` 的行按原样运行，`$(name)` 保持原样。参数代入后无法解析的函数会记录日志，且不运行任何内容。
+
+客户端命令在玩家自己的游戏中运行，因此任何人都可以使用，`permission` 不对其做限制。它不能使用 `runs`。与服务器命令同名的客户端命令在重新加载后会从 Tab 补全中消失，直到服务器重新发送其命令为止。
+
+```json
+{ "name": "bars", "side": "client", "hide": ["mypack:mana"], "sound": "minecraft:block.note_block.pling" }
+```
+
+带有脚本时，脚本先运行，运行于客户端的脚本对象 `rdpl` 中，并提供 `player` 和参数，因此可以使用 `rdpl.chat(text)`、`rdpl.stage(tag)`、`rdpl.season()` 和 `rdpl.weight()`。结果为 `"cancel"` 时，跳过该文件的 `show`、`hide` 和 `sound`。服务器命令若使用了 `show`、`hide`、`sound`、`volume` 或 `pitch` 中的任何一项，会被记入日志并忽略。在 `vanillaClients` 下没有客户端命令。
 
 ### 命令守卫
 
@@ -572,6 +615,8 @@ sender.reply("Hello " + who);
 
 - KubeJS 和 CraftTweaker 在 RDPL 之后运行，因此它们的改动仍然优先。
 - 配方、战利品表、进度和函数在这里都是游戏自己的数据文件，所以 `/reload` 会采纳对其的编辑，而 `/rdpl reload` 会采纳新文件。
+- 当两个资源包对同一事物使用相同名称时，最后一个资源包胜出，日志会写着 `<kind> '<name>' from <later> replaces the one from <earlier>, the last pack wins`。
+- 取消事件的 `mod_event` 或 `hook` 脚本条目会阻止其后的条目运行，与其他所有脚本事件一样。`stopOnCancel` 位于 `scripts` 配置类别中：`false` 会运行全部条目，并在其中任一条目取消时才取消。
 - 已经生成的结构会一直保持加载，直到你离开世界。
 - 文件名的大小写很重要。如果你的文件大小写与游戏所请求的不一致，RDPL 仍会加载它，但会发出警告，因为在 Linux 上它根本找不到。
 - 在 `rdploader` 中放入 `pack.png` 可为资源包设置图标。没有它则显示 RDPL 的图标。

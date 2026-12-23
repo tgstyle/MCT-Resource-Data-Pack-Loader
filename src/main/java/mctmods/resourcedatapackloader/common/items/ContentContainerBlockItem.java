@@ -10,7 +10,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentContainerBlockItem extends BlockItem {
+public class ContentContainerBlockItem extends BlockItem {
     public ContentContainerBlockItem(Block block, Properties properties) { super(block, properties); }
 
     public static boolean holdsKept(ItemStack stack) { return stack.getItem() instanceof ContentContainerBlockItem item && item.getBlock() instanceof ContentContainerBlock held && held.container().keepContents() && (stack.has(DataComponents.CONTAINER) || stack.has(DataComponents.BLOCK_ENTITY_DATA)); }

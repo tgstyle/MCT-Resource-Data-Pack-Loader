@@ -31,7 +31,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public final class ContentCropBlock extends CropBlock implements IContentSoil {
+public class ContentCropBlock extends CropBlock implements IContentSoil {
     private final BlockDef def;
     private final ContentSoil soil;
     private Item seed = Items.WHEAT_SEEDS;

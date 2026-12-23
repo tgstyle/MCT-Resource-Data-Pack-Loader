@@ -1,10 +1,10 @@
 package mctmods.resourcedatapackloader.common.tooltips;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
+import mctmods.resourcedatapackloader.common.clientevents.WhenReach;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
-import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
-import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.common.util.ItemMatch;
-import mctmods.resourcedatapackloader.common.util.entity.WornCheck;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -16,10 +16,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import javax.annotation.Nullable;
@@ -37,15 +37,13 @@ public final class ContentTooltips {
     private static final String SHIFT = "shift";
     private static final String POSITION = "position";
     private static final String REPLACE = "replace";
-    private static final String DATA = "data";
     private static final String POTION = "potion";
     private static final String HOLDS = "holds";
-    private static final String ADVANCEMENT = "advancement";
-    private static final List<String> WHEN_KEYS = List.of(DATA, "worn", HOLDS, ADVANCEMENT);
+    private static final String FOOD = "food";
     private static final List<String> FILE_KEYS = List.of("items", "enchantments");
     private static final String CLEAR = "clear";
     private static final String REGEX = "regex";
-    private static final List<String> ITEM_KEYS = List.of("item", POTION, "lines", SHIFT, POSITION, REPLACE, "when", CLEAR, REGEX);
+    private static final List<String> ITEM_KEYS = List.of("item", FOOD, POTION, "lines", SHIFT, POSITION, REPLACE, "when", CLEAR, REGEX);
     private static final List<String> ENCHANTMENT_KEYS = List.of("enchantment", "lines", SHIFT, POSITION, REPLACE, "when");
     private static final List<Entry> ITEMS = new ArrayList<>();
     private static final Map<ResourceLocation, List<Rule>> ENCHANTMENTS = new HashMap<>();
@@ -86,27 +84,45 @@ public final class ContentTooltips {
             ContentLog.LOGGER.error("An {} entry in {} sets replace without position, so its lines are added at the end", kind, key);
             replace = false;
         }
-        List<DataCheck> data = Collections.emptyList();
-        JsonObject when = Json.object(entry, "when");
-        for (Map.Entry<String, JsonElement> each : when.entrySet()) {
-            if (!WHEN_KEYS.contains(each.getKey())) {
-                ContentLog.LOGGER.error("A tooltip entry in {} has a when key '{}', which tooltips cannot test, skipping the entry", key, each.getKey());
-                return null;
-            }
-        }
-        if (when.has(DATA)) { data = DataCheck.parse(when.get(DATA), "A tooltip entry", "when", key); }
-        ItemStack holds = ItemStack.EMPTY;
-        if (when.has(HOLDS)) {
-            holds = ContentStacks.parse(key, Json.text(when, HOLDS, ""), 1);
-            if (holds.isEmpty()) {
-                ContentLog.LOGGER.error("A tooltip entry in {} has a when holds that is not an item, skipping the entry", key);
+        CardWhen when = null;
+        JsonObject written = Json.object(entry, "when");
+        if (!written.entrySet().isEmpty()) {
+            when = CardParser.when(holdsObject(written), key, "Tooltip");
+            List<String> unreadable = WhenReach.serverOnly(when);
+            if (!unreadable.isEmpty()) {
+                ContentLog.LOGGER.error("A tooltip entry in {} has when keys {}, which are only testable on the server, skipping the entry", key, unreadable);
                 return null;
             }
         }
         List<Line> parsed = new ArrayList<>();
         for (String raw : lines) { parsed.add(new Line(key, raw)); }
-        return new Rule(parsed, shift, position, replace, data, WornCheck.parse(when, key, "Tooltip"), holds, Json.text(when, ADVANCEMENT, ""), clear, regex);
+        return new Rule(parsed, shift, position, replace, when, "tooltip " + key, clear, regex);
     }
+
+    private static JsonObject holdsObject(JsonObject when) {
+        if (!when.has(HOLDS) || !when.get(HOLDS).isJsonPrimitive()) { return when; }
+        JsonObject copy = new JsonObject();
+        for (Map.Entry<String, JsonElement> each : when.entrySet()) { copy.add(each.getKey(), each.getValue()); }
+        JsonObject holds = new JsonObject();
+        holds.addProperty("item", when.get(HOLDS).getAsString());
+        copy.add(HOLDS, holds);
+        return copy;
+    }
+
+    public static boolean anyWhen(Predicate<CardWhen> test) {
+        none();
+        for (Entry entry : ITEMS) {
+            if (entry.rule().when != null && test.test(entry.rule().when)) { return true; }
+        }
+        for (List<Rule> rules : ENCHANTMENTS.values()) {
+            for (Rule rule : rules) {
+                if (rule.when != null && test.test(rule.when)) { return true; }
+            }
+        }
+        return false;
+    }
+
+    public static boolean needsStages() { return anyWhen(when -> !when.tag.isEmpty() || !when.noTag.isEmpty()); }
 
     private static void read(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "the top level", FILE_KEYS);
@@ -119,7 +135,7 @@ public final class ContentTooltips {
                 ContentLog.LOGGER.error("An items entry in {} has no lines, skipping it", key);
                 continue;
             }
-            ItemMatch match = ItemMatch.parse(key, Json.getString(entry, "item", ""));
+            ItemMatch match = ItemMatch.parseFood(key, Json.getString(entry, "item", ""), Json.getBoolean(entry, FOOD, false));
             String named = Json.text(entry, POTION, "");
             Holder<Potion> potion = named.isEmpty() ? null : Registered.holder(BuiltInRegistries.POTION, ResourceLocation.tryParse(named));
             if (!named.isEmpty() && potion == null) {
@@ -188,22 +204,18 @@ public final class ContentTooltips {
         public final boolean shift;
         public final int position;
         public final boolean replace;
-        public final List<DataCheck> data;
-        public final WornCheck worn;
-        public final ItemStack holds;
-        public final String advancement;
+        @Nullable public final CardWhen when;
+        public final String source;
         public final boolean clear;
         @Nullable public final Pattern regex;
 
         public boolean trims() { return clear || regex != null; }
 
-        private Rule(List<Line> lines, boolean shift, int position, boolean replace, List<DataCheck> data, WornCheck worn, ItemStack holds, String advancement, boolean clear, @Nullable Pattern regex) {
+        private Rule(List<Line> lines, boolean shift, int position, boolean replace, @Nullable CardWhen when, String source, boolean clear, @Nullable Pattern regex) {
             this.clear = clear;
             this.regex = regex;
-            this.data = data;
-            this.worn = worn;
-            this.holds = holds;
-            this.advancement = advancement;
+            this.when = when;
+            this.source = source;
             this.lines = lines;
             this.shift = shift;
             this.position = position;

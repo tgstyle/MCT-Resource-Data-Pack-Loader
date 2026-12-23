@@ -24,6 +24,7 @@ import mctmods.resourcedatapackloader.common.syncdata.SyncData;
 import mctmods.resourcedatapackloader.common.syncdata.SyncDataRules;
 import mctmods.resourcedatapackloader.common.syncdata.SyncValue;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
+import mctmods.resourcedatapackloader.common.util.entity.Audiences;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Scores;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
@@ -35,6 +36,7 @@ import mctmods.resourcedatapackloader.common.scripts.engine.ScriptProxies;
 import mctmods.resourcedatapackloader.core.rhino.Function;
 import mctmods.resourcedatapackloader.core.rhino.Scriptable;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +44,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -228,6 +231,10 @@ public final class RdplApi {
     }
 
     public String team() { return player instanceof ServerPlayer shown ? Standing.teamOf(shown) : ""; }
+
+    public List<Player> teamMembers() { return player instanceof ServerPlayer shown ? Collections.unmodifiableList(Audiences.of(Audiences.TEAM, shown, level, shown.blockPosition())) : List.of(); }
+
+    public String claimAt(BlockPos pos) { return Audiences.claimLabel(level, pos); }
 
     public boolean joinTeam(String name) {
         TeamDef def = ContentTeams.named(name);

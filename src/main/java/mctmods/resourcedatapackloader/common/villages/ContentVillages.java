@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserRespawn;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityGround;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.plot.ContentPlotPoolElement;
@@ -66,7 +67,7 @@ public final class ContentVillages {
                 ContentLog.LOGGER.debug("Village plot {} needs {}, which is not here, so it is left out", key, def.requires());
                 return;
             }
-            DEFS.put(key, def);
+            LastWins.put(DEFS, "Village file", key, def);
         });
         if (!DEFS.isEmpty()) { Summary.info("villages", "Loaded " + DEFS.size() + " village plot definition(s) from packs"); }
     }

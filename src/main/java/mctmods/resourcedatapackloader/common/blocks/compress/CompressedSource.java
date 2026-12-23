@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.blocks.compress;
 
+import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.CompressableDef;
@@ -73,10 +74,18 @@ public final class CompressedSource {
             return null;
         }
         BlockVariant first = base.variants().getFirst();
-        return from(base, first);
+        return from(def.key(), def.key(), base, first);
     }
 
-    private static CompressedSource from(BlockDef base, BlockVariant variant) { return new CompressedSource(variant.id(), false, base.material(), base.mapColor(), base.soundType(), base.harvestTool(), base.harvestToolLevel(), variant.harvestLevel(), variant.hardness(), variant.resistance() / base.explosionResistanceDivisor(), base.requires()); }
+    private static boolean special(ResourceLocation file, ResourceLocation name, BlockDef base) {
+        if (base.container() == null && base.detector() == null) { return false; }
+        ContentLog.LOGGER.error("The compressable file {} names block {}, which is a {} block, and compressed layers are plain blocks without it, so it gets no compressed layers", file, name, base.container() != null ? "container" : "detector");
+        return true;
+    }
+
+    @Nullable private static CompressedSource from(ResourceLocation file, ResourceLocation name, BlockDef base, BlockVariant variant) { return special(file, name, base) ? null : source(base, variant); }
+
+    private static CompressedSource source(BlockDef base, BlockVariant variant) { return new CompressedSource(variant.id(), false, base.material(), base.mapColor(), base.soundType(), base.harvestTool(), base.harvestToolLevel(), variant.harvestLevel(), variant.hardness(), variant.resistance() / base.explosionResistanceDivisor(), base.requires()); }
 
     @SuppressWarnings("deprecation") @Nullable private static CompressedSource foreign(CompressableDef def, ResourceLocation name, Map<ResourceLocation, BlockDef> defs) {
         String namespace = name.getNamespace();
@@ -86,12 +95,13 @@ public final class CompressedSource {
         if (block == null) {
             for (BlockDef base : defs.values()) {
                 for (BlockVariant variant : base.variants()) {
-                    if (variant.id().equals(name)) { return from(base, variant); }
+                    if (variant.id().equals(name)) { return from(def.key(), name, base, variant); }
                 }
             }
             ContentLog.LOGGER.error("The compressable file {} names block {}, which is not registered, so it gets no compressed layers", def.key(), name);
             return null;
         }
+        if (block instanceof IContentBlock content && special(def.key(), name, content.getDef())) { return null; }
         BlockState state = block.defaultBlockState();
         int level = level(state);
         return new CompressedSource(name, false, MATERIALS.getOrDefault(state.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), "rock"), "", SOUNDS.getOrDefault(state.getSoundType(), ""), tool(state), level, level, state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), block.getExplosionResistance(), requires);

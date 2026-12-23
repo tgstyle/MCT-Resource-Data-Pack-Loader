@@ -192,7 +192,7 @@ public final class ContentBlockTypes {
         made.add(new Created(id, base, ContentRegistry.MAIN));
         if (def.tall() == null) { return made; }
         for (int part = 1; part < def.tall().parts(); part++) {
-            Block block = flower ? ContentPlantPartBlock.flower(def, id, part, properties) : ContentPlantPartBlock.crop(def, id, part, properties);
+            Block block = flower ? ContentPlantPartBlock.flower(def, part, properties) : ContentPlantPartBlock.crop(def, part, properties);
             made.add(new Created(ContentTypes.partId(id, part), block, ContentRegistry.PART));
         }
         return made;

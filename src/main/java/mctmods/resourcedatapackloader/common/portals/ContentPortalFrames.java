@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchD
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.PortalFrameDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -51,7 +52,7 @@ public final class ContentPortalFrames {
         if (Config.definitionsOff()) { return; }
         Json.eachFile(PackManager.PORTALFRAMES, "portal frame", (key, contents) -> {
             PortalFrameDef def = parse(key, contents);
-            if (def != null) { DEFS.put(key.toString(), def); }
+            if (def != null) { LastWins.put(DEFS, "Portal frame", key.toString(), def); }
         });
         if (!DEFS.isEmpty()) { ContentLog.LOGGER.info("Loaded {} portal frame(s): {}", DEFS.size(), DEFS.keySet()); }
     }

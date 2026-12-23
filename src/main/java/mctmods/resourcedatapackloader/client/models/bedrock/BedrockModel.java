@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.bedrock.BedrockSta
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Map;
+import java.util.function.Consumer;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.client.model.EntityModel;
@@ -27,6 +28,11 @@ public final class BedrockModel extends EntityModel<Mob> {
     Iterable<BedrockBone3d> bones() { return bones.values(); }
 
     @Nullable BedrockBone3d bone(String name) { return bones.get(name); }
+
+    @Nullable public Consumer<PoseStack> attachment(String name) {
+        BedrockBone3d bone = name.isEmpty() ? null : bones.get(name);
+        return bone == null ? null : bone::toBone;
+    }
 
     Map<String, BedrockAnimation> states() { return states; }
 

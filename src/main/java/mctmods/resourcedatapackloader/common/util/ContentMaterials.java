@@ -65,7 +65,7 @@ public final class ContentMaterials {
         return new ArmorMaterial(defense, def.enchantability(), sound(def.equipSound()), () -> repair(def), layers, def.toughness(), 0.0F);
     }
 
-    private static TagKey<Block> incorrect(int level) {
+    public static TagKey<Block> incorrect(int level) {
         return switch (level) {
             case 0 -> BlockTags.INCORRECT_FOR_WOODEN_TOOL;
             case 1 -> BlockTags.INCORRECT_FOR_STONE_TOOL;

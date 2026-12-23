@@ -16,8 +16,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -40,6 +43,11 @@ final class RegistryDumpCommand {
         lines.add("");
         lines.add("# items " + items.size());
         for (Map.Entry<String, Item> entry : items.entrySet()) { item(lines, entry.getKey(), entry.getValue()); }
+        Map<String, EntityType<?>> entities = new TreeMap<>();
+        for (Map.Entry<ResourceKey<EntityType<?>>, EntityType<?>> entry : BuiltInRegistries.ENTITY_TYPE.entrySet()) { entities.put(entry.getKey().location().toString(), entry.getValue()); }
+        lines.add("");
+        lines.add("# entities " + entities.size());
+        for (Map.Entry<String, EntityType<?>> entry : entities.entrySet()) { entity(lines, entry.getKey(), entry.getValue()); }
         Path file = server.getServerDirectory().resolve(FILE).toAbsolutePath();
         try { Files.write(file, lines, StandardCharsets.UTF_8); }
         catch (IOException e) { return CommandShared.refuse(source, CommandShared.tr("rdpl.command.dumpfailed", file.toString(), String.valueOf(e.getMessage()))); }
@@ -58,6 +66,12 @@ final class RegistryDumpCommand {
             lines.add("  tile nbt: " + tag);
         }
         catch (RuntimeException | LinkageError e) { lines.add("  tile nbt: unavailable (" + e.getClass().getSimpleName() + ")"); }
+    }
+
+    private static void entity(List<String> lines, String id, EntityType<?> type) {
+        lines.add(id);
+        SpawnEggItem egg = SpawnEggItem.byId(type);
+        lines.add("  category: " + type.getCategory().getName() + (DefaultAttributes.hasSupplier(type) ? " living" : " nonliving") + (egg == null ? "" : " egg " + egg.getColor(0) + "/" + egg.getColor(1)));
     }
 
     private static void item(List<String> lines, String id, Item item) {

@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.entities.behavior;
 
+import mctmods.resourcedatapackloader.common.entities.spawning.ContentEntitySpawns;
 import mctmods.resourcedatapackloader.common.pack.definitions.bedrock.BedrockStates;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityTypeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.LauncherDef;
@@ -24,7 +25,7 @@ public final class ContentEntityTypeParser {
     private static final List<String> TAMING_KEYS = List.of("items", "chance");
     private static final List<String> LAUNCHER_KEYS = List.of("item", "velocity", "inaccuracy", "cooldown", "consume", "sound");
     private static final List<String> SOUND_SLOTS = List.of("step", "swim", "splash", "fall", "bigFall");
-    private static final List<String> TYPE_ONLY = List.of("modelBase", "item", "model", "animations", "animationStates", "lifespan", "damage", "gravity", "spawnPlacement", "minLight", "maxLight", "pushable", "collidable", "pushedByWater", "breeding", "taming", "launchers", "arrowItem", "pickup", "ai");
+    private static final List<String> TYPE_ONLY = List.of("modelBase", "item", "model", "animations", "animationStates", "heldBone", "headBone", "babyScale", "lifespan", "damage", "gravity", "spawnPlacement", "minLight", "maxLight", "pushable", "collidable", "pushedByWater", "breeding", "taming", "launchers", "arrowItem", "pickup", "ai", "creatureType");
 
     private ContentEntityTypeParser() {}
 
@@ -64,7 +65,16 @@ public final class ContentEntityTypeParser {
         launchers(key, json, def);
         looks(key, json, def);
         misplaced(key, json, def);
+        creatureType(key, json, def);
         return def;
+    }
+
+    private static void creatureType(ResourceLocation key, JsonObject json, EntityTypeDef def) {
+        String name = Json.getLowerString(json, "creatureType", "").trim();
+        if (name.isEmpty()) { return; }
+        def.creatureType = ContentEntitySpawns.category(name);
+        if (def.creatureType == null) { ContentLog.LOGGER.error("Entity type {} has creatureType '{}', which is not one of monster, creature, ambient or water, so its class decides", key, name); }
+        else if (!def.living()) { ContentLog.LOGGER.warn("Entity type {} sets creatureType, which only the living, mob and animal kinds use, so it does nothing", key); }
     }
 
     public static void warnTypeKeys(ResourceLocation key, JsonObject json) {
@@ -130,6 +140,10 @@ public final class ContentEntityTypeParser {
             }
             else { ContentLog.LOGGER.error("Entity type {} sets model, which only the living, mob and animal kinds use, ignoring it", key); }
         }
+        def.heldBone = Json.getString(json, "heldBone", "").trim();
+        def.headBone = Json.getString(json, "headBone", "").trim();
+        def.babyScale = Json.atLeast(json, "babyScale", 1.0F, 0.05F);
+        if ((json.has("heldBone") || json.has("headBone") || json.has("babyScale")) && def.model == null) { ContentLog.LOGGER.warn("Entity type {} sets heldBone, headBone or babyScale without a usable model, so they do nothing", key); }
         if (def.model != null && def.modelBase != null) { ContentLog.LOGGER.warn("Entity type {} sets both model and modelBase, so modelBase is ignored", key); }
         if (json.has("animations")) {
             if (def.model != null) {

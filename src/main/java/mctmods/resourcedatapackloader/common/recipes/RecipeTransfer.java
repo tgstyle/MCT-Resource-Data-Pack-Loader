@@ -86,8 +86,9 @@ public final class RecipeTransfer {
         List<Transfer> wanted = new ArrayList<>();
         ItemStack result = holder.value().getResultItem(lookup);
         RecipeSubject subject = RecipeSubject.ofRecipe(holder.id(), holder.value(), result, lookup);
+        boolean scripted = RecipeLoading.scripted(holder.id());
         for (Entry entry : ENTRIES) {
-            if (entry.scope.selects(subject)) { wanted.add(entry.transfer); }
+            if ((entry.scripted || !scripted) && entry.scope.selects(subject)) { wanted.add(entry.transfer); }
         }
         return wanted;
     }
@@ -112,7 +113,7 @@ public final class RecipeTransfer {
         }
         Json.unknownKeys(json.getAsJsonObject("recipes"), "recipes", RecipeSelector.KEYS);
         RecipeSelector scope = RecipeSelector.scopeOf(KIND, key, json.getAsJsonObject("recipes"));
-        if (scope != null) { ENTRIES.add(new Entry(scope, transfer)); }
+        if (scope != null) { ENTRIES.add(new Entry(scope, transfer, Json.getBoolean(json, "includeScripted", false))); }
     }
 
     @Nullable private static Transfer transfer(ResourceLocation key, JsonObject json) {
@@ -144,7 +145,7 @@ public final class RecipeTransfer {
         };
     }
 
-    private record Entry(RecipeSelector scope, Transfer transfer) {}
+    private record Entry(RecipeSelector scope, Transfer transfer, boolean scripted) {}
 
     record Transfer(Predicate<ItemStack> from, Predicate<ItemStack> source, Set<String> take) {
         void carry(CraftingInput input, ItemStack result) {

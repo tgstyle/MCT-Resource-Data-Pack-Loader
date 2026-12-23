@@ -52,6 +52,8 @@ final class RecipeSubject {
 
     @Nullable ItemStack judged() { return judged; }
 
+    @Nullable Recipe<?> recipe() { return recipe; }
+
     @Nullable String typeId() {
         if (json != null && !parsedOnce) {
             parsedOnce = true;

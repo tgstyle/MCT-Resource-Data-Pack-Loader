@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 
-public final class ContentBucketItem extends BucketItem {
+public class ContentBucketItem extends BucketItem {
     private static final String FILLED = "rdpl.item.bucketFilled";
     private final ContentFluidType type;
     private final boolean placeable;

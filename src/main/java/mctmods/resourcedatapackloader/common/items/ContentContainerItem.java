@@ -26,7 +26,7 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-public final class ContentContainerItem extends Item {
+public class ContentContainerItem extends Item {
     public static final String USES = "RdplUses";
     private final ContainerDef container;
 
@@ -88,7 +88,7 @@ public final class ContentContainerItem extends Item {
     }
 
     public void reopen(ServerPlayer player, ItemStack held, Supplier<ItemStack> source, int worn) {
-        Container inventory = container.ender() ? new ContentEnderInventory(player.level(), player.getUUID(), container, null) : new ContentPouchInventory(held, container);
+        Container inventory = container.ender() ? new ContentEnderInventory(player.level(), player.getUUID(), null, container, null) : new ContentPouchInventory(held, container);
         MenuProvider provider = new MenuProvider() {
             @Override @Nonnull public Component getDisplayName() { return held.getHoverName(); }
 

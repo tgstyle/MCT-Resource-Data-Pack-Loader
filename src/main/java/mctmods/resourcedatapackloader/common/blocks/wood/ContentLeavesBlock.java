@@ -13,7 +13,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentLeavesBlock extends LeavesBlock {
+public class ContentLeavesBlock extends LeavesBlock {
     private final BlockDef def;
 
     public ContentLeavesBlock(BlockDef def, Properties properties) {

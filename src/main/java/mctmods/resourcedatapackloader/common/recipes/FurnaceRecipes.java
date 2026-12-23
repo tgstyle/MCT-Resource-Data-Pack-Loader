@@ -13,6 +13,7 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeType;
 
 public final class FurnaceRecipes {
     private static final String REMOVE = "remove";
@@ -36,13 +38,21 @@ public final class FurnaceRecipes {
     private static final String COUNT = "count";
     private static final String EXPERIENCE = "experience";
     private static final String REQUIRES = "requires";
-    private static final List<String> FILE_KEYS = List.of(REQUIRES, REMOVE, ADD);
+    private static final String TIME = "time";
+    private static final String FUEL_CONVERSIONS = "fuel_conversions";
+    private static final String SMELTED_KEY = "smelted";
+    private static final String FUEL = "fuel";
+    private static final String LEAVES = "leaves";
+    private static final List<String> FILE_KEYS = List.of(REQUIRES, REMOVE, ADD, FUEL_CONVERSIONS);
     private static final List<String> REMOVE_KEYS = List.of(RESULT, INPUT);
-    private static final List<String> ADD_KEYS = List.of(INPUT, OUTPUT, COUNT, EXPERIENCE);
+    private static final List<String> ADD_KEYS = List.of(INPUT, OUTPUT, COUNT, EXPERIENCE, TIME);
+    private static final List<String> CONVERSION_KEYS = List.of(SMELTED_KEY, FUEL, LEAVES);
+    private static final int VANILLA_TIME = 200;
     private static final int KEPT = Integer.MAX_VALUE;
     private static final List<Removal> REMOVALS = new ArrayList<>();
     private static final List<Pending> ADDITIONS = new ArrayList<>();
     private static final List<Smelted> SMELTED = new ArrayList<>();
+    private static final Map<Item, Integer> TIMES = new HashMap<>();
     private static final PackGeneration GENERATION = new PackGeneration();
     private static int order;
     private static int removed;
@@ -54,6 +64,7 @@ public final class FurnaceRecipes {
         if (!GENERATION.stale()) { return; }
         REMOVALS.clear();
         ADDITIONS.clear();
+        FurnaceConversions.clear();
         order = 0;
         if (!Config.recipes.furnace()) { return; }
         Json.eachObject(PackManager.FURNACE, "furnace file", FurnaceRecipes::read);
@@ -61,6 +72,7 @@ public final class FurnaceRecipes {
 
     public static void begin() {
         SMELTED.clear();
+        TIMES.clear();
         removed = 0;
         added = 0;
         for (Removal removal : REMOVALS) { removal.matched = 0; }
@@ -74,6 +86,19 @@ public final class FurnaceRecipes {
             int index = 0;
             for (JsonElement element : Json.getJsonArray(json, ADD)) { addition(key, element, index++); }
         }
+        if (json.has(FUEL_CONVERSIONS)) { for (JsonObject element : Json.objectsOrSkip(Json.getJsonArray(json, FUEL_CONVERSIONS), "A fuel conversion in {} is not an object, skipping it", key)) { conversion(key, element); } }
+    }
+
+    private static void conversion(ResourceLocation key, JsonObject json) {
+        Json.unknownKeys(json, FUEL_CONVERSIONS, CONVERSION_KEYS);
+        String smelted = Json.getString(json, SMELTED_KEY, "");
+        String fuel = Json.getString(json, FUEL, "");
+        String leaves = Json.getString(json, LEAVES, "");
+        if (smelted.isEmpty() || fuel.isEmpty() || leaves.isEmpty()) {
+            ContentLog.LOGGER.error("A fuel conversion in {} needs a smelted item, a fuel and a leaves item, skipping it", key);
+            return;
+        }
+        FurnaceConversions.add(key, smelted, fuel, leaves);
     }
 
     private static void removal(ResourceLocation key, JsonElement element) {
@@ -114,9 +139,10 @@ public final class FurnaceRecipes {
         TagKey<Item> tag = tagOf(key, inputName);
         Item input = tag == null ? ContentStacks.find(key, inputName) : null;
         ItemStack output = ContentStacks.parse(key, outputName, Json.getInt(json, COUNT, 1));
+        int time = Json.atLeast(json, TIME, VANILLA_TIME, 1);
         if (input == null && tag == null || output.isEmpty()) { return; }
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(key.getNamespace(), PackManager.FURNACE + "/" + key.getPath() + "/" + index);
-        ADDITIONS.add(new Pending(key, id, input, tag, output, Json.getFloat(json, EXPERIENCE, 0.0F), order++));
+        ADDITIONS.add(new Pending(key, id, input, tag, output, Json.getFloat(json, EXPERIENCE, 0.0F), time, order++));
     }
 
     public static boolean resolvedAtLoad() {
@@ -127,10 +153,10 @@ public final class FurnaceRecipes {
 
     public static boolean removes(List<Ingredient> ingredients, ItemStack result) { return removedAt(ingredients, result) != KEPT; }
 
-    public static boolean removesLate(ResourceLocation id, List<Ingredient> ingredients, ItemStack result, boolean spared) {
+    public static boolean removesLate(RecipeType<?> type, ResourceLocation id, List<Ingredient> ingredients, ItemStack result, boolean spared) {
         if (added(id)) { return false; }
         int at = spared ? KEPT : removedAt(ingredients, result);
-        if (!ingredients.isEmpty()) { SMELTED.add(new Smelted(id, ingredients.getFirst(), at)); }
+        if (type == RecipeType.SMELTING && !ingredients.isEmpty()) { SMELTED.add(new Smelted(id, ingredients.getFirst(), result, at)); }
         return at != KEPT;
     }
 
@@ -146,8 +172,9 @@ public final class FurnaceRecipes {
         return KEPT;
     }
 
-    private static boolean accepts(List<Ingredient> ingredients, Item input) {
-        ItemStack probe = new ItemStack(input);
+    private static boolean accepts(List<Ingredient> ingredients, Item input) { return accepts(ingredients, new ItemStack(input)); }
+
+    private static boolean accepts(List<Ingredient> ingredients, ItemStack probe) {
         for (Ingredient ingredient : ingredients) { if (ingredient.test(probe)) { return true; } }
         return false;
     }
@@ -168,14 +195,14 @@ public final class FurnaceRecipes {
         List<Addition> all = new ArrayList<>();
         for (Pending pending : ADDITIONS) {
             if (pending.tag == null) {
-                all.add(new Addition(pending.id, pending.input, pending.output, pending.experience, pending.order));
+                all.add(new Addition(pending.id, pending.input, pending.output, pending.experience, pending.time, pending.order));
                 continue;
             }
             int before = all.size();
             for (Holder<Item> held : BuiltInRegistries.ITEM.getTagOrEmpty(pending.tag)) {
                 Item member = held.value();
                 ResourceLocation name = Objects.requireNonNull(BuiltInRegistries.ITEM.getKey(member));
-                all.add(new Addition(ResourceLocation.fromNamespaceAndPath(pending.id.getNamespace(), pending.id.getPath() + "/" + name.getNamespace() + "/" + name.getPath()), member, pending.output.copy(), pending.experience, pending.order));
+                all.add(new Addition(ResourceLocation.fromNamespaceAndPath(pending.id.getNamespace(), pending.id.getPath() + "/" + name.getNamespace() + "/" + name.getPath()), member, pending.output.copy(), pending.experience, pending.time, pending.order));
             }
             if (all.size() == before) { ContentLog.LOGGER.error("The tag {} in {} has no members, so it names no item", pending.tag.location(), pending.key); }
         }
@@ -184,14 +211,13 @@ public final class FurnaceRecipes {
 
     public static List<Addition> settle() {
         List<Addition> placed = new ArrayList<>();
+        TIMES.clear();
         for (Addition addition : expanded()) {
-            ResourceLocation inTheWay = inTheWay(addition, placed);
-            if (inTheWay != null) {
-                ContentLog.LOGGER.info("Ignored the furnace addition {}: its input already smelts by the recipe {}, and 1.12.2 ignores a conflicting input the same way. Remove that recipe under remove, in the same file or an earlier one, to replace it", addition.id(), inTheWay);
-                continue;
-            }
-            if (FurnaceBlocking.blocks(addition.output())) { continue; }
-            placed.add(addition);
+            Smelted loaded = loadedInTheWay(addition);
+            Addition earlier = loaded == null ? earlierInTheWay(addition, placed) : null;
+            if (loaded != null) { inTheWay(addition, loaded.id(), loaded.result(), () -> { if (loaded.removedAt() == KEPT) { TIMES.put(addition.input(), addition.time()); } }); }
+            else if (earlier != null) { inTheWay(addition, earlier.id(), earlier.output(), () -> placed.set(placed.indexOf(earlier), earlier.timed(addition.time()))); }
+            else if (!FurnaceBlocking.blocks(addition.output())) { placed.add(addition); }
         }
         List<Addition> kept = new ArrayList<>();
         for (Addition addition : placed) {
@@ -208,16 +234,30 @@ public final class FurnaceRecipes {
         return kept;
     }
 
-    @Nullable private static ResourceLocation inTheWay(Addition addition, List<Addition> placed) {
+    private static void inTheWay(Addition addition, ResourceLocation id, ItemStack held, Runnable retime) {
+        if (!ItemStack.matches(held, addition.output())) {
+            ContentLog.LOGGER.info("Ignored the furnace addition {}: its input already smelts by the recipe {}, and 1.12.2 ignores a conflicting input the same way. Remove that recipe under remove, in the same file or an earlier one, to replace it", addition.id(), id);
+            return;
+        }
+        if (addition.time() != VANILLA_TIME) { retime.run(); }
+    }
+
+    @Nullable private static Smelted loadedInTheWay(Addition addition) {
         ItemStack probe = new ItemStack(addition.input());
-        for (Smelted smelted : SMELTED) { if (smelted.removedAt() > addition.order() && smelted.ingredient().test(probe)) { return smelted.id(); } }
+        for (Smelted smelted : SMELTED) { if (smelted.removedAt() > addition.order() && smelted.ingredient().test(probe)) { return smelted; } }
+        return null;
+    }
+
+    @Nullable private static Addition earlierInTheWay(Addition addition, List<Addition> placed) {
         for (Addition earlier : placed) {
             if (earlier.input() != addition.input()) { continue; }
             Removal removal = removalOf(earlier);
-            if (removal == null || removal.order > addition.order()) { return earlier.id(); }
+            if (removal == null || removal.order > addition.order()) { return earlier; }
         }
         return null;
     }
+
+    public static int time(ItemStack input, int recipeTime) { return TIMES.getOrDefault(input.getItem(), recipeTime); }
 
     @Nullable private static Removal removalOf(Addition addition) {
         for (Removal removal : REMOVALS) {
@@ -237,17 +277,20 @@ public final class FurnaceRecipes {
             perPack.computeIfAbsent(removal.key.getNamespace(), k -> new int[2])[0] += removal.matched;
         }
         for (Pending pending : ADDITIONS) { perPack.computeIfAbsent(pending.id.getNamespace(), k -> new int[2])[1]++; }
-        if (removed == 0 && added == 0) { return; }
+        if (removed == 0 && added == 0 && FurnaceConversions.size() == 0) { return; }
         Summary.info("furnace", "Removed " + removed + " and added " + added + " furnace recipe(s)");
+        if (FurnaceConversions.size() > 0) { Summary.info("furnace", "Loaded " + FurnaceConversions.size() + " fuel conversion(s)"); }
         if (perPack.size() < 2) { return; }
         for (Map.Entry<String, int[]> entry : perPack.entrySet()) { ContentLog.LOGGER.debug("  {} removed {} and added {}", entry.getKey(), entry.getValue()[0], entry.getValue()[1]); }
     }
 
-    public record Addition(ResourceLocation id, Item input, ItemStack output, float experience, int order) {}
+    public record Addition(ResourceLocation id, Item input, ItemStack output, float experience, int time, int order) {
+        Addition timed(int ticks) { return new Addition(id, input, output, experience, ticks, order); }
+    }
 
-    private record Smelted(ResourceLocation id, Ingredient ingredient, int removedAt) {}
+    private record Smelted(ResourceLocation id, Ingredient ingredient, ItemStack result, int removedAt) {}
 
-    private record Pending(ResourceLocation key, ResourceLocation id, @Nullable Item input, @Nullable TagKey<Item> tag, ItemStack output, float experience, int order) {
+    private record Pending(ResourceLocation key, ResourceLocation id, @Nullable Item input, @Nullable TagKey<Item> tag, ItemStack output, float experience, int time, int order) {
         boolean owns(ResourceLocation recipe) { return tag == null ? id.equals(recipe) : id.getNamespace().equals(recipe.getNamespace()) && recipe.getPath().startsWith(id.getPath() + "/"); }
     }
 

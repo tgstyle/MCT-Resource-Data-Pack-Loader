@@ -7,10 +7,12 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 
 final class RecipeWalk {
@@ -63,6 +65,36 @@ final class RecipeWalk {
         }
         return found.done(false, pathIn, pathOut);
     }
+
+    static List<Read> slots(JsonObject recipe) {
+        List<Read> slots = new ArrayList<>();
+        members(recipe, slots);
+        return slots;
+    }
+
+    private static void members(JsonObject object, List<Read> into) {
+        for (Map.Entry<String, JsonElement> member : object.entrySet()) {
+            String name = member.getKey();
+            if (!SKIPPED.contains(name) && !RecipeSwapJson.resultKey(name)) { slot(name, member.getValue(), into); }
+        }
+    }
+
+    private static void slot(String name, JsonElement element, List<Read> into) {
+        if (element.isJsonArray() && name.endsWith("s")) {
+            for (JsonElement child : element.getAsJsonArray()) { slot("", child, into); }
+            return;
+        }
+        if (element.isJsonObject() && container(element.getAsJsonObject())) {
+            members(element.getAsJsonObject(), into);
+            return;
+        }
+        Found found = new Found();
+        if (element.isJsonPrimitive()) { bare(element.getAsJsonPrimitive(), false, found); }
+        else { walk(element, false, found); }
+        if (!found.inItems.isEmpty() || !found.inTags.isEmpty()) { into.add(found.done(false, false, false)); }
+    }
+
+    private static boolean container(JsonObject object) { return Stream.of("type", "neoforge:ingredient_type", "item", "id", "tag").noneMatch(object::has); }
 
     static boolean resultPath(String path) {
         for (String part : path.split("\\.", -1)) {

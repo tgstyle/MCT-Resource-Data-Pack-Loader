@@ -20,7 +20,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
-public final class ContentDrinkItem extends Item {
+public class ContentDrinkItem extends Item {
     private final ItemDef def;
     @Nullable private final MobEffectInstance effect;
     private final List<Chance> chances = new ArrayList<>();

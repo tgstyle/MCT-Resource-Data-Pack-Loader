@@ -13,9 +13,11 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -33,17 +35,22 @@ public final class CraftRules {
     private static final String INPUTS = "inputs";
     private static final List<CraftRule> RULES = new ArrayList<>();
     private static final Map<ResourceLocation, List<CraftRule>> BY_RECIPE = new HashMap<>();
+    private static volatile boolean judging;
 
     private CraftRules() {}
 
-    public static void apply() {
+    public static void load() {
         RULES.clear();
+        judging = false;
         BY_RECIPE.clear();
+        if (Config.recipes.swaps()) { Json.eachObject(PackManager.CRAFT_RULES, "craft rule file", CraftRules::read); }
+    }
+
+    public static void apply() {
+        load();
         RecipeManager recipes = RecipeTransfer.manager();
         HolderLookup.Provider lookup = RecipeTransfer.registries();
-        if (recipes == null || lookup == null || !Config.recipes.swaps()) { return; }
-        Json.eachObject(PackManager.CRAFT_RULES, "craft rule file", CraftRules::read);
-        if (RULES.isEmpty()) { return; }
+        if (recipes == null || lookup == null || RULES.isEmpty()) { return; }
         List<RecipeHolder<?>> all = new ArrayList<>();
         boolean rewrapped = false;
         for (RecipeHolder<?> holder : recipes.getRecipes()) {
@@ -58,22 +65,58 @@ public final class CraftRules {
 
     public static boolean ruled(RecipeHolder<?> holder) { return BY_RECIPE.containsKey(holder.id()); }
 
+    public static boolean judgesInputs() { return judging; }
+
+    static boolean listsAny() {
+        for (CraftRule rule : RULES) {
+            if (rule.listed()) { return true; }
+        }
+        return false;
+    }
+
+    static Set<String> barredIds(Player player) {
+        Set<CraftRule> bars = new HashSet<>();
+        for (CraftRule rule : RULES) {
+            if (rule.listed() && rule.barred(player)) { bars.add(rule); }
+        }
+        Set<String> ids = new HashSet<>();
+        if (bars.isEmpty()) { return ids; }
+        for (Map.Entry<ResourceLocation, List<CraftRule>> each : BY_RECIPE.entrySet()) {
+            for (CraftRule rule : each.getValue()) {
+                if (!bars.contains(rule)) { continue; }
+                ids.add(each.getKey().toString());
+                if (rule.hidesOutput()) { ids.add(RecipeLocks.outputMark(each.getKey().toString())); }
+            }
+        }
+        return ids;
+    }
+
+    static List<String> tooltips(ItemStack stack, Player player) {
+        List<String> lines = new ArrayList<>();
+        for (CraftRule rule : RULES) {
+            String line = rule.tooltipFor(stack, player);
+            if (line != null) { lines.add(line); }
+        }
+        return lines;
+    }
+
     public static ItemStack settle(Player player, RecipeHolder<?> holder, CraftingContainer grid, ItemStack output) {
         List<CraftRule> rules = BY_RECIPE.get(holder.id());
         if (rules == null) { return output; }
+        if (!CraftRule.allAccept(rules, grid.asCraftInput())) { return ItemStack.EMPTY; }
         ItemStack settled = output;
         for (CraftRule rule : rules) {
             if (rule.barred(player)) {
-                rule.refuse(player);
+                rule.refuse(player, output);
                 return ItemStack.EMPTY;
             }
             if (rule.whenScript != null && whenFails(rule.whenScript, rule.id(), player, grid, settled)) {
-                rule.refuse(player);
+                rule.refuse(player, output);
                 return ItemStack.EMPTY;
             }
             if (rule.script != null) {
                 settled = scripted(rule.script, player, grid, settled);
-                if (settled.isEmpty()) { rule.refuse(player); }
+                if (settled.isEmpty()) { rule.refuse(player, output); }
             }
             if (settled.isEmpty()) { return ItemStack.EMPTY; }
         }
@@ -87,8 +130,9 @@ public final class CraftRules {
     private static List<CraftRule> wanted(RecipeHolder<?> holder, HolderLookup.Provider lookup) {
         List<CraftRule> wanted = new ArrayList<>();
         RecipeSubject subject = RecipeSubject.ofRecipe(holder.id(), holder.value(), holder.value().getResultItem(lookup), lookup);
+        boolean scripted = RecipeLoading.scripted(holder.id());
         for (CraftRule rule : RULES) {
-            if (rule.selector.selects(subject)) { wanted.add(rule); }
+            if ((rule.scripted || !scripted) && rule.selector.selects(subject)) { wanted.add(rule); }
         }
         return wanted;
     }
@@ -96,12 +140,12 @@ public final class CraftRules {
     private static RecipeHolder<?> withRules(RecipeHolder<?> holder, HolderLookup.Provider lookup, List<CraftRule> wanted) {
         BY_RECIPE.put(holder.id(), wanted);
         for (CraftRule rule : wanted) { RecipeRemainders.add(holder.id(), rule.remainders); }
-        List<CraftRule> reshaping = wanted.stream().filter(CraftRule::reshapes).toList();
-        if (reshaping.isEmpty()) { return holder; }
+        List<CraftRule> wrapping = wanted.stream().filter(CraftRule::wraps).toList();
+        if (wrapping.isEmpty()) { return holder; }
         RecipeHolder<?> wrapped = holder.value() instanceof TransferShaped || holder.value() instanceof TransferShapeless ? holder : RecipeTransfer.wrap(holder, lookup, List.of(), "craft rule result");
         if (wrapped == null) { return holder; }
-        if (wrapped.value() instanceof TransferShaped shaped) { shaped.rule(reshaping); }
-        if (wrapped.value() instanceof TransferShapeless shapeless) { shapeless.rule(reshaping); }
+        if (wrapped.value() instanceof TransferShaped shaped) { shaped.rule(wrapping); }
+        if (wrapped.value() instanceof TransferShapeless shapeless) { shapeless.rule(wrapping); }
         return wrapped;
     }
 
@@ -138,6 +182,9 @@ public final class CraftRules {
         Json.unknownKeys(json.getAsJsonObject("recipes"), "recipes", RecipeSelector.KEYS);
         RecipeSelector scope = RecipeSelector.scopeOf(KIND, key, json.getAsJsonObject("recipes"));
         CraftRule rule = scope == null ? null : CraftRule.read(key, json, scope);
-        if (rule != null) { RULES.add(rule); }
+        if (rule != null) {
+            RULES.add(rule);
+            if (rule.judges()) { judging = true; }
+        }
     }
 }

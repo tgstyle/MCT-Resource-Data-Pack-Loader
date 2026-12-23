@@ -1,5 +1,8 @@
 package mctmods.resourcedatapackloader.common.ownership.claims;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.ScriptTriggers;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.TellThrottle;
 
@@ -7,6 +10,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
@@ -25,7 +30,8 @@ public final class ClaimMessages {
 
     private ClaimMessages() {}
 
-    public static void deny(ServerPlayer player, int claimHandle) {
+    public static void deny(ServerPlayer player, int claimHandle, BlockPos at) {
+        ScriptTriggers.claimDenied(player, ClaimOwners.labelOf(player.server, claimHandle), at);
         if (!ClaimSettings.denyMessage()) { return; }
         long now = player.level().getGameTime();
         String name = player.getGameProfile().getName();
@@ -40,7 +46,8 @@ public final class ClaimMessages {
     }
 
     @SubscribeEvent public static void onTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % WATCH_EVERY != 0 || !ClaimSettings.any() || !ClaimSettings.message()) { return; }
+        boolean scripted = ScriptEvents.has(ScriptEventDef.CLAIM_ENTER) || ScriptEvents.has(ScriptEventDef.CLAIM_LEAVE);
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % WATCH_EVERY != 0 || !ClaimSettings.any() || !ClaimSettings.message() && !scripted) { return; }
         ClaimIndex index = ClaimIndex.obtain(player.level());
         if (index == null) { return; }
         int chunkX = player.blockPosition().getX() >> 4;
@@ -49,8 +56,13 @@ public final class ClaimMessages {
         ResourceKey<Level> dimension = player.level().dimension();
         Seen last = SEEN.put(player.getUUID(), new Seen(dimension, chunkX, chunkZ, owner));
         if (last == null || last.owner == owner || (last.dimension.equals(dimension) && last.chunkX == chunkX && last.chunkZ == chunkZ)) { return; }
-        if (owner != 0) { enter(player, owner); }
-        else if (ClaimSettings.messageWilderness()) { leave(player, last.owner); }
+        boolean told = ClaimSettings.message();
+        if (last.owner != 0) { ScriptTriggers.claimLeft(player, ClaimOwners.labelOf(player.server, last.owner), new BlockPos(SectionPos.sectionToBlockCoord(last.chunkX, 8), player.getBlockY(), SectionPos.sectionToBlockCoord(last.chunkZ, 8))); }
+        if (owner != 0) {
+            ScriptTriggers.claimEntered(player, ClaimOwners.labelOf(player.server, owner));
+            if (told) { enter(player, owner); }
+        }
+        else if (told && ClaimSettings.messageWilderness()) { leave(player, last.owner); }
     }
 
     private static void enter(ServerPlayer player, int owner) {

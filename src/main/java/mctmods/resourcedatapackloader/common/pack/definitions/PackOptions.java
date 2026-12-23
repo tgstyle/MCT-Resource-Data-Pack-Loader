@@ -13,6 +13,7 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -182,7 +183,11 @@ public final class PackOptions {
         JsonObject kept = new JsonObject();
         if (Files.isRegularFile(held)) {
             try { kept = JsonParser.parseString(Files.readString(held)).getAsJsonObject(); }
-            catch (RuntimeException ex) { ContentLog.LOGGER.error("{} is not valid JSON, so it is rewritten with the pack's defaults", held, ex); }
+            catch (RuntimeException ex) {
+                Path backup = held.resolveSibling(held.getFileName() + ".bak");
+                Files.copy(held, backup, StandardCopyOption.REPLACE_EXISTING);
+                ContentLog.LOGGER.error("{} is not valid JSON, so it is rewritten with the pack's defaults, the old file is kept as {}", held, backup.getFileName(), ex);
+            }
         }
         JsonObject merged = new JsonObject();
         merged.addProperty(NOTE, note(fileKey));

@@ -24,7 +24,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 public final class ClientModEvents {
     public static final String EVENT = "event";
-    private static final ModEventTable<ClientEventDef> TABLE = new ModEventTable<>(ClientEventDef.CLIENT_EVENT, ClientModEvents::fire);
+    private static final ModEventTable<ClientEventDef> TABLE = new ModEventTable<>(ClientEventDef.CLIENT_EVENT, def -> def.priority, ClientModEvents::fire);
     private static final PackGeneration GENERATION = new PackGeneration();
     private static final Set<Class<?>> RUNNING = new HashSet<>();
 

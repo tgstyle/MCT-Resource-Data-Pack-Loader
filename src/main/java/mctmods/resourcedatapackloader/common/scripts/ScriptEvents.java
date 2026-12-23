@@ -21,6 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -45,6 +46,9 @@ public final class ScriptEvents {
     public static final String DAMAGE_TYPE = "damageType";
     public static final String DROPS = "drops";
     static final String RAID = "raid";
+    static final String PHASE = "phase";
+    static final String START = "start";
+    static final String BEFORE = "before";
 
     private ScriptEvents() {}
 
@@ -102,7 +106,10 @@ public final class ScriptEvents {
         for (ScriptEventDef entry : entries) {
             if (entry.fromClient() || !entry.due(level.getGameTime())) { continue; }
             if (!entry.filter().matches(level, pos, state, entity, item) || !entry.filter().matchesRaid(bindings.get(RAID)) || !entry.filter().named(bindings)) { continue; }
+            Object phase = kind.startsWith(ScriptEventDef.PACK_PREFIX) ? null : bindings.get(PHASE);
+            if (phase != null && (entry.cancel() || entry.denyCancels()) != (START.equals(phase) || BEFORE.equals(phase))) { continue; }
             if (ScriptActions.apply(entry, level, pos, bindings, disable) && cancels) {
+                if (entry.saveHealth() != null && entity instanceof LivingEntity living) { living.setHealth(entry.saveHealth()); }
                 cancelled = true;
                 break;
             }

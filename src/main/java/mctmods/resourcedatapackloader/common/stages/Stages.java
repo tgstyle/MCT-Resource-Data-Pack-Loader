@@ -10,6 +10,10 @@ import net.minecraft.world.entity.player.Player;
 public final class Stages {
     private Stages() {}
 
+    public static void carryTags(Player from, Player to) {
+        for (String tag : from.getTags()) { to.addTag(tag); }
+    }
+
     public static boolean has(Player player, String stage) { return player.getTags().contains(stage); }
 
     public static void add(Player player, String stage) { if (player.addTag(stage)) { changed(player, stage, true); } }

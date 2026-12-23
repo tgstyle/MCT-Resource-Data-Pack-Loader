@@ -9,6 +9,10 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserItemNeeds;
+import mctmods.resourcedatapackloader.common.recipes.RecipeRemovals;
+import mctmods.resourcedatapackloader.common.recipes.RecipeSelector;
+import mctmods.resourcedatapackloader.common.recipes.RecipeSwaps;
+import mctmods.resourcedatapackloader.common.recipes.SwapEntry;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.common.util.ItemUseGate;
@@ -38,6 +42,7 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -73,6 +78,7 @@ public final class ContentAnvils {
     private static final int TOLD_EVERY = 40;
     private static final float BREAK_CHANCE = 0.12F;
     private static final PackGeneration GENERATION = new PackGeneration();
+    private static boolean unselected;
     private static final List<AnvilDef> DEFS = new ArrayList<>();
     private static final int MOST_LEVEL = 255;
     private static final Map<AnvilDef, List<ItemMatch>> ITEMS = new IdentityHashMap<>();
@@ -98,6 +104,7 @@ public final class ContentAnvils {
         WITH.clear();
         RESULTS.clear();
         UNKNOWN.clear();
+        unselected = true;
         AnvilCosts.resetAnvil();
         AnvilRules.reset();
         if (Config.data.anvilsOff()) { return; }
@@ -127,6 +134,61 @@ public final class ContentAnvils {
         if (!DEFS.isEmpty()) { Summary.info("anvils", "Loaded " + DEFS.size() + " piece(s) of anvil work"); }
         if (AnvilRules.count() > 0) { Summary.info("anvils", "Loaded " + AnvilRules.count() + " anvil rule(s)"); }
         if (AnvilCosts.servedCap() != AnvilCosts.VANILLA_CAP) { Summary.info("anvils", "Anvil work costing " + AnvilCosts.servedCap() + " level(s) or more is too expensive"); }
+    }
+
+    public static void select() { select(ContentStacks.registries()); }
+
+    public static void selectOnClient(HolderLookup.Provider registries) {
+        RecipeSwaps.clientTags(registries);
+        select(registries);
+    }
+
+    private static void select(HolderLookup.Provider registries) {
+        if (!unselected) { return; }
+        unselected = false;
+        RecipeRemovals.reload();
+        removeSelected();
+        swapSelected(registries);
+    }
+
+    private static List<ItemStack> inputsOf(AnvilDef def) {
+        List<ItemStack> inputs = new ArrayList<>(lefts(def));
+        inputs.addAll(rights(def));
+        return inputs;
+    }
+
+    private static List<ItemStack> outputsOf(AnvilDef def) {
+        ItemStack result = RESULTS.get(def);
+        return result == null || result.isEmpty() ? List.of() : List.of(result);
+    }
+
+    private static void removeSelected() {
+        int before = DEFS.size();
+        DEFS.removeIf(def -> RecipeRemovals.removesNamed(RecipeSelector.ANVIL, inputsOf(def), outputsOf(def)));
+        if (DEFS.size() < before) { Summary.info("recipes.removed.anvil", "Removed " + (before - DEFS.size()) + " piece(s) of anvil work"); }
+    }
+
+    private static void swapSelected(HolderLookup.Provider registries) {
+        int swapped = 0;
+        for (SwapEntry entry : SwapEntry.naming(RecipeSelector.ANVIL)) {
+            for (AnvilDef def : DEFS) {
+                List<ItemStack> outputs = outputsOf(def);
+                if (!entry.reaches(RecipeSelector.ANVIL, inputsOf(def), outputs)) { continue; }
+                List<ItemMatch> item = ITEMS.get(def).stream().map(entry::swapped).toList();
+                List<ItemMatch> with = WITH.get(def).stream().map(entry::swapped).toList();
+                boolean changed = !item.equals(ITEMS.put(def, item));
+                changed |= !with.equals(WITH.put(def, with));
+                if (!outputs.isEmpty()) {
+                    ItemStack made = entry.result(outputs.getFirst(), registries);
+                    if (made != outputs.getFirst()) {
+                        RESULTS.put(def, made);
+                        changed = true;
+                    }
+                }
+                if (changed) { swapped++; }
+            }
+        }
+        if (swapped > 0) { Summary.info("recipes.swapped.anvil", "Replaced items in " + swapped + " piece(s) of anvil work"); }
     }
 
     private static boolean settings(ResourceLocation key, JsonObject json) {
@@ -290,6 +352,7 @@ public final class ContentAnvils {
     }
 
     public static void onServerStarted(ServerStartedEvent event) {
+        select();
         for (AnvilDef def : DEFS) {
             for (String name : def.enchantments().keySet()) { enchantment(event.getServer().overworld(), def, name); }
         }

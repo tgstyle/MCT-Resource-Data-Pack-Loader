@@ -21,7 +21,7 @@ import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.Level;
 
-public final class ContentPotionItem extends PotionItem {
+public class ContentPotionItem extends PotionItem {
     private final ItemDef def;
     private final ResourceLocation id;
     @Nullable private List<ItemStack> stacks;

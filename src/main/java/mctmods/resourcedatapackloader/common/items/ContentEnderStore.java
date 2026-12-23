@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.items;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.EnderOwner;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -8,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -21,8 +24,8 @@ import net.minecraft.world.level.saveddata.SavedData;
 public final class ContentEnderStore extends SavedData {
     private static final String NAME = "rdpl_ender";
     private static final String STORES = "Stores";
-    private final Map<UUID, NonNullList<ItemStack>> stores = new HashMap<>();
-    private final Map<UUID, Integer> versions = new HashMap<>();
+    private final Map<String, NonNullList<ItemStack>> stores = new HashMap<>();
+    private final Map<String, Integer> versions = new HashMap<>();
     private CompoundTag saved = new CompoundTag();
     private HolderLookup.Provider registries;
 
@@ -40,15 +43,26 @@ public final class ContentEnderStore extends SavedData {
         return data;
     }
 
-    NonNullList<ItemStack> items(UUID owner) {
+    private static String player(UUID id) { return id.toString(); }
+
+    public static String keyFor(Level level, EnderOwner mode, UUID opener, @Nullable UUID placer) {
+        if (mode == EnderOwner.TEAM) {
+            String team = Standing.teamOf(level, opener);
+            return team.isEmpty() ? player(opener) : "team:" + team;
+        }
+        if (mode == EnderOwner.PLACER && placer != null) { return "placer:" + placer; }
+        return player(opener);
+    }
+
+    NonNullList<ItemStack> items(String owner) {
         return stores.computeIfAbsent(owner, key -> {
             NonNullList<ItemStack> items = NonNullList.withSize(ContentEnderInventory.STORE, ItemStack.EMPTY);
-            ContainerHelper.loadAllItems(saved.getCompound(key.toString()), items, registries);
+            ContainerHelper.loadAllItems(saved.getCompound(key), items, registries);
             return items;
         });
     }
 
-    NonNullList<ItemStack> swept(UUID owner) {
+    NonNullList<ItemStack> swept(String owner) {
         NonNullList<ItemStack> items = items(owner);
         if (ContentDisabled.none()) { return items; }
         boolean cleared = false;
@@ -61,27 +75,27 @@ public final class ContentEnderStore extends SavedData {
         return items;
     }
 
-    public static void sweep(ServerPlayer player) { get(player.server).swept(player.getUUID()); }
+    public static void sweep(ServerPlayer player) { get(player.server).swept(player(player.getUUID())); }
 
     public static List<ItemStack> stacks(Level level, UUID owner) {
         MinecraftServer server = level.getServer();
-        return server == null ? Collections.emptyList() : get(server).swept(owner);
+        return server == null ? Collections.emptyList() : get(server).swept(player(owner));
     }
 
     public static void touch(Level level, UUID owner) {
         MinecraftServer server = level.getServer();
-        if (server != null) { get(server).changed(owner); }
+        if (server != null) { get(server).changed(player(owner)); }
     }
 
-    int version(UUID owner) { return versions.getOrDefault(owner, 0); }
+    int version(String owner) { return versions.getOrDefault(owner, 0); }
 
-    void changed(UUID owner) {
+    void changed(String owner) {
         versions.merge(owner, 1, Integer::sum);
         setDirty();
     }
 
     @Override @Nonnull public CompoundTag save(@Nonnull CompoundTag tag, @Nonnull HolderLookup.Provider lookup) {
-        stores.forEach((owner, items) -> saved.put(owner.toString(), ContainerHelper.saveAllItems(new CompoundTag(), items, true, lookup)));
+        stores.forEach((owner, items) -> saved.put(owner, ContainerHelper.saveAllItems(new CompoundTag(), items, true, lookup)));
         tag.put(STORES, saved);
         return tag;
     }

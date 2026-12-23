@@ -557,5 +557,22 @@
   "rdpl.command.portalowned": "Dimenze %s obsahuje %s portál(ů) hráče: %s",
   "death.attack.rdpl.darkness": "%1$s byl pohlcen tmou",
   "text.betterf3.module.debugtextleft": "RDPL ladicí text (vlevo)",
-  "text.betterf3.module.debugtextright": "RDPL ladicí text (vpravo)"
+  "text.betterf3.module.debugtextright": "RDPL ladicí text (vpravo)",
+  "rdpl.container.tooltip.ender.team": "Otevře úložiště enderu tvého týmu",
+  "rdpl.container.tooltip.ender.placer": "Otevře úložiště enderu toho, kdo ho položil",
+  "rdpl.jei.world.item_in_fluid": "Předmět v tekutině",
+  "rdpl.jei.world.burn": "Hořící předmět",
+  "rdpl.jei.world.explosion": "Výbuch",
+  "rdpl.jei.world.piston": "Vytlačení pístem",
+  "rdpl.jei.world.chance": "%s%% šance",
+  "rdpl.jei.world.ticks": "%s tiků",
+  "rdpl.jei.world.max_per_push": "Až %s za jedno vytlačení",
+  "rdpl.jei.world.harvest": "Úroveň těžby %s nebo vyšší",
+  "rdpl.jei.world.conditional": "Podmíněné",
+  "rdpl.container.tooltip.ender": "Otevře tvé vlastní úložiště enderu",
+  "rdpl.container.tooltip.places": "Pokládá se jako %s",
+  "rdpl.container.tooltip.washes": "Mění se po omytí na %s",
+  "rdpl.container.tooltip.uses": "Zbývá použití: %s",
+  "rdpl.container.tooltip.bauble": "Nosí se ve slotu pro bižuterii (%s)",
+  "rdpl.pack.warnings": "Zaznamenáno varování: %s, více informací najdeš v rdpl.log"
 }

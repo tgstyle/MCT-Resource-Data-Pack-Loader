@@ -51,6 +51,7 @@ Dieses Handbuch gilt für die Builds 1.20.1 und 1.21.1. Sie lesen dieselben Pack
 - [Behälter](03-blocks-and-items-1.md#behälter)
 - [Curios-Slot-Typen](03-blocks-and-items-1.md#curios-slot-typen)
 - [Glocken](03-blocks-and-items-1.md#glocken)
+- [Wegportale](03-blocks-and-items-1.md#wegportale)
 - [Modelle, Blockstates und Texturen](03-blocks-and-items-1.md#modelle-blockstates-und-texturen)
 - [Damit Vanilla deinen Block richtig behandelt](03-blocks-and-items-1.md#damit-vanilla-deinen-block-richtig-behandelt)
 - [Items](03-blocks-and-items-1.md#items)
@@ -60,6 +61,8 @@ Dieses Handbuch gilt für die Builds 1.20.1 und 1.21.1. Sie lesen dieselben Pack
 - [Materialien, Tabs, Sounds, Tags](03-blocks-and-items-2.md#materialien-tabs-sounds-tags)
 - [Eigenschaften überschreiben](03-blocks-and-items-2.md#eigenschaften-überschreiben)
 - [Härtegruppen](03-blocks-and-items-2.md#härtegruppen)
+- [Kompostierbare Items](03-blocks-and-items-2.md#kompostierbare-items)
+- [Grassamen](03-blocks-and-items-2.md#grassamen)
 
 **Herstellung, Beute und Handel**
 - [Deaktivierte Blöcke und Items](04-crafting-loot-and-trade.md#deaktivierte-blöcke-und-items)
@@ -84,6 +87,7 @@ Dieses Handbuch gilt für die Builds 1.20.1 und 1.21.1. Sie lesen dieselben Pack
 - [Adernabbau](04-crafting-loot-and-trade.md#adernabbau)
 - [Fallende Säulen](04-crafting-loot-and-trade.md#fallende-säulen)
 - [Laubzerfall](04-crafting-loot-and-trade.md#laubzerfall)
+- [Regeln für Baumwachstum](04-crafting-loot-and-trade.md#regeln-für-baumwachstum)
 - [Blumenausbreitung](04-crafting-loot-and-trade.md#blumenausbreitung)
 - [Tragen](04-crafting-loot-and-trade.md#tragen)
 - [Gepaarte Türen](04-crafting-loot-and-trade.md#gepaarte-türen)
@@ -93,10 +97,20 @@ Dieses Handbuch gilt für die Builds 1.20.1 und 1.21.1. Sie lesen dieselben Pack
 - [Seelengebundene Gegenstände](04-crafting-loot-and-trade.md#seelengebundene-gegenstände)
 - [Nahrungsvielfalt](04-crafting-loot-and-trade.md#nahrungsvielfalt)
 - [Dorfbewohner und Handel](04-crafting-loot-and-trade.md#dorfbewohner-und-handel)
+- [Wanderhändler](04-crafting-loot-and-trade.md#wanderhändler)
+- [Kolbenumwandlungen](04-crafting-loot-and-trade.md#kolbenumwandlungen)
+- [Gegenstandsumwandlungen in der Welt](04-crafting-loot-and-trade.md#gegenstandsumwandlungen-in-der-welt)
+- [Spenderverhalten](04-crafting-loot-and-trade.md#spenderverhalten)
+- [Explosionsumwandlungen](04-crafting-loot-and-trade.md#explosionsumwandlungen)
+- [Beute-Injektionen](04-crafting-loot-and-trade.md#beute-injektionen)
 
 **Kreaturen und Gefahren**
 - [Entity-Varianten](05-creatures-and-hazards.md#entity-varianten)
   - [Ad Astra-Raketen](05-creatures-and-hazards.md#ad-astra-raketen)
+- [Aufgaben](05-creatures-and-hazards.md#aufgaben)
+- [Zuchtnahrung](05-creatures-and-hazards.md#zuchtnahrung)
+- [Einen vorhandenen Mob ändern](05-creatures-and-hazards.md#einen-vorhandenen-mob-ändern)
+- [Entity-Typen](05-creatures-and-hazards.md#entity-typen)
 - [Mob-Ränge](05-creatures-and-hazards.md#mob-ränge)
 - [Belohnungen für maximale Lebenspunkte](05-creatures-and-hazards.md#belohnungen-für-maximale-lebenspunkte)
 - [Arbeitsaufträge](05-creatures-and-hazards.md#arbeitsaufträge)
@@ -113,6 +127,7 @@ Dieses Handbuch gilt für die Builds 1.20.1 und 1.21.1. Sie lesen dieselben Pack
   - [Ad Astra-Raumstationen](06-the-world-1.md#ad-astra-raumstationen)
 - [Portale und Tore](06-the-world-1.md#portale-und-tore)
 - [Die Tiefenwelt](06-the-world-1.md#die-tiefenwelt)
+- [Himmelsland](06-the-world-1.md#himmelsland)
 - [Höhlenregionen](06-the-world-2.md#höhlenregionen)
 
 **Die Welt generieren**
@@ -136,6 +151,7 @@ Dieses Handbuch gilt für die Builds 1.20.1 und 1.21.1. Sie lesen dieselben Pack
 - [Karten](08-game-modes.md#karten)
 - [Dialoge](08-game-modes.md#dialoge)
 - [Würfel und Decks](08-game-modes.md#würfel-und-decks)
+- [Brettspiele](08-game-modes.md#brettspiele)
 
 **Steuerung**
 - [Skripte](09-control-1.md#skripte)
@@ -144,11 +160,13 @@ Dieses Handbuch gilt für die Builds 1.20.1 und 1.21.1. Sie lesen dieselben Pack
 
 **Andere Mods**
 - [Blast Plaster Integration](10-other-mods.md#blast-plaster-integration)
+- [Rezept-Viewer-Dateien](10-other-mods.md#rezept-viewer-dateien)
 
 **Referenz**
 - [Wertelisten](11-reference.md#wertelisten)
+- [Tasten-, HUD- und Client-Ereignis-Schlüssel](11-reference.md#tasten--hud--und-client-ereignis-schlüssel)
 - [Ordnerliste](11-reference.md#ordnerliste)
-- [Befehle](09-control-2.md#befehle)
+- [Befehle](11-reference.md#befehle)
 - [Gut zu wissen](11-reference.md#gut-zu-wissen)
 - [Wenn etwas nicht funktioniert](11-reference.md#wenn-etwas-nicht-funktioniert)
 - [Bonus: Vanilla-Tweaks](11-reference.md#bonus-vanilla-tweaks)

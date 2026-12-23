@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3f;
 
-public final class ContentTorchBlock extends TorchBlock {
+public class ContentTorchBlock extends TorchBlock {
     private final BlockDef def;
     private final ParticleOptions flame;
 

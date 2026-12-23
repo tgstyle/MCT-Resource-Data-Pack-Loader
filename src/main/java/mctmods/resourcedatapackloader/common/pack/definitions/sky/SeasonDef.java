@@ -8,7 +8,7 @@ import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 
-public record SeasonDef(int days, int start, Clock clock, List<List<String>> order, List<SeasonDef> tracks, List<String> exclude) {
+public record SeasonDef(int days, int start, Clock clock, List<List<String>> order, List<SeasonDef> tracks, List<String> exclude, boolean excludeRules) {
     public enum Clock { WORLD_TIME, TOTAL_TIME, OWN_DAY }
 
     public int index(long day) { return (int) Math.floorMod(Math.floorDiv(day + start, (long) days), (long) order.size()); }

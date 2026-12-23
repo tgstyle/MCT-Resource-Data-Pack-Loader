@@ -11,7 +11,7 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 
-public final class ContentArmorItem extends ArmorItem {
+public class ContentArmorItem extends ArmorItem {
     private final ItemDef def;
     private ItemAttributeModifiers worn;
 

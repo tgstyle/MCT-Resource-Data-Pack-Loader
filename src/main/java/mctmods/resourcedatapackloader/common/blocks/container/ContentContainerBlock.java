@@ -58,7 +58,7 @@ import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.TriState;
 
-public final class ContentContainerBlock extends BaseEntityBlock implements IContentBlock, IContentContainer {
+public class ContentContainerBlock extends BaseEntityBlock implements IContentBlock, IContentContainer {
     private final ContainerDef container;
     private final BlockDef def;
     @Nullable private final VoxelShape shape;
@@ -87,7 +87,7 @@ public final class ContentContainerBlock extends BaseEntityBlock implements ICon
 
     @Override protected void onPlace(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState oldState, boolean moving) {
         super.onPlace(state, level, pos, oldState, moving);
-        Detectors.placed(level, pos, state, def);
+        Detectors.placed(level, pos, state, oldState, def);
     }
 
     @Override protected void neighborChanged(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Block neighbor, @Nonnull BlockPos from, boolean moving) {
@@ -117,7 +117,7 @@ public final class ContentContainerBlock extends BaseEntityBlock implements ICon
         if (level.isClientSide()) { return InteractionResult.SUCCESS; }
         if (!(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) || !(player instanceof ServerPlayer server)) { return InteractionResult.PASS; }
         if (!held.opens(server, ContainerLinks.wears(this))) { return InteractionResult.CONSUME; }
-        ScriptEventHandlers.containerOpen(server, pos, String.valueOf(BuiltInRegistries.BLOCK.getKey(this)));
+        if (ScriptEventHandlers.containerOpen(server, pos, String.valueOf(BuiltInRegistries.BLOCK.getKey(this)))) { return InteractionResult.CONSUME; }
         server.openMenu(held, extra -> ContentContainerMenu.write(extra, held.shape()));
         return InteractionResult.CONSUME;
     }

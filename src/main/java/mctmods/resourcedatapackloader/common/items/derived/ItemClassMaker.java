@@ -19,8 +19,11 @@ public final class ItemClassMaker {
     private static final String CONSTANTS = Type.getInternalName(DerivedConstants.class);
     private static final String CALLS = Type.getInternalName(DerivedCalls.class);
     private static final String OBJECT = "Ljava/lang/Object;";
+    private static final String PREFIX = "RdplDerived_";
 
     private ItemClassMaker() {}
+
+    public static boolean made(Class<?> type) { return type.getSimpleName().startsWith(PREFIX); }
 
     public record Override(Method target, @Nullable Object constant, int slot, @Nullable DerivedCalls.Call call) {
         public Override(Method target, Object constant, int slot) { this(target, constant, slot, null); }
@@ -39,7 +42,7 @@ public final class ItemClassMaker {
         }
         String full = base.getName();
         int dot = full.lastIndexOf('.');
-        String name = (dot < 0 ? "" : full.substring(0, dot + 1)) + "RdplDerived_" + (key.getNamespace() + "_" + key.getPath()).replaceAll("[^A-Za-z0-9_]", "_");
+        String name = (dot < 0 ? "" : full.substring(0, dot + 1)) + PREFIX + (key.getNamespace() + "_" + key.getPath()).replaceAll("[^A-Za-z0-9_]", "_");
         try {
             MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(base, MethodHandles.lookup());
             try { return Class.forName(name, false, base.getClassLoader()); }

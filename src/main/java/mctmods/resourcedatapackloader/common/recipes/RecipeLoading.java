@@ -25,11 +25,11 @@ import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
@@ -52,6 +52,7 @@ public final class RecipeLoading {
     @Nullable private static IRecipeFilter attached;
     private static final Set<String> SCRIPTED = Set.of("crafttweaker", "kubejs", "groovyscript");
     private static final Set<ResourceLocation> LOADED = new HashSet<>();
+    private static final Set<ResourceLocation> PASSED = new HashSet<>();
     private static boolean rebuilt;
 
     private RecipeLoading() {}
@@ -104,6 +105,8 @@ public final class RecipeLoading {
         RecipeRewrites.apply(recipes, parse, true);
         RecipeSwaps.apply(recipes, parse);
         RecipeRewrites.apply(recipes, parse, false);
+        PASSED.clear();
+        PASSED.addAll(recipes.keySet());
         RecipeFacts.index(recipes);
     }
 
@@ -173,15 +176,14 @@ public final class RecipeLoading {
     }
 
     private static ItemStack judged(ResourceLocation id, ItemStack result) {
-        ResourceLocation was = RecipeSwaps.originalResult(id);
-        Item item = was == null ? null : ContentStacks.item(was);
-        return item == null ? result : new ItemStack(item, result.getCount());
+        ItemStack was = RecipeSwaps.originalResult(id);
+        return was == null ? result : was.copyWithCount(result.getCount());
     }
 
-    public static boolean late(ResourceLocation id, Recipe<?> recipe, ItemStack result) { return usesDisabled(recipe, result) || !FurnaceRecipes.resolvedAtLoad() && recipe instanceof AbstractCookingRecipe && FurnaceRecipes.removesLate(id, recipe.getIngredients(), result, spared(id)) || removedLate(id, recipe, result); }
+    public static boolean late(ResourceLocation id, Recipe<?> recipe, ItemStack result) { return usesDisabled(id, recipe, result) || !FurnaceRecipes.resolvedAtLoad() && recipe instanceof AbstractCookingRecipe && FurnaceRecipes.removesLate(recipe.getType(), id, recipe.getIngredients(), result, spared(id)) || removedLate(id, recipe, result); }
 
-    private static boolean usesDisabled(Recipe<?> recipe, ItemStack result) {
-        if (!RecipeDisabled.uses(recipe, result)) { return false; }
+    private static boolean usesDisabled(ResourceLocation id, Recipe<?> recipe, ItemStack result) {
+        if (!RecipeDisabled.uses(id, recipe, result)) { return false; }
         removedDisabled++;
         return true;
     }
@@ -193,14 +195,16 @@ public final class RecipeLoading {
         return true;
     }
 
-    public static void remaindered(RecipeHolder<?> holder, ItemStack result) { if (!spared(holder.id())) { RecipeRemainders.mark(holder, judged(holder.id(), result)); } }
+    public static void remaindered(RecipeHolder<?> holder, ItemStack result) { RecipeRemainders.mark(holder, judged(holder.id(), result)); }
 
     public static void attach(IRecipeFilter filter) {
         attached = filter;
         rebuilt = true;
     }
 
-    private static boolean spared(ResourceLocation id) { return !LOADED.contains(id) || SCRIPTED.contains(id.getNamespace().toLowerCase(Locale.ROOT)); }
+    private static boolean spared(ResourceLocation id) { return !LOADED.contains(id) || scripted(id); }
+
+    static boolean scripted(ResourceLocation id) { return SCRIPTED.contains(id.getNamespace().toLowerCase(Locale.ROOT)); }
 
     public static void afterReload(IRecipeFilter filter) {
         Generators.publish();
@@ -213,7 +217,8 @@ public final class RecipeLoading {
         rebuilt = false;
     }
 
-    public static void onTagsBound() {
+    public static void onTagsBound(HolderLookup.Provider lookup) {
+        RecipeFacts.attach(lookup);
         IRecipeFilter filter = attached;
         if (filter == null) { return; }
         filter.rdpl$swapScripted();
@@ -225,7 +230,7 @@ public final class RecipeLoading {
     }
 
     private static void reportLate() {
-        RecipeRemainders.report();
+        RecipeRemainders.report(PASSED);
         if (removedLate > 0) { Summary.info("recipes.removed", "Removed " + (removedByFile + removedByName + removedByOutput + removedByType + removedLate) + " recipe(s): " + removedByFile + " by a remove file, " + removedByName + " by name, " + removedByOutput + " by output, " + removedByType + " by type, " + removedLate + " by input or tag"); }
         if (removedDisabled > 0) { Summary.info("disabled.recipes", "Removed " + removedDisabled + " recipe(s) that use disabled blocks and items"); }
     }

@@ -4,10 +4,13 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidBehavi
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidDef;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.neoforged.neoforge.common.SoundAction;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -15,10 +18,17 @@ import net.neoforged.neoforge.fluids.FluidType;
 public final class ContentFluidType extends FluidType {
     private static final double LAVA_MOTION = 0.0023333333333333335D;
     private final FluidDef def;
+    private final FluidSounds sounds;
 
     public ContentFluidType(FluidDef def) {
         super(properties(def));
         this.def = def;
+        this.sounds = new FluidSounds(def);
+    }
+
+    @Override @Nullable public SoundEvent getSound(@Nonnull SoundAction action) {
+        SoundEvent own = action == SoundActions.BUCKET_FILL ? sounds.fill() : action == SoundActions.BUCKET_EMPTY ? sounds.empty() : null;
+        return own != null ? own : super.getSound(action);
     }
 
     private static Properties properties(FluidDef def) {
@@ -27,7 +37,8 @@ public final class ContentFluidType extends FluidType {
                 .lightLevel(def.luminosity())
                 .density(def.gaseous() ? -Math.abs(def.density()) : def.density())
                 .temperature(def.temperature())
-                .viscosity(def.viscosity());
+                .viscosity(def.viscosity())
+                .rarity(def.rarity());
         if (def.waterMaterial()) { properties.fallDistanceModifier(0.0F).canExtinguish(true).supportsBoating(true).canHydrate(true); }
         else {
             properties.canSwim(false).canDrown(false).canPushEntity(false);
