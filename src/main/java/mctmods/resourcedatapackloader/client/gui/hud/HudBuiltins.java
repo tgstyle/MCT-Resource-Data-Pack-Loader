@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client.gui.hud;
 
+import mctmods.resourcedatapackloader.client.util.ClientFacts;
 import mctmods.resourcedatapackloader.common.syncdata.DataReader;
 import mctmods.resourcedatapackloader.common.syncdata.SyncValue;
 
@@ -29,6 +30,11 @@ import javax.annotation.Nullable;
             case "screen_height": { return SyncValue.number(height); }
             case "mouse_x": { return SyncValue.number(mouseX()); }
             case "mouse_y": { return SyncValue.number(mouseY()); }
+            case "weight": { return SyncValue.number(ClientFacts.weight()); }
+            case "weight_max": { return SyncValue.number(ClientFacts.weightMax()); }
+            case "season": { return SyncValue.text(ClientFacts.season()); }
+            case "day": { return SyncValue.number(ClientFacts.day()); }
+            case "hunger": { return SyncValue.number(ClientFacts.hunger()); }
             default: { return base.known() ? base.get(name) : null; }
         }
     }

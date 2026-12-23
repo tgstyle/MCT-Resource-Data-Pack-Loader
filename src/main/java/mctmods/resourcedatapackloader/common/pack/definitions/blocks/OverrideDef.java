@@ -4,7 +4,9 @@ import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffe
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemModifiersDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemTraitsDef;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.util.ResourceLocation;
 
@@ -36,8 +38,12 @@ public final class OverrideDef {
     @Nullable public final ItemModifiersDef modifiers;
     @Nullable public final RandomBecomesDef randomTick;
     @Nullable public final BlockMovementDef movement;
+    @Nullable public final String creativeTab;
+    public final Map<String, Integer> harvestLevels;
+    @Nullable public final List<String> fluids;
+    @Nullable public final FluidOverrideDef fluid;
 
-    public OverrideDef(ResourceLocation target, ResourceLocation source, @Nullable Float hardness, @Nullable Float resistance, @Nullable Float slipperiness, @Nullable Integer light, @Nullable Integer lightOpacity, @Nullable String soundType, @Nullable String harvestTool, int harvestToolLevel, @Nullable Integer flammability, int fireSpread, @Nullable Integer maxStackSize, @Nullable Integer maxDamage, @Nullable String containerItem, @Nullable List<PotionEffectDef> effects, @Nullable FoodDef food, List<String> requires, int weight, @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather, @Nullable List<String> items, @Nullable List<String> blocks, @Nullable ItemTraitsDef traits, @Nullable ItemModifiersDef modifiers, @Nullable RandomBecomesDef randomTick, @Nullable BlockMovementDef movement) {
+    public OverrideDef(ResourceLocation target, ResourceLocation source, @Nullable Float hardness, @Nullable Float resistance, @Nullable Float slipperiness, @Nullable Integer light, @Nullable Integer lightOpacity, @Nullable String soundType, @Nullable String harvestTool, int harvestToolLevel, @Nullable Integer flammability, int fireSpread, @Nullable Integer maxStackSize, @Nullable Integer maxDamage, @Nullable String containerItem, @Nullable List<PotionEffectDef> effects, @Nullable FoodDef food, List<String> requires, int weight, @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather, @Nullable List<String> items, @Nullable List<String> blocks, @Nullable ItemTraitsDef traits, @Nullable ItemModifiersDef modifiers, @Nullable RandomBecomesDef randomTick, @Nullable BlockMovementDef movement, @Nullable String creativeTab, Map<String, Integer> harvestLevels, @Nullable List<String> fluids, @Nullable FluidOverrideDef fluid) {
         this.target = target;
         this.source = source;
         this.hardness = hardness;
@@ -65,13 +71,19 @@ public final class OverrideDef {
         this.modifiers = modifiers;
         this.randomTick = randomTick;
         this.movement = movement;
+        this.creativeTab = creativeTab;
+        this.harvestLevels = Collections.unmodifiableMap(harvestLevels);
+        this.fluids = fluids;
+        this.fluid = fluid;
     }
 
-    public boolean touchesBlock() { return hardness != null || resistance != null || slipperiness != null || light != null || lightOpacity != null || soundType != null || harvestTool != null || flammability != null || blocksSpawns != null || blocksWeather != null || randomTick != null || movement != null; }
+    public boolean touchesBlock() { return hardness != null || resistance != null || slipperiness != null || light != null || lightOpacity != null || soundType != null || harvestTool != null || flammability != null || blocksSpawns != null || blocksWeather != null || randomTick != null || movement != null || creativeTab != null; }
 
-    public boolean touchesItem() { return maxStackSize != null || maxDamage != null || containerItem != null || food != null || weight >= 0 || traits != null || modifiers != null; }
+    public boolean touchesItem() { return maxStackSize != null || maxDamage != null || containerItem != null || food != null || weight >= 0 || traits != null || modifiers != null || creativeTab != null || !harvestLevels.isEmpty(); }
 
-    public boolean selects() { return items != null || blocks != null; }
+    public boolean touchesFluid() { return fluids != null && fluid != null && fluid.touchesAnything(); }
+
+    public boolean selects() { return items != null || blocks != null || fluids != null; }
 
     public boolean touchesPotionType() { return effects != null; }
 

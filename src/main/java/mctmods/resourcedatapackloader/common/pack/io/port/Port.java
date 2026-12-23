@@ -150,6 +150,16 @@ public final class Port {
         return new Mapped(path, Kind.RAW, "");
     }
 
+    public static Kind assetKind(String path) { return assets(path).kind; }
+
+    public static String assetPath(String path) { return assets(path).path; }
+
+    @Nullable public static String langFile(String path) {
+        if (!path.startsWith("lang/")) { return null; }
+        Mapped mapped = assets(path);
+        return mapped.kind == Kind.LANG ? mapped.path : null;
+    }
+
     public static boolean unchanged(String path) {
         Mapped mapped = assets(path);
         return mapped.kind == Kind.RAW && mapped.path.equals(path);

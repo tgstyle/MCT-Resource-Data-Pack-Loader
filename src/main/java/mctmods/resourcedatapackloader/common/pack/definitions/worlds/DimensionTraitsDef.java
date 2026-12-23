@@ -108,11 +108,13 @@ public final class DimensionTraitsDef {
         public final float sunSize;
         public final float sunTilt;
         public final SkyPoseDef sunPose;
+        public final String sunGate;
         @Nullable public final List<Body> bodies;
         public final int starCount;
         public final float starSize;
 
-        public Sky(ResourceLocation sunTexture, float sunSize, float sunTilt, SkyPoseDef sunPose, @Nullable List<Body> bodies, int starCount, float starSize) {
+        public Sky(ResourceLocation sunTexture, float sunSize, float sunTilt, SkyPoseDef sunPose, String sunGate, @Nullable List<Body> bodies, int starCount, float starSize) {
+            this.sunGate = sunGate;
             this.sunTexture = sunTexture;
             this.sunSize = sunSize;
             this.sunTilt = sunTilt;

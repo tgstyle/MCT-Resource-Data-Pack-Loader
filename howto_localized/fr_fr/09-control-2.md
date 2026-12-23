@@ -1605,6 +1605,12 @@ Les mêmes clés écrites en JSON simple, chacune avec sa valeur par défaut :
 
 `logBlockedOres`, `logBlockedBiomes`, `logBlockedRecipes` et `logBlockReplacements` journalisent chacun la première fois que quelque chose est refusé, de sorte que vous voyez ce qu'une règle de blocage a réellement attrapé plutôt que de deviner d'après ce qui manque. C'est la première chose à activer quand une règle semble ne rien faire, ou en faire trop.
 
+Les opérateurs sont prévenus dans le chat quand un pack consigne des erreurs. La configuration du mod peut aussi les prévenir des avertissements :
+
+| Option            | Catégorie | Défaut  | Rôle                                                                                                                                                                                                           |
+| ----------------- | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tellOpsWarnings` | `packs`   | `false` | `true` : les opérateurs sont aussi prévenus, une fois, des packs qui ont consigné des avertissements, à leur connexion ou dès que l'avertissement est consigné. `false` : ils ne sont prévenus que des erreurs |
+
 ### Recettes
 
 *ce que fait chaque groupe*
@@ -1636,6 +1642,20 @@ Les mêmes clés écrites en JSON simple, chacune avec sa valeur par défaut :
 | `recipeMatch`         | `recipe`, `output` ou `both` | `recipe`    | D'où l'identifiant du mod est lu quand les recettes d'artisanat sont bloquées : le nom propre de la recette, l'objet qu'elle produit, ou l'un ou l'autre, ce qui bloque quand l'un des deux correspond et épargne quand l'un des deux est sur liste blanche                                                                                                                                                                                 |
 
 `blockRecipes` et `blockFurnaceRecipes` suppriment tout sauf les mods de leurs listes blanches. Les deux listes blanches ne contiennent que `minecraft` par défaut, donc les recettes vanilla restent et celles de tous les autres mods disparaissent ; listez le namespace de votre propre pack pour conserver ses recettes. Les ajouts de CraftTweaker et de GroovyScript survivent toujours, quoi qu'en dise la liste blanche. Les listes blanches sont `recipeWhitelist` et `furnaceWhitelist` ; `blockedRecipeMods` et `blockedFurnaceMods` vont dans l'autre sens et suppriment les recettes d'un mod nommé quoi qu'en dise la liste blanche. `recipeMatch` décide d'où l'identifiant du mod est lu quand les recettes d'artisanat sont bloquées : `recipe`, la valeur par défaut, utilise le nom propre de la recette, `output` utilise l'objet qu'elle produit, et `both` bloque quand l'un des deux correspond et épargne quand l'un des deux est sur liste blanche.
+
+#### Rechargement des recettes
+
+*ce que fait chaque groupe*
+
+Les recettes sont normalement lues une fois, au démarrage. Un réglage de la configuration du mod permet à `/rdplserver reload` de les relire :
+
+| Option    | Catégorie | Défaut  | Rôle                                                                                                                                                                                                                                                                         |
+| --------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recipes` | `reload`  | `false` | `true` : `/rdplserver reload` relance aussi les changements de recettes d'artisanat, de fours et de dictionnaire de minerais. Les recettes ajoutées par un autre mod ou un script ne sont pas touchées. `false` : un redémarrage est nécessaire pour l'un de ces changements |
+
+Un fichier qui remplace une recette entière demande encore un redémarrage, et le journal le nomme. Les joueurs doivent se reconnecter pour voir les recettes modifiées dans le livre de recettes et dans JEI.
+
+Quelques autres choses attendent aussi un redémarrage : un type d'entité avec un `kind`, et une définition de bloc ou d'objet avec un `container`. Le journal nomme chacune qui a été ajoutée, modifiée ou supprimée. Les générateurs se relancent juste après l'analyse des packs, et les joueurs d'un serveur qui ont le mod actualisent eux-mêmes leur côté. Avec `vanillaClients` activé, ils ne le font pas.
 
 ---
 

@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.soulbound;
 
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.loot.PlayerLoot;
+import mctmods.resourcedatapackloader.common.scripts.ScriptTriggers;
 import mctmods.resourcedatapackloader.core.integration.baubles.BaublesPouch;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -162,7 +163,9 @@ public final class SoulboundDeath {
             NBTTagCompound entry = stash.getCompoundTagAt(at);
             ItemStack stack = loaded(entry, to);
             if (stack.isEmpty()) { continue; }
+            ItemStack kept = stack.copy();
             give(to, entry.getInteger(SLOT), stack);
+            ScriptTriggers.soulboundKept(to, stack.isEmpty() ? kept : stack, entry.getInteger(SLOT));
         }
         from.getEntityData().removeTag(STASH);
         to.getEntityData().removeTag(STASH);

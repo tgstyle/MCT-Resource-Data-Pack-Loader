@@ -25,7 +25,7 @@ import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.fluids.BlockFluidClassic;
 import net.minecraftforge.fluids.Fluid;
 
-public class ContentFluidBlock extends BlockFluidClassic {
+public class ContentFluidBlock extends BlockFluidClassic implements PotionFluidBlock {
     private final FluidBehaviorDef behavior;
     private final int fluidTicks;
     private final int fluidReach;
@@ -48,7 +48,7 @@ public class ContentFluidBlock extends BlockFluidClassic {
         lavaBurnOff = def.material == Material.LAVA && (behavior.creatures.damage != null || behavior.creatures.fireSeconds != null || Boolean.FALSE.equals(behavior.items.burn) || !behavior.items.immune.isEmpty());
     }
 
-    public void setEffects(List<PotionEffect> effects) { this.effects = effects; }
+    @Override public void setEffects(List<PotionEffect> effects) { this.effects = effects; }
 
     public FluidBehaviorDef behavior() { return behavior; }
 

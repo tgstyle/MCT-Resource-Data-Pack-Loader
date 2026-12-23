@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.items.derived;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentSetup;
+import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.DerivedBlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.DerivedDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentOwners;
@@ -82,6 +84,10 @@ public final class DerivedBlocks {
         if (base == null) {
             DerivedLog.skip(key, "is based on {}, which nothing registers", derived.base);
             return;
+        }
+        if (base instanceof IContentBlock) {
+            BlockDef baseDef = ((IContentBlock) base).getDef();
+            if (baseDef.container != null || baseDef.detector != null) { ContentLog.LOGGER.warn("Derived block {} is based on {}, a {} block; the copy shares its behavior, but the base keeps the container link and a detector copy fires the base detector name", key, derived.base, baseDef.container != null ? "container" : "detector"); }
         }
         List<ItemClassMaker.Override> overrides = ItemOverrides.plan(base.getClass(), key, DerivedItems.returns(derived.returns, derived.name, LOCALIZED_NAME, key), derived.calls, base);
         Class<?> type = ItemOverrides.makeStored(base.getClass(), key, overrides);

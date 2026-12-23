@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.types;
 
+import mctmods.resourcedatapackloader.common.items.ColorRarity;
 import mctmods.resourcedatapackloader.common.util.NamedRegistry;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -11,6 +12,8 @@ import net.minecraft.block.SoundType;
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
 import net.minecraft.item.EnumRarity;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.common.IRarity;
 
 public final class ContentTypes {
     public static final int NO_COLOR = -1;
@@ -161,6 +164,18 @@ public final class ContentTypes {
         if (cleaned.startsWith("#")) { cleaned = cleaned.substring(1); }
         if (cleaned.startsWith("0x") || cleaned.startsWith("0X")) { cleaned = cleaned.substring(2); }
         return cleaned;
+    }
+
+    public static IRarity rarityColor(String name, String context) {
+        String held = name == null ? "" : name.trim();
+        if (held.isEmpty()) { return EnumRarity.COMMON; }
+        for (EnumRarity rarity : EnumRarity.values()) {
+            if (rarity.name().equalsIgnoreCase(held)) { return rarity; }
+        }
+        TextFormatting color = TextFormatting.getValueByName(held);
+        if (color != null && color.isColor()) { return new ColorRarity(color); }
+        ContentLog.LOGGER.error("Unknown rarity '{}' in {}, which is common, uncommon, rare, epic or a color such as gold or dark_purple, using common", name, context);
+        return EnumRarity.COMMON;
     }
 
     public static EnumRarity rarity(String name, String context) {

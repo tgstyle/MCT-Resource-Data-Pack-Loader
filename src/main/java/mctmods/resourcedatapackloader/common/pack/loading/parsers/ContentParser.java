@@ -175,7 +175,8 @@ public final class ContentParser {
                 ContentParserEffects.particles(json, key.toString()),
                 ContentParserEffects.randomTick(json, key.toString()),
                 ContentParserMovement.movement(json, key.toString()),
-                detector);
+                detector,
+                detector != null && Json.getBoolean(json, "detectorOnPlace", false));
     }
 
     @Nullable private static BellDef bell(JsonObject json) {
@@ -428,7 +429,10 @@ public final class ContentParser {
                 Json.getInt(block, "flammability", 0),
                 Json.getInt(block, "fireSpread", 0),
                 Json.getInt(block, "quantaPerBlock", 0),
-                strings(block, "potions"), strings(json, "requires"), ContentParserFluids.behavior(key, block));
+                strings(block, "potions"), strings(json, "requires"), ContentParserFluids.behavior(key, block),
+                ContentTypes.rarity(Json.getString(json, "rarity", "COMMON"), key.toString()),
+                json.has("overlay") ? new ResourceLocation(Json.getString(json, "overlay")) : null,
+                Json.getString(json, "fillSound", "").trim(), Json.getString(json, "emptySound", "").trim(), Json.getBoolean(json, "isFinite", false));
     }
 
     @Nullable public static ExposureDef exposure(ResourceLocation key, String contents) {

@@ -93,9 +93,18 @@ public final class RecipeSwaps {
             next[i] = swapped == null ? list.get(i) : swapped;
             if (swapped != null) { changed++; }
         }
+        for (ResourceLocation other : held) {
+            IRecipe sharer = ForgeRegistries.RECIPES.getValue(other);
+            if (sharer != null) { RecipeJournal.mutated(() -> simple(sharer, list)); }
+        }
         try {
             for (int i = 0; i < next.length; i++) {
-                if (next[i] != list.get(i)) { list.set(i, next[i]); }
+                if (next[i] != list.get(i)) {
+                    Ingredient before = list.get(i);
+                    int index = i;
+                    list.set(i, next[i]);
+                    RecipeJournal.mutated(() -> list.set(index, before));
+                }
             }
         }
         catch (UnsupportedOperationException ex) { return false; }
@@ -128,7 +137,7 @@ public final class RecipeSwaps {
         return Ingredient.fromStacks(kept.toArray(new ItemStack[0]));
     }
 
-    static void include(List<ItemStack> stacks, ItemStack stack) {
+    public static void include(List<ItemStack> stacks, ItemStack stack) {
         for (ItemStack held : stacks) {
             if (ItemStack.areItemsEqual(held, stack)) { return; }
         }
@@ -155,9 +164,12 @@ public final class RecipeSwaps {
     }
 
     private static void simple(IRecipe held, NonNullList<Ingredient> list) {
-        IRecipe recipe = bare(held);
-        boolean simple = true;
+        boolean simple = !(held instanceof TransferRecipe);
         for (Ingredient ingredient : list) { simple &= ingredient.isSimple(); }
+        simple(bare(held), simple);
+    }
+
+    static void simple(IRecipe recipe, boolean simple) {
         if (recipe instanceof ShapelessRecipes) { ((ShapelessRecipes) recipe).isSimple = simple; }
         else if (recipe instanceof ShapelessOreRecipe) { ((ShapelessOreRecipe) recipe).isSimple = simple; }
     }
@@ -186,6 +198,7 @@ public final class RecipeSwaps {
             write(recipe, before);
             return false;
         }
+        RecipeJournal.mutated(() -> write(recipe, before));
         results++;
         TOUCHED.add(held);
         return true;

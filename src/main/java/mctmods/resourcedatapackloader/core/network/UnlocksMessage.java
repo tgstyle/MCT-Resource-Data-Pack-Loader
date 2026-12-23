@@ -8,5 +8,5 @@ public class UnlocksMessage extends AbstractStringListMessage {
 
     public UnlocksMessage() {}
 
-    public UnlocksMessage(Collection<String> open) { super(open); }
+    public UnlocksMessage(Collection<String> open, boolean more) { super(open, more); }
 }

@@ -51,7 +51,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     private static boolean locked(String gate) {
         GateDef def = ContentGates.find(gate);
         if (def == null) {
-            if (MISSING.add(gate)) { ContentLog.LOGGER.error("A sky body names the gate {}, which no gate defines, so the body shows", gate); }
+            if (MISSING.add(gate)) { ContentLog.LOGGER.error("A sky element names the gate {}, which no gate defines, so it shows", gate); }
             return false;
         }
         return !OPEN.contains(def.getKey());

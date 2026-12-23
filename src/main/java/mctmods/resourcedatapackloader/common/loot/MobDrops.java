@@ -32,6 +32,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -66,6 +67,12 @@ public final class MobDrops {
         GENERATION.load(Config.data.mobDrops, RULES::clear, PackManager.MOB_DROPS, "mob drop file", MobDrops::read, () -> {
             if (!RULES.isEmpty()) { Summary.info("loot.mobdrops", "Loaded " + RULES.size() + " mob drop file(s)"); }
         });
+    }
+
+    public static List<MobDropsDef> rules() {
+        if (!Config.data.mobDrops) { return Collections.emptyList(); }
+        if (GENERATION.stale()) { load(); }
+        return Collections.unmodifiableList(RULES);
     }
 
     private static void read(ResourceLocation key, JsonObject json) {

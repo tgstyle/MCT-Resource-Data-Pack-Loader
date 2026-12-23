@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.core.util.json;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentInherits;
 import mctmods.resourcedatapackloader.common.pack.loading.PackFolders;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
 import mctmods.resourcedatapackloader.core.util.IdNames;
@@ -549,7 +550,7 @@ public final class Json {
     public static <T> void loadDefs(Map<String, T> defs, String type, String label, BiFunction<ResourceLocation, String, T> parser) {
         eachFile(type, label, (key, contents) -> {
             T def = parser.apply(key, contents);
-            if (def != null) { defs.put(key.toString(), def); }
+            if (def != null) { LastWins.put(defs, label, key.toString(), def); }
         });
         if (!defs.isEmpty()) { ContentLog.LOGGER.debug("Loaded {} {}(s): {}", defs.size(), label, defs.keySet()); }
     }

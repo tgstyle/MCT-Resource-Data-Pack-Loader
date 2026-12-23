@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.regex.Pattern;
 import javax.annotation.Nullable;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.ResourceLocation;
@@ -25,12 +26,20 @@ public final class RunTarget {
     private final String kind;
     private final String value;
     private final String owner;
+    private final String audience;
+    private final boolean asEntity;
 
-    private RunTarget(String kind, String value, String owner) {
+    private RunTarget(String kind, String value, String owner, String audience, boolean asEntity) {
         this.kind = kind;
         this.value = value;
         this.owner = owner;
+        this.audience = audience;
+        this.asEntity = asEntity;
     }
+
+    public RunTarget reaching(String audience, boolean asEntity) { return new RunTarget(kind, value, owner, audience, asEntity); }
+
+    public String audience() { return audience; }
 
     @Nullable public static RunTarget parse(@Nullable String text, ResourceLocation owner) {
         if (text == null || text.trim().isEmpty()) { return null; }
@@ -42,18 +51,33 @@ public final class RunTarget {
             ContentLog.LOGGER.error("{} has the runs value '{}', which is not a function like mypack:fn, card:<id>, dialog:<id> or command:<command>, so it runs nothing", owner, text);
             return null;
         }
-        return new RunTarget(kind, value, owner.toString());
+        return new RunTarget(kind, value, owner.toString(), Audiences.PLAYER, false);
     }
 
-    public void start(@Nullable EntityPlayer player, World world, BlockPos pos) {
+    public void start(@Nullable EntityPlayer player, World world, BlockPos pos) { start(player, null, world, pos); }
+
+    public void start(@Nullable EntityPlayer player, @Nullable Entity actor, World world, BlockPos pos) {
+        if (asEntity && actor != null && !needsPlayer()) {
+            run(null, actor, world, pos);
+            return;
+        }
+        if (Audiences.PLAYER.equals(audience)) {
+            run(player, asEntity ? actor : null, world, pos);
+            return;
+        }
+        for (EntityPlayerMP each : Audiences.of(audience, player instanceof EntityPlayerMP ? (EntityPlayerMP) player : null, world, pos)) { run(each, asEntity ? actor : null, world, pos); }
+    }
+
+    private void run(@Nullable EntityPlayer player, @Nullable Entity actor, World world, BlockPos pos) {
+        Entity as = actor != null ? actor : player;
         if (kind.equals(CARD)) {
             CardRule card = CardRules.find(value);
             if (card != null && player instanceof EntityPlayerMP) { CardFire.show(card, (EntityPlayerMP) player); }
         } else if (kind.equals(DIALOG)) {
             DialogDef def = ContentDialogs.find(value);
             if (def != null && player instanceof EntityPlayerMP) { DialogTalk.open((EntityPlayerMP) player, def); }
-        } else if (kind.equals(COMMAND)) { Functions.command(world, player, value); }
-        else if (player != null) { Functions.runAs(player, value, owner); }
+        } else if (kind.equals(COMMAND)) { Functions.command(world, as, pos, value); }
+        else if (as != null) { Functions.runAs(as, value, owner); }
         else { Functions.runAt(world, pos, value, owner); }
     }
 

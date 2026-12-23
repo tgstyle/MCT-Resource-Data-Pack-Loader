@@ -47,6 +47,8 @@
 - [블록](03-blocks-and-items-1.md#블록)
 - [키 큰 식물](03-blocks-and-items-1.md#키-큰-식물)
 - [컨테이너](03-blocks-and-items-1.md#컨테이너)
+- [종](03-blocks-and-items-1.md#종)
+- [포트웨이](03-blocks-and-items-1.md#포트웨이)
 - [모델, 블록 상태, 텍스처](03-blocks-and-items-1.md#모델-블록-상태-텍스처)
 - [유형별 블록 상태](03-blocks-and-items-1.md#유형별-블록-상태)
 - [바닐라가 블록을 제대로 처리하게 하기](03-blocks-and-items-1.md#바닐라가-블록을-제대로-처리하게-하기)
@@ -57,6 +59,7 @@
 - [재질, 탭, 소리, 광석 사전](03-blocks-and-items-2.md#재질-탭-소리-광석-사전)
 - [속성 재정의](03-blocks-and-items-2.md#속성-재정의)
 - [경도 그룹](03-blocks-and-items-2.md#경도-그룹)
+- [풀 씨앗](03-blocks-and-items-2.md#풀-씨앗)
 
 **제작, 전리품, 거래**
 - [비활성화된 블록과 아이템](04-crafting-loot-and-trade.md#비활성화된-블록과-아이템)
@@ -65,6 +68,7 @@
 - [화로 레시피와 연료](04-crafting-loot-and-trade.md#화로-레시피와-연료)
 - [레시피 제거](04-crafting-loot-and-trade.md#레시피-제거)
 - [레시피 교체](04-crafting-loot-and-trade.md#레시피-교체)
+- [기계 레시피](04-crafting-loot-and-trade.md#기계-레시피)
 - [레시피 잠금](04-crafting-loot-and-trade.md#레시피-잠금)
 - [제작 규칙](04-crafting-loot-and-trade.md#제작-규칙)
 - [생성기](04-crafting-loot-and-trade.md#생성기)
@@ -82,12 +86,18 @@
 - [광맥 채굴](04-crafting-loot-and-trade.md#광맥-채굴)
 - [떨어지는 기둥](04-crafting-loot-and-trade.md#떨어지는-기둥)
 - [나뭇잎 소멸](04-crafting-loot-and-trade.md#나뭇잎-소멸)
+- [나무 성장 규칙](04-crafting-loot-and-trade.md#나무-성장-규칙)
 - [꽃 퍼뜨리기](04-crafting-loot-and-trade.md#꽃-퍼뜨리기)
 - [들기](04-crafting-loot-and-trade.md#들기)
 - [짝 문](04-crafting-loot-and-trade.md#짝-문)
+- [디스펜서 동작](04-crafting-loot-and-trade.md#디스펜서-동작)
+- [피스톤 변환](04-crafting-loot-and-trade.md#피스톤-변환)
+- [월드의 아이템 변환](04-crafting-loot-and-trade.md#월드의-아이템-변환)
+- [폭발 변환](04-crafting-loot-and-trade.md#폭발-변환)
 - [전리품 주입](04-crafting-loot-and-trade.md#전리품-주입)
 - [전리품 제거](04-crafting-loot-and-trade.md#전리품-제거)
 - [최신 전리품 테이블 이름](04-crafting-loot-and-trade.md#최신-전리품-테이블-이름)
+- [몹 드롭](04-crafting-loot-and-trade.md#몹-드롭)
 - [플레이어 전리품](04-crafting-loot-and-trade.md#플레이어-전리품)
 - [영혼 귀속 아이템](04-crafting-loot-and-trade.md#영혼-귀속-아이템)
 - [음식 다양성](04-crafting-loot-and-trade.md#음식-다양성)
@@ -95,6 +105,8 @@
 
 **생물과 위험 요소**
 - [엔티티 변형](05-creatures-and-hazards-1.md#엔티티-변형)
+- [기존 몹 바꾸기](05-creatures-and-hazards-1.md#기존-몹-바꾸기)
+- [엔티티 종류](05-creatures-and-hazards-1.md#엔티티-종류)
 - [몹 등급](05-creatures-and-hazards-1.md#몹-등급)
 - [최대 체력 보상](05-creatures-and-hazards-1.md#최대-체력-보상)
 - [작업 지시](05-creatures-and-hazards-2.md#작업-지시)
@@ -132,6 +144,7 @@
 - [카드](08-game-modes.md#카드)
 - [대화](08-game-modes.md#대화)
 - [주사위와 덱](08-game-modes.md#주사위와-덱)
+- [보드 게임](08-game-modes.md#보드-게임)
 
 **제어**
 - [스크립팅](09-control-1.md#스크립팅)
@@ -147,9 +160,12 @@
 - [Tinkers' Construct 재료](10-other-mods.md#tinkers-construct-재료)
 - [Mekanism 주입 타입](10-other-mods.md#mekanism-주입-타입)
 - [무덤 모드](10-other-mods.md#무덤-모드)
+- [레시피 뷰어 파일](10-other-mods.md#레시피-뷰어-파일)
 
 **참조**
 - [값 목록](11-reference.md#값-목록)
+- [키 바인드, HUD, 클라이언트 이벤트 키](11-reference.md#키-바인드-hud-클라이언트-이벤트-키)
+- [레시피 브리지](11-reference.md#레시피-브리지)
 - [폴더 목록](11-reference.md#폴더-목록)
 - [명령어](11-reference.md#명령어)
 - [알아 두면 좋은 점](11-reference.md#알아-두면-좋은-점)

@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.dimension;
 
 import mctmods.resourcedatapackloader.common.cards.CardEvents;
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
+import mctmods.resourcedatapackloader.common.util.PlayerValueSync;
 import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
 import mctmods.resourcedatapackloader.common.environment.ContentSkyEvents;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowSwitchDef;
@@ -77,6 +79,9 @@ public final class ContentEnvironments {
     private static final Map<DimensionDef, DimensionDef> BASES = new IdentityHashMap<>();
     private static final Map<DimensionDef, List<String>> PLACES = new IdentityHashMap<>();
     private static final Map<DimensionDef, List<String>> STRUCTS = new IdentityHashMap<>();
+    private static final int HERE_TICKS = 10;
+    private static final Set<String> STRUCT_NAMES = ConcurrentHashMap.newKeySet();
+    private static final PlayerValueSync<List<String>> HERE = new PlayerValueSync<>(ContentEnvironments::structureHere, () -> CardWhen.anyClientWhen(CardWhen::needsStructureEnvironments), RDPLNetwork::sendStructureHere);
     private static final Map<DimensionDef, SpawnSwitchDef> SPAWNS = new IdentityHashMap<>();
     private static final Map<DimensionDef, GrowSwitchDef> GROWS = new IdentityHashMap<>();
     private static final Map<DimensionDef, List<MobSwitchDef>> MOBLINES = new IdentityHashMap<>();
@@ -141,7 +146,10 @@ public final class ContentEnvironments {
             List<String> biomes = Json.strings(environment, BIOMES);
             if (!biomes.isEmpty()) { PLACES.put(set, biomes); }
             List<String> structures = Json.strings(environment, STRUCTURES);
-            if (!structures.isEmpty()) { STRUCTS.put(set, structures); }
+            if (!structures.isEmpty()) {
+                STRUCTS.put(set, structures);
+                STRUCT_NAMES.add(name);
+            }
             SpawnSwitchDef spawning = ContentSpawnSwitch.parse(owner, environment.get(SPAWNING));
             if (spawning != null) { SPAWNS.put(set, spawning); }
             LATER.add(() -> {
@@ -228,14 +236,17 @@ public final class ContentEnvironments {
         return def == null ? null : SETS.get(BASES.getOrDefault(def, def));
     }
 
-    private static <T> T chosen(World world, BlockPos pos, Map<DimensionDef, T> blocks, T none) { return chosen(world, pos, blocks, none, false); }
+    private static <T> T chosen(World world, BlockPos pos, Map<DimensionDef, T> blocks, T none) { return chosen(world, pos, blocks, none, false, false); }
 
-    private static <T> T chosen(World world, BlockPos pos, Map<DimensionDef, T> blocks, T none, boolean barrable) {
+    private static <T> T ruled(World world, BlockPos pos, Map<DimensionDef, T> blocks, T none) { return chosen(world, pos, blocks, none, true, true); }
+
+    private static <T> T chosen(World world, BlockPos pos, Map<DimensionDef, T> blocks, T none, boolean barrable, boolean rule) {
         int dimension = world.provider.getDimension();
         List<String> active = ACTIVE.get(dimension);
         Map<String, DimensionDef> sets = active == null ? null : setsOf(dimension);
         if (sets == null) { return none; }
         SeasonDef barred = barrable ? ContentSeasons.barring(dimension, world.getBiome(pos)) : null;
+        if (barred != null && rule && !barred.excludeRules) { barred = null; }
         boolean wholeBarred = barred != null && barred.has(active.get(0));
         for (int index = active.size() - 1; index > 0; index--) {
             DimensionDef set = sets.get(active.get(index));
@@ -277,18 +288,18 @@ public final class ContentEnvironments {
         return found;
     }
 
-    public static RuleSwitchDef rules(World world, BlockPos pos) { return chosen(world, pos, RULESETS, RuleSwitchDef.NONE); }
+    public static RuleSwitchDef rules(World world, BlockPos pos) { return ruled(world, pos, RULESETS, RuleSwitchDef.NONE); }
 
-    public static SpawnSwitchDef spawning(World world, BlockPos pos) { return chosen(world, pos, SPAWNS, SpawnSwitchDef.NONE); }
+    public static SpawnSwitchDef spawning(World world, BlockPos pos) { return ruled(world, pos, SPAWNS, SpawnSwitchDef.NONE); }
 
-    public static GrowSwitchDef growth(World world, BlockPos pos) { return chosen(world, pos, GROWS, GrowSwitchDef.NONE, true); }
+    public static GrowSwitchDef growth(World world, BlockPos pos) { return chosen(world, pos, GROWS, GrowSwitchDef.NONE, true, false); }
 
     public static GrowSwitchDef growthOf(int dimension, String environment) {
         Map<String, DimensionDef> sets = setsOf(dimension);
         return pick(GROWS, sets == null ? null : sets.get(environment), GrowSwitchDef.NONE);
     }
 
-    public static RaidSwitchDef raids(World world, BlockPos pos) { return chosen(world, pos, RAIDLINES, RaidSwitchDef.NONE); }
+    public static RaidSwitchDef raids(World world, BlockPos pos) { return ruled(world, pos, RAIDLINES, RaidSwitchDef.NONE); }
 
     public static MobSwitchDef mobs(World world, BlockPos pos, Entity mob) {
         for (MobSwitchDef def : chosen(world, pos, MOBLINES, Collections.emptyList())) {
@@ -464,7 +475,23 @@ public final class ContentEnvironments {
     }
 
     @SubscribeEvent public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) { ContentSeasons.tick(FMLCommonHandler.instance().getMinecraftServerInstance()); }
+        if (event.phase != TickEvent.Phase.END) { return; }
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        ContentSeasons.tick(server);
+        if (server != null && server.getTickCounter() % HERE_TICKS == 0) { HERE.pushAll(server.getPlayerList().getPlayers()); }
+    }
+
+    public static boolean structureBound(List<String> names) {
+        for (String name : names) {
+            if (STRUCT_NAMES.contains(name)) { return true; }
+        }
+        return false;
+    }
+
+    private static List<String> structureHere(EntityPlayerMP player) {
+        List<String> here = new ArrayList<>(activeAt(player.world, player.getPosition()));
+        here.retainAll(STRUCT_NAMES);
+        return here;
     }
 
     public static void serverStarted(MinecraftServer server) {

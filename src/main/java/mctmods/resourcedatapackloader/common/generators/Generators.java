@@ -66,9 +66,13 @@ public final class Generators {
         run(GeneratorFile.Pass.RECIPES, file -> GeneratedRecipes.matches(file, registry));
     }
 
+    public static void validateAssets() { run(GeneratorFile.Pass.ASSETS, GeneratorSelect::matches, true); }
+
     private static void run(GeneratorFile.Pass pass) { run(pass, GeneratorSelect::matches); }
 
-    private static void run(GeneratorFile.Pass pass, Function<GeneratorFile, List<Map<String, String>>> matcher) {
+    private static void run(GeneratorFile.Pass pass, Function<GeneratorFile, List<Map<String, String>>> matcher) { run(pass, matcher, false); }
+
+    private static void run(GeneratorFile.Pass pass, Function<GeneratorFile, List<Map<String, String>>> matcher, boolean dry) {
         int written = 0;
         int generators = 0;
         int skipped = 0;
@@ -80,16 +84,16 @@ public final class Generators {
                 continue;
             }
             for (Map<String, String> match : matcher.apply(file)) {
-                int made = produce(file, match);
+                int made = produce(file, match, dry);
                 if (made < 0) { skipped++; }
                 else { written += made; }
             }
         }
-        ContentLog.LOGGER.info("Generators {} pass: {} file(s) from {} generator(s), {} skipped", pass.name().toLowerCase(Locale.ROOT), written, generators, skipped);
-        if (written > 0) { PackManager.get().reindex(); }
+        ContentLog.LOGGER.info("Generators {} pass{}: {} file(s) from {} generator(s), {} skipped", pass.name().toLowerCase(Locale.ROOT), dry ? " (checked, not stored)" : "", written, generators, skipped);
+        if (written > 0 && !dry) { PackManager.get().reindex(); }
     }
 
-    private static int produce(GeneratorFile file, Map<String, String> match) {
+    private static int produce(GeneratorFile file, Map<String, String> match, boolean dry) {
         String prefix = file.alias();
         int made = 0;
         for (Map.Entry<String, JsonElement> template : file.files().entrySet()) {
@@ -100,11 +104,11 @@ public final class Generators {
                 ContentLog.LOGGER.error("Generator {} match {} has no value for {} in {}, skipping the match", file.id(), match, unknown, template.getKey());
                 return -1;
             }
-            GeneratorStore.put(file.pass(), path, json.toString(), file.id().toString());
+            if (!dry) { GeneratorStore.put(file.pass(), path, GeneratorFile.text(template.getKey(), json), file.id().toString()); }
             made++;
         }
         for (Map.Entry<String, JsonElement> written : GeneratorScript.produce(file, match).entrySet()) {
-            GeneratorStore.put(file.pass(), written.getKey(), written.getValue().toString(), file.id().toString());
+            if (!dry) { GeneratorStore.put(file.pass(), written.getKey(), GeneratorFile.text(written.getKey(), written.getValue()), file.id().toString()); }
             made++;
         }
         return made;

@@ -13,8 +13,10 @@ import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Group;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(BlockPistonBase.class) public class MixinBlockPistonBaseHeightFix {
     @Group(min = 4, max = 4) @Redirect(method = "canPush", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/BlockPos;getY()I")) private static int rdpl$getBlockYRedirect(BlockPos posArg, IBlockState blockStateIn, World worldIn, BlockPos pos, EnumFacing facing,
@@ -29,5 +31,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
         return 1;
     }
 
-    @ModifyArg(method = "doMove(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;Z)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/BlockPistonMoving;createTilePiston(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/util/EnumFacing;ZZ)Lnet/minecraft/tileentity/TileEntity;", ordinal = 0), index = 0) private IBlockState rdpl$convertPushed(IBlockState state, @Local(argsOnly = true) World world, @Local(argsOnly = true) boolean extending) { return extending ? PistonConversions.pushed(world, state) : state; }
+    @ModifyArg(method = "doMove(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;Z)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/BlockPistonMoving;createTilePiston(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/util/EnumFacing;ZZ)Lnet/minecraft/tileentity/TileEntity;", ordinal = 0), index = 0) private IBlockState rdpl$convertPushed(IBlockState state, @Local(argsOnly = true) World world, @Local(argsOnly = true) boolean extending, @Local(ordinal = 1) BlockPos moved) { return extending ? PistonConversions.pushed(world, state, moved) : state; }
+
+    @Inject(method = "doMove(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;Z)Z", at = @At("HEAD")) private void rdpl$beginMove(World worldIn, BlockPos pos, EnumFacing direction, boolean extending, CallbackInfoReturnable<Boolean> cir) { if (!worldIn.isRemote) { PistonConversions.beginMove(); } }
 }

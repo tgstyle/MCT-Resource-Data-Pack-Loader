@@ -1,11 +1,13 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
+import mctmods.resourcedatapackloader.common.gates.GateSync;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyHazeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyLookDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyPoseDef;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
@@ -19,15 +21,16 @@ import net.minecraft.util.ResourceLocation;
 
 public final class ContentParserSkyLook {
     public static final String SAMPLE = "sample";
-    private static final List<String> KEYS = Arrays.asList("fogDensity", "fogGroundWeight", "lightSkyColor", "lightBlockColor", "skyFactor", "cloudSpeed", "cloudLayers", "sunBrightness", "moonBrightness", "heat", "snowColor", "waterFogColor", "lavaFogColor", "starColor", "starTwinkle", "lightningColor", "skybox", "aurora", "rainbow", "grassTint", "foliageTint", "birchTint", "nightVisionColor");
+    private static final List<String> KEYS = Arrays.asList("fogDensity", "fogGroundWeight", "lightSkyColor", "lightBlockColor", "skyFactor", "cloudSpeed", "cloudLayers", "sunBrightness", "moonBrightness", "heat", "snowColor", "waterFogColor", "lavaFogColor", "starColor", "starTwinkle", "lightningColor", "skybox", "aurora", "rainbow", "grassTint", "foliageTint", "birchTint", "nightVisionColor", "fogDimsSky");
     private static final List<String> FACES = Arrays.asList("up", "down", "north", "east", "south", "west");
-    private static final List<String> SUN_KEYS = Collections.unmodifiableList(Arrays.asList("texture", "size", "tilt", "roll", "spin", "flip", "color", "auraColor", "auraSize", "auraHorizon", "lineCount", "lineStart", "lineLength", "lineWidth", "lineColor"));
-    private static final List<String> SKYBOX_KEYS = Collections.unmodifiableList(Arrays.asList("yaw", "pitch", "roll", "spin", "flip", "followsTime", "panorama", "up", "down", "north", "east", "south", "west"));
-    private static final List<String> AURORA_KEYS = Collections.unmodifiableList(Arrays.asList("color", "topColor", "yaw"));
+    private static final List<String> SUN_KEYS = Collections.unmodifiableList(Arrays.asList("texture", "size", "tilt", "roll", "spin", "flip", "color", "auraColor", "auraSize", "auraHorizon", "lineCount", "lineStart", "lineLength", "lineWidth", "lineColor", "gate"));
+    private static final List<String> SKYBOX_KEYS = Collections.unmodifiableList(Arrays.asList("gate", "yaw", "pitch", "roll", "spin", "flip", "followsTime", "panorama", "up", "down", "north", "east", "south", "west"));
+    private static final List<String> AURORA_KEYS = Collections.unmodifiableList(Arrays.asList("color", "topColor", "yaw", "gate"));
+    private static final List<String> RAINBOW_KEYS = Collections.singletonList("gate");
     private static final List<String> HEAT_KEYS = Collections.unmodifiableList(Arrays.asList("strength", "minTemperature", "dayOnly", "mode", "startDistance"));
     private static final List<String> LAYER_KEYS = Collections.unmodifiableList(Arrays.asList("color", "height", "speed"));
     static final List<String> SKY_KEYS = Collections.unmodifiableList(Arrays.asList("skyColor", "cloudColor", "fogColor", "cloudHeight", "hasSkyLight", "surfaceWorld", "respawn", "spawning", "groundLevel", "movementFactor", "fixedTime", "sunriseColors", "nether", "beds", "waterVaporizes", "showFog", "ambientLight", "starBrightness", "respawnDimension", "renderSky", "renderClouds", "renderWeather",
-            "fogDensity", "fogGroundWeight", "lightSkyColor", "lightBlockColor", "skyFactor", "cloudSpeed", "cloudLayers", "sunBrightness", "moonBrightness", "heat", "snowColor", "waterFogColor", "lavaFogColor", "starColor", "starTwinkle", "lightningColor", "skybox", "aurora", "rainbow", "grassTint", "foliageTint", "birchTint", "nightVisionColor", "tintMode", "nightVisionFog",
+            "fogDensity", "fogGroundWeight", "lightSkyColor", "lightBlockColor", "skyFactor", "cloudSpeed", "cloudLayers", "sunBrightness", "moonBrightness", "heat", "snowColor", "waterFogColor", "lavaFogColor", "starColor", "starTwinkle", "lightningColor", "skybox", "aurora", "rainbow", "grassTint", "foliageTint", "birchTint", "nightVisionColor", "fogDimsSky", "tintMode", "nightVisionFog",
             "sun", "moon", "bodies", "stars", "darkness"));
     private static final int AURORA = 0x40FF90;
     private static final int AURORA_TOP = 0x8040FF;
@@ -57,6 +60,7 @@ public final class ContentParserSkyLook {
         JsonObject sun = Json.getJsonObject(sky, "sun", new JsonObject());
         Json.unknownKeys(sun, "sun", SUN_KEYS);
         if (!sample && KEYS.stream().noneMatch(sky::has) && HAZE.stream().noneMatch(sun::has)) { return null; }
+        VanillaClients.clientDrawn("Dimension file " + key, "sky look");
         float cloudSpeed = Json.getFloat(sky, "cloudSpeed", 1.0F);
         String owner = "Dimension " + key + " sky.sun";
         return new SkyLookDef(sample,
@@ -78,7 +82,9 @@ public final class ContentParserSkyLook {
                 color(key, sky, "lightningColor"),
                 skybox(key, sky),
                 sky.has("aurora") ? aurora(key, Json.getJsonObject(sky, "aurora")) : null,
-                Json.getBoolean(sky, "rainbow", false),
+                rainbow(sky),
+                rainbowGate(key, sky),
+                unit(key, sky, "fogDimsSky", 0.0F),
                 color(key, sun, "color"),
                 color(key, sun, "auraColor"),
                 Json.ranged(sun, "auraSize", AURA_SIZE, 0.0F, 1000.0F, owner),
@@ -96,6 +102,23 @@ public final class ContentParserSkyLook {
                 Json.getBoolean(sky, "nightVisionFog", true));
     }
 
+    private static boolean rainbow(JsonObject sky) { return sky.has("rainbow") && sky.get("rainbow").isJsonObject() || Json.getBoolean(sky, "rainbow", false); }
+
+    private static String rainbowGate(ResourceLocation key, JsonObject sky) {
+        JsonObject rainbow = Json.optionalObject(sky, "rainbow");
+        if (rainbow == null) { return ""; }
+        Json.unknownKeys(rainbow, "rainbow", RAINBOW_KEYS);
+        return gate(key, rainbow, "sky.rainbow");
+    }
+
+    static String gate(ResourceLocation key, JsonObject json, String owner) {
+        String gate = Json.getString(json, "gate", "").trim();
+        if (gate.isEmpty()) { return gate; }
+        GateSync.watch(gate);
+        VanillaClients.clientDrawn("Dimension file " + key, owner + ".gate");
+        return gate;
+    }
+
     @Nullable private static SkyLookDef.Skybox skybox(ResourceLocation key, JsonObject sky) {
         if (!sky.has("skybox")) { return null; }
         JsonObject box = Json.getJsonObject(sky, "skybox");
@@ -108,7 +131,8 @@ public final class ContentParserSkyLook {
         boolean flipU = flipsU(flip);
         boolean flipV = flipsV(flip);
         boolean follows = Json.getBoolean(box, "followsTime", false);
-        if (box.has("panorama")) { return new SkyLookDef.Skybox(new ResourceLocation(Json.getString(box, "panorama").trim()), Collections.emptyList(), yaw, pitch, roll, spin, flipU, flipV, follows); }
+        String gate = gate(key, box, "sky.skybox");
+        if (box.has("panorama")) { return new SkyLookDef.Skybox(new ResourceLocation(Json.getString(box, "panorama").trim()), Collections.emptyList(), yaw, pitch, roll, spin, flipU, flipV, follows, gate); }
         List<ResourceLocation> faces = new ArrayList<>();
         for (String face : FACES) {
             if (!box.has(face)) {
@@ -117,14 +141,14 @@ public final class ContentParserSkyLook {
             }
             faces.add(new ResourceLocation(Json.getString(box, face).trim()));
         }
-        return new SkyLookDef.Skybox(null, Collections.unmodifiableList(faces), yaw, pitch, roll, spin, flipU, flipV, follows);
+        return new SkyLookDef.Skybox(null, Collections.unmodifiableList(faces), yaw, pitch, roll, spin, flipU, flipV, follows, gate);
     }
 
     private static SkyLookDef.Aurora aurora(ResourceLocation key, JsonObject aurora) {
         Json.unknownKeys(aurora, "aurora", AURORA_KEYS);
         int color = color(key, aurora, "color");
         int top = color(key, aurora, "topColor");
-        return new SkyLookDef.Aurora(color == SkyLookDef.UNSET ? AURORA : color, top == SkyLookDef.UNSET ? AURORA_TOP : top, finite(key, aurora, "sky.aurora", "yaw"));
+        return new SkyLookDef.Aurora(color == SkyLookDef.UNSET ? AURORA : color, top == SkyLookDef.UNSET ? AURORA_TOP : top, finite(key, aurora, "sky.aurora", "yaw"), gate(key, aurora, "sky.aurora"));
     }
 
     static float finite(ResourceLocation key, JsonObject json, String owner, String member) {

@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.common.advancements.RecipeTolerance;
 import mctmods.resourcedatapackloader.common.potions.BrewingRecipes;
+import mctmods.resourcedatapackloader.common.recipes.bridge.RecipeBridges;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.common.util.ContentOreDict;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -25,7 +26,8 @@ public final class RecipeDisabled {
         List<ResourceLocation> crafting = RecipeRemovals.removeWhere(ForgeRegistries.RECIPES, (key, recipe) -> recipe != null && uses(recipe));
         RecipeTolerance.removedOnPurpose(crafting);
         int unlinked = ContentOreDict.strip(ContentDisabled::disabled, ContentDisabled.oreNames());
-        Summary.info("disabled.recipes", "Removed " + crafting.size() + " crafting and " + furnace() + " furnace recipe(s) and " + unlinked + " ore dictionary entry/entries for disabled blocks and items");
+        int machines = ContentDisabled.bridges() ? RecipeBridges.removeDisabled() : 0;
+        Summary.info("disabled.recipes", "Removed " + crafting.size() + " crafting, " + furnace() + " furnace and " + machines + " machine recipe(s) and " + unlinked + " ore dictionary entry/entries for disabled blocks and items");
     }
 
     private static void untag() {

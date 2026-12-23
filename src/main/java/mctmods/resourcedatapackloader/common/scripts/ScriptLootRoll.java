@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.scripts;
 
+import mctmods.resourcedatapackloader.common.entities.EntityLootTables;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.EventFilter;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
 
@@ -41,7 +42,7 @@ public final class ScriptLootRoll {
         String path = name.getPath();
         if (path.startsWith("chests/")) { return "chest"; }
         if (path.startsWith("blocks/")) { return "block"; }
-        if (path.startsWith("entities/")) { return "entity"; }
+        if (path.startsWith("entities/") || EntityLootTables.owns(name)) { return "entity"; }
         return path.startsWith("gameplay/fishing") ? "fishing" : "other";
     }
 

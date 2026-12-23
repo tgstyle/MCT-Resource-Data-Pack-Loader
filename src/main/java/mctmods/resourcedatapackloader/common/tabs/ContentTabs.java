@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.tabs;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.blocks.ContentSetup;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -20,8 +21,10 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemMonsterPlacer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
@@ -35,6 +38,8 @@ public final class ContentTabs {
     private static final Map<String, String> ICONS = new LinkedHashMap<>();
     private static final Map<String, ResourceLocation> SOURCES = new LinkedHashMap<>();
     private static final Map<String, List<Fluid>> BUCKETS = new HashMap<>();
+    private static final Map<String, List<ResourceLocation>> EGGS = new HashMap<>();
+    private static final Map<ResourceLocation, String> EGG_LABELS = new HashMap<>();
     private static final Map<Item, String> ITEM_LABELS = new HashMap<>();
     private static final Map<Block, String> BLOCK_LABELS = new HashMap<>();
     private static boolean loaded;
@@ -104,9 +109,34 @@ public final class ContentTabs {
 
     public static void addBucket(String label, Fluid fluid) { BUCKETS.computeIfAbsent(label, each -> new ArrayList<>()).add(fluid); }
 
+    public static void eggTab(ResourceLocation entity, String label) { EGG_LABELS.put(entity, label); }
+
+    public static void declareEgg(ResourceLocation entity) {
+        String label = EGG_LABELS.getOrDefault(entity, "");
+        if (label.isEmpty() || "misc".equals(label)) { return; }
+        EGGS.computeIfAbsent(label, each -> new ArrayList<>()).add(entity);
+        ContentSetup.tab(label, () -> egg(entity));
+    }
+
+    private static ItemStack egg(ResourceLocation entity) {
+        ItemStack stack = new ItemStack(Items.SPAWN_EGG);
+        ItemMonsterPlacer.applyEntityIdToItemStack(stack, entity);
+        return stack;
+    }
+
+    private static void addEggs(CreativeTabs tab, String label, NonNullList<ItemStack> items) {
+        if (tab == CreativeTabs.MISC) {
+            for (List<ResourceLocation> moved : EGGS.values()) { items.removeIf(stack -> stack.getItem() == Items.SPAWN_EGG && moved.contains(ItemMonsterPlacer.getNamedIdFrom(stack))); }
+            return;
+        }
+        for (ResourceLocation entity : EGGS.getOrDefault(label, Collections.emptyList())) { items.add(egg(entity)); }
+    }
+
     public static void addBuckets(CreativeTabs tab, NonNullList<ItemStack> items) {
+        String label = tab.getTabLabel();
+        if (tab != CreativeTabs.SEARCH) { addEggs(tab, label, items); }
         if (tab == CreativeTabs.MISC || tab == CreativeTabs.SEARCH) { return; }
-        for (Fluid fluid : BUCKETS.getOrDefault(tab.getTabLabel(), Collections.emptyList())) {
+        for (Fluid fluid : BUCKETS.getOrDefault(label, Collections.emptyList())) {
             ItemStack bucket = FluidUtil.getFilledBucket(new FluidStack(fluid, Fluid.BUCKET_VOLUME));
             if (!bucket.isEmpty()) { items.add(bucket); }
         }

@@ -1,8 +1,10 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
+import mctmods.resourcedatapackloader.common.anvils.ContentAnvils;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentOwners;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.potions.BrewingRecipes;
 import mctmods.resourcedatapackloader.common.recipes.bridge.RecipeBridges;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -18,13 +20,14 @@ import javax.annotation.Nullable;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.registries.ForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistryModifiable;
 
 public final class RecipeRemovals {
     private static final List<RecipeSelector> SPARED = new ArrayList<>();
     private static final List<RecipeSelector> UNSPARED = new ArrayList<>();
-    private static final List<String> FILE_KEYS = Stream.concat(Stream.of("requires", "includeScripted"), RecipeSelector.KEYS.stream()).collect(Collectors.toList());
+    private static final List<String> FILE_KEYS = Stream.concat(Stream.of("requires", "includeScripted", "outputNbt", "grid"), RecipeSelector.KEYS.stream()).collect(Collectors.toList());
     private static int removed;
 
     private RecipeRemovals() {}
@@ -59,8 +62,10 @@ public final class RecipeRemovals {
     public static void applyLate() {
         if (!UNSPARED.isEmpty()) { removed += removeWhere(ForgeRegistries.RECIPES, (key, recipe) -> selects(UNSPARED, key, recipe)).size(); }
         int bridged = 0;
-        for (RecipeSelector selector : selectors()) { bridged += RecipeBridges.removedBy(selector); }
-        if (removed > 0 || bridged > 0) { Summary.info("recipes.removed", "Removed " + removed + " crafting recipe(s) and " + bridged + " machine recipe(s)"); }
+        List<RecipeSelector> all = selectors();
+        for (RecipeSelector selector : all) { bridged += RecipeBridges.removedBy(selector); }
+        int others = FurnaceRecipes.removeSelected(all) + BrewingRecipes.removeSelected(all) + ContentAnvils.removeSelected(all);
+        if (removed > 0 || bridged > 0 || others > 0) { Summary.info("recipes.removed", "Removed " + removed + " crafting recipe(s), " + bridged + " machine recipe(s) and " + others + " furnace, brewing or anvil recipe(s)"); }
     }
 
     public static List<ResourceLocation> removeWhere(IForgeRegistry<IRecipe> registry, BiPredicate<ResourceLocation, IRecipe> doomed) { return removeWhere(registry, doomed, "removed"); }
@@ -72,11 +77,29 @@ public final class RecipeRemovals {
         for (ResourceLocation key : registry.getKeys()) {
             if (doomed.test(key, registry.getValue(key))) { keys.add(key); }
         }
-        for (ResourceLocation key : keys) { modifiable.remove(key); }
+        for (ResourceLocation key : keys) { drop(modifiable, registry, key); }
         return keys;
     }
 
-    static void register(IForgeRegistry<IRecipe> registry, ResourceLocation key, IRecipe recipe) { ContentOwners.as(key.getNamespace(), () -> registry.register(recipe.setRegistryName(key))); }
+    static void drop(IForgeRegistryModifiable<IRecipe> modifiable, IForgeRegistry<IRecipe> registry, ResourceLocation key) {
+        IRecipe old = registry.getValue(key);
+        int id = RecipeIds.of(registry, old);
+        modifiable.remove(key);
+        if (old != null) {
+            RecipeJournal.removed(key, old, id);
+            if (Config.reload.recipes) { RecipeIds.free(key, id); }
+        }
+    }
+
+    static void register(IForgeRegistry<IRecipe> registry, ResourceLocation key, IRecipe recipe) {
+        ContentOwners.as(key.getNamespace(), () -> {
+            IRecipe named = recipe.setRegistryName(key);
+            Integer id = RecipeIds.freed(key);
+            if (id == null || !(registry instanceof ForgeRegistry)) { registry.register(named); }
+            else { RecipeIds.reregister((ForgeRegistry<IRecipe>) registry, id, named); }
+            RecipeJournal.added(key, named);
+        });
+    }
 
     @Nullable static IForgeRegistryModifiable<IRecipe> modifiable(IForgeRegistry<IRecipe> registry) { return registry instanceof IForgeRegistryModifiable ? (IForgeRegistryModifiable<IRecipe>) registry : null; }
 

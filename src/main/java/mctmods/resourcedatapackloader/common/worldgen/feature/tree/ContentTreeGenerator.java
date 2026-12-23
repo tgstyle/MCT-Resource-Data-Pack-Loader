@@ -1,9 +1,11 @@
 package mctmods.resourcedatapackloader.common.worldgen.feature.tree;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentSetup;
+import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentPlacer;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -23,13 +25,13 @@ public class ContentTreeGenerator extends WorldGenAbstractTree {
     private final IBlockState log;
     private final IBlockState leaves;
     private final int minHeight;
-    private final Set<Block> soil;
+    private final BlockGroup soil;
 
     private final boolean vines;
 
-    public ContentTreeGenerator(boolean notify, int minHeight, IBlockState log, IBlockState leaves, Set<Block> soil) { this(notify, minHeight, log, leaves, soil, false); }
+    public ContentTreeGenerator(boolean notify, int minHeight, IBlockState log, IBlockState leaves, Set<Block> soil) { this(notify, minHeight, log, leaves, BlockGroup.of(soil, Collections.emptySet()), false); }
 
-    public ContentTreeGenerator(boolean notify, int minHeight, IBlockState log, IBlockState leaves, Set<Block> soil, boolean vines) {
+    public ContentTreeGenerator(boolean notify, int minHeight, IBlockState log, IBlockState leaves, BlockGroup soil, boolean vines) {
         super(notify);
         this.minHeight = Math.max(1, minHeight);
         this.log = log;

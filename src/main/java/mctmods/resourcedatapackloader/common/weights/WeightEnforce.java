@@ -16,9 +16,11 @@ import net.minecraft.stats.StatBase;
 import net.minecraft.stats.StatList;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 public final class WeightEnforce {
     private static final String TOO_HEAVY = "rdpl.weight.too_heavy";
@@ -81,7 +83,21 @@ public final class WeightEnforce {
         clicked = null;
         if (!resync) { return; }
         resync = false;
-        ((EntityPlayerMP) player).sendAllContents(player.openContainer, player.openContainer.getInventory());
+        sendContents((EntityPlayerMP) player);
+    }
+
+    private static void sendContents(EntityPlayerMP player) { player.sendAllContents(player.openContainer, player.openContainer.getInventory()); }
+
+    public static void refuseToss(ItemTossEvent event) {
+        EntityPlayer player = event.getPlayer();
+        event.setCanceled(true);
+        ItemHandlerHelper.giveItemToPlayer(player, event.getEntityItem().getItem());
+        if (!(player instanceof EntityPlayerMP) || player instanceof FakePlayer) { return; }
+        if (clicked != null) {
+            resync = true;
+            return;
+        }
+        sendContents((EntityPlayerMP) player);
     }
 
     public static boolean refusesTake(Slot slot, EntityPlayer player) {

@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityTyp
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
 import net.minecraft.entity.EntityAgeable;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -12,6 +13,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.event.ForgeEventFactory;
 
 public class PackTameable extends EntityTameable {
     public PackTameable(World world) {
@@ -25,6 +27,8 @@ public class PackTameable extends EntityTameable {
     }
 
     @Override public boolean getCanSpawnHere() { return PackBehavior.canSpawn(this, super.getCanSpawnHere()); }
+
+    @Override public boolean isCreatureType(@Nonnull EnumCreatureType type, boolean forSpawnCount) { return PackBehavior.isCreatureType(this, type, forSpawnCount, super.isCreatureType(type, forSpawnCount)); }
 
     @Override public boolean canBePushed() { return PackBehavior.type(this).pushable && super.canBePushed(); }
 
@@ -50,7 +54,7 @@ public class PackTameable extends EntityTameable {
         if (isTamed() || !PackBehavior.holds(type.tamingItems, stack)) { return super.processInteract(player, hand); }
         if (world.isRemote) { return true; }
         if (!player.capabilities.isCreativeMode) { stack.shrink(1); }
-        boolean tamed = rand.nextFloat() < type.tamingChance;
+        boolean tamed = rand.nextFloat() < type.tamingChance && !ForgeEventFactory.onAnimalTame(this, player);
         if (tamed) {
             setTamedBy(player);
             navigator.clearPath();

@@ -9,6 +9,9 @@ import mctmods.resourcedatapackloader.common.pack.definitions.effects.AnvilDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserItemNeeds;
+import mctmods.resourcedatapackloader.common.recipes.RecipeRemovals;
+import mctmods.resourcedatapackloader.common.recipes.RecipeSelector;
+import mctmods.resourcedatapackloader.common.recipes.SwapEntry;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.common.util.ItemUseGate;
@@ -63,6 +66,7 @@ import net.minecraftforge.items.ItemHandlerHelper;
 public final class ContentAnvils {
     private static final Map<ItemStack, AnvilDef> OFFERED = Collections.synchronizedMap(new WeakHashMap<>());
     private static final String CATEGORY = "anvils";
+    private static final String ANVIL_TYPE = "minecraft:anvil";
     private static final String TOO_EXPENSIVE = "tooExpensive";
     private static final int TOLD_EVERY = 40;
     private static final float BREAK_CHANCE = 0.12F;
@@ -135,7 +139,57 @@ public final class ContentAnvils {
         Summary.loaded(CATEGORY, DEFS.size(), "piece(s) of anvil work");
         Summary.loaded(CATEGORY, AnvilRules.count(), "anvil rule(s)");
         if (AnvilCosts.servedCap() != AnvilCosts.VANILLA_CAP) { Summary.info(CATEGORY, "Anvil work costing " + AnvilCosts.servedCap() + " level(s) or more is too expensive"); }
+        removeSelected(RecipeRemovals.selectors());
+        swapSelected();
         return !DEFS.isEmpty() || AnvilRules.count() > 0;
+    }
+
+    public static int removeSelected(List<RecipeSelector> selectors) {
+        int removed = 0;
+        for (AnvilDef def : new ArrayList<>(DEFS)) {
+            Resolved resolved = RESOLVED.get(def);
+            List<ItemStack> inputs = new ArrayList<>(resolved.item.stacks());
+            inputs.addAll(resolved.with.stacks());
+            List<ItemStack> outputs = resolved.result == null ? Collections.emptyList() : Collections.singletonList(resolved.result);
+            for (RecipeSelector selector : selectors) {
+                if (!selector.selectsNamedEntry(ANVIL_TYPE, inputs, outputs)) { continue; }
+                DEFS.remove(def);
+                RESOLVED.remove(def);
+                removed++;
+                break;
+            }
+        }
+        return removed;
+    }
+
+    public static void swapSelected() {
+        List<SwapEntry> entries = new ArrayList<>();
+        for (SwapEntry entry : SwapEntry.all()) {
+            if (entry.names(ANVIL_TYPE)) { entries.add(entry); }
+        }
+        int swapped = 0;
+        for (SwapEntry entry : entries) {
+            for (AnvilDef def : DEFS) {
+                Resolved resolved = RESOLVED.get(def);
+                List<ItemStack> inputs = new ArrayList<>(resolved.item.stacks());
+                inputs.addAll(resolved.with.stacks());
+                List<ItemStack> outputs = resolved.result == null ? Collections.emptyList() : Collections.singletonList(resolved.result);
+                if (!entry.reaches(ANVIL_TYPE, inputs, outputs)) { continue; }
+                ItemMatch item = swapped(entry, resolved.item);
+                ItemMatch with = swapped(entry, resolved.with);
+                ItemStack result = resolved.result;
+                if (result != null && entry.output() && entry.ore() == null && entry.matches(result)) { result = entry.result(result.getCount()); }
+                if (item == resolved.item && with == resolved.with && result == resolved.result) { continue; }
+                RESOLVED.put(def, new Resolved(item, with, result, resolved.enchantments));
+                swapped++;
+            }
+        }
+        if (swapped > 0) { Summary.info("recipes.swapped.anvil", "Replaced items in " + swapped + " piece(s) of anvil work"); }
+    }
+
+    private static ItemMatch swapped(SwapEntry entry, ItemMatch match) {
+        if (!match.isItem() || !entry.matches(match.stacks().get(0))) { return match; }
+        return entry.ore() != null ? ItemMatch.ofOre(entry.ore()) : ItemMatch.of(entry.result(1));
     }
 
     private static boolean settings(ResourceLocation key, JsonObject json) {

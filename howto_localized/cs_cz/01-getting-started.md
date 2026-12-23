@@ -209,7 +209,7 @@ rdploader/RDPL9 ModFixes.zip
 
 Na velikosti písmen nezáleží; mezera, pomlčka nebo podtržítko za číslem je volitelné; předpona se v zobrazovaném názvu skrývá. Balíček bez předpony se načte první a prohraje s kterýmkoli číslovaným balíčkem. Priorita také řadí položky worldgenu, což je důležité, když jeden balíček pokládá bloky, které jiný nahrazuje.
 
-**Uvnitř jednoho balíčku.** Namespacy se načítají v abecedním pořadí; uvnitř namespace nejdřív soubory ze složky verze, potom ze zbytku balíčku, vždy podle cesty. Dva soubory nikdy nesdílejí stejnou cestu, takže většina obsahu se uvnitř jednoho balíčku střetnout nemůže. Střetnout se může jen to, co je pojmenováno uvnitř souboru: týmy, bodovací cíle a kostky si ponechají první definici a zapíšou chybu, zatímco herní pravidla, karty kreativního režimu, pravidla sklizně, nastavení Blast Plaster a přejmenování v registru si ponechají poslední. Hra je pojmenována jen svou cestou, takže stejná cesta ve dvou namespace si ponechá první.
+**Uvnitř jednoho balíčku.** Namespacy se načítají v abecedním pořadí; uvnitř namespace nejdřív soubory ze složky verze, potom ze zbytku balíčku, vždy podle cesty. Dva soubory nikdy nesdílejí stejnou cestu, takže většina obsahu se uvnitř jednoho balíčku střetnout nemůže. Střetnout se může jen to, co je pojmenováno uvnitř souboru: týmy a bodovací cíle si ponechají první definici a zapíšou chybu, zatímco kostky, balíčky karet, herní pravidla, karty kreativního režimu, pravidla sklizně, nastavení Blast Plaster a přejmenování v registru si ponechají poslední. Hra je pojmenována jen svou cestou, takže stejná cesta ve dvou namespace si ponechá první.
 
 **Vypnutí balíčku** provedeš připojením `.disabled` k jeho názvu.
 

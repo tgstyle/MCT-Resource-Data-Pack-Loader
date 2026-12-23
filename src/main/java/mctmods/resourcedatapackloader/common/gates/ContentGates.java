@@ -56,7 +56,6 @@ public final class ContentGates {
     public static void load() {
         if (!GENERATION.stale()) { return; }
         DEFS.clear();
-        GateSync.unwatchAll();
         BY_DIMENSION.clear();
         USABLE.clear();
         STAYING.clear();
@@ -66,7 +65,7 @@ public final class ContentGates {
         if (!Config.content.load) { return; }
         Json.eachFile(PackManager.GATES, "gate definition", (key, contents) -> {
             GateDef def = ContentParserWorlds.gate(key, contents);
-            if (def != null) { DEFS.put(key, def); }
+            if (def != null) { LastWins.put(DEFS, "Gate definition", key, def); }
         });
         for (Map.Entry<ResourceLocation, GateDef> entry : DEFS.entrySet()) {
             GateDef def = entry.getValue();

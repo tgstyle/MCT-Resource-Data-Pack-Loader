@@ -1,11 +1,13 @@
 package mctmods.resourcedatapackloader.client.gui.hud;
 
-import mctmods.resourcedatapackloader.client.util.ClientAdvancements;
+import mctmods.resourcedatapackloader.client.events.ClientWhen;
+import mctmods.resourcedatapackloader.client.scripts.ClientScripts;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientText;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.common.affixes.ContentAffixes;
 import mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBlock;
+import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
 import mctmods.resourcedatapackloader.common.diet.ContentDiet;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
@@ -15,15 +17,14 @@ import mctmods.resourcedatapackloader.common.itemlocks.ContentItemLocks;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatch;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.WaterDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.EnderOwner;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SeasonDef;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 import mctmods.resourcedatapackloader.common.pack.definitions.weights.WeightDef;
 import mctmods.resourcedatapackloader.common.rules.ContentGrowWater;
 import mctmods.resourcedatapackloader.common.soulbound.ContentSoulbound;
-import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
-import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
 import mctmods.resourcedatapackloader.common.util.plant.Plants;
-import mctmods.resourcedatapackloader.common.syncdata.DataReader;
 import mctmods.resourcedatapackloader.common.tooltips.ContentTooltips;
 import mctmods.resourcedatapackloader.common.weights.CarriedWeight;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
@@ -47,7 +48,6 @@ import net.minecraft.item.ItemFireworkCharge;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
@@ -91,6 +91,21 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         if (held == null || !(ContentContainerBlock.holdsKept(stack) || ContentContainerItem.listsContents(stack))) { return; }
         int count = held.getTagList(ITEMS, Constants.NBT.TAG_COMPOUND).tagCount();
         if (count > 0) { tooltip.add(grey("rdpl.container.kept", count)); }
+    }
+
+    private static void container(ItemStack stack, List<String> tooltip) {
+        Item item = stack.getItem();
+        Block block = Block.getBlockFromItem(item);
+        ContainerDef def = item instanceof ContentContainerItem ? ((ContentContainerItem) item).holds(stack) : block instanceof ContentContainerBlock ? ((ContentContainerBlock) block).container(stack.getMetadata()) : null;
+        if (def == null || !def.tooltip) { return; }
+        if (def.ender) { tooltip.add(grey(def.enderOwner == EnderOwner.TEAM ? "rdpl.container.tooltip.ender.team" : def.enderOwner == EnderOwner.PLACER ? "rdpl.container.tooltip.ender.placer" : "rdpl.container.tooltip.ender")); }
+        Block places = ContainerLinks.placedAs(item);
+        if (places != null) { tooltip.add(grey("rdpl.container.tooltip.places", new ItemStack(places).getDisplayName())); }
+        ItemStack washed = ContainerLinks.washed(stack);
+        if (!washed.isEmpty()) { tooltip.add(grey("rdpl.container.tooltip.washes", washed.getDisplayName())); }
+        if (def.uses > 0) { tooltip.add(grey("rdpl.container.tooltip.uses", Math.max(0, def.uses - ContentContainerItem.used(stack)))); }
+        String slot = item instanceof ContentContainerItem && !((ContentContainerItem) item).bauble().isEmpty() ? ((ContentContainerItem) item).bauble() : def.bauble;
+        if (!slot.isEmpty()) { tooltip.add(grey("rdpl.container.tooltip.bauble", slot)); }
     }
 
     private static void firework(ItemStack stack, List<String> tooltip) {
@@ -175,6 +190,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         boolean pack = !Config.content.vanillaClients;
         if (pack) { weight(stack, tooltip); }
         kept(stack, tooltip);
+        if (pack) { container(stack, tooltip); }
         firework(stack, tooltip);
         if (pack) {
             diet(stack, tooltip);
@@ -233,17 +249,12 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         return false;
     }
 
-    private static boolean shown(ContentTooltips.Rule rule) { return (!rule.shift || GuiScreen.isShiftKeyDown()) && (rule.data.isEmpty() || DataCheck.met(rule.data, DataReader.client())) && with(rule, Minecraft.getMinecraft().player); }
+    private static boolean shown(ContentTooltips.Rule rule) { return (!rule.shift || GuiScreen.isShiftKeyDown()) && with(rule, Minecraft.getMinecraft().player); }
 
     private static boolean with(ContentTooltips.Rule rule, @Nullable EntityPlayer player) {
-        if (!rule.advancement.isEmpty() && !ClientAdvancements.has(rule.advancement)) { return false; }
-        if (rule.worn.present() && (player == null || !rule.worn.met(player))) { return false; }
-        if (rule.holds.isEmpty()) { return true; }
-        if (player == null) { return false; }
-        for (EnumHand hand : EnumHand.values()) {
-            if (ContentStacks.matches(player.getHeldItem(hand), rule.holds.getItem(), rule.holds.getMetadata())) { return true; }
-        }
-        return false;
+        if (rule.when == null) { return true; }
+        if (player == null || !ClientWhen.met(rule.when, player)) { return false; }
+        return rule.when.script == null || ClientScripts.allows(rule.when.script, rule.source, player);
     }
 
     private static String line(ContentTooltips.Line line, ItemStack stack) { return TextFormatting.GRAY + line.render(stack, ClientText.shown(line.raw())); }

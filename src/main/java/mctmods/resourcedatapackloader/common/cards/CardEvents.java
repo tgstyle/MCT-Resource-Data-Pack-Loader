@@ -8,6 +8,7 @@ import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.ExposureDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.ScoreDef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.scripts.ScriptTriggers;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemUseOnce;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
@@ -55,7 +56,8 @@ public final class CardEvents {
     public static void joined(EntityPlayerMP player) {
         for (CardRule rule : CardRules.on(CardRule.LOGIN)) { CardFire.fire(rule, player); }
         List<CardRule> rules = CardRules.on(CardRule.FIRST_JOIN);
-        if (rules.isEmpty() || player.getStatFile().readStat(StatList.LEAVE_GAME) > 0) { return; }
+        if (player.getStatFile().readStat(StatList.LEAVE_GAME) > 0) { return; }
+        ScriptTriggers.firstJoined(player);
         for (CardRule rule : rules) { CardFire.fire(rule, player); }
     }
 
@@ -152,6 +154,7 @@ public final class CardEvents {
     }
 
     public static void dataChanged(EntityPlayerMP player, String name) {
+        ScriptTriggers.dataChanged(player, name);
         for (CardRule rule : CardRules.on(CardRule.DATA_CHANGE)) {
             if (CardRule.wants(rule.data, name)) { CardFire.fire(rule, player); }
         }
@@ -185,6 +188,7 @@ public final class CardEvents {
     }
 
     public static void portway(EntityPlayerMP player, String trigger, String block, String network, String reason) {
+        ScriptTriggers.portway(player, trigger, block, network, reason);
         for (CardRule rule : CardRules.on(trigger)) {
             if (!CardRule.wants(rule.portway, block)) { continue; }
             if (!CardRule.wants(rule.network, network)) { continue; }
@@ -203,6 +207,7 @@ public final class CardEvents {
 
     public static void gate(EntityPlayer player, String trigger, String gate) {
         if (!(player instanceof EntityPlayerMP)) { return; }
+        if (CardRule.GATE_SPENT.equals(trigger)) { ScriptTriggers.gateSpent(player, gate); }
         for (CardRule rule : CardRules.on(trigger)) {
             if (CardRule.wants(rule.gate, gate) || CardRule.wants(rule.gate, IdNames.path(gate))) { CardFire.fire(rule, (EntityPlayerMP) player); }
         }
@@ -265,6 +270,7 @@ public final class CardEvents {
     }
 
     public static void turned(String trigger, String group, List<String> cards, List<Entity> members) {
+        ScriptTriggers.turned(trigger, group, members);
         for (Entity one : members) {
             if (!(one instanceof EntityPlayerMP)) { continue; }
             EntityPlayerMP player = (EntityPlayerMP) one;
@@ -329,7 +335,7 @@ public final class CardEvents {
 
     @SubscribeEvent public static void onSmelt(PlayerEvent.ItemSmeltedEvent event) { if (event.player instanceof EntityPlayerMP) { item(CardRules.on(CardRule.SMELT), (EntityPlayerMP) event.player, event.smelting); } }
 
-    @SubscribeEvent public static void onToss(ItemTossEvent event) { if (event.getPlayer() instanceof EntityPlayerMP) { item(CardRules.on(CardRule.TOSS), (EntityPlayerMP) event.getPlayer(), event.getEntityItem().getItem()); } }
+    @SubscribeEvent(priority = EventPriority.LOWEST) public static void onToss(ItemTossEvent event) { if (event.getPlayer() instanceof EntityPlayerMP) { item(CardRules.on(CardRule.TOSS), (EntityPlayerMP) event.getPlayer(), event.getEntityItem().getItem()); } }
 
     public static void harvested(EntityPlayerMP player, ItemStack crop) { item(CardRules.on(CardRule.HARVEST), player, crop); }
 
@@ -338,6 +344,7 @@ public final class CardEvents {
     public static void ate(EntityPlayerMP player, ItemStack eaten) { item(CardRules.on(CardRule.EAT), player, eaten); }
 
     public static void carried(EntityPlayerMP player, ItemStack block, boolean taken) {
+        ScriptTriggers.carried(player, block, taken);
         List<CardRule> rules = new ArrayList<>();
         for (CardRule rule : CardRules.on(CardRule.CARRY)) {
             if (!CardRule.BOTH.equals(rule.changes) && taken == CardRule.LEAVE.equals(rule.changes)) { continue; }

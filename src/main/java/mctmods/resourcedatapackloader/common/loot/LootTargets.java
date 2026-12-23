@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.loot;
 
+import mctmods.resourcedatapackloader.common.entities.EntityLootTables;
 import mctmods.resourcedatapackloader.common.util.IdTargets;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -46,15 +47,16 @@ public final class LootTargets {
     }
 
     public boolean matches(ResourceLocation name) {
-        if (type != null && !typeMatches(name.getPath())) { return false; }
+        if (type != null && !typeMatches(name)) { return false; }
         return words == null || words.matches(name);
     }
 
-    private boolean typeMatches(String path) {
+    private boolean typeMatches(ResourceLocation name) {
+        String path = name.getPath();
         switch (type) {
             case "chest": return path.startsWith("chests/");
             case "block": return path.startsWith("blocks/");
-            case "entity": return path.startsWith("entities/");
+            case "entity": return path.startsWith("entities/") || EntityLootTables.owns(name);
             case "fishing": return path.startsWith("gameplay/fishing");
             default: return false;
         }

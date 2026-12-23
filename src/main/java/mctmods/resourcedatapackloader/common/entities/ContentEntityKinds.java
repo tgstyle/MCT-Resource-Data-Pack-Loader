@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.common.entities.made.PackThing;
 import mctmods.resourcedatapackloader.common.entities.made.PackThrown;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityTypeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
+import mctmods.resourcedatapackloader.common.tabs.ContentTabs;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import net.minecraft.entity.Entity;
@@ -33,7 +34,10 @@ final class ContentEntityKinds {
         builder.entity(made).id(key, network)
                 .name(key.getNamespace() + "." + key.getPath())
                 .tracker(def.trackingRange, def.trackingFrequency, def.trackVelocity);
-        if (type.living() && def.egg) { builder.egg(ContentEntityTypes.eggColor(def, true), ContentEntityTypes.eggColor(def, false)); }
+        if (type.living() && def.egg) {
+            builder.egg(ContentEntityTypes.eggColor(def, true), ContentEntityTypes.eggColor(def, false));
+            ContentTabs.declareEgg(key);
+        }
         registry.register(builder.build());
         ContentEntities.BY_CLASS.put(made, def);
         if (type.living()) { ContentEntityTypes.addSpawns(made, def); }

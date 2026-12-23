@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.entities.made;
 
 import javax.annotation.Nonnull;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -21,7 +22,7 @@ public class PackArrow extends EntityArrow {
     @Override public void onUpdate() {
         super.onUpdate();
         life++;
-        if (!world.isRemote && PackBehavior.expired(this, life)) { setDead(); }
+        if (!world.isRemote && PackBehavior.expired(this, life)) { if (ScriptEventHandlers.despawnVetoed(this)) { life = 0; } else { setDead(); } }
     }
 
     @Override public void writeEntityToNBT(@Nonnull NBTTagCompound compound) {

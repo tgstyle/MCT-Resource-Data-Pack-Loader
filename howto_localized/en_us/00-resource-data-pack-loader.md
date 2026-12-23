@@ -47,6 +47,8 @@ Fifteen working examples. Drop any of them straight into `rdploader` and look at
 - [Blocks](03-blocks-and-items-1.md#blocks)
 - [Tall plants](03-blocks-and-items-1.md#tall-plants)
 - [Containers](03-blocks-and-items-1.md#containers)
+- [Bells](03-blocks-and-items-1.md#bells)
+- [Portways](03-blocks-and-items-1.md#portways)
 - [Models, blockstates and textures](03-blocks-and-items-1.md#models-blockstates-and-textures)
 - [Blockstates by type](03-blocks-and-items-1.md#blockstates-by-type)
 - [Making vanilla treat your block properly](03-blocks-and-items-1.md#making-vanilla-treat-your-block-properly)
@@ -57,6 +59,7 @@ Fifteen working examples. Drop any of them straight into `rdploader` and look at
 - [Materials, tabs, sounds, ore dictionary](03-blocks-and-items-2.md#materials-tabs-sounds-ore-dictionary)
 - [Property overrides](03-blocks-and-items-2.md#property-overrides)
 - [Hardness groups](03-blocks-and-items-2.md#hardness-groups)
+- [Grass seeds](03-blocks-and-items-2.md#grass-seeds)
 
 **Crafting, loot and trade**
 - [Disabled blocks and items](04-crafting-loot-and-trade.md#disabled-blocks-and-items)
@@ -65,6 +68,7 @@ Fifteen working examples. Drop any of them straight into `rdploader` and look at
 - [Furnace recipes and fuels](04-crafting-loot-and-trade.md#furnace-recipes-and-fuels)
 - [Recipe removals](04-crafting-loot-and-trade.md#recipe-removals)
 - [Recipe swaps](04-crafting-loot-and-trade.md#recipe-swaps)
+- [Machine recipes](04-crafting-loot-and-trade.md#machine-recipes)
 - [Recipe locks](04-crafting-loot-and-trade.md#recipe-locks)
 - [Craft rules](04-crafting-loot-and-trade.md#craft-rules)
 - [Generators](04-crafting-loot-and-trade.md#generators)
@@ -82,12 +86,18 @@ Fifteen working examples. Drop any of them straight into `rdploader` and look at
 - [Vein mining](04-crafting-loot-and-trade.md#vein-mining)
 - [Falling columns](04-crafting-loot-and-trade.md#falling-columns)
 - [Leaf decay](04-crafting-loot-and-trade.md#leaf-decay)
+- [Tree growth rules](04-crafting-loot-and-trade.md#tree-growth-rules)
 - [Flower spreading](04-crafting-loot-and-trade.md#flower-spreading)
-- [Carrying](03-blocks-and-items-1.md#carrying)
+- [Carrying](04-crafting-loot-and-trade.md#carrying)
 - [Paired doors](04-crafting-loot-and-trade.md#paired-doors)
+- [Dispenser behaviors](04-crafting-loot-and-trade.md#dispenser-behaviors)
+- [Piston conversions](04-crafting-loot-and-trade.md#piston-conversions)
+- [Item conversions in the world](04-crafting-loot-and-trade.md#item-conversions-in-the-world)
+- [Explosion conversions](04-crafting-loot-and-trade.md#explosion-conversions)
 - [Loot injections](04-crafting-loot-and-trade.md#loot-injections)
 - [Loot removals](04-crafting-loot-and-trade.md#loot-removals)
 - [Modern loot table names](04-crafting-loot-and-trade.md#modern-loot-table-names)
+- [Mob drops](04-crafting-loot-and-trade.md#mob-drops)
 - [Player loot](04-crafting-loot-and-trade.md#player-loot)
 - [Soulbound items](04-crafting-loot-and-trade.md#soulbound-items)
 - [Food variety](04-crafting-loot-and-trade.md#food-variety)
@@ -95,6 +105,8 @@ Fifteen working examples. Drop any of them straight into `rdploader` and look at
 
 **Creatures and hazards**
 - [Entity variants](05-creatures-and-hazards-1.md#entity-variants)
+- [Changing an existing mob](05-creatures-and-hazards-1.md#changing-an-existing-mob)
+- [Entity types](05-creatures-and-hazards-1.md#entity-types)
 - [Mob ranks](05-creatures-and-hazards-1.md#mob-ranks)
 - [Max health rewards](05-creatures-and-hazards-1.md#max-health-rewards)
 - [Work orders](05-creatures-and-hazards-2.md#work-orders)
@@ -132,6 +144,7 @@ Fifteen working examples. Drop any of them straight into `rdploader` and look at
 - [Cards](08-game-modes.md#cards)
 - [Dialogs](08-game-modes.md#dialogs)
 - [Dice and decks](08-game-modes.md#dice-and-decks)
+- [Board games](08-game-modes.md#board-games)
 
 **Control**
 - [Scripting](09-control-1.md#scripting)
@@ -147,9 +160,12 @@ Fifteen working examples. Drop any of them straight into `rdploader` and look at
 - [Tinkers' Construct materials](10-other-mods.md#tinkers-construct-materials)
 - [Mekanism infusion types](10-other-mods.md#mekanism-infusion-types)
 - [Grave mods](10-other-mods.md#grave-mods)
+- [Recipe viewer files](10-other-mods.md#recipe-viewer-files)
 
 **Reference**
 - [Value lists](11-reference.md#value-lists)
+- [Keybind, HUD and client event keys](11-reference.md#keybind-hud-and-client-event-keys)
+- [Recipe bridges](11-reference.md#recipe-bridges)
 - [Folder list](11-reference.md#folder-list)
 - [Commands](11-reference.md#commands)
 - [Good to know](11-reference.md#good-to-know)

@@ -9,7 +9,9 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -43,7 +45,9 @@ public final class ConfigStale {
             }
             if (staleKeys.isEmpty() && staleCategories.isEmpty()) { return; }
             File file = cfg.getConfigFile();
-            Files.copy(file.toPath(), new File(file.getPath() + ".bak").toPath(), StandardCopyOption.REPLACE_EXISTING);
+            File backup = new File(file.getPath() + ".bak");
+            if (backup.exists()) { backup = new File(file.getPath() + "." + new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()) + ".bak"); }
+            Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
             List<String> named = new ArrayList<>();
             for (String[] stale : staleKeys) {
                 named.add(stale[0] + "." + stale[1]);
@@ -53,7 +57,7 @@ public final class ConfigStale {
                 if (cfg.hasCategory(name)) { cfg.removeCategory(cfg.getCategory(name)); }
             }
             cfg.save();
-            ContentLog.LOGGER.info("Removed {} keys and {} categories from {} that the mod no longer declares, a copy is kept as {}.bak: {}", staleKeys.size(), staleCategories.size(), file.getName(), file.getName(), String.join(", ", named));
+            ContentLog.LOGGER.info("Removed {} keys and {} categories from {} that the mod no longer declares, a copy is kept as {}: {}", staleKeys.size(), staleCategories.size(), file.getName(), backup.getName(), String.join(", ", named));
         }
         catch (IOException | ReflectiveOperationException | RuntimeException failed) { MCTMixin.LOGGER.warn("Could not remove stale keys from the config file: {}", failed.toString()); }
     }

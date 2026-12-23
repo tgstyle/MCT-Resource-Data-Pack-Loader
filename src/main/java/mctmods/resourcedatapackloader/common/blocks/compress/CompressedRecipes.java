@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.blocks.compress;
 
+import mctmods.resourcedatapackloader.common.recipes.RecipeJournal;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Registries;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -43,7 +44,9 @@ public final class CompressedRecipes {
                 IRecipe pack = new ShapedRecipes("", 3, 3, nine, upper.copy());
                 IRecipe unpack = new ShapelessRecipes("", nineBack, one);
                 Registries.register(registry, namespace, () -> pack.setRegistryName(packId));
+                RecipeJournal.added(packId, pack);
                 Registries.register(registry, namespace, () -> unpack.setRegistryName(unpackId));
+                RecipeJournal.added(unpackId, unpack);
                 added += 2;
             }
         }

@@ -1,11 +1,10 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.sky;
 
+import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
+
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Set;
-import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 
 public final class SnowRuleDef {
@@ -21,7 +20,7 @@ public final class SnowRuleDef {
     public static final float MELT_CHANCE = 0.0625F;
     public static final float MELT_MOST = 16.0F;
     public static final float CHILL_MOST = 2.5F;
-    public static final Set<Block> MELT_BLOCKS = meltDefaults();
+    public static final BlockGroup MELT_BLOCKS = BlockGroup.of(Blocks.SNOW_LAYER, Blocks.ICE);
     public static final SnowRuleDef NONE = new SnowRuleDef(DEFAULT, DEFAULT, false, false, false, MELT_CHANCE, MELT_BLOCKS, false, 0.0F);
     public final int place;
     public final int freeze;
@@ -29,11 +28,11 @@ public final class SnowRuleDef {
     public final boolean melt;
     public final boolean meltWarm;
     public final float meltChance;
-    public final Set<Block> meltBlocks;
+    public final BlockGroup meltBlocks;
     public final boolean meltLoaded;
     public final float chill;
 
-    public SnowRuleDef(int place, int freeze, boolean whenDry, boolean melt, boolean meltWarm, float meltChance, Set<Block> meltBlocks, boolean meltLoaded, float chill) {
+    public SnowRuleDef(int place, int freeze, boolean whenDry, boolean melt, boolean meltWarm, float meltChance, BlockGroup meltBlocks, boolean meltLoaded, float chill) {
         this.place = place;
         this.freeze = freeze;
         this.whenDry = whenDry;
@@ -43,12 +42,5 @@ public final class SnowRuleDef {
         this.meltBlocks = meltBlocks;
         this.meltLoaded = meltLoaded;
         this.chill = chill;
-    }
-
-    private static Set<Block> meltDefaults() {
-        Set<Block> blocks = Collections.newSetFromMap(new IdentityHashMap<>());
-        blocks.add(Blocks.SNOW_LAYER);
-        blocks.add(Blocks.ICE);
-        return Collections.unmodifiableSet(blocks);
     }
 }

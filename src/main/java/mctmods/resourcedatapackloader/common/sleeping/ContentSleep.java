@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.sleeping;
 
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensionRules;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.scripts.ScriptTriggers;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.util.entity.SpawnPoints;
 import mctmods.resourcedatapackloader.core.network.BedStateMessage;
@@ -167,6 +168,7 @@ public final class ContentSleep {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST) public static void onSleep(PlayerSleepInBedEvent event) {
+        if (event.getResultStatus() == null) { ScriptTriggers.sleepStarted(event.getEntityPlayer(), event.getPos()); }
         if (bedSetsSpawn || event.getResultStatus() != null || !(event.getEntityPlayer() instanceof EntityPlayerMP)) { return; }
         EntityPlayerMP player = (EntityPlayerMP) event.getEntityPlayer();
         RDPLNetwork.sendBedState(player, bedState(player, event.getPos()));
@@ -181,6 +183,7 @@ public final class ContentSleep {
     @SubscribeEvent public static void onWakeUp(PlayerWakeUpEvent event) {
         EntityPlayer player = event.getEntityPlayer();
         if (player.world.isRemote) { return; }
+        ScriptTriggers.sleepEnded(player);
         if (says() && !event.wakeImmediately() && !event.updateWorld() && event.shouldSetSpawn()) { SKIPPED.add(player.world.provider.getDimension()); }
         if (!bedSetsSpawn && player instanceof EntityPlayerMP) { RDPLNetwork.sendBedState((EntityPlayerMP) player, BedStateMessage.HIDDEN); }
     }

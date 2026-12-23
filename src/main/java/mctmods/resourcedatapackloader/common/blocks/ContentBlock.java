@@ -144,7 +144,9 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
     @Override public void onBlockAdded(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
         super.onBlockAdded(world, pos, state);
-        if (detects(world)) { repowered(world, pos, state); }
+        if (!detects(world)) { return; }
+        repowered(world, pos, state);
+        if (def.detectorOnPlace) { ScriptWorldEvents.detectorChanged(world, pos, world.getBlockState(pos), def.detector); }
     }
 
     @Override public void neighborChanged(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull Block block, @Nonnull BlockPos from) {

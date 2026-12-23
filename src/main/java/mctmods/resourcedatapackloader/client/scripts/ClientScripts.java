@@ -1,11 +1,14 @@
 package mctmods.resourcedatapackloader.client.scripts;
 
 import mctmods.resourcedatapackloader.client.events.ClientEventRunner;
+import mctmods.resourcedatapackloader.client.util.ClientPackCommands;
 import mctmods.resourcedatapackloader.common.clientevents.ClientEventDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.ScriptMemory;
+import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptHost;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.rhino.Context;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -28,6 +31,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     public static final String DRAW = "draw";
     public static final String WIDTH = "width";
     public static final String HEIGHT = "height";
+    private static final Object FAILED = new Object();
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static ScriptMemory memory = new ScriptMemory();
 
     private ClientScripts() {}
@@ -53,12 +58,17 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         ClientDraw.forget();
     }
 
+    public static void refresh() {
+        if (GENERATION.stale() && ClientEventRunner.started()) { ScriptHost.CLIENT.reload(); }
+    }
+
     private static void reload() {
         clearSession();
         if (!ClientEventRunner.started()) { return; }
         Path root = PackManager.get().getRoot();
         if (root != null) { PackManager.get().scan(root); }
         ScriptHost.CLIENT.reload();
+        ClientPackCommands.refresh();
     }
 
     @Nullable public static String run(ClientEventDef def, @Nullable EntityPlayer player) { return run(def, player, Collections.emptyMap()); }
@@ -75,7 +85,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         finally { draw.close(); }
     }
 
-    @Nullable private static String run(@Nullable ScriptRef script, String id, @Nullable EntityPlayer player, Map<String, Object> extra) {
+    @Nullable public static String run(@Nullable ScriptRef script, String id, @Nullable EntityPlayer player, Map<String, Object> extra) {
         if (script == null) { return null; }
         Minecraft game = game();
         if (!game.isCallingFromMinecraftThread()) {
@@ -83,11 +93,25 @@ import net.minecraftforge.fml.relauncher.SideOnly;
             return null;
         }
         ScriptHost.CLIENT.prepare();
+        return ScriptHost.CLIENT.run(script, bindings(player, extra), true, id);
+    }
+
+    public static boolean allows(ScriptRef script, String entry, EntityPlayer player) {
+        ScriptHost.CLIENT.prepare();
+        Object result = ScriptHost.CLIENT.result(script, bindings(player, Collections.emptyMap()), FAILED);
+        if (result == FAILED) {
+            ScriptEngine.logHeldBack(script, entry);
+            return false;
+        }
+        return Context.toBoolean(result);
+    }
+
+    private static Map<String, Object> bindings(@Nullable EntityPlayer player, Map<String, Object> extra) {
         Map<String, Object> bindings = new HashMap<>(extra);
         ClientPlayerView view = player == null ? null : new ClientPlayerView(player);
-        bindings.put(RDPL, new ClientRdplApi(game, view));
+        bindings.put(RDPL, new ClientRdplApi(game(), view));
         bindings.put(PLAYER, view);
-        return ScriptHost.CLIENT.run(script, bindings, true, id);
+        return bindings;
     }
 
     private static Minecraft game() { return Minecraft.getMinecraft(); }

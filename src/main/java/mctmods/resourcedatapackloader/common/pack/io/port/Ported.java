@@ -98,6 +98,21 @@ public final class Ported {
 
     static String nestedItemModel(String file, String variant) { return ITEM_MODELS + file + "/" + variant + PackManager.JSON_SUFFIX; }
 
+    @Nullable public Own stateOwner(String namespace, String path) { return path.startsWith(PackManager.STATE_FOLDER) ? ownBlocks.get(namespace + ":" + PackManager.stripJson(path, PackManager.STATE_FOLDER.length())) : null; }
+
+    @Nullable public Own itemModelOwner(String namespace, String path) {
+        if (!path.startsWith(ITEM_MODELS) || path.indexOf('/', ITEM_MODELS.length()) >= 0) { return null; }
+        String variant = PackManager.stripJson(path, ITEM_MODELS.length());
+        return ownItems.getOrDefault(namespace + ":" + variant, ownBlocks.get(namespace + ":" + variant));
+    }
+
+    public List<String> itemModelTargets(Own held, String path) {
+        List<String> targets = new ArrayList<>();
+        targets.add(nestedItemModel(held.file, PackManager.stripJson(path, ITEM_MODELS.length())));
+        if (held.variants == 1) { targets.add(itemModel(held.file)); }
+        return targets;
+    }
+
     public static final class Own {
         final String namespace;
         public final String folder;
@@ -219,25 +234,20 @@ public final class Ported {
                 drop(from, mapped.why);
                 return;
             case BLOCKSTATE: {
-                String file = PackManager.stripJson(path, PackManager.STATE_FOLDER.length());
-                Own held = ownBlocks.get(namespace + ":" + file);
+                Own held = stateOwner(namespace, path);
                 if (held != null) {
-                    drop(from, "it is the modern blockstate of the variant '" + file + "', and 1.12.2 reads one blockstate per file, so " + held.namespace + ":" + PackManager.STATE_FOLDER + held.file + ".json is generated in its place");
+                    drop(from, "it is the modern blockstate of the variant '" + PackManager.stripJson(path, PackManager.STATE_FOLDER.length()) + "', and 1.12.2 reads one blockstate per file, so " + held.namespace + ":" + PackManager.STATE_FOLDER + held.file + ".json is generated in its place");
                     return;
                 }
                 break;
             }
             case MODEL: {
-                if (path.startsWith(ITEM_MODELS) && path.indexOf('/', ITEM_MODELS.length()) < 0) {
-                    String variant = PackManager.stripJson(path, ITEM_MODELS.length());
-                    Own held = ownItems.getOrDefault(namespace + ":" + variant, ownBlocks.get(namespace + ":" + variant));
-                    if (held != null) {
-                        String nested = nestedItemModel(held.file, variant);
-                        expose(namespace, nested, new Source(real, Port.Kind.MODEL, from, null));
-                        if (held.variants == 1) { expose(namespace, itemModel(held.file), new Source(real, Port.Kind.MODEL, from, null)); }
-                        movedLine(from, namespace, nested);
-                        return;
-                    }
+                Own held = itemModelOwner(namespace, path);
+                if (held != null) {
+                    List<String> targets = itemModelTargets(held, path);
+                    for (String target : targets) { expose(namespace, target, new Source(real, Port.Kind.MODEL, from, null)); }
+                    movedLine(from, namespace, targets.get(0));
+                    return;
                 }
                 break;
             }
@@ -576,6 +586,8 @@ public final class Ported {
         JsonElement held = readElement(file);
         return held != null && held.isJsonObject() ? held.getAsJsonObject() : null;
     }
+
+    public void quiet() { reported = true; }
 
     public void report() {
         reported = true;

@@ -4,6 +4,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.effects.BrewingDef
 import mctmods.resourcedatapackloader.common.pack.loading.ContentOwners;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.recipes.RecipeRemovals;
+import mctmods.resourcedatapackloader.common.recipes.RecipeSelector;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -100,6 +102,8 @@ public final class BrewingRecipes {
         DEFS.clear();
         read = false;
         apply();
+        removeSelected(RecipeRemovals.selectors());
+        swapSelected();
     }
 
     public static void dropDisabled() {
@@ -239,13 +243,24 @@ public final class BrewingRecipes {
         return removed;
     }
 
-    private static boolean sameMix(Object mix, PotionType from, PotionType to, Reagent reagent) {
-        Field[] fields = mix.getClass().getDeclaredFields();
+    static final class Mix {
+        final IRegistryDelegate<?> input;
+        final IRegistryDelegate<?> output;
+        final Ingredient reagent;
+
+        private Mix(IRegistryDelegate<?> input, IRegistryDelegate<?> output, Ingredient reagent) {
+            this.input = input;
+            this.output = output;
+            this.reagent = reagent;
+        }
+    }
+
+    @Nullable static Mix mixOf(Object mix) {
         IRegistryDelegate<?> input = null;
         IRegistryDelegate<?> output = null;
         Ingredient held = null;
         try {
-            for (Field field : fields) {
+            for (Field field : mix.getClass().getDeclaredFields()) {
                 field.setAccessible(true);
                 Object value = field.get(mix);
                 if (value instanceof Ingredient) { held = (Ingredient) value; }
@@ -255,11 +270,22 @@ public final class BrewingRecipes {
                 }
             }
         }
-        catch (IllegalAccessException e) { return false; }
-        return input != null && output != null && held != null && input.get() == from && output.get() == to && reagent.accepted(held);
+        catch (IllegalAccessException e) { return null; }
+        return input == null || output == null || held == null ? null : new Mix(input, output, held);
     }
 
-    @SuppressWarnings("unchecked") @Nullable private static List<Object> mixes() {
+    static void changed(Runnable undo) { CHANGES.add(new Change(Collections.emptyList(), undo)); }
+
+    public static int removeSelected(List<RecipeSelector> selectors) { return BrewingSelected.remove(selectors); }
+
+    public static void swapSelected() { BrewingSwaps.apply(); }
+
+    private static boolean sameMix(Object mix, PotionType from, PotionType to, Reagent reagent) {
+        Mix parts = mixOf(mix);
+        return parts != null && parts.input.get() == from && parts.output.get() == to && reagent.accepted(parts.reagent);
+    }
+
+    @SuppressWarnings("unchecked") @Nullable static List<Object> mixes() {
         Field field = MemberNames.field(PotionHelper.class, "POTION_TYPE_CONVERSIONS");
         if (field == null) { return null; }
         try {
@@ -269,7 +295,7 @@ public final class BrewingRecipes {
         catch (IllegalAccessException e) { return null; }
     }
 
-    @SuppressWarnings("unchecked") private static List<IBrewingRecipe> recipes() {
+    @SuppressWarnings("unchecked") static List<IBrewingRecipe> recipes() {
         Field field = ReflectionUtil.fieldOrNull(BrewingRecipeRegistry.class, "recipes");
         if (field == null) { return new ArrayList<>(); }
         try { return (List<IBrewingRecipe>) field.get(null); }

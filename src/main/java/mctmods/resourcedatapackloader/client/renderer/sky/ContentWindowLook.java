@@ -49,7 +49,17 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
     static float fogDensity(@Nullable World world, float base) {
         DimensionDef def = current(world);
-        if (def == null) { return base; }
+        float now = def == null ? base : windowed(def, base);
+        DimensionDef earlier = ContentEnvironmentFade.before();
+        if (world == null || earlier == null) { return now; }
+        SkyLookDef was = ContentEnvironmentFade.look();
+        float from = was == null ? 0.0F : was.fogDensity;
+        TimeWindowDef open = ContentTimeWindows.active(world, earlier);
+        if (open != null && open.gives(TimeWindowDef.FOG_DENSITY)) { from = open.fogDensity; }
+        return MathUtil.lerp(ContentEnvironmentFade.progress(), from, now);
+    }
+
+    private static float windowed(DimensionDef def, float base) {
         float[] density = {base};
         each(def, TimeWindowDef.FOG_DENSITY, (window, weight) -> density[0] = MathUtil.lerp(weight, density[0], window.fogDensity));
         return density[0];

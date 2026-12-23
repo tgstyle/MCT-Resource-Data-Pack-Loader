@@ -19,6 +19,7 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
@@ -39,7 +40,7 @@ public final class ScriptEvents {
     public static final String PLAYER = "player";
     public static final String POS = "pos";
     static final String MESSAGE = "message";
-    static final String ITEM = "item";
+    public static final String ITEM = "item";
     public static final String STATE = "state";
     static final String FROM = "from";
     static final String TO = "to";
@@ -47,6 +48,9 @@ public final class ScriptEvents {
     public static final String DAMAGE_TYPE = "damageType";
     public static final String DROPS = "drops";
     static final String RAID = "raid";
+    static final String PHASE = "phase";
+    static final String START = "start";
+    static final String BEFORE = "before";
 
     private ScriptEvents() {}
 
@@ -105,7 +109,10 @@ public final class ScriptEvents {
         for (ScriptEventDef entry : entries) {
             if (entry.fromClient || !entry.due(world.getTotalWorldTime())) { continue; }
             if (!entry.filter.matches(world, pos, dimension, state, entity, item) || !entry.filter.matchesRaid(bindings.get(RAID)) || !entry.filter.named(bindings)) { continue; }
+            Object phase = kind.startsWith(ScriptEventDef.PACK_PREFIX) ? null : bindings.get(PHASE);
+            if (phase != null && (entry.cancel || entry.denyCancels) != (START.equals(phase) || BEFORE.equals(phase))) { continue; }
             if (ScriptActions.apply(entry, world, pos, bindings, disable) && cancels) {
+                if (entry.saveHealth != null && entity instanceof EntityLivingBase) { ((EntityLivingBase) entity).setHealth(entry.saveHealth); }
                 cancelled = true;
                 break;
             }

@@ -17,6 +17,7 @@ import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AbstractAttributeMap;
 import net.minecraft.init.Items;
@@ -55,6 +56,12 @@ public final class PackBehavior {
         AbstractAttributeMap map = living.getAttributeMap();
         ContentAttributes.instance(map, SharedMonsterAttributes.ATTACK_DAMAGE.getName());
         for (String name : def.combat.attributes.keySet()) { ContentAttributes.instance(map, name, def.registryName); }
+    }
+
+    public static boolean isCreatureType(EntityLiving mob, EnumCreatureType asked, boolean forSpawnCount, boolean vanilla) {
+        EnumCreatureType own = type(mob).creatureType;
+        if (own == null) { return vanilla; }
+        return own == asked && !(forSpawnCount && mob.isNoDespawnRequired());
     }
 
     public static boolean canSpawn(EntityLiving mob, boolean vanilla) {

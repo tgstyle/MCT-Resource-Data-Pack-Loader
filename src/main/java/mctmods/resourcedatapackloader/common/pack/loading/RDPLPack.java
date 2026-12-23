@@ -50,15 +50,18 @@ public final class RDPLPack {
     private final Map<String, Set<String>> index = new TreeMap<>();
     private final Set<String> fromOwn = new HashSet<>();
     @Nullable private final Map<String, byte[]> memory;
+    private final Map<String, String> marks;
     private int fileCount;
     @Nullable private ZipFile archive;
     private boolean archiveTried;
+    @Nullable private Ported layout;
 
     RDPLPack(String name, int priority, boolean overriding, Path root, @Nullable FileSystem owned, @Nullable Path archiveFile) { this(name, priority, overriding, root, owned, archiveFile, null); }
 
     RDPLPack(String name, int priority, boolean overriding, Path root, @Nullable FileSystem owned, @Nullable Path archiveFile, @Nullable Set<String> ownedNamespaces) {
         this.places = new PackPaths(name);
         this.memory = null;
+        this.marks = Collections.emptyMap();
         this.name = name;
         this.priority = priority;
         this.overriding = overriding;
@@ -74,10 +77,11 @@ public final class RDPLPack {
         else { buildPortedIndex(ported); }
     }
 
-    private RDPLPack(String name, Map<String, byte[]> bytes) {
+    private RDPLPack(String name, Map<String, byte[]> bytes, Map<String, String> marks) {
         Map<String, byte[]> memory = new TreeMap<>(bytes);
         this.places = new PackPaths(name);
         this.memory = memory;
+        this.marks = marks;
         this.name = name;
         this.priority = -1;
         this.overriding = false;
@@ -92,13 +96,23 @@ public final class RDPLPack {
         for (String key : memory.keySet()) { index.computeIfAbsent(key.substring(0, key.indexOf('/')), k -> new LinkedHashSet<>()).add(key.substring(key.indexOf('/') + 1)); }
     }
 
-    public static RDPLPack generated(String name, Map<String, String> files) {
+    public static RDPLPack generated(String name, Map<String, String> files, Map<String, String> marks) {
         Map<String, byte[]> bytes = new TreeMap<>();
         for (Map.Entry<String, String> file : files.entrySet()) { bytes.put(file.getKey().substring(ASSETS.length() + 1), file.getValue().getBytes(StandardCharsets.UTF_8)); }
-        return new RDPLPack(name, bytes);
+        return new RDPLPack(name, bytes, marks);
     }
 
     @Nullable public Ported ported() { return ported; }
+
+    @Nullable public synchronized Ported layout() {
+        if (!modernRoot) { return ported; }
+        if (layout == null) {
+            layout = new Ported(name, root, places);
+            layout.build(realPaths(root.resolve(ASSETS), new PackPaths(name)), realPaths(root.resolve(Port.DATA), places));
+            layout.quiet();
+        }
+        return layout;
+    }
 
     public boolean isFromMod() { return ownedNamespaces != null; }
 
@@ -133,8 +147,8 @@ public final class RDPLPack {
     }
 
     private void buildPortedIndex(Ported port) {
-        Map<String, List<String>> assets = realPaths(root.resolve(ASSETS));
-        Map<String, List<String>> data = realPaths(root.resolve(Port.DATA));
+        Map<String, List<String>> assets = realPaths(root.resolve(ASSETS), places);
+        Map<String, List<String>> data = realPaths(root.resolve(Port.DATA), places);
         for (Map.Entry<String, Set<String>> namespace : port.build(assets, data).entrySet()) {
             if (namespace.getValue().isEmpty()) { continue; }
             index.put(namespace.getKey(), namespace.getValue());
@@ -143,12 +157,12 @@ public final class RDPLPack {
         port.report();
     }
 
-    private Map<String, List<String>> realPaths(Path home) {
+    private Map<String, List<String>> realPaths(Path home, PackPaths walked) {
         Map<String, List<String>> out = new TreeMap<>();
         if (!Files.isDirectory(home)) { return out; }
         try {
             for (Map.Entry<String, List<Path>> held : PackPaths.namespaces(home).entrySet()) {
-                List<String> paths = places.walk(held.getValue(), home.resolve(held.getKey()));
+                List<String> paths = walked.walk(held.getValue(), home.resolve(held.getKey()));
                 Collections.sort(paths);
                 out.put(held.getKey(), paths);
             }
@@ -268,7 +282,7 @@ public final class RDPLPack {
                 String id = path.substring(prefix.length(), path.length() - suffix.length());
                 try {
                     String contents = read(namespace, path);
-                    PackMarks.during(name, () -> consumer.accept(namespace, id, contents));
+                    PackMarks.during(marks.getOrDefault(namespace + "/" + path, name), () -> consumer.accept(namespace, id, contents));
                 }
                 catch (IOException ex) { ContentLog.LOGGER.error("Pack '{}': could not read {}", name, id(namespace, path), ex); }
             }

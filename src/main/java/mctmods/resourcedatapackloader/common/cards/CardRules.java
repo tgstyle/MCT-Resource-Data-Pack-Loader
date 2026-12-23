@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.cards;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.IdNames;
@@ -35,7 +36,7 @@ public final class CardRules {
         Map<ResourceLocation, CardRule> read = new LinkedHashMap<>();
         Json.eachFile(PackManager.CARDS, "card rule", (key, contents) -> {
             CardRule rule = CardParser.parse(key, contents);
-            if (rule != null) { read.put(key, rule); }
+            if (rule != null) { LastWins.put(read, "Card rule", key, rule); }
         });
         for (Map.Entry<ResourceLocation, CardRule> entry : read.entrySet()) {
             CardRule rule = entry.getValue();

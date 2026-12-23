@@ -169,6 +169,12 @@ public final class ContentSetup {
         return soil.contains(state.getBlock());
     }
 
+    public static boolean sustains(BlockGroup soil, World world, BlockPos ground, IPlantable plant) {
+        IBlockState state = world.getBlockState(ground);
+        if (soil.isEmpty()) { return state.getBlock().canSustainPlant(state, world, ground, EnumFacing.UP, plant); }
+        return soil.contains(state);
+    }
+
     public static boolean placeable(BlockBush block, World world, BlockPos pos) { return world.getBlockState(pos).getBlock().isReplaceable(world, pos) && block.canBlockStay(world, pos, block.getDefaultState()); }
 
     public static boolean forwardEvent(World world, BlockPos pos, int id, int value) {

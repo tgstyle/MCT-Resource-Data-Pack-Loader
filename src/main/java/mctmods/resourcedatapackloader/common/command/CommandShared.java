@@ -40,8 +40,12 @@ import mctmods.resourcedatapackloader.common.pack.definitions.LangGates;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackOptions;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
+import mctmods.resourcedatapackloader.common.pack.loading.RestartWatch;
+import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
 import mctmods.resourcedatapackloader.common.potions.BrewingRecipes;
+import mctmods.resourcedatapackloader.common.recipes.CraftRules;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
+import mctmods.resourcedatapackloader.common.recipes.RecipeReload;
 import mctmods.resourcedatapackloader.common.recipes.bridge.RecipeBridges;
 import mctmods.resourcedatapackloader.common.schedules.PackSchedules;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
@@ -55,6 +59,7 @@ import mctmods.resourcedatapackloader.common.util.worldgen.Biomes;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomeControl;
 import mctmods.resourcedatapackloader.common.zones.ZoneRules;
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
@@ -143,8 +148,8 @@ public final class CommandShared {
         PackCommands.reload(server);
         SyncDataEvents.reloaded(server);
         ZoneRules.load();
-        RecipeLocks.reload();
-        RecipeBridges.reload();
+        if (Config.reload.recipes) { RecipeReload.run(server); }
+        else { RecipeLocks.reload(); CraftRules.reload(); RecipeBridges.reload(); }
         BrewingRecipes.reload();
         ContentItemLocks.load();
         ContentWeights.load();
@@ -167,6 +172,7 @@ public final class CommandShared {
         MobDrops.load();
         ContentStructureMaps.load();
         ContentDungeons.load();
+        ContainerLinks.reset();
         ModSetup.registerLate();
         ContentItemLocks.report(server);
         RecipeLocks.report(server);
@@ -182,10 +188,11 @@ public final class CommandShared {
         Path root = PackManager.get().getRoot();
         if (root == null) { throw new CommandException(Lang.tr(sender, "rdpl.command.noroot")); }
         PackManager.get().scan(root);
+        Generators.rerun();
         PackManager.get().report();
         LangGates.logActive();
+        RestartWatch.warnChanged();
         ContentOverrides.reload();
-        Generators.rerun();
         OwnershipSettings.reload();
         ClaimSettings.reload();
     }

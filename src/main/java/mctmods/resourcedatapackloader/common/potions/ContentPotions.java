@@ -13,6 +13,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.Registered;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.entity.PotionEffects;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -93,7 +94,7 @@ public final class ContentPotions {
         }
         JsonObject icon = Json.getJsonObject(json, "icon", new JsonObject());
         Json.unknownKeys(icon, "icon", ICON_KEYS);
-        POTIONS.put(key, new PotionDef(key,
+        LastWins.put(POTIONS, "Potion", key, new PotionDef(key,
                 Json.getString(json, "name", "effect." + key.getNamespace() + "." + key.getPath()),
                 Json.getBoolean(json, "badEffect", false),
                 Json.getBoolean(json, "beneficial", false),
@@ -136,7 +137,7 @@ public final class ContentPotions {
             ContentLog.LOGGER.error("Potion type {} has no usable effects, ignoring it", key);
             return;
         }
-        TYPES.put(key, new PotionTypeDef(key,
+        LastWins.put(TYPES, "Potion type", key, new PotionTypeDef(key,
                 Json.getString(json, "baseName", key.getNamespace() + "." + key.getPath()),
                 Collections.unmodifiableList(effects),
                 strings(json, "requires")));

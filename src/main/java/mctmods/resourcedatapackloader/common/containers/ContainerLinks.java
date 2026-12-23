@@ -4,10 +4,15 @@ import mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBl
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
+import mctmods.resourcedatapackloader.common.pack.loading.Registered;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -16,6 +21,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -60,11 +66,26 @@ public final class ContainerLinks {
         if (TOLD.add(text + problem)) { ContentLog.LOGGER.error("The washesTo {} {}, so nothing is washed", text, problem); }
     }
 
+    public static void reset() {
+        built = false;
+        PLACES.clear();
+        BACK.clear();
+        TOLD.clear();
+    }
+
     private static void build() {
         if (built) { return; }
         built = true;
+        Set<Item> copies = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Registered<Item, ItemDef> entry : ContentRegistry.definedItems()) {
+            if (entry.def.derived != null) { copies.add(entry.getValue()); }
+        }
         for (Item item : ForgeRegistries.ITEMS) {
             if (!(item instanceof ContentContainerItem)) { continue; }
+            if (copies.contains(item)) {
+                ContentLog.LOGGER.warn("The derived container item {} is a copy, so the container link stays with its base", item.getRegistryName());
+                continue;
+            }
             ContainerDef held = ((ContentContainerItem) item).holds(new ItemStack(item));
             if (held.carry.placesAs.isEmpty()) { continue; }
             Block block = Block.REGISTRY.getObject(named(held.carry.placesAs));
@@ -100,6 +121,17 @@ public final class ContainerLinks {
         NBTTagCompound tag = stack.getTagCompound();
         if (tag != null) { result.setTagCompound(tag.copy()); }
         return result;
+    }
+
+    public static Item placedItem(Item item) {
+        build();
+        Block block = PLACES.get(item);
+        return block == null ? Items.AIR : Item.getItemFromBlock(block);
+    }
+
+    @Nullable public static Block placedAs(Item item) {
+        build();
+        return PLACES.get(item);
     }
 
     public static ItemStack dropFor(ContentContainerBlock block, int meta) {

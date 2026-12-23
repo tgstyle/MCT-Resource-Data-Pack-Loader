@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserWorldgen;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.SeededRandom;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
@@ -87,7 +88,7 @@ public final class ContentVillages {
                 ContentLog.LOGGER.debug("Village plot {} needs {}, which is not here, so it is left out", key, def.requires);
                 return;
             }
-            DEFS.put(key.toString(), def);
+            LastWins.put(DEFS, "Village file", key.toString(), def);
         });
         Summary.loaded("villages", DEFS.size(), "village plot(s) from packs");
         return !DEFS.isEmpty();

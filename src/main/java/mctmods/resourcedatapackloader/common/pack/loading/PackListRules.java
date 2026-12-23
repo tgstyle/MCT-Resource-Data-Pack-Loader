@@ -91,6 +91,7 @@ public final class PackListRules {
     private static synchronized void load() {
         if (loaded) { return; }
         loaded = true;
+        if (PackFolders.off(PackManager.PACKLIST)) { return; }
         PackManager.get().forEach(PackManager.PACKLIST, PackManager.JSON, (namespace, path, contents) -> read(RDPLPack.id(namespace, path), contents));
         if (!RULES.isEmpty() || !DEFAULTS.isEmpty()) { ContentLog.LOGGER.info("Pack list: {} rule(s), default packs {}, fall back after {} failed reload(s)", RULES.size(), DEFAULTS, allowedFailures); }
     }

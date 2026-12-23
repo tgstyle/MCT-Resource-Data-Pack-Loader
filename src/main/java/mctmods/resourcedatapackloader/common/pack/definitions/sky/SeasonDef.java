@@ -18,8 +18,12 @@ public final class SeasonDef {
     public final List<String> seasonal;
     public final List<SeasonDef> tracks;
     public final List<String> exclude;
+    public final boolean excludeRules;
 
-    public SeasonDef(int days, int start, Clock clock, List<List<String>> order, List<SeasonDef> tracks, List<String> exclude) {
+    public SeasonDef(int days, int start, Clock clock, List<List<String>> order, List<SeasonDef> tracks, List<String> exclude) { this(days, start, clock, order, tracks, exclude, false); }
+
+    public SeasonDef(int days, int start, Clock clock, List<List<String>> order, List<SeasonDef> tracks, List<String> exclude, boolean excludeRules) {
+        this.excludeRules = excludeRules;
         this.days = days;
         this.start = start;
         this.clock = clock;

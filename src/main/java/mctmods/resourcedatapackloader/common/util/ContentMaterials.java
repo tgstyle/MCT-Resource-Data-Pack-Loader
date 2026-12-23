@@ -60,7 +60,7 @@ public final class ContentMaterials {
             }
         }
         String name = key.getNamespace() + "_" + key.getPath().replace('/', '_');
-        DEFS.put(key.toString(), new MaterialDef(key, name,
+        LastWins.put(DEFS, "Material file", key.toString(), new MaterialDef(key, name,
                 Json.getInt(json, "harvestLevel", 1),
                 Json.getInt(json, "durability", 250),
                 Json.getFloat(json, "efficiency", 6.0F),

@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.client.gui.hud;
 
+import mctmods.resourcedatapackloader.client.events.ClientWhen;
+import mctmods.resourcedatapackloader.client.scripts.ClientScripts;
 import mctmods.resourcedatapackloader.client.util.ClientStages;
 import mctmods.resourcedatapackloader.common.hud.HudDef;
 import mctmods.resourcedatapackloader.common.hud.HudFiles;
@@ -37,12 +39,13 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         if (defs.isEmpty()) { return; }
         ScaledResolution resolution = event.getResolution();
         for (HudDef def : defs) {
-            if (!HIDDEN.contains(def.id) && visible(def.show, game.player, game.currentScreen)) { HudPainter.draw(def, resolution.getScaledWidth(), resolution.getScaledHeight()); }
+            if (!HIDDEN.contains(def.id) && visible(def.id, def.show, game.player, game.currentScreen)) { HudPainter.draw(def, resolution.getScaledWidth(), resolution.getScaledHeight()); }
         }
     }
 
-    private static boolean visible(HudShow show, EntityPlayer player, @Nullable GuiScreen screen) {
+    private static boolean visible(String id, HudShow show, EntityPlayer player, @Nullable GuiScreen screen) {
         if (!DataCheck.met(show.data, DataReader.client())) { return false; }
+        if (show.when != null && (!ClientWhen.met(show.when, player) || show.when.script != null && !ClientScripts.allows(show.when.script, id, player))) { return false; }
         for (String stage : show.stages) {
             if (!ClientStages.has(stage)) { return false; }
         }

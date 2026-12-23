@@ -16,6 +16,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.fluids.BlockFluidBase;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import mctmods.resourcedatapackloader.core.util.SideUtils;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -29,7 +30,7 @@ public final class FluidReactionQueue {
 
     public static boolean wanted() {
         if (VanillaFluidRules.wanted()) { return true; }
-        for (Registered<ContentFluidBlock, FluidDef> entry : ContentRegistry.definedFluidBlocks()) {
+        for (Registered<BlockFluidBase, FluidDef> entry : ContentRegistry.definedFluidBlocks()) {
             if (!entry.def.behavior.reactions.isEmpty()) { return true; }
         }
         return false;

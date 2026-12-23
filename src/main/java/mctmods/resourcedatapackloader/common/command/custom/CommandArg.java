@@ -9,7 +9,7 @@ import net.minecraft.command.WrongUsageException;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 
-final class CommandArg {
+public final class CommandArg {
     static final String PLAYER = "player";
     static final String INT = "int";
     static final String NUMBER = "number";
@@ -17,9 +17,9 @@ final class CommandArg {
     static final String TEXT = "text";
     private static final String REFUSED = "{}\"\\\n\r";
 
-    final String name;
+    public final String name;
     final String type;
-    final boolean optional;
+    public final boolean optional;
     private final String fallback;
 
     CommandArg(String name, String type, boolean optional, String fallback) {
@@ -29,22 +29,22 @@ final class CommandArg {
         this.fallback = fallback;
     }
 
-    boolean player() { return PLAYER.equals(type); }
+    public boolean player() { return PLAYER.equals(type); }
 
-    boolean text() { return TEXT.equals(type); }
+    public boolean text() { return TEXT.equals(type); }
 
-    String value(MinecraftServer server, ICommandSender sender, String[] args, int index, String usage, boolean forScript) throws CommandException {
-        if (index >= args.length) { return absent(sender, usage); }
+    public String value(@Nullable MinecraftServer server, ICommandSender sender, String[] args, int index, String usage, boolean forScript) throws CommandException {
+        if (index >= args.length) { return absent(server, sender, usage); }
         if (text()) { return joined(args, index, usage, forScript); }
         String raw = args[index];
-        if (player()) { return CommandBase.getPlayer(server, sender, raw).getName(); }
+        if (player()) { return server == null ? raw : CommandBase.getPlayer(server, sender, raw).getName(); }
         if (!forScript) { refuse(raw, usage); }
         if (INT.equals(type)) { return String.valueOf(CommandBase.parseInt(raw)); }
         if (NUMBER.equals(type)) { return BigDecimal.valueOf(CommandBase.parseDouble(raw)).toPlainString(); }
         return raw;
     }
 
-    @Nullable Object typed(String value) {
+    @Nullable public Object typed(String value) {
         try {
             if (INT.equals(type)) { return value.isEmpty() ? null : Integer.valueOf(value); }
             if (NUMBER.equals(type)) { return value.isEmpty() ? null : Double.valueOf(value); }
@@ -52,9 +52,9 @@ final class CommandArg {
         return value;
     }
 
-    private String absent(ICommandSender sender, String usage) throws CommandException {
+    private String absent(@Nullable MinecraftServer server, ICommandSender sender, String usage) throws CommandException {
         if (!player()) { return fallback; }
-        if (sender.getCommandSenderEntity() instanceof EntityPlayerMP) { return sender.getName(); }
+        if (server == null || sender.getCommandSenderEntity() instanceof EntityPlayerMP) { return sender.getName(); }
         throw new WrongUsageException(usage);
     }
 

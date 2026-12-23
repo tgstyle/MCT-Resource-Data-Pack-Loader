@@ -267,7 +267,7 @@ public final class ContentParserWorldgen {
                 Json.getBoolean(entry, "slim", false),
                 Json.getString(entry, "outline", ""),
                 Json.getString(entry, "fill", ""),
-                surface(entry),
+                surface(key, entry),
                 ContentParser.amount(entry, "stackHeight", 1, 1),
                 Json.getBoolean(entry, "seeSky", true),
                 Json.getBoolean(entry, "checkStay", true),
@@ -323,12 +323,11 @@ public final class ContentParserWorldgen {
 
     private static String taper(String owner, JsonObject entry) { return Json.choice(entry, "taper", ShapeDef.STRAIGHT, owner, TAPERS); }
 
-    private static List<String> surface(JsonObject entry) {
+    private static List<BlockMatchDef> surface(ResourceLocation key, JsonObject entry) {
         if (!entry.has("surface")) { return Collections.emptyList(); }
         JsonElement element = entry.get("surface");
-        if (element.isJsonPrimitive()) { return Collections.singletonList(element.getAsString()); }
-        if (!element.isJsonArray()) { return Collections.emptyList(); }
-        return strings(entry, "surface");
+        if (!element.isJsonPrimitive() && !element.isJsonArray() && !element.isJsonObject()) { return Collections.emptyList(); }
+        return Collections.unmodifiableList(ContentParser.matches(key, entry, "surface"));
     }
 
     private static List<BlockMatchDef> replaces(ResourceLocation key, JsonObject json) {

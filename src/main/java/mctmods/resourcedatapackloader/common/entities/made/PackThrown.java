@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.entities.made;
 
 import javax.annotation.Nonnull;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.nbt.NBTTagCompound;
@@ -26,7 +27,7 @@ public class PackThrown extends EntityThrowable {
     @Override public void onUpdate() {
         super.onUpdate();
         life++;
-        if (!world.isRemote && PackBehavior.expired(this, life)) { setDead(); }
+        if (!world.isRemote && PackBehavior.expired(this, life)) { if (ScriptEventHandlers.despawnVetoed(this)) { life = 0; } else { setDead(); } }
     }
 
     @Override protected void onImpact(RayTraceResult result) {

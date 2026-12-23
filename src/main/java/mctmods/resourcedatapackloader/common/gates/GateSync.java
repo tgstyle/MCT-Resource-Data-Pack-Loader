@@ -23,8 +23,6 @@ public final class GateSync {
 
     public static void watch(String gate) { WATCHED.add(gate); }
 
-    static void unwatchAll() { WATCHED.clear(); }
-
     @SubscribeEvent public static void onTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || WATCHED.isEmpty()) { return; }
         if (++ticks % INTERVAL != 0) { return; }

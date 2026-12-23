@@ -6,7 +6,6 @@ import mctmods.resourcedatapackloader.common.blocks.BlockVariants;
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.blocks.IVariantBlock;
 import mctmods.resourcedatapackloader.common.blocks.bell.ContentBellBlock;
-import mctmods.resourcedatapackloader.common.blocks.fluid.ContentFluidBlock;
 import mctmods.resourcedatapackloader.common.blocks.shape.ContentDoorBlock;
 import mctmods.resourcedatapackloader.common.blocks.shape.ContentFenceGateBlock;
 import mctmods.resourcedatapackloader.common.blocks.shape.ContentWallBlock;
@@ -50,6 +49,8 @@ import net.minecraftforge.client.model.Attributes;
 import net.minecraftforge.client.model.ModelFluid;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.common.model.TRSRTransformation;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fluids.BlockFluidBase;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -102,7 +103,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
                 ModelLoader.setCustomModelResourceLocation(item, variant.meta, model);
             }
         }
-        for (Map.Entry<ResourceLocation, ContentFluidBlock> entry : ContentRegistry.registeredFluidBlocks()) {
+        for (Map.Entry<ResourceLocation, BlockFluidBase> entry : ContentRegistry.registeredFluidBlocks()) {
             ModelResourceLocation location = fluidLocation(entry.getKey());
             ModelLoader.setCustomStateMapper(entry.getValue(), new StateMapperBase() {
                 @Override @Nonnull protected ModelResourceLocation getModelResourceLocation(@Nonnull IBlockState state) { return location; }
@@ -123,6 +124,10 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         }
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST) public static void registerDerivedBlockColors(ColorHandlerEvent.Block event) { DerivedBlockModels.blockColors(event.getBlockColors()); }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST) public static void registerDerivedItemColors(ColorHandlerEvent.Item event) { DerivedBlockModels.itemColors(event.getItemColors()); }
+
     @SubscribeEvent public static void registerItemColors(ColorHandlerEvent.Item event) {
         for (Map.Entry<ResourceLocation, Item> entry : ContentRegistry.registeredItems()) {
             if (!(entry.getValue() instanceof ContentPotionItem)) { continue; }
@@ -140,7 +145,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     }
 
     @SubscribeEvent public static void registerFluidSprites(TextureStitchEvent.Pre event) {
-        for (Registered<ContentFluidBlock, FluidDef> entry : ContentRegistry.definedFluidBlocks()) {
+        for (Registered<BlockFluidBase, FluidDef> entry : ContentRegistry.definedFluidBlocks()) {
             FluidDef def = entry.def;
             event.getMap().registerSprite(def.still);
             event.getMap().registerSprite(def.flowing);
@@ -149,7 +154,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     }
 
     @SubscribeEvent public static void bakeFluidModels(ModelBakeEvent event) {
-        for (Registered<ContentFluidBlock, FluidDef> entry : ContentRegistry.definedFluidBlocks()) {
+        for (Registered<BlockFluidBase, FluidDef> entry : ContentRegistry.definedFluidBlocks()) {
             FluidDef def = entry.def;
             if (def.getResolved() == null) { continue; }
             IBakedModel baked = new ModelFluid(def.getResolved()).bake(TRSRTransformation.identity(), Attributes.DEFAULT_BAKED_FORMAT, ModelLoader.defaultTextureGetter());

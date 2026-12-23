@@ -43,7 +43,7 @@ public final class ContentDimensions {
     public static void parse() {
         if (parsed) { return; }
         parsed = true;
-        if (!Config.loads(Config.content.dimensions)) { return; }
+        if (off()) { return; }
         Json.eachInheritedFile(PackManager.DIMENSIONS, "dimension definition", ContentInherits.DIMENSION_IDENTITY, (key, contents) -> {
             JsonObject json = Json.object(key, contents, "dimension");
             if (json == null) { return; }
@@ -59,11 +59,12 @@ public final class ContentDimensions {
         loaded = true;
         parse();
         ContentEnvironments.settle();
-        if (!Config.loads(Config.content.dimensions)) { return; }
+        if (off()) { return; }
         for (Map.Entry<ResourceLocation, DimensionDef> entry : DEFS.entrySet()) {
             DimensionDef def = entry.getValue();
             if (!ContentRegistry.available(def.requires, entry.getKey())) { continue; }
             if (def.galacticraft == null) { PENDING.put(entry.getKey(), def); }
+            else if (Config.content.vanillaClients) { ContentLog.LOGGER.warn("Dimension {} is a Galacticraft body, which vanilla clients cannot join, so it is skipped because content.vanillaClients is on", entry.getKey()); }
             else if (ContentCelestial.orbits(def)) { ContentCelestial.defer(def); }
             else { ContentLog.LOGGER.error("Dimension {} is a Galacticraft body and Galacticraft is not loaded, so it is not registered", entry.getKey()); }
         }
@@ -79,12 +80,15 @@ public final class ContentDimensions {
                 claimExisting(def);
                 overlaid.add(entry.getKey() + " on " + def.id);
             }
+            else if (Config.content.vanillaClients) { ContentLog.LOGGER.warn("Dimension {} would be a new dimension with id {}, which vanilla clients cannot join, so only a file for an existing dimension applies while content.vanillaClients is on", entry.getKey(), def.id); }
             else if (register(def, ContentWorldProvider.class)) { registered.add(entry.getKey() + " as " + def.id); }
         }
         PENDING.clear();
         if (!registered.isEmpty()) { Summary.info("dimensions", "Registered " + registered.size() + " dimension(s): " + registered); }
         if (!overlaid.isEmpty()) { Summary.info("dimensions.existing", "Applied " + overlaid.size() + " dimension file(s) to existing dimensions: " + overlaid); }
     }
+
+    private static boolean off() { return !Config.content.load || !Config.content.dimensions; }
 
     private static boolean exists(int dimension) { return DimensionManager.isDimensionRegistered(dimension) || ContentCelestial.holds(dimension); }
 

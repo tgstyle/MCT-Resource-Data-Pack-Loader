@@ -8,5 +8,5 @@ public class RecipeLocksMessage extends AbstractStringListMessage {
 
     public RecipeLocksMessage() {}
 
-    public RecipeLocksMessage(Collection<String> barred) { super(barred); }
+    public RecipeLocksMessage(Collection<String> barred, boolean more) { super(barred, more); }
 }

@@ -12,7 +12,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.EnumAction;
-import net.minecraft.item.EnumRarity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.PotionEffect;
@@ -69,7 +68,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     }
 
     @Inject(method = "getForgeRarity", at = @At("HEAD"), cancellable = true, remap = false) private void rdpl$rarity(ItemStack stack, CallbackInfoReturnable<IRarity> cir) {
-        EnumRarity rarity = ItemTraits.rarity((Item) (Object) this);
+        IRarity rarity = ItemTraits.rarity((Item) (Object) this, stack);
         if (rarity != null) { cir.setReturnValue(rarity); }
+    }
+
+    @Inject(method = "getItemEnchantability(Lnet/minecraft/item/ItemStack;)I", at = @At("HEAD"), cancellable = true, remap = false) private void rdpl$enchantability(ItemStack stack, CallbackInfoReturnable<Integer> cir) {
+        Integer enchantability = ItemTraits.enchantability((Item) (Object) this);
+        if (enchantability != null) { cir.setReturnValue(enchantability); }
     }
 }

@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.worldgen.feature.tree;
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.ShapeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
+import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
 import mctmods.resourcedatapackloader.common.worldgen.feature.IContentShape;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentImprint;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentPlacer;
@@ -10,10 +11,8 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.List;
 import java.util.Random;
-import java.util.Set;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
-import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -22,7 +21,7 @@ import net.minecraft.world.World;
 public final class ContentTree implements IContentShape {
     private final AmountDef count;
     private final AmountDef height;
-    private final Set<Block> surface;
+    private final BlockGroup surface;
     private final int scatterX;
     private final int scatterZ;
     private final int drift;
@@ -32,7 +31,7 @@ public final class ContentTree implements IContentShape {
     private final boolean vines;
     private final ContentImprint imprint;
 
-    public ContentTree(AmountDef count, ShapeDef shape, Set<Block> surface, ResourceLocation key, ContentImprint imprint) {
+    public ContentTree(AmountDef count, ShapeDef shape, BlockGroup surface, ResourceLocation key, ContentImprint imprint) {
         this.count = count;
         this.height = shape.height;
         this.surface = surface;
@@ -77,7 +76,7 @@ public final class ContentTree implements IContentShape {
             BlockPos top = world.getHeight(new BlockPos(x, 0, z));
             if (!world.isAreaLoaded(top, 3)) { continue; }
             if (Math.abs(top.getY() - origin.getY()) > drift) { continue; }
-            if (!surface.isEmpty() && !surface.contains(world.getBlockState(top.down()).getBlock())) { continue; }
+            if (!surface.isEmpty() && !surface.contains(world.getBlockState(top.down()))) { continue; }
             if (!world.isAirBlock(top)) { continue; }
             if (templated) { placed |= imprint.generate(world, random, top); }
             else {

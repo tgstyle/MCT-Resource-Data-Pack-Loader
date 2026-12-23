@@ -51,7 +51,7 @@ import org.lwjgl.opengl.GL11;
 
     private static SkyOccluder[] occluders(DimensionTraitsDef.Sky sky, ResourceLocation moonTexture, float moonSize, float moonTilt, SkyPoseDef moonPose, boolean moonPhases) {
         List<SkyOccluder> bodies = new ArrayList<>();
-        if (sky.sunSize > 0.0F) { bodies.add(new SkyOccluder(0.0F, (float) Math.toRadians(sky.sunTilt), sky.sunSize, sky.sunPose, false, false, new ResourceLocation[] {sky.sunTexture}, 1, 1)); }
+        if (sky.sunSize > 0.0F) { bodies.add(new SkyOccluder(0.0F, (float) Math.toRadians(sky.sunTilt), sky.sunSize, sky.sunPose, false, false, new ResourceLocation[] {sky.sunTexture}, 1, 1).gated(sky.sunGate)); }
         if (sky.bodies == null) {
             if (moonSize > 0.0F) { bodies.add(new SkyOccluder((float) Math.PI, (float) Math.toRadians(moonTilt), moonSize, moonPose, true, false, new ResourceLocation[] {moonTexture}, moonPhases ? 4 : 1, moonPhases ? 2 : 1)); }
         }
@@ -94,14 +94,14 @@ import org.lwjgl.opengl.GL11;
         GlStateManager.enableTexture2D();
         GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         GlStateManager.pushMatrix();
-        float clear = 1.0F - world.getRainStrength(partialTicks);
+        float clear = (1.0F - world.getRainStrength(partialTicks)) * (1.0F - ContentFogSampler.skyDim(world));
         GlStateManager.color(1.0F, 1.0F, 1.0F, clear);
         GlStateManager.rotate(-90.0F, 0.0F, 1.0F, 0.0F);
         float turn = world.getCelestialAngle(partialTicks) * 360.0F;
         GlStateManager.pushMatrix();
         GlStateManager.rotate(turn, 1.0F, 0.0F, 0.0F);
         double ticks = world.getTotalWorldTime() + (double) partialTicks;
-        if (sky.sunSize > 0.0F) {
+        if (sky.sunSize > 0.0F && !ContentSkyGates.hides(sky.sunGate)) {
             GlStateManager.pushMatrix();
             GlStateManager.rotate(sky.sunTilt, 0.0F, 0.0F, 1.0F);
             GlStateManager.rotate(sky.sunPose.degrees(ticks), 0.0F, 1.0F, 0.0F);

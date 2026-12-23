@@ -1,5 +1,8 @@
 package mctmods.resourcedatapackloader.common.ownership.claims;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.ScriptTriggers;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.TellThrottle;
 import mctmods.resourcedatapackloader.common.util.world.Coords;
@@ -8,6 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
@@ -22,7 +26,8 @@ public final class ClaimMessages {
 
     private ClaimMessages() {}
 
-    public static void deny(EntityPlayer player, int claimHandle) {
+    public static void deny(EntityPlayer player, int claimHandle, BlockPos at) {
+        ScriptTriggers.claimDenied(player, ClaimOwners.labelOf(player.getServer(), claimHandle), at);
         if (!ClaimSettings.denyMessage()) { return; }
         long now = player.world.getTotalWorldTime();
         if (!DENIED.ready(player.getName(), now)) { return; }
@@ -37,14 +42,20 @@ public final class ClaimMessages {
 
     @SubscribeEvent public static void onTick(TickEvent.PlayerTickEvent event) {
         EntityPlayer player = event.player;
-        if (event.phase != TickEvent.Phase.END || player.world.isRemote || player.ticksExisted % WATCH_EVERY != 0 || !ClaimSettings.any() || !ClaimSettings.message()) { return; }
+        boolean scripted = ScriptEvents.has(ScriptEventDef.CLAIM_ENTER) || ScriptEvents.has(ScriptEventDef.CLAIM_LEAVE);
+        if (event.phase != TickEvent.Phase.END || player.world.isRemote || player.ticksExisted % WATCH_EVERY != 0 || !ClaimSettings.any() || !ClaimSettings.message() && !scripted) { return; }
         int chunkX = Coords.getCubeXForEntity(player);
         int chunkZ = Coords.getCubeZForEntity(player);
         int owner = ClaimGuard.coversChunk(player.world, chunkX, chunkZ);
         int[] last = SEEN.put(player.getUniqueID(), new int[] {player.dimension, chunkX, chunkZ, owner});
         if (last == null || last[3] == owner || (last[0] == player.dimension && last[1] == chunkX && last[2] == chunkZ)) { return; }
-        if (owner != 0) { enter(player, owner); }
-        else if (ClaimSettings.messageWilderness()) { leave(player, last[3]); }
+        boolean told = ClaimSettings.message();
+        if (last[3] != 0) { ScriptTriggers.claimLeft(player, ClaimOwners.labelOf(player.getServer(), last[3]), new BlockPos(last[1] * 16 + 8, player.posY, last[2] * 16 + 8)); }
+        if (owner != 0) {
+            ScriptTriggers.claimEntered(player, ClaimOwners.labelOf(player.getServer(), owner));
+            if (told) { enter(player, owner); }
+        }
+        else if (told && ClaimSettings.messageWilderness()) { leave(player, last[3]); }
     }
 
     private static void enter(EntityPlayer player, int owner) {

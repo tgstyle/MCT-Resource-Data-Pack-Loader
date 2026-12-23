@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.util;
 
+import mctmods.resourcedatapackloader.common.blocks.ContentOverrides;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
@@ -8,6 +9,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 import javax.annotation.Nullable;
+import net.minecraft.item.ItemFood;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.oredict.OreDictionary;
@@ -20,12 +22,25 @@ public final class ItemMatch {
     private final ItemStack item;
     private final String ore;
     private final int rank;
+    private final boolean foodOnly;
 
-    private ItemMatch(ItemStack item, String ore, int rank) {
+    private ItemMatch(ItemStack item, String ore, int rank) { this(item, ore, rank, false); }
+
+    private ItemMatch(ItemStack item, String ore, int rank, boolean foodOnly) {
         this.item = item;
         this.ore = ore;
         this.rank = rank;
+        this.foodOnly = foodOnly;
     }
+
+    @Nullable public static ItemMatch parseFood(ResourceLocation key, String text, boolean food) {
+        if (!food) { return parse(key, text); }
+        if (text.trim().isEmpty()) { return new ItemMatch(ItemStack.EMPTY, "", TAG_RANK, true); }
+        ItemMatch base = parse(key, text);
+        return base == null ? null : new ItemMatch(base.item, base.ore, base.rank, true);
+    }
+
+    private static boolean isFood(ItemStack stack) { return stack.getItem() instanceof ItemFood || ContentOverrides.edible(stack.getItem()) != null; }
 
     public static ItemMatch parseOrThrow(ResourceLocation key, String text, String what) {
         ItemMatch match = parse(key, text);
@@ -52,9 +67,16 @@ public final class ItemMatch {
         return stack.isEmpty() ? null : new ItemMatch(stack, "", ITEM_RANK);
     }
 
+    public static ItemMatch of(ItemStack stack) { return new ItemMatch(stack, "", ITEM_RANK); }
+
+    public static ItemMatch ofOre(String ore) { return new ItemMatch(ItemStack.EMPTY, ore, TAG_RANK); }
+
+    public boolean isItem() { return rank == ITEM_RANK; }
+
     public boolean matches(ItemStack stack) {
         if (stack.isEmpty()) { return false; }
-        if (rank == ANY_RANK) { return true; }
+        if (foodOnly && !isFood(stack)) { return false; }
+        if (rank == ANY_RANK || foodOnly && rank == TAG_RANK && ore.isEmpty()) { return true; }
         if (rank == TAG_RANK) { return ContentStacks.inOres(OreDictionary.getOres(ore, false), stack); }
         return ContentStacks.matches(stack, item.getItem(), item.getMetadata());
     }

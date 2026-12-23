@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.util.ResourceLocation;
 
 public final class EntityTypeDef {
@@ -27,6 +28,9 @@ public final class EntityTypeDef {
     @Nullable public ResourceLocation model;
     @Nullable public ResourceLocation animations;
     public Map<String, String> animationStates = Collections.emptyMap();
+    public String heldBone = "";
+    public String headBone = "";
+    public float babyScale = 1.0F;
     public String item = "";
     public int lifespan;
     public float damage = 2.0F;
@@ -49,10 +53,13 @@ public final class EntityTypeDef {
     public List<LauncherDef> launchers = Collections.emptyList();
     public String arrowItem = "";
     public boolean pickup;
+    @Nullable public EnumCreatureType creatureType;
 
     public EntityTypeDef(String kind) { this.kind = kind; }
 
     public ResourceLocation base() { return modelBase != null ? modelBase : new ResourceLocation("rdpl", kind); }
+
+    public boolean sharesModelBase(EntityTypeDef other) { return modelBase != null && modelBase.equals(other.modelBase); }
 
     public boolean living() { return LIVING.equals(kind) || MOB.equals(kind) || ANIMAL.equals(kind); }
 

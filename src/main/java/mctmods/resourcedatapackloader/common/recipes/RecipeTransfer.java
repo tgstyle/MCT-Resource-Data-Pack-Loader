@@ -33,6 +33,7 @@ import net.minecraft.item.ItemTool;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistryModifiable;
 
@@ -59,13 +60,26 @@ public final class RecipeTransfer {
         if (modifiable == null) { return; }
         Map<ResourceLocation, List<Transfer>> byRecipe = new LinkedHashMap<>();
         RecipeSelector.byRecipe(registry, ENTRIES, entry -> entry.scope, (list, entry) -> list.add(entry.transfer), byRecipe);
+        wrap(registry, modifiable, byRecipe, "recipes.transfer", "Gave ");
+    }
+
+    static void applyLate() {
+        if (ENTRIES.isEmpty()) { return; }
+        IForgeRegistryModifiable<IRecipe> modifiable = RecipeRemovals.modifiable(ForgeRegistries.RECIPES, "no late recipe was given a transfer");
+        if (modifiable == null) { return; }
+        Map<ResourceLocation, List<Transfer>> late = new LinkedHashMap<>();
+        RecipeLate.each(ENTRIES, entry -> entry.scope, entry -> entry.scripted, (list, entry) -> list.add(entry.transfer), late);
+        wrap(ForgeRegistries.RECIPES, modifiable, late, "recipes.transfer.late", "Gave late ");
+    }
+
+    private static void wrap(IForgeRegistry<IRecipe> registry, IForgeRegistryModifiable<IRecipe> modifiable, Map<ResourceLocation, List<Transfer>> byRecipe, String tag, String verb) {
         for (Map.Entry<ResourceLocation, List<Transfer>> each : byRecipe.entrySet()) {
             ResourceLocation key = each.getKey();
             IRecipe wrapped = new TransferRecipe(registry.getValue(key), each.getValue());
-            modifiable.remove(key);
+            RecipeRemovals.drop(modifiable, registry, key);
             RecipeRemovals.register(registry, key, wrapped);
         }
-        if (!byRecipe.isEmpty()) { Summary.info("recipes.transfer", "Gave " + byRecipe.size() + " crafting recipe(s) a transfer"); }
+        if (!byRecipe.isEmpty()) { Summary.info(tag, verb + byRecipe.size() + " crafting recipe(s) a transfer"); }
     }
 
     private static void read(ResourceLocation key, JsonObject json) {
@@ -81,7 +95,7 @@ public final class RecipeTransfer {
         }
         Json.unknownKeys(json.getAsJsonObject("recipes"), "recipes", RecipeSelector.KEYS);
         RecipeSelector scope = RecipeSelector.scopeOf(KIND, key, json.getAsJsonObject("recipes"));
-        if (scope != null) { ENTRIES.add(new Entry(scope, transfer)); }
+        if (scope != null) { ENTRIES.add(new Entry(scope, transfer, Json.getBoolean(json, "includeScripted", false))); }
     }
 
     @Nullable private static Transfer transfer(ResourceLocation key, JsonObject json) {
@@ -120,10 +134,12 @@ public final class RecipeTransfer {
     private static final class Entry {
         final RecipeSelector scope;
         final Transfer transfer;
+        final boolean scripted;
 
-        Entry(RecipeSelector scope, Transfer transfer) {
+        Entry(RecipeSelector scope, Transfer transfer, boolean scripted) {
             this.scope = scope;
             this.transfer = transfer;
+            this.scripted = scripted;
         }
     }
 

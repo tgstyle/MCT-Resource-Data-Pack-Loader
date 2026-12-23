@@ -2,12 +2,15 @@ package mctmods.resourcedatapackloader.common.scripts;
 
 import mctmods.resourcedatapackloader.common.anvils.AnvilRules;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
+import mctmods.resourcedatapackloader.core.config.Config;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -48,9 +51,22 @@ public final class ScriptModEvents {
 
         private Listener(ScriptEventBus bus) { this.bus = bus; }
 
-        @SubscribeEvent(priority = EventPriority.LOW) public void onAny(Event event) {
+        @SubscribeEvent(priority = EventPriority.HIGHEST) public void onHighest(Event event) { hear(EventPriority.HIGHEST, event); }
+
+        @SubscribeEvent(priority = EventPriority.HIGH) public void onHigh(Event event) { hear(EventPriority.HIGH, event); }
+
+        @SubscribeEvent(priority = EventPriority.NORMAL) public void onNormal(Event event) { hear(EventPriority.NORMAL, event); }
+
+        @SubscribeEvent(priority = EventPriority.LOW) public void onLow(Event event) { hear(EventPriority.LOW, event); }
+
+        @SubscribeEvent(priority = EventPriority.LOWEST) public void onLowest(Event event) { hear(EventPriority.LOWEST, event); }
+
+        private void hear(EventPriority priority, Event event) {
             if (TABLE.empty(bus)) { return; }
-            List<ScriptEventDef> entries = TABLE.resolve(bus, event.getClass());
+            List<ScriptEventDef> entries = new ArrayList<>();
+            for (ScriptEventDef entry : TABLE.resolve(bus, event.getClass())) {
+                if (entry.priority == priority) { entries.add(entry); }
+            }
             if (!entries.isEmpty()) { fire(entries, event); }
         }
     }
@@ -71,9 +87,14 @@ public final class ScriptModEvents {
             long time = world.getTotalWorldTime();
             int dimension = world.provider.getDimension();
             boolean cancelled = false;
+            boolean disable = ScriptEventDef.disablesOnError(ScriptEventDef.MOD_EVENT);
+            IBlockState state = event instanceof BlockEvent ? ((BlockEvent) event).getState() : null;
             for (ScriptEventDef entry : entries) {
-                if (!entry.due(time) || !entry.filter.matches(world, pos, dimension, null, entity, ItemStack.EMPTY)) { continue; }
-                if (ScriptActions.apply(entry, world, pos, bindings, true)) { cancelled = true; }
+                if (!entry.due(time) || !entry.filter.matches(world, pos, dimension, state, entity, ItemStack.EMPTY)) { continue; }
+                if (ScriptActions.apply(entry, world, pos, bindings, disable)) {
+                    cancelled = true;
+                    if (Config.scripts.stopOnCancel && event.isCancelable()) { break; }
+                }
             }
             if (cancelled && event.isCancelable()) { event.setCanceled(true); }
         } finally { RUNNING.remove(event.getClass()); }

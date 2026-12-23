@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.common.scripts.ScriptEventBus;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -46,12 +47,25 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
         private Listener(ScriptEventBus bus) { this.bus = bus; }
 
-        @SubscribeEvent(priority = EventPriority.LOW) public void onAny(Event event) {
+        @SubscribeEvent(priority = EventPriority.HIGHEST) public void onHighest(Event event) { hear(EventPriority.HIGHEST, event); }
+
+        @SubscribeEvent(priority = EventPriority.HIGH) public void onHigh(Event event) { hear(EventPriority.HIGH, event); }
+
+        @SubscribeEvent(priority = EventPriority.NORMAL) public void onNormal(Event event) { hear(EventPriority.NORMAL, event); }
+
+        @SubscribeEvent(priority = EventPriority.LOW) public void onLow(Event event) { hear(EventPriority.LOW, event); }
+
+        @SubscribeEvent(priority = EventPriority.LOWEST) public void onLowest(Event event) { hear(EventPriority.LOWEST, event); }
+
+        private void hear(EventPriority priority, Event event) {
             Minecraft game = Minecraft.getMinecraft();
             if (!game.isCallingFromMinecraftThread()) { return; }
             refresh();
             if (TABLE.empty(bus)) { return; }
-            List<ClientEventDef> entries = TABLE.resolve(bus, event.getClass());
+            List<ClientEventDef> entries = new ArrayList<>();
+            for (ClientEventDef entry : TABLE.resolve(bus, event.getClass())) {
+                if (entry.priority == priority) { entries.add(entry); }
+            }
             if (!entries.isEmpty()) { fire(game, entries, event); }
         }
     }

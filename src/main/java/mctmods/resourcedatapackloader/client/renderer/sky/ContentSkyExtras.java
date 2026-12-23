@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -41,13 +42,15 @@ import org.lwjgl.opengl.GL11;
 
     public static void backdrop(World world, float partialTicks) {
         SkyLookDef look = ContentFogSampler.look(world);
-        if (look == null || look.skybox == null) { return; }
+        if (look == null || look.skybox == null || ContentSkyGates.hides(look.skybox.gate)) { return; }
+        float dim = ContentFogSampler.skyDim(world);
+        Vec3d fog = ContentFogSampler.shownFog();
         Minecraft mc = Minecraft.getMinecraft();
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
         GlStateManager.enableTexture2D();
         GlStateManager.disableCull();
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        GlStateManager.color((float) MathUtil.lerp(dim, 1.0D, fog.x), (float) MathUtil.lerp(dim, 1.0D, fog.y), (float) MathUtil.lerp(dim, 1.0D, fog.z), 1.0F - dim);
         GlStateManager.pushMatrix();
         if (look.skybox.followsTime) { GlStateManager.rotate(world.getCelestialAngle(partialTicks) * 360.0F, 0.0F, 0.0F, 1.0F); }
         GlStateManager.rotate(-look.skybox.yaw, 0.0F, 1.0F, 0.0F);
@@ -74,9 +77,9 @@ import org.lwjgl.opengl.GL11;
         SkyLookDef look = ContentFogSampler.look(world);
         if (look == null || look.aurora == null && !look.rainbow) { return; }
         float angle = world.getCelestialAngleRadians(partialTicks);
-        float clear = 1.0F - world.getRainStrength(partialTicks);
-        float glow = look.aurora == null ? 0.0F : night(angle) * clear;
-        float bow = look.rainbow ? rainbow(world, partialTicks) * MathHelper.clamp(MathHelper.cos(angle) * 4.0F, 0.0F, 1.0F) : 0.0F;
+        float clear = (1.0F - world.getRainStrength(partialTicks)) * (1.0F - ContentFogSampler.skyDim(world));
+        float glow = look.aurora == null || ContentSkyGates.hides(look.aurora.gate) ? 0.0F : night(angle) * clear;
+        float bow = look.rainbow && !ContentSkyGates.hides(look.rainbowGate) ? rainbow(world, partialTicks) * MathHelper.clamp(MathHelper.cos(angle) * 4.0F, 0.0F, 1.0F) : 0.0F;
         if (glow <= 0.0F && bow <= 0.0F) { return; }
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();

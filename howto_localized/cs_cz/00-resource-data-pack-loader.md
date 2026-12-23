@@ -47,6 +47,8 @@ Patnáct funkčních příkladů. Kterýkoli z nich stačí vložit rovnou do `r
 - [Bloky](03-blocks-and-items-1.md#bloky)
 - [Vysoké rostliny](03-blocks-and-items-1.md#vysoké-rostliny)
 - [Kontejnery](03-blocks-and-items-1.md#kontejnery)
+- [Zvony](03-blocks-and-items-1.md#zvony)
+- [Průchody](03-blocks-and-items-1.md#průchody)
 - [Modely, stavy bloků a textury](03-blocks-and-items-1.md#modely-stavy-bloků-a-textury)
 - [Stavy bloků podle typu](03-blocks-and-items-1.md#stavy-bloků-podle-typu)
 - [Jak donutit vanillu zacházet s tvým blokem správně](03-blocks-and-items-1.md#jak-donutit-vanillu-zacházet-s-tvým-blokem-správně)
@@ -57,6 +59,7 @@ Patnáct funkčních příkladů. Kterýkoli z nich stačí vložit rovnou do `r
 - [Materiály, karty, zvuky, slovník rud](03-blocks-and-items-2.md#materiály-karty-zvuky-slovník-rud)
 - [Přepsání vlastností](03-blocks-and-items-2.md#přepsání-vlastností)
 - [Skupiny tvrdosti](03-blocks-and-items-2.md#skupiny-tvrdosti)
+- [Semínka z trávy](03-blocks-and-items-2.md#semínka-z-trávy)
 
 **Výroba, kořist a obchod**
 - [Zakázané bloky a předměty](04-crafting-loot-and-trade.md#zakázané-bloky-a-předměty)
@@ -65,6 +68,7 @@ Patnáct funkčních příkladů. Kterýkoli z nich stačí vložit rovnou do `r
 - [Recepty pro pec a paliva](04-crafting-loot-and-trade.md#recepty-pro-pec-a-paliva)
 - [Odebrání receptů](04-crafting-loot-and-trade.md#odebrání-receptů)
 - [Výměna receptů](04-crafting-loot-and-trade.md#výměna-receptů)
+- [Strojové recepty](04-crafting-loot-and-trade.md#strojové-recepty)
 - [Zámky receptů](04-crafting-loot-and-trade.md#zámky-receptů)
 - [Pravidla výroby](04-crafting-loot-and-trade.md#pravidla-výroby)
 - [Generátory](04-crafting-loot-and-trade.md#generátory)
@@ -82,12 +86,18 @@ Patnáct funkčních příkladů. Kterýkoli z nich stačí vložit rovnou do `r
 - [Těžení žil](04-crafting-loot-and-trade.md#těžení-žil)
 - [Padající sloupce](04-crafting-loot-and-trade.md#padající-sloupce)
 - [Rychlé opadávání listí](04-crafting-loot-and-trade.md#rychlé-opadávání-listí)
+- [Pravidla růstu stromů](04-crafting-loot-and-trade.md#pravidla-růstu-stromů)
 - [Šíření květin](04-crafting-loot-and-trade.md#šíření-květin)
 - [Nošení](04-crafting-loot-and-trade.md#nošení)
 - [Spárované dveře](04-crafting-loot-and-trade.md#spárované-dveře)
+- [Chování dispenzerů](04-crafting-loot-and-trade.md#chování-dispenzerů)
+- [Přeměny pístem](04-crafting-loot-and-trade.md#přeměny-pístem)
+- [Přeměny předmětů ve světě](04-crafting-loot-and-trade.md#přeměny-předmětů-ve-světě)
+- [Přeměny výbuchem](04-crafting-loot-and-trade.md#přeměny-výbuchem)
 - [Vkládání do kořisti](04-crafting-loot-and-trade.md#vkládání-do-kořisti)
 - [Odstranění z kořisti](04-crafting-loot-and-trade.md#odstranění-z-kořisti)
 - [Moderní názvy tabulek kořisti](04-crafting-loot-and-trade.md#moderní-názvy-tabulek-kořisti)
+- [Dropy mobů](04-crafting-loot-and-trade.md#dropy-mobů)
 - [Kořist hráčů](04-crafting-loot-and-trade.md#kořist-hráčů)
 - [Předměty vázané k duši](04-crafting-loot-and-trade.md#předměty-vázané-k-duši)
 - [Pestrost jídla](04-crafting-loot-and-trade.md#pestrost-jídla)
@@ -95,6 +105,8 @@ Patnáct funkčních příkladů. Kterýkoli z nich stačí vložit rovnou do `r
 
 **Tvorové a nebezpečí**
 - [Varianty entit](05-creatures-and-hazards-1.md#varianty-entit)
+- [Úprava existujícího moba](05-creatures-and-hazards-1.md#úprava-existujícího-moba)
+- [Typy entit](05-creatures-and-hazards-1.md#typy-entit)
 - [Hodnosti mobů](05-creatures-and-hazards-1.md#hodnosti-mobů)
 - [Odměny za maximální zdraví](05-creatures-and-hazards-1.md#odměny-za-maximální-zdraví)
 - [Zakázky](05-creatures-and-hazards-2.md#zakázky)
@@ -132,6 +144,7 @@ Patnáct funkčních příkladů. Kterýkoli z nich stačí vložit rovnou do `r
 - [Karty](08-game-modes.md#karty)
 - [Dialogy](08-game-modes.md#dialogy)
 - [Kostky a balíčky karet](08-game-modes.md#kostky-a-balíčky-karet)
+- [Deskové hry](08-game-modes.md#deskové-hry)
 
 **Ovládání**
 - [Skriptování](09-control-1.md#skriptování)
@@ -147,9 +160,12 @@ Patnáct funkčních příkladů. Kterýkoli z nich stačí vložit rovnou do `r
 - [Materiály pro Tinkers' Construct](10-other-mods.md#materiály-pro-tinkers-construct)
 - [Typy infuzí Mekanism](10-other-mods.md#typy-infuzí-mekanism)
 - [Módy s hroby](10-other-mods.md#módy-s-hroby)
+- [Soubory prohlížeče JEI](10-other-mods.md#soubory-prohlížeče-jei)
 
 **Reference**
 - [Seznamy hodnot](11-reference.md#seznamy-hodnot)
+- [Klíče keybind, HUD a událostí klienta](11-reference.md#klíče-keybind-hud-a-událostí-klienta)
+- [Mosty receptů](11-reference.md#mosty-receptů)
 - [Seznam složek](11-reference.md#seznam-složek)
 - [Příkazy](11-reference.md#příkazy)
 - [Dobré vědět](11-reference.md#dobré-vědět)

@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.common.util.dimension.WorldWhere;
 import mctmods.resourcedatapackloader.core.util.Summary;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonObject;
@@ -22,18 +23,22 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 
 public final class ContentDisabled {
-    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("requires", "hideOnly", "untag", "hideCategories", "fluids", "names", "namespaces", "oreDict", "dimensions"));
+    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("requires", "hideOnly", "untag", "hideCategories", "fluids", "names", "namespaces", "oreDict", "dimensions", "bridges", "withPlacedForm"));
     private static final ItemSelection SELECTION = new ItemSelection("Disabled", "disables");
     private static final List<Scoped> SCOPED = new ArrayList<>();
     private static final ItemSelection HIDDEN = new ItemSelection("Hidden", "hides");
     private static final ItemSelection UNTAGGED = new ItemSelection("Untagged", "untags");
     private static final Set<String> HIDDEN_CATEGORIES = new LinkedHashSet<>();
     private static final PackGeneration GENERATION = new PackGeneration();
+    private static boolean bridges;
 
     private ContentDisabled() {}
 
+    public static boolean bridges() { return bridges; }
+
     public static void load() {
         if (!GENERATION.stale()) { return; }
+        bridges = false;
         SELECTION.clear();
         SCOPED.clear();
         HIDDEN.clear();
@@ -136,13 +141,17 @@ public final class ContentDisabled {
         if (json == null) { return; }
         Json.unknownKeys(json, "the top level", KEYS);
         if (!ContentRegistry.available(json, key)) { return; }
-        selection(json).read(json, key);
+        if (Json.getBoolean(json, "bridges", false)) { bridges = true; }
+        selection(key, json).read(json, key);
         UNTAGGED.readNames(Json.strings(json, "untag"), key);
         HIDDEN_CATEGORIES.addAll(Json.strings(json, "hideCategories"));
     }
 
-    private static ItemSelection selection(JsonObject json) {
-        if (Json.getBoolean(json, "hideOnly", false)) { return HIDDEN; }
+    private static ItemSelection selection(ResourceLocation key, JsonObject json) {
+        if (Json.getBoolean(json, "hideOnly", false)) {
+            VanillaClients.clientDrawn("Disabled file " + key, "hideOnly");
+            return HIDDEN;
+        }
         List<String> dimensions = Json.strings(json, "dimensions");
         if (dimensions.isEmpty()) { return SELECTION; }
         Scoped scoped = new Scoped(dimensions);

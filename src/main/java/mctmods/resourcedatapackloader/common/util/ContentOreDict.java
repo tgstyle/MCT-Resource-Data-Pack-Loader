@@ -37,6 +37,7 @@ import net.minecraftforge.oredict.OreDictionary;
 public final class ContentOreDict {
     private static final List<String> COPY_KEYS = Collections.unmodifiableList(Arrays.asList("tag", "matches", "from", "requires"));
     private static final List<Copy> COPIES = new ArrayList<>();
+    private static final List<Change> CHANGES = new ArrayList<>();
     private static boolean applied;
     private static boolean copied;
 
@@ -83,6 +84,7 @@ public final class ContentOreDict {
 
     public static int register(String name, ItemStack stack) {
         OreDictionary.registerOre(name, stack);
+        journal(name, stack, true);
         return 1;
     }
 
@@ -156,7 +158,9 @@ public final class ContentOreDict {
     private static int join(String tag, ItemStack stack) {
         int before = OreDictionary.getOres(tag, false).size();
         OreDictionary.registerOre(tag, stack);
-        return OreDictionary.getOres(tag, false).size() - before;
+        int added = OreDictionary.getOres(tag, false).size() - before;
+        if (added > 0) { journal(tag, stack, true); }
+        return added;
     }
 
     private static final class Copy {
@@ -175,6 +179,18 @@ public final class ContentOreDict {
         boolean rejects(Item item) {
             ResourceLocation id = item.getRegistryName();
             return id == null || !pattern.matcher(id.toString()).find();
+        }
+    }
+
+    private static final class Change {
+        final String name;
+        final ItemStack stack;
+        final boolean added;
+
+        Change(String name, ItemStack stack, boolean added) {
+            this.name = name;
+            this.stack = stack;
+            this.added = added;
         }
     }
 
@@ -197,7 +213,10 @@ public final class ContentOreDict {
         for (JsonElement element : items) {
             String wanted = element.getAsString().trim();
             if ("*".equals(wanted)) {
-                for (ItemStack held : registered) { unlink(stackToId, held, id); }
+                for (ItemStack held : registered) {
+                    journal(name, held, false);
+                    unlink(stackToId, held, id);
+                }
                 count[1] += registered.size();
                 registered.clear();
                 continue;
@@ -209,6 +228,7 @@ public final class ContentOreDict {
                 ItemStack held = each.next();
                 if (!Stacks.matches(stack, held)) { continue; }
                 if (held.getItemDamage() == OreDictionary.WILDCARD_VALUE && stack.getItemDamage() != OreDictionary.WILDCARD_VALUE) { ContentLog.LOGGER.info("Ore dictionary name '{}' carries {} for every metadata, so {} in {} removes the whole entry", name, held.getItem().getRegistryName(), wanted, key); }
+                journal(name, held, false);
                 unlink(stackToId, held, id);
                 each.remove();
                 count[1]++;
@@ -236,12 +256,44 @@ public final class ContentOreDict {
             for (Iterator<ItemStack> each = table.get(id).iterator(); each.hasNext();) {
                 ItemStack held = each.next();
                 if (!all && !doomed.test(held)) { continue; }
+                journal(name, held, false);
                 unlink(stackToId, held, id);
                 each.remove();
                 count++;
             }
         }
         return count;
+    }
+
+    public static void undo() {
+        try {
+            for (int i = CHANGES.size() - 1; i >= 0; i--) {
+                Change change = CHANGES.get(i);
+                if (change.added) { forget(change.name, change.stack); }
+                else { OreDictionary.registerOre(change.name, change.stack); }
+            }
+        }
+        catch (ReflectiveOperationException | RuntimeException ex) {
+            ContentLog.LOGGER.error("The ore dictionary could not be restored for a reload", ex);
+        }
+        CHANGES.clear();
+        applied = false;
+        copied = false;
+        COPIES.clear();
+    }
+
+    private static void forget(String name, ItemStack stack) throws ReflectiveOperationException {
+        int id = OreDictionary.getOreID(name);
+        List<ItemStack> registered = idToStack().get(id);
+        for (int i = registered.size() - 1; i >= 0; i--) {
+            if (!Stacks.matches(stack, registered.get(i))) { continue; }
+            unlink(stackToId(), registered.remove(i), id);
+            return;
+        }
+    }
+
+    private static void journal(String name, ItemStack stack, boolean added) {
+        if (Config.reload.recipes) { CHANGES.add(new Change(name, stack, added)); }
     }
 
     private static void unlink(Map<Integer, List<Integer>> stackToId, ItemStack held, int id) {

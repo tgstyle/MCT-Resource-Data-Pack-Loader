@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 import mctmods.resourcedatapackloader.common.pack.definitions.bedrock.BedrockStates;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityTypeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.LauncherDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnEntryDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
@@ -24,7 +25,7 @@ public final class ContentParserEntityTypes {
     private static final List<String> TAMING_KEYS = Collections.unmodifiableList(Arrays.asList("items", "chance"));
     private static final List<String> LAUNCHER_KEYS = Collections.unmodifiableList(Arrays.asList("item", "velocity", "inaccuracy", "cooldown", "consume", "sound"));
     private static final List<String> SOUND_SLOTS = Collections.unmodifiableList(Arrays.asList("step", "swim", "splash", "fall", "bigFall"));
-    private static final List<String> TYPE_ONLY = Collections.unmodifiableList(Arrays.asList("modelBase", "item", "model", "animations", "animationStates", "lifespan", "damage", "gravity", "spawnPlacement", "minLight", "maxLight", "pushable", "collidable", "pushedByWater", "breeding", "taming", "launchers", "arrowItem", "pickup"));
+    private static final List<String> TYPE_ONLY = Collections.unmodifiableList(Arrays.asList("modelBase", "item", "model", "animations", "animationStates", "heldBone", "headBone", "babyScale", "lifespan", "damage", "gravity", "spawnPlacement", "minLight", "maxLight", "pushable", "collidable", "pushedByWater", "breeding", "taming", "launchers", "arrowItem", "pickup", "creatureType"));
 
     private ContentParserEntityTypes() {}
 
@@ -52,6 +53,7 @@ public final class ContentParserEntityTypes {
         def.pushedByWater = Json.getBoolean(json, "pushedByWater", true);
         def.arrowItem = Json.getString(json, "arrowItem", "").trim();
         def.pickup = Json.getBoolean(json, "pickup", false);
+        creatureType(key, json, def);
         sounds(def, Json.object(json, "sounds"));
         breeding(json, def);
         taming(json, def);
@@ -64,6 +66,14 @@ public final class ContentParserEntityTypes {
     public static void warnTypeKeys(ResourceLocation key, JsonObject json) {
         for (String name : Json.present(json, TYPE_ONLY)) { ContentLog.LOGGER.warn("Entity variant {} sets {}, which is a type key, ignored on a variant", key, name); }
         for (String name : Json.present(Json.object(json, "sounds"), SOUND_SLOTS)) { ContentLog.LOGGER.warn("Entity variant {} sets sounds.{}, which is a type key, ignored on a variant", key, name); }
+    }
+
+    private static void creatureType(ResourceLocation key, JsonObject json, EntityTypeDef def) {
+        String name = Json.getString(json, "creatureType", "").trim();
+        if (name.isEmpty()) { return; }
+        def.creatureType = SpawnEntryDef.creatureType(name);
+        if (def.creatureType == null) { ContentLog.LOGGER.error("Entity type {} has creatureType '{}', which is not one of monster, creature, ambient or water, so its class decides", key, name); }
+        else if (!def.living()) { ContentLog.LOGGER.warn("Entity type {} sets creatureType, which only the living, mob and animal kinds use, so it does nothing", key); }
     }
 
     private static void sounds(EntityTypeDef def, JsonObject sounds) {
@@ -120,6 +130,10 @@ public final class ContentParserEntityTypes {
             if (def.living()) { def.model = Json.location(json, "model"); }
             else { ContentLog.LOGGER.error("Entity type {} sets model, which only the living, mob and animal kinds use, ignoring it", key); }
         }
+        def.heldBone = Json.getString(json, "heldBone", "").trim();
+        def.headBone = Json.getString(json, "headBone", "").trim();
+        def.babyScale = Json.atLeast(json, "babyScale", 1.0F, 0.05F);
+        if ((json.has("heldBone") || json.has("headBone") || json.has("babyScale")) && def.model == null) { ContentLog.LOGGER.warn("Entity type {} sets heldBone, headBone or babyScale without a usable model, so they do nothing", key); }
         if (def.model != null && def.modelBase != null) { ContentLog.LOGGER.warn("Entity type {} sets both model and modelBase, so modelBase is ignored", key); }
         if (json.has("animations")) {
             if (def.model != null) { def.animations = Json.location(json, "animations"); }

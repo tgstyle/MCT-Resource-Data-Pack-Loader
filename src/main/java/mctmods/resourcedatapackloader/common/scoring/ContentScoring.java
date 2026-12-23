@@ -16,6 +16,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserGames;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
+import mctmods.resourcedatapackloader.common.weights.WeightEnforce;
 import mctmods.resourcedatapackloader.core.network.CardMessage;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -491,12 +492,7 @@ public final class ContentScoring {
 
     private static void refuse(Event event, EntityPlayer player) { if (ContentScoringLobby.refused(player)) { event.setCanceled(true); } }
 
-    @SubscribeEvent public static void onHeldToss(ItemTossEvent event) {
-        if (!ContentScoringLobby.refused(event.getPlayer())) { return; }
-        event.setCanceled(true);
-        event.getPlayer().inventory.addItemStackToInventory(event.getEntityItem().getItem());
-        event.getPlayer().inventoryContainer.detectAndSendChanges();
-    }
+    @SubscribeEvent public static void onHeldToss(ItemTossEvent event) { if (ContentScoringLobby.refused(event.getPlayer())) { WeightEnforce.refuseToss(event); } }
 
     public static void greet(EntityPlayerMP player) { if (closed && lobbied) { ContentScoringLobby.DUE.put(player.getName(), player.world.getTotalWorldTime() + ContentScoringLobby.NOTE_TICKS); } }
 

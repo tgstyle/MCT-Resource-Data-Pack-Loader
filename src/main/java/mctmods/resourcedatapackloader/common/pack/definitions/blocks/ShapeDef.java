@@ -47,7 +47,7 @@ public final class ShapeDef {
     public final boolean slim;
     public final String outline;
     public final String fill;
-    public final List<String> surface;
+    public final List<BlockMatchDef> surface;
     public final AmountDef stack;
     public final boolean seeSky;
     public final boolean checkStay;
@@ -87,7 +87,7 @@ public final class ShapeDef {
     public final String lootTable;
     @Nullable public final RespawnDef respawn;
 
-    public ShapeDef(String type, AmountDef radius, AmountDef height, AmountDef width, String plane, boolean slim, String outline, String fill, List<String> surface, AmountDef stack, boolean seeSky, boolean checkStay, int scatterX, int scatterY, int scatterZ, String log, String leaves, boolean hanging, String structure, List<PickDef> structures, List<PickDef> turns, List<PickDef> mirrors, String taper, int integrity, int rarity, boolean perChunk, ContentField field, float threshold, String lootTable, @Nullable RespawnDef respawn) {
+    public ShapeDef(String type, AmountDef radius, AmountDef height, AmountDef width, String plane, boolean slim, String outline, String fill, List<BlockMatchDef> surface, AmountDef stack, boolean seeSky, boolean checkStay, int scatterX, int scatterY, int scatterZ, String log, String leaves, boolean hanging, String structure, List<PickDef> structures, List<PickDef> turns, List<PickDef> mirrors, String taper, int integrity, int rarity, boolean perChunk, ContentField field, float threshold, String lootTable, @Nullable RespawnDef respawn) {
         this.type = type;
         this.radius = radius;
         this.height = height;

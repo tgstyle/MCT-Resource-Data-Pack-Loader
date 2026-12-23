@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.command;
 
 import mctmods.resourcedatapackloader.common.generators.GeneratorStore;
+import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
@@ -10,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 import net.minecraft.command.CommandException;
@@ -32,7 +34,7 @@ final class GeneratorDumpCommand {
             for (Map.Entry<String, String> file : files.entrySet()) {
                 Path target = folder.toPath().resolve(file.getKey());
                 Files.createDirectories(target.getParent());
-                Files.write(target, Json.PRETTY.toJson(Json.parse(file.getValue())).getBytes(StandardCharsets.UTF_8));
+                Files.write(target, (file.getKey().toLowerCase(Locale.ROOT).endsWith(PackManager.JSON_SUFFIX) ? Json.PRETTY.toJson(Json.parse(file.getValue())) : file.getValue()).getBytes(StandardCharsets.UTF_8));
             }
         }
         catch (IOException e) { throw new CommandException(Lang.tr(sender, "rdpl.command.dumpfailed", folder.getAbsolutePath(), String.valueOf(e.getMessage()))); }

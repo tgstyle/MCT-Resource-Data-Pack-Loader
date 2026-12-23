@@ -33,6 +33,7 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.ContentStructure
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 import static mctmods.resourcedatapackloader.core.util.json.Json.strings;
 
@@ -70,6 +71,7 @@ public final class ContentParserWorlds {
     private static final List<String> GATE_KEYS = Collections.unmodifiableList(Arrays.asList("scope", "dimension", "name", "teamless", "open", "unlock", "portalBlocks", "blockedMessage", "unlockedMessage", "safeReturn", "requires", "stayMinutes", "stayReset", "stayWarn", "stayMessage", "onExpire", "dropOnLeave", "environments", "seasons", "seasonsIn", "stations", "unmanned", "when"));
     private static final List<String> UNLOCK_KEYS = Collections.unmodifiableList(Arrays.asList("craft", "pickup", "use", "smelt", "consume", "consumeCount", "hold", "holdIn", "advancement", "killed", "killedCount", "killedDrops", "killedTally", "killedRank", "scoreAtLeast", "team", "objective", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "teamAndScore", "worn", "each", "data"));
     private static final List<String> DIMENSION_KEYS = Collections.unmodifiableList(Arrays.asList("id", "suffix", "keepLoaded", "requires", "terrain", "biomes", "sky", "gameRules", "portal", "galacticraft", "physics", "time", "weather", "ambience", "darkDamage", "skyEvents", "environments", "seasons", "inherits", "variants"));
+    private static final List<String> CLIENT_SKY_KEYS = Collections.unmodifiableList(Arrays.asList("skyColor", "cloudColor", "fogColor", "cloudHeight", "sunriseColors", "showFog", "starBrightness", "renderSky", "renderClouds", "renderWeather", "darkness"));
     private static final List<String> TEMPLATE_KEYS = Collections.unmodifiableList(Arrays.asList("name", "default", "roles", "structures", "settings", "dimensions", "requires", "gameRules"));
     private static final List<String> TERRAIN_KEYS = Collections.unmodifiableList(Arrays.asList("type", "generatorOptions", "structures", "seaLevel", "fillBlock", "seaFluid", "waterLakeChance", "lavaLakeChance", "dungeonAttempts"));
     private static final List<String> BIOMES_KEYS = Collections.unmodifiableList(Arrays.asList("biome", "source", "biomeList"));
@@ -497,6 +499,9 @@ public final class ContentParserWorlds {
         String fog = ContentParserSkyLook.samples(sky) ? "" : Json.getString(sky, "fogColor", belt ? "000000" : "");
         int cloudHeight = Json.getInt(sky, "cloudHeight", 128);
         int clouds = ContentTypes.optionalColor(cloudColor, key.toString());
+        for (String member : CLIENT_SKY_KEYS) {
+            if (sky.has(member)) { VanillaClients.clientDrawn("Dimension file " + key, "sky." + member); }
+        }
         DimensionTraitsDef traits = ContentParserDimensionTraits.traits(key, json, belt);
         return new DimensionDef(key,
                 Json.getInt(json, "id"),

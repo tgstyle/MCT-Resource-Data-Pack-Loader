@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.blocks.compress.CompressedAssets;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerCarryDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerUpgradeDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.EnderOwner;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AttributeDef;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -24,13 +25,13 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 
 public final class ContentParserContainers {
-    private static final List<String> CONTAINER_KEYS = Collections.unmodifiableList(Arrays.asList("rows", "columns", "guiTexture", "guiWidth", "guiHeight", "chestModel", "shulkerModel", "ender", "lootTable", "keepContents", "enderAutomation", "bauble", "contentsLine", "uses", "wornOut", "blacklist", "washesTo", "placesAs", "rename", "wornModel", "facing", "enderChest"));
+    private static final List<String> CONTAINER_KEYS = Collections.unmodifiableList(Arrays.asList("rows", "columns", "guiTexture", "guiWidth", "guiHeight", "chestModel", "shulkerModel", "ender", "lootTable", "keepContents", "enderAutomation", "bauble", "contentsLine", "uses", "wornOut", "blacklist", "washesTo", "placesAs", "rename", "wornModel", "facing", "enderChest", "enderOwner", "tooltip"));
     private static final List<String> BLOCK_VARIANT_SIZE_KEYS = Collections.unmodifiableList(Arrays.asList("rows", "columns"));
     private static final List<String> UPGRADE_KEYS = Collections.unmodifiableList(Arrays.asList("paths", "unopenedLoot", "consume"));
     private static final List<String> PATH_KEYS = Collections.unmodifiableList(Arrays.asList("fromBlock", "toBlock", "fromItem", "toItem", "contents", "linked", "fewerSlots", "strict", "state", "advancement", "gate"));
     private static final List<String> ATTRIBUTE_KEYS = Collections.unmodifiableList(Arrays.asList("attribute", "operation", "amount"));
-    private static final List<String> BLOCK_KEYS = Collections.unmodifiableList(Arrays.asList("inherits", "variants", "type", "material", "mapColor", "soundType", "expDrop", "opaque", "maxAge", "creativeTab", "harvestTool", "harvestToolLevel", "silkHarvest", "explosionResistanceDivisor", "requires", "renderLayer", "fullCube", "lightOpacity", "slipperiness", "bounds", "flammability", "fireSpread", "modelBlock", "modelMeta", "itemModel", "particle", "smoke", "particleColor", "seed", "produce", "sapling", "portal", "growth", "plantTypes", "behavesAs", "tint", "leafSapling", "leafSaplingChance", "opensWith", "openSound", "container", "bell", "seasonSensor", "spreadsOnto", "needsOxygen", "portway", "weight", "tall", "blocksSpawns", "blocksWeather", "tagged", "enchantPower", "compressable", "contactDamage", "particles", "randomTick", "detector", "collision", "speedFactor", "jumpFactor"));
-    private static final List<String> ITEM_KEYS = Collections.unmodifiableList(Arrays.asList("inherits", "variants", "type", "creativeTab", "alwaysEdible", "requires", "useDuration", "eat", "material", "toolClass", "slot", "crop", "soil", "potionTypes", "attackSpeed", "cooldown", "rocket", "rolls", "rollStore", "passesTurn", "wornEffects", "sleepingBag", "runs", "scriptFile", "script", "locates", "locatesEye", "locatesSound", "locatesRange", "containerItem", "container", "bauble", "opensWith", "wornAttributes", "upgrade", "attackReach", "fireSeconds", "fireSkips", "sweep", "combo", "finisher", "portway", "weight", "firework", "seasonClock", "jukebox", "needs", "splash", "lingering", "chargeLeap", "landingSlam", "onHit", "unbreakable", "noBlockBreak", "fallImmune", "explosionResistance", "knockbackResistance", "attractItems", "heldSound", "durability", "repair", "damage", "velocity", "drawTime", "inaccuracy", "ammo", "fireResistant", "rarity", "attributes", "args", "include"));
+    private static final List<String> BLOCK_KEYS = Collections.unmodifiableList(Arrays.asList("inherits", "variants", "type", "material", "mapColor", "soundType", "expDrop", "opaque", "maxAge", "creativeTab", "harvestTool", "harvestToolLevel", "silkHarvest", "explosionResistanceDivisor", "requires", "renderLayer", "fullCube", "lightOpacity", "slipperiness", "bounds", "flammability", "fireSpread", "modelBlock", "modelMeta", "itemModel", "particle", "smoke", "particleColor", "seed", "produce", "sapling", "portal", "growth", "plantTypes", "behavesAs", "tint", "leafSapling", "leafSaplingChance", "opensWith", "openSound", "container", "bell", "seasonSensor", "spreadsOnto", "needsOxygen", "portway", "weight", "tall", "blocksSpawns", "blocksWeather", "tagged", "enchantPower", "compressable", "contactDamage", "particles", "randomTick", "detector", "detectorOnPlace", "collision", "speedFactor", "jumpFactor"));
+    private static final List<String> ITEM_KEYS = Collections.unmodifiableList(Arrays.asList("inherits", "variants", "type", "creativeTab", "alwaysEdible", "requires", "useDuration", "eat", "material", "toolClass", "slot", "crop", "soil", "potionTypes", "attackSpeed", "cooldown", "rocket", "rolls", "rollStore", "passesTurn", "wornEffects", "sleepingBag", "runs", "scriptFile", "script", "locates", "locatesEye", "locatesSound", "locatesRange", "containerItem", "container", "bauble", "opensWith", "wornAttributes", "upgrade", "attackReach", "fireSeconds", "fireSkips", "sweep", "combo", "finisher", "portway", "weight", "firework", "seasonClock", "jukebox", "needs", "splash", "lingering", "chargeLeap", "landingSlam", "onHit", "unbreakable", "noBlockBreak", "fallImmune", "explosionResistance", "knockbackResistance", "attractItems", "heldSound", "durability", "repair", "damage", "velocity", "drawTime", "inaccuracy", "ammo", "fireResistant", "rarity", "rarityWhen", "glint", "enchantability", "full3d", "attributes", "args", "include"));
 
     private static final List<String> UNOPENED_LOOT = Collections.unmodifiableList(Arrays.asList("refuse", "carry"));
     private static final List<String> CONTENTS = Collections.unmodifiableList(Arrays.asList("container", "slots", "nbt"));
@@ -41,6 +42,7 @@ public final class ContentParserContainers {
     private static final List<String> IDLE_NBT = Collections.unmodifiableList(Arrays.asList("linked", "fewerSlots"));
     private static final List<String> IDLE_ITEM = Collections.unmodifiableList(Arrays.asList("contents", "linked", "fewerSlots", "strict", "state"));
     private static final List<String> WORN_OUT = Collections.unmodifiableList(Arrays.asList("keep", "break"));
+    private static final List<String> ENDER_OWNER = Collections.unmodifiableList(Arrays.asList("player", "team", "placer"));
 
     private ContentParserContainers() {}
 
@@ -106,16 +108,18 @@ public final class ContentParserContainers {
         if (ender && (!loot.isEmpty() || keep)) { ContentLog.LOGGER.error("The container on {} sets ender, which opens each player's own store, so its lootTable and keepContents are ignored", key); }
         boolean automation = Json.getBoolean(held, "enderAutomation", false);
         if (automation && !ender) { ContentLog.LOGGER.error("The container on {} sets enderAutomation without ender, so it is ignored", key); }
+        EnderOwner enderOwner = ender ? EnderOwner.of(Json.choice(held, "enderOwner", "player", "Container " + key, ENDER_OWNER)) : EnderOwner.PLAYER;
+        if (!ender && held.has("enderOwner")) { ContentLog.LOGGER.error("The container on {} sets enderOwner without ender, so it is ignored", key); }
         boolean vanillaAsked = Json.getBoolean(held, "enderChest", false);
-        boolean vanilla = vanillaAsked && ender && !automation && rows * columns <= 27;
-        if (vanillaAsked && !vanilla) { ContentLog.LOGGER.error("The container on {} sets enderChest, which needs ender, at most 27 slots and no enderAutomation, so it is ignored", key); }
+        boolean vanilla = vanillaAsked && ender && enderOwner == EnderOwner.PLAYER && !automation && rows * columns <= 27;
+        if (vanillaAsked && !vanilla) { ContentLog.LOGGER.error("The container on {} sets enderChest, which needs ender, enderOwner player, at most 27 slots and no enderAutomation, so it is ignored", key); }
         int uses = Math.max(0, Json.getInt(held, "uses", 0));
         boolean breaks = Json.choiceIs(held, "wornOut", "keep", "Container " + key, WORN_OUT, "break");
         List<String> deny = Json.strings(held, "blacklist");
         ContainerCarryDef carry = new ContainerCarryDef(Json.getString(held, "washesTo", "").trim(), Json.getString(held, "placesAs", "").trim(), Json.getBoolean(held, "rename", false), Json.getBoolean(held, "wornModel", false), vanilla);
         boolean facing = Json.getBoolean(held, "facing", false);
         if (facing && (chest || shulker)) { ContentLog.LOGGER.error("The container on {} sets facing with chestModel or shulkerModel, which turn by themselves, so it is ignored", key); }
-        return new ContainerDef(rows, columns, ender ? "" : loot, chest, shulker, sheet, texture, wide, tall, keep && !ender, ender, ender && automation, Json.getBoolean(held, "contentsLine", false), uses, breaks, deny.isEmpty() ? null : deny, key, carry, facing && !chest && !shulker);
+        return new ContainerDef(rows, columns, ender ? "" : loot, chest, shulker, sheet, texture, wide, tall, keep && !ender, ender, ender && automation, Json.getBoolean(held, "contentsLine", false), uses, breaks, deny.isEmpty() ? null : deny, key, carry, facing && !chest && !shulker, enderOwner, Json.getBoolean(held, "tooltip", false), Settings.lower(Json.getString(held, "bauble", "")));
     }
 
     static int[] blockVariantSize(ResourceLocation key, String name, JsonObject variant, boolean blockHolds) {

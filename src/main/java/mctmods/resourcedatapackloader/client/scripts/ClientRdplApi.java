@@ -2,6 +2,8 @@ package mctmods.resourcedatapackloader.client.scripts;
 
 import mctmods.resourcedatapackloader.client.events.ClientActions;
 import mctmods.resourcedatapackloader.client.keybinds.KeyNames;
+import mctmods.resourcedatapackloader.client.util.ClientFacts;
+import mctmods.resourcedatapackloader.client.util.ClientStages;
 import mctmods.resourcedatapackloader.common.scripts.ScriptMemory;
 import mctmods.resourcedatapackloader.common.scripts.ScriptTime;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptHost;
@@ -35,6 +37,12 @@ import org.lwjgl.input.Keyboard;
         return found == null ? null : found.raw();
     }
 
+    public boolean stage(String tag) { return ClientStages.has(tag); }
+
+    public String season() { return ClientFacts.season(); }
+
+    public double weight() { return ClientFacts.weight(); }
+
     public ScriptMemory memory() { return ClientScripts.memory(); }
 
     public boolean keyDown(String key) {
@@ -43,6 +51,8 @@ import org.lwjgl.input.Keyboard;
     }
 
     public void actionbar(String text) { game.ingameGUI.setOverlayMessage(text, false); }
+
+    public void chat(String text) { game.ingameGUI.getChatGUI().printChatMessage(new TextComponentString(text)); }
 
     public void toast(String title, String text) { SystemToast.addOrUpdate(game.getToastGui(), SystemToast.Type.TUTORIAL_HINT, new TextComponentString(title), new TextComponentString(text)); }
 

@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.core.network.UnlocksMessage;
 import mctmods.resourcedatapackloader.core.network.handler.AbstractClientMessageHandler;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -28,32 +29,37 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @Mod.EventBusSubscriber(value = Side.CLIENT, modid = ResourceDataPackLoader.MOD_ID) @SideOnly(Side.CLIENT) public final class ClientItemLocks {
     private static Set<String> open = Collections.emptySet();
     private static boolean known;
+    private static final List<String> incoming = new ArrayList<>();
     @Nullable private static Runnable listing;
 
     private ClientItemLocks() {}
 
-    public static void receive(List<String> ids) {
+    public static void receive(List<String> ids, boolean more) {
+        incoming.addAll(ids);
+        if (more) { return; }
         known = true;
-        open = new HashSet<>(ids);
+        open = new HashSet<>(incoming);
+        incoming.clear();
         refresh();
     }
 
-    public static boolean active() { return known && ContentItemLocks.any(); }
+    public static boolean active() { return known && ContentItemLocks.any() || ClientRecipeLocks.hidesAnyOutput(); }
 
-    public static boolean hides(ItemStack stack) { return known && !ContentDisabled.disabled(stack) && ContentItemLocks.closed(stack, open); }
+    public static boolean hides(ItemStack stack) { return !ContentDisabled.disabled(stack) && (known && ContentItemLocks.closed(stack, open) || ClientRecipeLocks.hidesOutput(stack)); }
 
     public static void listing(Runnable apply) { listing = apply; }
 
     @SubscribeEvent public static void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) { ClientResets.onDisconnect(ClientItemLocks::reset); }
 
     private static void reset() {
+        incoming.clear();
         if (!known) { return; }
         known = false;
         open = Collections.emptySet();
         refresh();
     }
 
-    private static void refresh() {
+    static void refresh() {
         refreshScreen();
         if (listing != null) { listing.run(); }
     }
@@ -69,6 +75,6 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     }
 
     public static class Handler extends AbstractClientMessageHandler<UnlocksMessage> {
-        @Override public void handleClientMessage(World world, EntityPlayer player, UnlocksMessage message, MessageContext ctx) { receive(message.open); }
+        @Override public void handleClientMessage(World world, EntityPlayer player, UnlocksMessage message, MessageContext ctx) { receive(message.open, message.more); }
     }
 }

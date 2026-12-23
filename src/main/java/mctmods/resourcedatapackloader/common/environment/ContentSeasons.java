@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SeasonDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptTriggers;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
@@ -39,7 +40,8 @@ public final class ContentSeasons {
     private static final String SEASONS = "seasons";
     private static final String TRACKS = "tracks";
     private static final String EXCLUDE = "exclude";
-    private static final List<String> SEASON_KEYS = Collections.unmodifiableList(Arrays.asList("days", "start", "clock", "order", TRACKS, EXCLUDE));
+    private static final String EXCLUDE_RULES = "excludeRules";
+    private static final List<String> SEASON_KEYS = Collections.unmodifiableList(Arrays.asList("days", "start", "clock", "order", TRACKS, EXCLUDE, EXCLUDE_RULES));
     private static final List<String> TRACK_KEYS = Collections.unmodifiableList(Arrays.asList("biomes", "days", "order"));
     private static final int INTERVAL = 20;
     private static final int CLOCK_INTERVAL = 200;
@@ -84,7 +86,7 @@ public final class ContentSeasons {
             order.add(Collections.unmodifiableList(group));
         }
         List<SeasonDef> tracks = tracks(owner, seasons, base, days, order);
-        BY_DIMENSION.put(base, new SeasonDef(days, Json.getInt(seasons, "start", 0), clock, Collections.unmodifiableList(order), tracks, Json.strings(seasons, EXCLUDE)));
+        BY_DIMENSION.put(base, new SeasonDef(days, Json.getInt(seasons, "start", 0), clock, Collections.unmodifiableList(order), tracks, Json.strings(seasons, EXCLUDE), Json.getBoolean(seasons, EXCLUDE_RULES, false)));
     }
 
     @Nullable private static SeasonDef.Clock clock(String owner, JsonObject seasons) {
@@ -231,8 +233,9 @@ public final class ContentSeasons {
             long day = SeasonClock.ticks(server, entry.getValue(), base.id) / DimensionTraitsDef.VANILLA_DAY;
             List<Integer> indexes = entry.getValue().indexes(day);
             if (indexes.equals(APPLIED.get(base)) || ContentDimensions.byId(base.id) == null) { continue; }
-            APPLIED.put(base, indexes);
+            List<Integer> was = APPLIED.put(base, indexes);
             enter(server, base, entry.getValue(), indexes, day);
+            if (was != null) { ScriptTriggers.seasonChanged(base.id, entry.getValue().order.get(was.get(0)).get(0), entry.getValue().order.get(indexes.get(0)).get(0)); }
             sendClock(server);
         }
     }

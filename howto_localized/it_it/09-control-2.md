@@ -1605,6 +1605,12 @@ Le stesse chiavi scritte come JSON semplice, ciascuna con il suo valore predefin
 
 `logBlockedOres`, `logBlockedBiomes`, `logBlockedRecipes` e `logBlockReplacements` registrano ciascuno la prima volta che qualcosa viene respinto, così puoi vedere cosa ha davvero intercettato una regola di blocco invece di indovinarlo da ciò che manca. Sono la prima cosa da attivare quando una regola sembra non fare nulla, o fare troppo.
 
+Gli operatori vengono avvisati in chat quando un pack registra errori. La configurazione della mod può farli avvisare anche degli avvisi:
+
+| Opzione           | Categoria | Predefinito | Cosa fa                                                                                                                                                                                            |
+| ----------------- | --------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tellOpsWarnings` | `packs`   | `false`     | `true`: gli operatori vengono avvisati anche, una volta, di quali pack hanno registrato avvisi, quando entrano o non appena l'avviso viene registrato. `false`: vengono avvisati solo degli errori |
+
 ### Ricette
 
 *cosa fa ogni gruppo*
@@ -1636,6 +1642,20 @@ Le stesse chiavi scritte come JSON semplice, ciascuna con il suo valore predefin
 | `recipeMatch`         | `recipe`, `output` o `both` | `recipe`    | Da dove viene letto l'id della mod quando le ricette di crafting vengono bloccate: il nome stesso della ricetta, l'oggetto che produce, oppure uno dei due, che blocca quando uno dei due corrisponde ed esenta quando uno dei due è nella whitelist                                                                                                                                                               |
 
 `blockRecipes` e `blockFurnaceRecipes` rimuovono tutto tranne le mod nelle rispettive whitelist. Entrambe le whitelist per impostazione predefinita contengono solo `minecraft`, quindi le ricette vanilla restano e quelle di ogni altra mod spariscono; elenca il namespace del tuo pack per mantenerne le ricette. Le aggiunte di CraftTweaker e GroovyScript sopravvivono sempre, qualunque cosa dica la whitelist. Le whitelist sono `recipeWhitelist` e `furnaceWhitelist`; `blockedRecipeMods` e `blockedFurnaceMods` vanno nel senso opposto e rimuovono le ricette di una mod indicata qualunque cosa dica la whitelist. `recipeMatch` decide da dove viene letto l'id della mod quando le ricette di crafting vengono bloccate: `recipe`, il valore predefinito, usa il nome stesso della ricetta, `output` usa l'oggetto che produce, e `both` blocca quando uno dei due corrisponde ed esenta quando uno dei due è nella whitelist.
+
+#### Ricaricare le ricette
+
+*cosa fa ogni gruppo*
+
+Le ricette vengono normalmente lette una volta, all'avvio. Un'impostazione nella configurazione della mod permette a `/rdplserver reload` di rieseguirle:
+
+| Opzione   | Categoria | Predefinito | Cosa fa                                                                                                                                                                                                                                                                |
+| --------- | --------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recipes` | `reload`  | `false`     | `true`: `/rdplserver reload` riesegue anche le modifiche alle ricette di crafting, alla fornace e al dizionario dei minerali. Le ricette aggiunte da un'altra mod o da uno script non vengono toccate. `false`: serve un riavvio per una qualsiasi di queste modifiche |
+
+Un file che sostituisce un'intera ricetta richiede ancora un riavvio, e il log ne indica il nome. I giocatori devono rientrare per vedere le ricette cambiate nel libro delle ricette e in JEI.
+
+Alcune altre cose richiedono anch'esse un riavvio: un tipo di entità con un `kind`, e una definizione di blocco o oggetto con un `container`. Il log indica ciascuna che è stata aggiunta, cambiata o rimossa. I generatori vengono eseguiti di nuovo subito dopo la scansione dei pack, e i giocatori su un server che hanno la mod aggiornano il proprio lato da soli. Con `vanillaClients` attivo, non lo fanno.
 
 ---
 

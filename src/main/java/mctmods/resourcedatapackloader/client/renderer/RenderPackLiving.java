@@ -32,6 +32,7 @@ import net.minecraft.client.model.ModelVex;
 import net.minecraft.client.model.ModelWither;
 import net.minecraft.client.model.ModelWolf;
 import net.minecraft.client.model.ModelZombieVillager;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.RenderLivingBase;
@@ -52,6 +53,16 @@ public final class RenderPackLiving extends RenderLiving<EntityLiving> {
         super(manager, new ModelBiped(), 0.5F);
         this.def = def;
         biped = mainModel;
+        addLayer(new PackArmorLayer(this, def));
+        addLayer(new PackHeldLayer(this, def));
+    }
+
+    @Override protected void preRenderCallback(@Nonnull EntityLiving entity, float partialTickTime) {
+        if (!(mainModel instanceof BedrockModel) || !entity.isChild()) { return; }
+        float baby = def.type == null ? 1.0F : def.type.babyScale;
+        if (baby == 1.0F) { return; }
+        GlStateManager.scale(baby, baby, baby);
+        mainModel.isChild = false;
     }
 
     @Override public void doRender(@Nonnull EntityLiving entity, double x, double y, double z, float entityYaw, float partialTicks) {

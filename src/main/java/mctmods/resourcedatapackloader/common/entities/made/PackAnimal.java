@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.entities.made;
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
 import net.minecraft.entity.EntityAgeable;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.SoundEvent;
@@ -21,6 +22,8 @@ public class PackAnimal extends EntityAnimal {
     }
 
     @Override public boolean getCanSpawnHere() { return PackBehavior.canSpawn(this, super.getCanSpawnHere()); }
+
+    @Override public boolean isCreatureType(@Nonnull EnumCreatureType type, boolean forSpawnCount) { return PackBehavior.isCreatureType(this, type, forSpawnCount, super.isCreatureType(type, forSpawnCount)); }
 
     @Override public boolean canBePushed() { return PackBehavior.type(this).pushable && super.canBePushed(); }
 

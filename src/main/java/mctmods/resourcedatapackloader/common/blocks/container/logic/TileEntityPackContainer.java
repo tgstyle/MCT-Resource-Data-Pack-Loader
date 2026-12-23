@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.gui.EnderInventory;
 import mctmods.resourcedatapackloader.common.gui.PouchInventory;
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.EnderOwner;
 import mctmods.resourcedatapackloader.common.util.StackLists;
 
 import java.util.UUID;
@@ -63,6 +64,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
     @Nullable private EnderInventory pipes;
     @Nullable private IItemHandler piped;
     private int seen;
+    private String told = "";
     private int used;
     private boolean keeps = true;
 
@@ -115,7 +117,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
 
     @Nullable public EnderInventory ender(EntityPlayer opening) {
         ContainerDef def = def();
-        return def == null || !def.ender ? null : new EnderInventory(world, opening.getUniqueID(), def.rows, def.columns, getDisplayName(), hasCustomName(), this, def);
+        return def == null || !def.ender ? null : new EnderInventory(world, opening.getUniqueID(), owner, def.rows, def.columns, getDisplayName(), hasCustomName(), this, def);
     }
 
     public void own(UUID placer) {
@@ -125,10 +127,16 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
         markDirty();
     }
 
+    private boolean teamWide() {
+        ContainerDef def = def();
+        return def != null && def.enderOwner == EnderOwner.TEAM;
+    }
+
     @Nullable private EnderInventory pipes() {
+        if (teamWide()) { pipes = null; }
         if (pipes != null || owner == null || world == null || world.isRemote) { return pipes; }
         ContainerDef def = def();
-        if (def != null && def.ender && def.enderAutomation) { pipes = new EnderInventory(world, owner, def.rows, def.columns, getDisplayName(), hasCustomName(), null, def); }
+        if (def != null && def.ender && def.enderAutomation) { pipes = new EnderInventory(world, owner, owner, def.rows, def.columns, getDisplayName(), hasCustomName(), null, def); }
         return pipes;
     }
 
@@ -140,6 +148,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
     @Override @Nullable public <T> T getCapability(@Nonnull Capability<T> capability, @Nullable EnumFacing side) {
         EnderInventory held = capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY ? pipes() : null;
         if (held == null) { return super.getCapability(capability, side); }
+        if (teamWide()) { return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(new InvWrapper(held)); }
         if (piped == null) { piped = new InvWrapper(held); }
         return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(piped);
     }
@@ -252,8 +261,9 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
 
     private void signal() {
         EnderInventory held = pipes();
-        if (held == null || held.version() == seen) { return; }
+        if (held == null || held.version() == seen && held.key().equals(told)) { return; }
         seen = held.version();
+        told = held.key();
         world.updateComparatorOutputLevel(pos, getBlockType());
     }
 

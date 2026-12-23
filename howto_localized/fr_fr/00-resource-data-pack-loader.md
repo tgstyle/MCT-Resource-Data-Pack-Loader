@@ -47,6 +47,8 @@ Quinze exemples fonctionnels. Déposez-en un directement dans `rdploader` et obs
 - [Blocs](03-blocks-and-items-1.md#blocs)
 - [Plantes hautes](03-blocks-and-items-1.md#plantes-hautes)
 - [Conteneurs](03-blocks-and-items-1.md#conteneurs)
+- [Cloches](03-blocks-and-items-1.md#cloches)
+- [Relais](03-blocks-and-items-1.md#relais)
 - [Modèles, états de bloc et textures](03-blocks-and-items-1.md#modèles-états-de-bloc-et-textures)
 - [États de bloc par type](03-blocks-and-items-1.md#états-de-bloc-par-type)
 - [Faire en sorte que vanilla traite correctement votre bloc](03-blocks-and-items-1.md#faire-en-sorte-que-vanilla-traite-correctement-votre-bloc)
@@ -57,6 +59,7 @@ Quinze exemples fonctionnels. Déposez-en un directement dans `rdploader` et obs
 - [Matériaux, onglets, sons, dictionnaire des minerais](03-blocks-and-items-2.md#matériaux-onglets-sons-dictionnaire-des-minerais)
 - [Surcharges de propriétés](03-blocks-and-items-2.md#surcharges-de-propriétés)
 - [Groupes de dureté](03-blocks-and-items-2.md#groupes-de-dureté)
+- [Graines d'herbe](03-blocks-and-items-2.md#graines-dherbe)
 
 **Artisanat, butin et commerce**
 - [Blocs et objets désactivés](04-crafting-loot-and-trade.md#blocs-et-objets-désactivés)
@@ -65,6 +68,7 @@ Quinze exemples fonctionnels. Déposez-en un directement dans `rdploader` et obs
 - [Recettes de fourneau et combustibles](04-crafting-loot-and-trade.md#recettes-de-fourneau-et-combustibles)
 - [Suppressions de recettes](04-crafting-loot-and-trade.md#suppressions-de-recettes)
 - [Échanges de recettes](04-crafting-loot-and-trade.md#échanges-de-recettes)
+- [Recettes de machines](04-crafting-loot-and-trade.md#recettes-de-machines)
 - [Verrous de recettes](04-crafting-loot-and-trade.md#verrous-de-recettes)
 - [Règles d'artisanat](04-crafting-loot-and-trade.md#règles-dartisanat)
 - [Générateurs](04-crafting-loot-and-trade.md#générateurs)
@@ -82,12 +86,18 @@ Quinze exemples fonctionnels. Déposez-en un directement dans `rdploader` et obs
 - [Minage de filons](04-crafting-loot-and-trade.md#minage-de-filons)
 - [Colonnes qui tombent](04-crafting-loot-and-trade.md#colonnes-qui-tombent)
 - [Dégradation des feuilles](04-crafting-loot-and-trade.md#dégradation-des-feuilles)
+- [Règles de croissance des arbres](04-crafting-loot-and-trade.md#règles-de-croissance-des-arbres)
 - [Propagation des fleurs](04-crafting-loot-and-trade.md#propagation-des-fleurs)
 - [Portage](04-crafting-loot-and-trade.md#portage)
 - [Portes appariées](04-crafting-loot-and-trade.md#portes-appariées)
+- [Comportements de distributeur](04-crafting-loot-and-trade.md#comportements-de-distributeur)
+- [Conversions par piston](04-crafting-loot-and-trade.md#conversions-par-piston)
+- [Conversions d'objets dans le monde](04-crafting-loot-and-trade.md#conversions-dobjets-dans-le-monde)
+- [Conversions par explosion](04-crafting-loot-and-trade.md#conversions-par-explosion)
 - [Injections de butin](04-crafting-loot-and-trade.md#injections-de-butin)
 - [Retraits de butin](04-crafting-loot-and-trade.md#retraits-de-butin)
 - [Noms de tables de butin modernes](04-crafting-loot-and-trade.md#noms-de-tables-de-butin-modernes)
+- [Drops de mobs](04-crafting-loot-and-trade.md#drops-de-mobs)
 - [Butin des joueurs](04-crafting-loot-and-trade.md#butin-des-joueurs)
 - [Objets liés à l'âme](04-crafting-loot-and-trade.md#objets-liés-à-lâme)
 - [Variété alimentaire](04-crafting-loot-and-trade.md#variété-alimentaire)
@@ -95,6 +105,8 @@ Quinze exemples fonctionnels. Déposez-en un directement dans `rdploader` et obs
 
 **Créatures et dangers**
 - [Variantes d'entités](05-creatures-and-hazards-1.md#variantes-dentités)
+- [Modifier un mob existant](05-creatures-and-hazards-1.md#modifier-un-mob-existant)
+- [Types d'entités](05-creatures-and-hazards-1.md#types-dentités)
 - [Rangs de mobs](05-creatures-and-hazards-1.md#rangs-de-mobs)
 - [Récompenses de santé maximale](05-creatures-and-hazards-1.md#récompenses-de-santé-maximale)
 - [Ordres de travail](05-creatures-and-hazards-2.md#ordres-de-travail)
@@ -132,6 +144,7 @@ Quinze exemples fonctionnels. Déposez-en un directement dans `rdploader` et obs
 - [Cartes](08-game-modes.md#cartes)
 - [Dialogues](08-game-modes.md#dialogues)
 - [Dés et paquets](08-game-modes.md#dés-et-paquets)
+- [Jeux de plateau](08-game-modes.md#jeux-de-plateau)
 
 **Contrôle**
 - [Scripts](09-control-1.md#scripts)
@@ -147,9 +160,12 @@ Quinze exemples fonctionnels. Déposez-en un directement dans `rdploader` et obs
 - [Matériaux de Tinkers' Construct](10-other-mods.md#matériaux-de-tinkers-construct)
 - [Types d'infusion de Mekanism](10-other-mods.md#types-dinfusion-de-mekanism)
 - [Mods de tombes](10-other-mods.md#mods-de-tombes)
+- [Fichiers de visualisation JEI](10-other-mods.md#fichiers-de-visualisation-jei)
 
 **Référence**
 - [Listes de valeurs](11-reference.md#listes-de-valeurs)
+- [Clés de touche, de HUD et d'événement client](11-reference.md#clés-de-touche-de-hud-et-dévénement-client)
+- [Ponts de recettes](11-reference.md#ponts-de-recettes)
 - [Liste des dossiers](11-reference.md#liste-des-dossiers)
 - [Commandes](11-reference.md#commandes)
 - [Bon à savoir](11-reference.md#bon-à-savoir)

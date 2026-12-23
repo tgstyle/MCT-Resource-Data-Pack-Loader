@@ -12,6 +12,7 @@ public final class ViewerDef {
     public final List<Info> info;
     public final List<String> addItems;
     public final List<String> hideItems;
+    public final boolean withPlacedForm;
     public final List<String> hideFluids;
     public final List<String> categories;
     @Nullable public final RecipeSelector recipes;
@@ -19,11 +20,12 @@ public final class ViewerDef {
     public final List<Catalyst> catalysts;
     public final Extras extras;
 
-    public ViewerDef(ResourceLocation key, List<Info> info, List<String> addItems, List<String> hideItems, List<String> hideFluids, List<String> categories, @Nullable RecipeSelector recipes, Map<String, List<String>> subtypes, List<Catalyst> catalysts, Extras extras) {
+    public ViewerDef(ResourceLocation key, List<Info> info, List<String> addItems, List<String> hideItems, boolean withPlacedForm, List<String> hideFluids, List<String> categories, @Nullable RecipeSelector recipes, Map<String, List<String>> subtypes, List<Catalyst> catalysts, Extras extras) {
         this.key = key;
         this.info = info;
         this.addItems = addItems;
         this.hideItems = hideItems;
+        this.withPlacedForm = withPlacedForm;
         this.hideFluids = hideFluids;
         this.categories = categories;
         this.recipes = recipes;
@@ -41,8 +43,14 @@ public final class ViewerDef {
         public final List<String> addFluids;
         public final List<Typed> addIngredients;
         public final List<Typed> hideIngredients;
+        public final List<Custom> custom;
+        public final boolean anyCategory;
+        public final boolean drops;
 
-        public Extras(List<Catalyst> removeCatalysts, List<String> hideInfo, List<String> categoryOrder, List<String> addFluids, List<Typed> addIngredients, List<Typed> hideIngredients) {
+        public Extras(List<Catalyst> removeCatalysts, List<String> hideInfo, List<String> categoryOrder, List<String> addFluids, List<Typed> addIngredients, List<Typed> hideIngredients, List<Custom> custom, boolean anyCategory, boolean drops) {
+            this.custom = custom;
+            this.anyCategory = anyCategory;
+            this.drops = drops;
             this.removeCatalysts = removeCatalysts;
             this.hideInfo = hideInfo;
             this.categoryOrder = categoryOrder;
@@ -51,7 +59,35 @@ public final class ViewerDef {
             this.hideIngredients = hideIngredients;
         }
 
-        public boolean empty() { return removeCatalysts.isEmpty() && hideInfo.isEmpty() && categoryOrder.isEmpty() && addFluids.isEmpty() && addIngredients.isEmpty() && hideIngredients.isEmpty(); }
+        public boolean empty() { return removeCatalysts.isEmpty() && hideInfo.isEmpty() && categoryOrder.isEmpty() && addFluids.isEmpty() && addIngredients.isEmpty() && hideIngredients.isEmpty() && custom.isEmpty() && !drops; }
+    }
+
+    public static final class Custom {
+        public final String id;
+        public final String title;
+        public final String icon;
+        public final List<Row> rows;
+        public final List<String> catalysts;
+
+        public Custom(String id, String title, String icon, List<Row> rows, List<String> catalysts) {
+            this.id = id;
+            this.title = title;
+            this.icon = icon;
+            this.rows = rows;
+            this.catalysts = catalysts;
+        }
+    }
+
+    public static final class Row {
+        public final List<String> inputs;
+        public final List<String> outputs;
+        public final String text;
+
+        public Row(List<String> inputs, List<String> outputs, String text) {
+            this.inputs = inputs;
+            this.outputs = outputs;
+            this.text = text;
+        }
     }
 
     public static final class Typed {

@@ -104,7 +104,7 @@ import net.minecraftforge.common.util.FakePlayer;
         TileEntity tile = world.getTileEntity(pos);
         if (!(tile instanceof TileEntityPackContainer)) { return false; }
         if (!((TileEntityPackContainer) tile).opens(player, ContainerLinks.wears(this, damageDropped(state)))) { return true; }
-        ScriptEventHandlers.containerOpen(player, pos, String.valueOf(getRegistryName()));
+        if (ScriptEventHandlers.containerOpen(player, pos, String.valueOf(getRegistryName()))) { return true; }
         player.openGui(ResourceDataPackLoader.INSTANCE, PackGuiHandler.CONTAINER, world, pos.getX(), pos.getY(), pos.getZ());
         return true;
     }

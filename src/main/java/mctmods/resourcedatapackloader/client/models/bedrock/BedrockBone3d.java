@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.client.models.bedrock;
 
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelBox;
 import net.minecraft.client.model.ModelRenderer;
@@ -14,6 +16,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     private final float[] restPoint = new float[3];
     private final float[] restAngle = new float[3];
     private final float[] scale = {1.0F, 1.0F, 1.0F};
+    @Nullable private BedrockBone3d parent;
 
     BedrockBone3d(ModelBase model, String name) { super(model, name); }
 
@@ -57,14 +60,28 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         scale[2] *= factors[2];
     }
 
-    @Override public void render(float size) {
-        if (isHidden || !showModel) { return; }
-        GlStateManager.pushMatrix();
+    @Override public void addChild(@Nonnull ModelRenderer child) {
+        super.addChild(child);
+        if (child instanceof BedrockBone3d) { ((BedrockBone3d) child).parent = this; }
+    }
+
+    @Override public void postRender(float size) {
+        if (parent != null) { parent.postRender(size); }
+        applyTransform(size);
+    }
+
+    private void applyTransform(float size) {
         GlStateManager.translate(rotationPointX * size, rotationPointY * size, rotationPointZ * size);
         if (rotateAngleZ != 0.0F) { GlStateManager.rotate(rotateAngleZ * DEGREES, 0.0F, 0.0F, 1.0F); }
         if (rotateAngleY != 0.0F) { GlStateManager.rotate(rotateAngleY * DEGREES, 0.0F, 1.0F, 0.0F); }
         if (rotateAngleX != 0.0F) { GlStateManager.rotate(rotateAngleX * DEGREES, 1.0F, 0.0F, 0.0F); }
         if (scale[0] != 1.0F || scale[1] != 1.0F || scale[2] != 1.0F) { GlStateManager.scale(scale[0], scale[1], scale[2]); }
+    }
+
+    @Override public void render(float size) {
+        if (isHidden || !showModel) { return; }
+        GlStateManager.pushMatrix();
+        applyTransform(size);
         BufferBuilder buffer = Tessellator.getInstance().getBuffer();
         for (ModelBox box : cubeList) { box.render(buffer, size); }
         if (childModels != null) {

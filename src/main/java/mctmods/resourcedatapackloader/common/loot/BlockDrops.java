@@ -137,6 +137,26 @@ public final class BlockDrops {
         }
     }
 
+    public interface DropSink {
+        void accept(ItemStack item, String block, float chance);
+    }
+
+    public static void eachDrop(DropSink sink) {
+        if (!Config.data.blockDrops) { return; }
+        if (GENERATION.stale()) { reload(); }
+        for (Map.Entry<Block, List<Rule>> entry : BY_BLOCK.entrySet()) {
+            ResourceLocation id = entry.getKey().getRegistryName();
+            for (Rule rule : entry.getValue()) { eachDrop(rule, id == null ? "" : id.toString(), sink); }
+        }
+        for (TagRule tag : BY_TAG) { eachDrop(tag.rule, "a tagged block", sink); }
+    }
+
+    private static void eachDrop(Rule rule, String block, DropSink sink) {
+        for (Drop drop : rule.drops) {
+            if (!drop.experience && !drop.item.isEmpty()) { sink.accept(drop.item, block, drop.chance); }
+        }
+    }
+
     private static void reload() {
         int[] count = new int[1];
         GENERATION.load(Config.data.blockDrops, () -> {

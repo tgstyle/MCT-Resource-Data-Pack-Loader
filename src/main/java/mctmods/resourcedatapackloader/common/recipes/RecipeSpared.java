@@ -48,5 +48,7 @@ public final class RecipeSpared {
         FURNACE_BEFORE.clear();
     }
 
-    public static boolean spares(ResourceLocation key) { return SPARED.contains(key) || SCRIPTED.contains(key.getNamespace().toLowerCase(Locale.ROOT)); }
+    public static boolean spares(ResourceLocation key) { return SPARED.contains(key) || scripted(key); }
+
+    static boolean scripted(ResourceLocation key) { return SCRIPTED.contains(key.getNamespace().toLowerCase(Locale.ROOT)); }
 }

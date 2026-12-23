@@ -15,10 +15,13 @@ import mctmods.resourcedatapackloader.client.util.ClientClaims;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
 import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
+import mctmods.resourcedatapackloader.client.util.ClientReload;
 import mctmods.resourcedatapackloader.client.util.ClientStages;
+import mctmods.resourcedatapackloader.client.util.ClientStructureEnvironments;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
+import mctmods.resourcedatapackloader.common.diet.DietSnapshot;
 import mctmods.resourcedatapackloader.common.hearts.ContentHearts;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBackgroundDef;
 import mctmods.resourcedatapackloader.common.pregen.ContentPregen;
@@ -45,6 +48,7 @@ import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
@@ -107,7 +111,9 @@ public final class RDPLNetwork {
         registerMessage(PickBlockMessage.Handler.class, PickBlockMessage.class);
         registerMessage(KeyPressMessage.Handler.class, KeyPressMessage.class);
         registerClient(() -> ClientStages.Handler.class, StageTagsMessage.class);
+        registerClient(() -> ClientStructureEnvironments.Handler.class, StructureHereMessage.class);
         registerMessage(ScriptSendMessage.Handler.class, ScriptSendMessage.class);
+        registerClient(() -> ClientReload.Handler.class, ReloadMessage.class);
     }
 
     private static <REQ extends IMessage> void registerClient(Supplier<Class<? extends IMessageHandler<REQ, IMessage>>> client, Class<REQ> messageClass) {
@@ -183,13 +189,30 @@ public final class RDPLNetwork {
 
     public static void sendSeasonClock(EntityPlayerMP player, long ticks, long total, Map<Integer, Long> days) { sendTo(new SeasonClockMessage(ticks, total, days), player); }
 
-    public static void sendEaten(EntityPlayerMP player, Collection<String> eaten) { sendTo(new EatenMessage(eaten), player); }
+    public static void sendEaten(EntityPlayerMP player, DietSnapshot diet) { sendTo(new EatenMessage(diet.eaten, diet.recent), player); }
 
-    public static boolean sendUnlocks(EntityPlayerMP player, Collection<String> open) { return reached(player, new UnlocksMessage(open)); }
+    public static boolean sendUnlocks(EntityPlayerMP player, Collection<String> open) {
+        List<List<String>> parts = AbstractStringListMessage.chunks(open);
+        boolean sent = false;
+        for (int i = 0; i < parts.size(); i++) { sent = reached(player, new UnlocksMessage(parts.get(i), i < parts.size() - 1)); }
+        return sent;
+    }
 
-    public static boolean sendRecipeLocks(EntityPlayerMP player, Collection<String> barred) { return reached(player, new RecipeLocksMessage(barred)); }
+    public static boolean sendRecipeLocks(EntityPlayerMP player, Collection<String> barred) {
+        List<List<String>> parts = AbstractStringListMessage.chunks(barred);
+        boolean sent = false;
+        for (int i = 0; i < parts.size(); i++) { sent = reached(player, new RecipeLocksMessage(parts.get(i), i < parts.size() - 1)); }
+        return sent;
+    }
 
     public static boolean sendWeight(EntityPlayerMP player, int total, int limit, int tier, boolean exempt) { return reached(player, new WeightMessage(total, limit, tier, exempt)); }
+
+    public static void sendReload(MinecraftServer server) {
+        if (Config.content.vanillaClients) { return; }
+        for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+            if (server.isDedicatedServer() || !player.getName().equals(server.getServerOwner())) { reached(player, new ReloadMessage()); }
+        }
+    }
 
     public static void introDone() { toServer(new IntroDoneMessage()); }
 
@@ -212,6 +235,8 @@ public final class RDPLNetwork {
     public static void pressKey(String id) { toServer(new KeyPressMessage(id)); }
 
     public static void sendScript(String name, String json) { toServer(new ScriptSendMessage(name, json)); }
+
+    public static void sendStructureHere(EntityPlayerMP player, Collection<String> names) { reached(player, new StructureHereMessage(names)); }
 
     public static boolean sendStages(EntityPlayerMP player, Collection<String> tags) { return reached(player, new StageTagsMessage(tags)); }
 }

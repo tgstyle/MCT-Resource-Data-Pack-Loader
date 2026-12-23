@@ -40,6 +40,7 @@ public final class RecipeOverrides {
     private static final Map<String, JsonContext> CONTEXTS = new HashMap<>();
     private static final Map<String, Boolean> REGISTERED = new HashMap<>();
     private static final Set<ResourceLocation> SERVED = new HashSet<>();
+    private static final Map<ResourceLocation, String> SERVED_TEXT = new HashMap<>();
     private static int overridden;
     private static int skipped;
     private static int removed;
@@ -75,6 +76,7 @@ public final class RecipeOverrides {
         String contents = PackManager.get().read(modid, path, PackManager.RECIPES, PackManager.JSON);
         if (contents == null) { return false; }
         ResourceLocation key = new ResourceLocation(modid, path);
+        if (Config.reload.recipes) { SERVED_TEXT.put(key, contents); }
         if (isRemoval(key, contents)) {
             SERVED.add(key);
             removed++;
@@ -294,7 +296,20 @@ public final class RecipeOverrides {
             ContentLog.LOGGER.error("Cannot replace recipe {}, the registry does not allow removal", key);
             return false;
         }
-        modifiable.remove(key);
+        RecipeRemovals.drop(modifiable, registry, key);
         return true;
+    }
+
+    static void warnChanged(IForgeRegistry<IRecipe> forge) {
+        for (Map.Entry<ResourceLocation, String> served : SERVED_TEXT.entrySet()) {
+            ResourceLocation key = served.getKey();
+            String fresh = PackManager.get().read(key.getNamespace(), key.getPath(), PackManager.RECIPES, PackManager.JSON);
+            if (fresh == null) { ContentLog.LOGGER.warn("The recipe override {} was removed since load; override files are not reloadable, restart to drop it", key); }
+            else if (!fresh.equals(served.getValue())) { ContentLog.LOGGER.warn("The recipe override {} changed since load; override files are not reloadable, restart to apply it", key); }
+        }
+        PackManager.get().forEach(PackManager.RECIPES, PackManager.JSON, (namespace, path, contents) -> {
+            ResourceLocation key = new ResourceLocation(namespace, path);
+            if (!SERVED_TEXT.containsKey(key) && forge.containsKey(key) && !RecipeJournal.addedKey(key)) { ContentLog.LOGGER.warn("The recipe override {} was added since load; override files are not reloadable, restart to apply it", key); }
+        });
     }
 }

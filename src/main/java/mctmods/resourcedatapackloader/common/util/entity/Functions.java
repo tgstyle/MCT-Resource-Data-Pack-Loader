@@ -75,11 +75,13 @@ public final class Functions {
         return matcher.appendTail(filled).toString();
     }
 
-    public static boolean command(World world, @Nullable Entity player, String command) {
+    public static boolean command(World world, @Nullable Entity player, String command) { return command(world, player, world.getSpawnPoint(), command); }
+
+    public static boolean command(World world, @Nullable Entity player, BlockPos pos, String command) {
         MinecraftServer server = world.getMinecraftServer();
         if (server == null) { return false; }
         int level = Config.commands.scriptLevel;
-        ICommandSender sender = player == null ? new At(world, world.getSpawnPoint(), server, level) : new As(player, server, level);
+        ICommandSender sender = player == null ? new At(world, pos, server, level) : new As(player, server, level);
         return server.getCommandManager().executeCommand(sender, command) > 0;
     }
 

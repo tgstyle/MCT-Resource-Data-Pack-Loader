@@ -38,6 +38,7 @@ final class LockCommand {
         CommandShared.send(sender, TextFormatting.GREEN, Lang.tr(sender, "rdpl.command.locksopen", player.getName(), open.size(), ContentItemLocks.count()));
         if (!open.isEmpty()) { CommandShared.send(sender, TextFormatting.WHITE, "  " + String.join(", ", open)); }
         Set<String> barred = new TreeSet<>(RecipeLocks.barred(player));
+        barred.removeIf(RecipeLocks::marksOutput);
         CommandShared.send(sender, TextFormatting.GREEN, Lang.tr(sender, "rdpl.command.locksbarred", barred.size()));
         List<String> shown = new ArrayList<>(barred);
         if (!shown.isEmpty()) { CommandShared.send(sender, TextFormatting.WHITE, "  " + String.join(", ", shown.subList(0, Math.min(SHOWN, shown.size()))) + (shown.size() > SHOWN ? Lang.tr(sender, "rdpl.command.locksmore", shown.size() - SHOWN) : "")); }

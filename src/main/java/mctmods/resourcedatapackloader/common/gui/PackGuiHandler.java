@@ -111,7 +111,7 @@ public class PackGuiHandler implements IGuiHandler {
         if (!(stack.getItem() instanceof ContentContainerItem)) { return null; }
         ContainerDef def = ((ContentContainerItem) stack.getItem()).holds(stack);
         String named = Lang.nameKey(stack.getTranslationKey());
-        IInventory inventory = def.ender ? new EnderInventory(player.world, player.getUniqueID(), def.rows, def.columns, PouchInventory.title(stack, named), stack.hasDisplayName(), null, def) : new PouchInventory(stack, def, named);
+        IInventory inventory = def.ender ? new EnderInventory(player.world, player.getUniqueID(), null, def.rows, def.columns, PouchInventory.title(stack, named), stack.hasDisplayName(), null, def) : new PouchInventory(stack, def, named);
         return new Pouch(inventory, stack, def, source);
     }
 

@@ -36,6 +36,8 @@ import mctmods.resourcedatapackloader.common.worldgen.feature.ContentOreControl;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentOreVein;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentGeneratorControl;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
+import mctmods.resourcedatapackloader.core.config.Config;
+import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.integration.cubicchunks.CubicChunksWorlds;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -521,9 +523,10 @@ public class ServerCommands extends CommandBase {
         server.reload();
         CommandShared.refield(server);
         if (SideUtils.isClient()) { ClientProxy.restartViewer(); }
+        RDPLNetwork.sendReload(server);
         int packs = PackManager.get().getPacks().size();
         send(sender, TextFormatting.GREEN, Lang.tr(sender, "rdpl.command.serverreloaded", packs, elapsed(start)));
-        send(sender, TextFormatting.GRAY, Lang.tr(sender, "rdpl.command.serverrecipes"));
+        send(sender, TextFormatting.GRAY, Lang.tr(sender, Config.reload.recipes ? "rdpl.command.serverrecipesreload" : "rdpl.command.serverrecipes"));
     }
 
     private void list(ICommandSender sender) {

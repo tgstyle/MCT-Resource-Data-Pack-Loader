@@ -20,6 +20,7 @@ import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.ServerTicks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
@@ -98,7 +99,7 @@ public final class ContentEntities {
                 ContentLog.LOGGER.debug("Entity variant {} needs {}, which is not here, so it is left out", key, def.requires);
                 return;
             }
-            DEFS.put(key, def);
+            LastWins.put(DEFS, "Entity variant", key, def);
         });
         Summary.loaded("entities", DEFS.size(), "entity variant(s) from packs");
         return !DEFS.isEmpty();
@@ -106,7 +107,7 @@ public final class ContentEntities {
 
     @Nullable public static EntityVariantDef variantOf(Entity entity) {
         EntityVariantDef def = BY_CLASS.get(entity.getClass());
-        return def != null ? def : ContentEntityOverrides.of(entity);
+        return def != null ? ContentEntityOverrides.overPack(entity, def) : ContentEntityOverrides.of(entity);
     }
 
     public static Collection<EntityVariantDef> variants() { return DEFS.values(); }
@@ -323,7 +324,10 @@ public final class ContentEntities {
         }
         if (def.despawnTicks > 0 && timeIsUp(living, def)) {
             if (!def.despawnDropsLead && living instanceof EntityLiving) { ((EntityLiving) living).clearLeashed(true, false); }
-            ScriptEventHandlers.despawn((EntityLiving) living);
+            if (ScriptEventHandlers.despawnVetoed(living)) {
+                living.getEntityData().setLong(BORN, living.world.getTotalWorldTime());
+                return;
+            }
             living.setDead();
             return;
         }
@@ -359,7 +363,7 @@ public final class ContentEntities {
         List<TeamDef> sides = ContentTeams.claiming(def.registryName.toString());
         for (PickDef choice : def.becomes) {
             EntityVariantDef other = DEFS.get(new ResourceLocation(choice.name));
-            if (other == null || !other.base.equals(def.base)) { continue; }
+            if (other == null || !other.base.equals(def.base) || def.type != null && !def.registryName.equals(other.registryName) && (other.type == null || !def.type.sharesModelBase(other.type))) { continue; }
             List<TeamDef> theirs = ContentTeams.claiming(other.registryName.toString());
             if (sides.isEmpty() ? theirs.isEmpty() : sides.stream().anyMatch(theirs::contains)) { kept.add(choice); }
         }

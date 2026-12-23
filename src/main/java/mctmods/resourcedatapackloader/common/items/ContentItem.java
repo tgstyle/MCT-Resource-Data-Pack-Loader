@@ -42,6 +42,8 @@ import net.minecraft.world.World;
         ContentSetup.apply(this, def.creativeTab);
     }
 
+    public String bauble() { return def.bauble; }
+
     @Nullable protected ItemVariant variant(ItemStack stack) { return ItemVariants.at(def, stack); }
 
     @Override public void getSubItems(@Nonnull CreativeTabs tab, @Nonnull NonNullList<ItemStack> list) { ItemVariants.subItems(this, def, tab, list); }

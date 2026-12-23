@@ -47,6 +47,8 @@
 - [ブロック](03-blocks-and-items-1.md#ブロック)
 - [背の高い植物](03-blocks-and-items-1.md#背の高い植物)
 - [コンテナ](03-blocks-and-items-1.md#コンテナ)
+- [鐘](03-blocks-and-items-1.md#鐘)
+- [ポートウェイ](03-blocks-and-items-1.md#ポートウェイ)
 - [モデル、ブロックステート、テクスチャ](03-blocks-and-items-1.md#モデルブロックステートテクスチャ)
 - [種類別のブロックステート](03-blocks-and-items-1.md#種類別のブロックステート)
 - [バニラにブロックを正しく扱わせる](03-blocks-and-items-1.md#バニラにブロックを正しく扱わせる)
@@ -57,6 +59,7 @@
 - [マテリアル、タブ、サウンド、鉱石辞書](03-blocks-and-items-2.md#マテリアルタブサウンド鉱石辞書)
 - [プロパティのオーバーライド](03-blocks-and-items-2.md#プロパティのオーバーライド)
 - [硬度グループ](03-blocks-and-items-2.md#硬度グループ)
+- [草の種](03-blocks-and-items-2.md#草の種)
 
 **クラフト、ルート、取引**
 - [無効にしたブロックとアイテム](04-crafting-loot-and-trade.md#無効にしたブロックとアイテム)
@@ -65,6 +68,7 @@
 - [かまどのレシピと燃料](04-crafting-loot-and-trade.md#かまどのレシピと燃料)
 - [レシピの削除](04-crafting-loot-and-trade.md#レシピの削除)
 - [レシピの入れ替え](04-crafting-loot-and-trade.md#レシピの入れ替え)
+- [機械のレシピ](04-crafting-loot-and-trade.md#機械のレシピ)
 - [レシピロック](04-crafting-loot-and-trade.md#レシピロック)
 - [クラフトルール](04-crafting-loot-and-trade.md#クラフトルール)
 - [ジェネレーター](04-crafting-loot-and-trade.md#ジェネレーター)
@@ -82,12 +86,18 @@
 - [鉱脈採掘](04-crafting-loot-and-trade.md#鉱脈採掘)
 - [落下する柱](04-crafting-loot-and-trade.md#落下する柱)
 - [葉の枯れ](04-crafting-loot-and-trade.md#葉の枯れ)
+- [木の成長ルール](04-crafting-loot-and-trade.md#木の成長ルール)
 - [花の広がり](04-crafting-loot-and-trade.md#花の広がり)
 - [持ち運び](04-crafting-loot-and-trade.md#持ち運び)
 - [ペアのドア](04-crafting-loot-and-trade.md#ペアのドア)
+- [ディスペンサーの動作](04-crafting-loot-and-trade.md#ディスペンサーの動作)
+- [ピストンによる変換](04-crafting-loot-and-trade.md#ピストンによる変換)
+- [世界でのアイテム変換](04-crafting-loot-and-trade.md#世界でのアイテム変換)
+- [爆発による変換](04-crafting-loot-and-trade.md#爆発による変換)
 - [ルートの注入](04-crafting-loot-and-trade.md#ルートの注入)
 - [ルートの除去](04-crafting-loot-and-trade.md#ルートの除去)
 - [新しいバージョンのルートテーブル名](04-crafting-loot-and-trade.md#新しいバージョンのルートテーブル名)
+- [モブのドロップ](04-crafting-loot-and-trade.md#モブのドロップ)
 - [プレイヤーのルート](04-crafting-loot-and-trade.md#プレイヤーのルート)
 - [ソウルバウンドアイテム](04-crafting-loot-and-trade.md#ソウルバウンドアイテム)
 - [食事のバリエーション](04-crafting-loot-and-trade.md#食事のバリエーション)
@@ -95,6 +105,8 @@
 
 **生物と危険要素**
 - [エンティティのバリアント](05-creatures-and-hazards-1.md#エンティティのバリアント)
+- [既存のモブを変更する](05-creatures-and-hazards-1.md#既存のモブを変更する)
+- [エンティティの種類](05-creatures-and-hazards-1.md#エンティティの種類)
 - [モブのランク](05-creatures-and-hazards-1.md#モブのランク)
 - [最大体力の報酬](05-creatures-and-hazards-1.md#最大体力の報酬)
 - [作業指示](05-creatures-and-hazards-2.md#作業指示)
@@ -132,6 +144,7 @@
 - [カード](08-game-modes.md#カード)
 - [会話](08-game-modes.md#会話)
 - [サイコロとデッキ](08-game-modes.md#サイコロとデッキ)
+- [ボードゲーム](08-game-modes.md#ボードゲーム)
 
 **制御**
 - [スクリプト](09-control-1.md#スクリプト)
@@ -147,9 +160,12 @@
 - [Tinkers' Construct の素材](10-other-mods.md#tinkers-construct-の素材)
 - [Mekanism の注入の種類](10-other-mods.md#mekanism-の注入の種類)
 - [墓Mod](10-other-mods.md#墓mod)
+- [JEIビューアーファイル](10-other-mods.md#jeiビューアーファイル)
 
 **リファレンス**
 - [値の一覧](11-reference.md#値の一覧)
+- [キーバインド、HUD、クライアントイベントのキー](11-reference.md#キーバインドhudクライアントイベントのキー)
+- [レシピブリッジ](11-reference.md#レシピブリッジ)
 - [フォルダー一覧](11-reference.md#フォルダー一覧)
 - [コマンド](11-reference.md#コマンド)
 - [知っておくと便利なこと](11-reference.md#知っておくと便利なこと)

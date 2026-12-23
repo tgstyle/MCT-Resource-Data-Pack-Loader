@@ -51,10 +51,19 @@ public final class RecipeRewrites {
 
     public static boolean reads(JsonObject json) { return json.has(TEMPLATE) || json.has(EDIT) || json.has("script") || json.has("scriptFile"); }
 
+    static List<Rewrite> bridged() {
+        read();
+        return Collections.unmodifiableList(REWRITES);
+    }
+
     private static void reload() {
         REPORTED.clear();
         edited = 0;
         templated = 0;
+        read();
+    }
+
+    private static void read() {
         if (!GENERATION.stale()) { return; }
         REWRITES.clear();
         if (!Config.recipes.swaps) { return; }
@@ -92,7 +101,7 @@ public final class RecipeRewrites {
                     subject = next.recipe;
                 }
                 if (subject != held) {
-                    modifiable.remove(key);
+                    RecipeRemovals.drop(modifiable, registry, key);
                     RecipeRemovals.register(registry, key, subject);
                 }
             }
@@ -335,11 +344,11 @@ public final class RecipeRewrites {
         }
     }
 
-    private static final class Rewrite {
-        private final ResourceLocation key;
-        private final RecipeSelector scope;
+    static final class Rewrite {
+        final ResourceLocation key;
+        final RecipeSelector scope;
         private final RecipeTypeFilter types;
-        private final List<Edit> edits;
+        final List<Edit> edits;
         @Nullable private final JsonObject template;
         @Nullable private final ScriptRef script;
 
@@ -351,14 +360,16 @@ public final class RecipeRewrites {
             this.template = template;
             this.script = script;
         }
+
+        boolean wholesale() { return template != null || script != null; }
     }
 
-    private static final class Edit {
-        private final String op;
-        private final String path;
-        private final JsonElement value;
-        private final double by;
-        private final String round;
+    static final class Edit {
+        final String op;
+        final String path;
+        final JsonElement value;
+        final double by;
+        final String round;
 
         private Edit(String op, String path, JsonElement value, double by, String round) {
             this.op = op;

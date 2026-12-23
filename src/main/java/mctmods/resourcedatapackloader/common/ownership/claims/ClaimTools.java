@@ -58,7 +58,7 @@ public final class ClaimTools {
         EntityPlayer player = event.getPlayer();
         if (ClaimSettings.protectBreak() && !ClaimOwners.passes(player, anchor.h)) {
             event.setCanceled(true);
-            ClaimMessages.deny(player, anchor.h);
+            ClaimMessages.deny(player, anchor.h, event.getPos());
             return;
         }
         ClaimCommand.say(player, ClaimActions.Result.yes(BLOCK_RELEASED, dissolve(index, anchor.id)));

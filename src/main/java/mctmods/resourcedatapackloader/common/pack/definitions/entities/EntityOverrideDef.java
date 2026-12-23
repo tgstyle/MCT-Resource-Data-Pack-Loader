@@ -15,8 +15,10 @@ public final class EntityOverrideDef {
     public final List<SpawnAdd> spawnAdds;
     public final List<String> spawnRemoves;
     public final List<ResourceLocation> exactIds;
+    public final boolean includesPackTypes;
 
-    public EntityOverrideDef(ResourceLocation file, IdTargets targets, EntityVariantDef variant, Set<String> present, List<SpawnAdd> spawnAdds, List<String> spawnRemoves, List<ResourceLocation> exactIds) {
+    public EntityOverrideDef(ResourceLocation file, IdTargets targets, EntityVariantDef variant, Set<String> present, List<SpawnAdd> spawnAdds, List<String> spawnRemoves, List<ResourceLocation> exactIds, boolean includesPackTypes) {
+        this.includesPackTypes = includesPackTypes;
         this.file = file;
         this.targets = targets;
         this.variant = variant;

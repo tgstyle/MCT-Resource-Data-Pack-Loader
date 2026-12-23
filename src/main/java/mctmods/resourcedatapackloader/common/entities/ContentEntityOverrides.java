@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnEntr
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserEntities;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -37,6 +38,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 public final class ContentEntityOverrides {
     private static final List<EntityOverrideDef> DEFS = new ArrayList<>();
     private static final Map<Class<?>, Optional<EntityVariantDef>> BY_CLASS = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, EntityVariantDef> OVER_PACK = new ConcurrentHashMap<>();
     private static final Map<EntityVariantDef, Set<String>> PRESENT = new ConcurrentHashMap<>();
     private static final Map<Entity, Integer> TASKED = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<List<Biome.SpawnListEntry>, List<Biome.SpawnListEntry>> SPAWNS = new IdentityHashMap<>();
@@ -48,6 +50,11 @@ public final class ContentEntityOverrides {
     @Nullable public static EntityVariantDef of(Entity entity) {
         if (DEFS.isEmpty()) { return null; }
         return BY_CLASS.computeIfAbsent(entity.getClass(), type -> Optional.ofNullable(match(entity))).orElse(null);
+    }
+
+    public static EntityVariantDef overPack(Entity entity, EntityVariantDef pack) {
+        if (DEFS.isEmpty()) { return pack; }
+        return OVER_PACK.computeIfAbsent(entity.getClass(), type -> matchPack(entity, pack));
     }
 
     public static boolean sets(EntityVariantDef def, String key) {
@@ -66,6 +73,7 @@ public final class ContentEntityOverrides {
         restoreSpawns();
         DEFS.clear();
         BY_CLASS.clear();
+        OVER_PACK.clear();
         PRESENT.clear();
         generation++;
         if (!Config.content.overrides) { return; }
@@ -77,11 +85,21 @@ public final class ContentEntityOverrides {
                 ContentLog.LOGGER.debug("Entity override {} needs {}, which is not here, so it is left out", key, def.variant.requires);
                 return;
             }
-            found.put(key.toString(), def);
+            LastWins.put(found, "Entity override", key.toString(), def);
         });
         DEFS.addAll(found.values());
         for (EntityOverrideDef def : DEFS) { changeSpawns(def); }
         if (!DEFS.isEmpty()) { Summary.loaded("entity overrides", DEFS.size(), "entity override(s) from packs"); }
+    }
+
+    private static EntityVariantDef matchPack(Entity entity, EntityVariantDef pack) {
+        ResourceLocation id = EntityList.getKey(entity);
+        if (id == null) { return pack; }
+        EntityVariantDef merged = pack;
+        for (EntityOverrideDef def : DEFS) {
+            if (def.includesPackTypes && def.targets.matches(id)) { merged = EntityOverrideMerge.merge(merged, def.variant, def.present); }
+        }
+        return merged;
     }
 
     @Nullable private static EntityVariantDef match(Entity entity) {

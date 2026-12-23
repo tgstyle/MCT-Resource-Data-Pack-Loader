@@ -33,7 +33,7 @@ public final class ContentParserFluids {
     private static final List<String> REACTION_KEYS = Collections.unmodifiableList(Arrays.asList("touching", "faces", "chance", "interval", "becomes", "drops", "source", "flowing", "explosion", "sound", "particles", "function", "dimensions", "environments", "respectsClaims"));
     private static final List<String> EXPLOSION_KEYS = Collections.unmodifiableList(Arrays.asList("power", "at", "fire", "grief"));
     private static final List<String> ROW_KEYS = Collections.unmodifiableList(Arrays.asList("dimensions", "environments", "flowTicks", "spread", "infinite"));
-    private static final List<String> FLUID_KEYS = Collections.unmodifiableList(Arrays.asList("name", "color", "still", "flow", "temperature", "density", "viscosity", "luminosity", "gaseous", "bucket", "block", "creativeTab", "requires"));
+    private static final List<String> FLUID_KEYS = Collections.unmodifiableList(Arrays.asList("name", "color", "still", "flow", "temperature", "density", "viscosity", "luminosity", "gaseous", "bucket", "block", "creativeTab", "requires", "rarity", "overlay", "fillSound", "emptySound", "isFinite"));
 
     private ContentParserFluids() {}
 

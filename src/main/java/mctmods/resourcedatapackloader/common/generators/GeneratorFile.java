@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -41,6 +42,8 @@ public final class GeneratorFile {
     private static final Set<String> TOP_KEYS = new HashSet<>(Lists.plus(Arrays.asList(FOR_EACH, FILES, ContentRegistry.REQUIRES), ScriptRef.KEYS));
     private static final Set<String> EACH_KEYS = new HashSet<>(Arrays.asList("items", "blocks", "entities", "values", "recipes", AS));
     private static final Set<String> ASSET_FOLDERS = new HashSet<>(Arrays.asList("models", "textures", "blockstates", "lang", "sounds"));
+    private static final String SOUNDS_FILE = PackManager.SOUNDS + PackManager.JSON_SUFFIX;
+    private static final Map<String, String> RAW_SUFFIXES = rawSuffixes();
     private static final Set<String> DEFINITION_FOLDERS = new HashSet<>(Arrays.asList(PackManager.ITEMS, PackManager.BLOCKS));
 
     private final ResourceLocation id;
@@ -131,8 +134,8 @@ public final class GeneratorFile {
         }
         Map<String, JsonElement> files = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : json.getAsJsonObject(FILES).entrySet()) {
-            if (folderOf(entry.getKey()) == null) {
-                ContentLog.LOGGER.error("Generator file {}: file path '{}' is not assets/<namespace>/<folder>/<name>.json, skipping the file", id, entry.getKey());
+            if (unwritable(entry.getKey(), entry.getValue())) {
+                ContentLog.LOGGER.error("Generator file {}: file path '{}' is not assets/<namespace>/<folder>/<name>.json with a json value, or a text value in a folder that takes {}, skipping the file", id, entry.getKey(), RAW_SUFFIXES);
                 return null;
             }
             files.put(entry.getKey(), entry.getValue());
@@ -140,7 +143,17 @@ public final class GeneratorFile {
         return Collections.unmodifiableMap(files);
     }
 
-    static boolean writable(String path) { return folderOf(path) != null; }
+    static boolean unwritable(String path, JsonElement value) {
+        String folder = folderOf(path);
+        if (folder == null) { return true; }
+        if (!raw(path)) { return false; }
+        String suffix = RAW_SUFFIXES.get(folder);
+        return suffix == null || !path.toLowerCase(Locale.ROOT).endsWith(suffix) || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString();
+    }
+
+    static boolean raw(String path) { return !path.toLowerCase(Locale.ROOT).endsWith(PackManager.JSON_SUFFIX); }
+
+    static String text(String path, JsonElement value) { return raw(path) ? value.getAsString() : value.toString(); }
 
     boolean readsFolderOf(String path) {
         String folder = folderOf(path);
@@ -151,7 +164,17 @@ public final class GeneratorFile {
 
     @Nullable private static String folderOf(String path) {
         String[] parts = path.split("/");
+        if (parts.length == 3 && RDPLPack.ASSETS.equals(parts[0]) && !parts[1].isEmpty() && SOUNDS_FILE.equals(parts[2])) { return PackManager.SOUNDS; }
         return parts.length >= 4 && RDPLPack.ASSETS.equals(parts[0]) && !parts[1].isEmpty() && !parts[2].isEmpty() ? parts[2] : null;
+    }
+
+    private static Map<String, String> rawSuffixes() {
+        Map<String, String> suffixes = new LinkedHashMap<>();
+        suffixes.put("lang", ".lang");
+        suffixes.put(PackManager.SCRIPTS, ".js");
+        suffixes.put(PackManager.FUNCTIONS, ".mcfunction");
+        suffixes.put(PackManager.STRUCTURES, ".nbt");
+        return Collections.unmodifiableMap(suffixes);
     }
 
     private Pass passOf() {

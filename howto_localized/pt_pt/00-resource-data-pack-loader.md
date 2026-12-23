@@ -47,6 +47,8 @@ Quinze exemplos funcionais. Coloca qualquer um deles diretamente em `rdploader` 
 - [Blocos](03-blocks-and-items-1.md#blocos)
 - [Plantas altas](03-blocks-and-items-1.md#plantas-altas)
 - [Contentores](03-blocks-and-items-1.md#contentores)
+- [Sinos](03-blocks-and-items-1.md#sinos)
+- [Rotas](03-blocks-and-items-1.md#rotas)
 - [Modelos, blockstates e texturas](03-blocks-and-items-1.md#modelos-blockstates-e-texturas)
 - [Blockstates por tipo](03-blocks-and-items-1.md#blockstates-por-tipo)
 - [Fazer o vanilla tratar bem o teu bloco](03-blocks-and-items-1.md#fazer-o-vanilla-tratar-bem-o-teu-bloco)
@@ -57,6 +59,7 @@ Quinze exemplos funcionais. Coloca qualquer um deles diretamente em `rdploader` 
 - [Materiais, separadores, sons, dicionário de minérios](03-blocks-and-items-2.md#materiais-separadores-sons-dicionário-de-minérios)
 - [Substituições de propriedades](03-blocks-and-items-2.md#substituições-de-propriedades)
 - [Grupos de dureza](03-blocks-and-items-2.md#grupos-de-dureza)
+- [Sementes de erva](03-blocks-and-items-2.md#sementes-de-erva)
 
 **Fabrico, saque e comércio**
 - [Blocos e itens desativados](04-crafting-loot-and-trade.md#blocos-e-itens-desativados)
@@ -65,6 +68,7 @@ Quinze exemplos funcionais. Coloca qualquer um deles diretamente em `rdploader` 
 - [Receitas de fornalha e combustíveis](04-crafting-loot-and-trade.md#receitas-de-fornalha-e-combustíveis)
 - [Remoções de receitas](04-crafting-loot-and-trade.md#remoções-de-receitas)
 - [Trocas de receitas](04-crafting-loot-and-trade.md#trocas-de-receitas)
+- [Receitas de máquinas](04-crafting-loot-and-trade.md#receitas-de-máquinas)
 - [Bloqueios de receitas](04-crafting-loot-and-trade.md#bloqueios-de-receitas)
 - [Regras de fabrico](04-crafting-loot-and-trade.md#regras-de-fabrico)
 - [Geradores](04-crafting-loot-and-trade.md#geradores)
@@ -82,12 +86,18 @@ Quinze exemplos funcionais. Coloca qualquer um deles diretamente em `rdploader` 
 - [Mineração de filões](04-crafting-loot-and-trade.md#mineração-de-filões)
 - [Colunas que caem](04-crafting-loot-and-trade.md#colunas-que-caem)
 - [Decomposição das folhas](04-crafting-loot-and-trade.md#decomposição-das-folhas)
+- [Regras de crescimento das árvores](04-crafting-loot-and-trade.md#regras-de-crescimento-das-árvores)
 - [Propagação de flores](04-crafting-loot-and-trade.md#propagação-de-flores)
 - [Transportar](04-crafting-loot-and-trade.md#transportar)
 - [Portas emparelhadas](04-crafting-loot-and-trade.md#portas-emparelhadas)
+- [Comportamentos do dispensador](04-crafting-loot-and-trade.md#comportamentos-do-dispensador)
+- [Conversões de pistão](04-crafting-loot-and-trade.md#conversões-de-pistão)
+- [Conversões de itens no mundo](04-crafting-loot-and-trade.md#conversões-de-itens-no-mundo)
+- [Conversões de explosões](04-crafting-loot-and-trade.md#conversões-de-explosões)
 - [Injeções de saque](04-crafting-loot-and-trade.md#injeções-de-saque)
 - [Remoções de saque](04-crafting-loot-and-trade.md#remoções-de-saque)
 - [Nomes modernos de tabelas de saque](04-crafting-loot-and-trade.md#nomes-modernos-de-tabelas-de-saque)
+- [Itens largados por mobs](04-crafting-loot-and-trade.md#itens-largados-por-mobs)
 - [Saque de jogadores](04-crafting-loot-and-trade.md#saque-de-jogadores)
 - [Itens vinculados à alma](04-crafting-loot-and-trade.md#itens-vinculados-à-alma)
 - [Variedade alimentar](04-crafting-loot-and-trade.md#variedade-alimentar)
@@ -95,6 +105,8 @@ Quinze exemplos funcionais. Coloca qualquer um deles diretamente em `rdploader` 
 
 **Criaturas e perigos**
 - [Variantes de entidades](05-creatures-and-hazards-1.md#variantes-de-entidades)
+- [Alterar um mob existente](05-creatures-and-hazards-1.md#alterar-um-mob-existente)
+- [Tipos de entidades](05-creatures-and-hazards-1.md#tipos-de-entidades)
 - [Níveis de mobs](05-creatures-and-hazards-1.md#níveis-de-mobs)
 - [Recompensas de vida máxima](05-creatures-and-hazards-1.md#recompensas-de-vida-máxima)
 - [Ordens de trabalho](05-creatures-and-hazards-2.md#ordens-de-trabalho)
@@ -132,6 +144,7 @@ Quinze exemplos funcionais. Coloca qualquer um deles diretamente em `rdploader` 
 - [Cartas](08-game-modes.md#cartas)
 - [Diálogos](08-game-modes.md#diálogos)
 - [Dados e baralhos](08-game-modes.md#dados-e-baralhos)
+- [Jogos de tabuleiro](08-game-modes.md#jogos-de-tabuleiro)
 
 **Controlo**
 - [Scripts](09-control-1.md#scripts)
@@ -147,9 +160,12 @@ Quinze exemplos funcionais. Coloca qualquer um deles diretamente em `rdploader` 
 - [Materiais do Tinkers' Construct](10-other-mods.md#materiais-do-tinkers-construct)
 - [Tipos de infusão do Mekanism](10-other-mods.md#tipos-de-infusão-do-mekanism)
 - [Mods de túmulos](10-other-mods.md#mods-de-túmulos)
+- [Ficheiros de visualizador do JEI](10-other-mods.md#ficheiros-de-visualizador-do-jei)
 
 **Referência**
 - [Listas de valores](11-reference.md#listas-de-valores)
+- [Teclas de atalho, HUD e eventos do cliente](11-reference.md#teclas-de-atalho-hud-e-eventos-do-cliente)
+- [Pontes de receitas](11-reference.md#pontes-de-receitas)
 - [Lista de pastas](11-reference.md#lista-de-pastas)
 - [Comandos](11-reference.md#comandos)
 - [Bom saber](11-reference.md#bom-saber)

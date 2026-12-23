@@ -27,6 +27,7 @@ import mctmods.resourcedatapackloader.core.util.LazyFlag;
 import mctmods.resourcedatapackloader.core.util.ModJars;
 import mctmods.resourcedatapackloader.core.util.SideUtils;
 import mctmods.resourcedatapackloader.core.util.SplashDark;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
 import java.io.File;
@@ -56,6 +57,7 @@ import zone.rong.mixinbooter.IEarlyMixinLoader;
         Lang.load();
         if (Config.content.vanillaClients) { LOGGER.info("vanillaClients is on: nothing from any pack is registered, so clients without the mod can join. Blocks, items, fluids, materials, sounds, potions, enchantments, villager professions, biomes, dimensions, entity variants and tooltips in packs are all skipped and named below; everything that lives on the server alone, such as ore veins, gates, world templates, recipes and trades, still applies"); }
         ContentLog.LOGGER.setDebug(Config.worldgen.worldgenDebug);
+        VanillaClients.configRead();
         LOGGER.info("Config packs: rootDirectory={} overrideResourcePacks={} warnOnCaseMismatch={} logContents={} traceUnresolvedVariables={}",
                 Config.packs.rootDirectory, Config.packs.overrideResourcePacks, Config.packs.warnOnCaseMismatch, Config.packs.logContents, Config.packs.traceUnresolvedVariables);
         LOGGER.info("Config content: load={} sounds={} fuels={} oreDictionary={} potions={} brewing={} villagers={} biomes={}",

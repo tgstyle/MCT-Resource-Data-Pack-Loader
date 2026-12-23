@@ -4,8 +4,10 @@ import com.google.gson.JsonObject;
 import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
+import mctmods.resourcedatapackloader.common.scripts.ModEventPriority;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.common.util.Lists;
+import mctmods.resourcedatapackloader.common.util.entity.Audiences;
 import mctmods.resourcedatapackloader.common.util.entity.RunTarget;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -18,6 +20,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 
 public final class ScriptEventDef {
     public static final String KIND = "event";
@@ -51,6 +54,7 @@ public final class ScriptEventDef {
     public static final String ITEM_USE = "item_use";
     public static final String ITEM_CONSUME = "item_consume";
     public static final String ITEM_CRAFT = "item_craft";
+    public static final String CRAFT_DENIED = "craft_denied";
     public static final String ITEM_PICKUP = "item_pickup";
     public static final String ITEM_TOSS = "item_toss";
     public static final String BLOCK_HARVEST = "block_harvest";
@@ -106,28 +110,57 @@ public final class ScriptEventDef {
     public static final String DETECTOR_CHANGE = "detector_change";
     public static final String STAGE_CHANGE = "stage_change";
     public static final String AIR_CLICK = "air_click";
+    public static final String CLAIM_ENTER = "claim_enter";
+    public static final String CLAIM_LEAVE = "claim_leave";
+    public static final String CLAIM_DENIED = "claim_denied";
+    public static final String ZONE_DENIED = "zone_denied";
+    public static final String ITEM_LOCK_HIT = "item_lock_hit";
+    public static final String CARRY_PICKUP = "carry_pickup";
+    public static final String CARRY_PUTDOWN = "carry_putdown";
+    public static final String SOULBOUND_KEEP = "soulbound_keep";
+    public static final String SLEEP_START = "sleep_start";
+    public static final String SLEEP_END = "sleep_end";
+    public static final String SEASON_CHANGE = "season_change";
+    public static final String BIOME_ENTER = "biome_enter";
+    public static final String STRUCTURE_ENTER = "structure_enter";
+    public static final String CAVE_REGION_ENTER = "cave_region_enter";
+    public static final String FIRST_JOIN = "first_join";
+    public static final String PORTWAY_REFUSED = "portway_refused";
+    public static final String PORTWAY_ARRIVE = "portway_arrive";
+    public static final String GATE_SPENT = "gate_spent";
+    public static final String TURN_START = "turn_start";
+    public static final String TURN_END = "turn_end";
+    public static final String DATA_CHANGE = "data_change";
+    private static final String RUNS_FOR = "runsFor";
+    private static final String RUNS_AS = "runsAs";
+    private static final String ENTITY = "entity";
     private static final String FROM = "from";
     private static final String ACCEPTS = "accepts";
     private static final String CLIENT = "client";
     private static final String SERVER = "server";
     private static final List<String> ADDED_KINDS = Collections.unmodifiableList(Arrays.asList(BLOCK_CLICK, ENTITY_INTERACT, CHAT, COMMAND_RUN, EXPLOSION, ADVANCEMENT, CONTAINER_CLOSE, INVENTORY_CHANGE, SERVER_STARTED, SERVER_STOPPING, LEVEL_TICK, BLOCK_RANDOM_TICK, BLOCK_FALL_START, BLOCK_FALL_END, BLOCK_PICK, LOOT_ROLL, ENTITY_TICK, PROJECTILE_HIT, KEY_PRESS, DETECTOR_CHANGE, STAGE_CHANGE, AIR_CLICK));
-    private static final Set<String> NO_PLAYER_KINDS = new HashSet<>(Arrays.asList(SERVER_TICK, LEVEL_TICK, SERVER_STARTED, SERVER_STOPPING, BLOCK_RANDOM_TICK, BLOCK_FALL_START, BLOCK_FALL_END, EXPLOSION, MAP_RESET, PREGEN_DONE, ROUND_START, ROUND_END, ENVIRONMENT_CHANGE, ENTITY_TICK, DETECTOR_CHANGE));
+    private static final List<String> TRIGGER_KINDS = Collections.unmodifiableList(Arrays.asList(CLAIM_ENTER, CLAIM_LEAVE, CLAIM_DENIED, ZONE_DENIED, ITEM_LOCK_HIT, CARRY_PICKUP, CARRY_PUTDOWN, SOULBOUND_KEEP, SLEEP_START, SLEEP_END, SEASON_CHANGE, BIOME_ENTER, STRUCTURE_ENTER, CAVE_REGION_ENTER, FIRST_JOIN, PORTWAY_REFUSED, PORTWAY_ARRIVE, GATE_SPENT, TURN_START, TURN_END, DATA_CHANGE));
+    private static final Set<String> NO_PLAYER_KINDS = new HashSet<>(Arrays.asList(SEASON_CHANGE, TURN_START, TURN_END, SERVER_TICK, LEVEL_TICK, SERVER_STARTED, SERVER_STOPPING, BLOCK_RANDOM_TICK, BLOCK_FALL_START, BLOCK_FALL_END, EXPLOSION, MAP_RESET, PREGEN_DONE, ROUND_START, ROUND_END, ENVIRONMENT_CHANGE, ENTITY_TICK, DETECTOR_CHANGE));
     private static final Set<String> KINDS = new HashSet<>(Arrays.asList(BLOCK_PLACE, BLOCK_BREAK, ENTITY_HURT, ENTITY_SPAWN, ENTITY_DESPAWN, PLAYER_LOGIN,
         PLAYER_TICK, SERVER_TICK, DIMENSION_CHANGE, LOOT_DROP, ENTITY_TRAVEL, MOD_EVENT, MAP_RESET, PREGEN_DONE, GATE_OPEN, CARD_SHOW, PLAYER_LOGOUT, PLAYER_RESPAWN, PLAYER_DEATH, ENTITY_DEATH, ENTITY_PHASE, BLOCK_INTERACT,
-        STRUCTURE_PLACE, STRUCTURE_RESPAWN, ENVIRONMENT_CHANGE, ITEM_USE, ITEM_CONSUME, ITEM_CRAFT, ITEM_PICKUP, ITEM_TOSS, BLOCK_HARVEST, TRADE, WEIGHT_TIER, FIREWORK_BURST, BELL_RING, ORDER_DONE,
+        STRUCTURE_PLACE, STRUCTURE_RESPAWN, ENVIRONMENT_CHANGE, ITEM_USE, ITEM_CONSUME, ITEM_CRAFT, CRAFT_DENIED, ITEM_PICKUP, ITEM_TOSS, BLOCK_HARVEST, TRADE, WEIGHT_TIER, FIREWORK_BURST, BELL_RING, ORDER_DONE,
         HEARTS_CHANGE, PLAYER_DOWNED, PLAYER_REVIVED, EXPOSURE_LEVEL, RAID_START, RAID_WAVE, RAID_END, DIALOG_PICK, DIALOG_END, ROCKET_LAUNCH, ROCKET_LAND, PORTAL_LIT, PORTAL_TRAVEL, GATE_UNLOCK, GATE_REFUSED, PORTWAY_ACTIVATE, PORTWAY_TRAVEL, CONTAINER_OPEN, ROUND_START, ROUND_END, TEAM_JOIN, TEAM_LEAVE, INTRO_DONE, DICE_ROLL, BOARD_MOVE, BOARD_END));
-    private static final List<String> EVENT_KEYS = Lists.plus(Arrays.asList("requires", KIND, "every", "filter", "class", "bus", "subclasses", "hook", "when", "runs", "cancel", "deny", FROM, ACCEPTS), ScriptRef.KEYS);
+    private static final List<String> EVENT_KEYS = Lists.plus(Arrays.asList("requires", KIND, "every", "filter", "class", "bus", "subclasses", "hook", "when", "runs", "cancel", "deny", "denyCancels", "runsFor", "runsAs", "saveHealth", ModEventPriority.KEY, FROM, ACCEPTS), ScriptRef.KEYS);
     private static final Pattern PACK_NAME = Pattern.compile("[a-z0-9_]+(:[a-z0-9_/]+)?");
     private static final Set<String> NO_KEYS = Collections.emptySet();
     private static final Set<String> NEW_KINDS = new HashSet<>(Arrays.asList(PLAYER_TICK, SERVER_TICK, DIMENSION_CHANGE, LOOT_DROP, ENTITY_TRAVEL, MOD_EVENT,
         MAP_RESET, PREGEN_DONE, GATE_OPEN, CARD_SHOW, PLAYER_LOGOUT, PLAYER_RESPAWN, PLAYER_DEATH, ENTITY_DEATH, ENTITY_PHASE, BLOCK_INTERACT, STRUCTURE_PLACE, STRUCTURE_RESPAWN, ENVIRONMENT_CHANGE,
-        ITEM_USE, ITEM_CONSUME, ITEM_CRAFT, ITEM_PICKUP, ITEM_TOSS, BLOCK_HARVEST, TRADE, WEIGHT_TIER, FIREWORK_BURST, BELL_RING, ORDER_DONE,
+        ITEM_USE, ITEM_CONSUME, ITEM_CRAFT, CRAFT_DENIED, ITEM_PICKUP, ITEM_TOSS, BLOCK_HARVEST, TRADE, WEIGHT_TIER, FIREWORK_BURST, BELL_RING, ORDER_DONE,
         HEARTS_CHANGE, PLAYER_DOWNED, PLAYER_REVIVED, EXPOSURE_LEVEL, RAID_START, RAID_WAVE, RAID_END, DIALOG_PICK, DIALOG_END, ROCKET_LAUNCH, ROCKET_LAND, PORTAL_LIT, PORTAL_TRAVEL, GATE_UNLOCK, GATE_REFUSED, PORTWAY_ACTIVATE, PORTWAY_TRAVEL, CONTAINER_OPEN, ROUND_START, ROUND_END, TEAM_JOIN, TEAM_LEAVE, INTRO_DONE, DICE_ROLL, BOARD_MOVE, BOARD_END));
-    private static final Set<String> PLAIN_KINDS = new HashSet<>(Arrays.asList(PORTAL_LIT, PORTAL_TRAVEL, PORTWAY_ACTIVATE, CONTAINER_OPEN, BOARD_MOVE, BOARD_END, BLOCK_PICK, ADVANCEMENT, CONTAINER_CLOSE, INVENTORY_CHANGE, LEVEL_TICK, SERVER_STARTED, SERVER_STOPPING, BLOCK_RANDOM_TICK, BLOCK_FALL_START, BLOCK_FALL_END, PLAYER_LOGOUT, PLAYER_RESPAWN, ENTITY_TICK, KEY_PRESS, DETECTOR_CHANGE, STAGE_CHANGE, AIR_CLICK));
+    private static final Set<String> CANCELLABLE = new HashSet<>(Arrays.asList(BLOCK_PLACE, BLOCK_BREAK, ENTITY_HURT, ENTITY_SPAWN, ENTITY_DESPAWN, ENTITY_DEATH, ITEM_CONSUME, ITEM_PICKUP, ITEM_TOSS, ENTITY_TRAVEL, BLOCK_INTERACT, BLOCK_CLICK, ITEM_USE, ENTITY_INTERACT, CHAT, COMMAND_RUN, EXPLOSION, ROCKET_LAUNCH, BELL_RING, PORTWAY_TRAVEL, PROJECTILE_HIT, LOOT_DROP, LOOT_ROLL, MOD_EVENT, CONTAINER_OPEN));
+    private static final Set<String> WORLD_KINDS = new HashSet<>(Arrays.asList(LEVEL_TICK, ENVIRONMENT_CHANGE, SEASON_CHANGE));
+    private static final Set<String> POSITIONED = new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.BIOMES, EventFilter.CAVE_REGIONS, EventFilter.STRUCTURE, EventFilter.SEASON, EventFilter.CLAIM));
 
     static {
         KINDS.addAll(ADDED_KINDS);
         NEW_KINDS.addAll(ADDED_KINDS);
+        KINDS.addAll(TRIGGER_KINDS);
+        NEW_KINDS.addAll(TRIGGER_KINDS);
     }
 
     public final String id;
@@ -143,10 +176,16 @@ public final class ScriptEventDef {
     @Nullable public final RunTarget runs;
     public final boolean cancel;
     @Nullable public final String deny;
+    public final boolean denyCancels;
+    @Nullable public final Float saveHealth;
+    public final EventPriority priority;
     public final boolean fromClient;
     @Nullable public final MessageAccepts accepts;
 
-    private ScriptEventDef(ResourceLocation owner, String kind, int every, EventFilter filter, @Nullable ScriptRef script, @Nullable String className, @Nullable String busName, boolean subclasses, @Nullable ScriptHookDef hook, @Nullable CardWhen when, @Nullable RunTarget runs, boolean cancel, @Nullable String deny, @Nullable MessageAccepts accepts) {
+    private ScriptEventDef(ResourceLocation owner, String kind, int every, EventFilter filter, @Nullable ScriptRef script, @Nullable String className, @Nullable String busName, boolean subclasses, @Nullable ScriptHookDef hook, @Nullable CardWhen when, @Nullable RunTarget runs, boolean cancel, @Nullable String deny, boolean denyCancels, @Nullable Float saveHealth, EventPriority priority, @Nullable MessageAccepts accepts) {
+        this.denyCancels = denyCancels;
+        this.saveHealth = saveHealth;
+        this.priority = priority;
         this.fromClient = accepts != null;
         this.accepts = accepts;
         this.id = owner.toString();
@@ -177,7 +216,7 @@ public final class ScriptEventDef {
         return false;
     }
 
-    public static boolean cancellable(String kind) { return !PLAIN_KINDS.contains(kind); }
+    public static boolean cancellable(String kind) { return CANCELLABLE.contains(kind) || isPack(kind); }
 
     private static int defaultEvery(String kind) { return PLAYER_TICK.equals(kind) || SERVER_TICK.equals(kind) || LEVEL_TICK.equals(kind) || ENTITY_TICK.equals(kind) ? 20 : 1; }
 
@@ -186,6 +225,16 @@ public final class ScriptEventDef {
     public static boolean isPack(String kind) { return kind.startsWith(PACK_PREFIX) && PACK_NAME.matcher(kind.substring(PACK_PREFIX.length())).matches(); }
 
     @Nullable private static Set<String> filterKeys(String kind) {
+        Set<String> base = baseKeys(kind);
+        if (base == null || base == NO_KEYS) { return base; }
+        Set<String> keys = new HashSet<>(base);
+        keys.addAll(WORLD_KINDS.contains(kind) ? Collections.singleton(EventFilter.SEASON) : POSITIONED);
+        if (keys.contains(EventFilter.ITEM)) { keys.add(EventFilter.FOOD); }
+        if (keys.contains(EventFilter.ENTITY) || !NO_PLAYER_KINDS.contains(kind)) { keys.addAll(Arrays.asList(EventFilter.TEAM, EventFilter.RANK)); }
+        return keys;
+    }
+
+    @Nullable private static Set<String> baseKeys(String kind) {
         if (isPack(kind)) { return NO_KEYS; }
         switch (kind) {
             case PLAYER_TICK:
@@ -200,6 +249,7 @@ public final class ScriptEventDef {
                 return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.BIOMES, EventFilter.CAVE_REGIONS));
             case ENVIRONMENT_CHANGE:
             case LEVEL_TICK:
+            case SEASON_CHANGE:
                 return Collections.singleton(EventFilter.DIMENSION);
             case RAID_START:
             case RAID_WAVE:
@@ -209,6 +259,7 @@ public final class ScriptEventDef {
                 return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.BLOCK));
             case GATE_OPEN:
             case GATE_UNLOCK:
+            case GATE_SPENT:
             case GATE_REFUSED:
                 return named(EventFilter.GATE);
             case PORTAL_LIT:
@@ -242,6 +293,7 @@ public final class ScriptEventDef {
             case ITEM_USE:
             case ITEM_CONSUME:
             case ITEM_CRAFT:
+            case CRAFT_DENIED:
             case ITEM_PICKUP:
             case ITEM_TOSS:
             case TRADE:
@@ -251,12 +303,39 @@ public final class ScriptEventDef {
             case INTRO_DONE:
             case DICE_ROLL:
             case ENTITY_INTERACT:
+            case CLAIM_ENTER:
+            case CLAIM_LEAVE:
+            case CLAIM_DENIED:
+            case CARRY_PICKUP:
+            case CARRY_PUTDOWN:
+            case SOULBOUND_KEEP:
+            case SLEEP_START:
+            case SLEEP_END:
+            case BIOME_ENTER:
+            case STRUCTURE_ENTER:
+            case CAVE_REGION_ENTER:
+            case FIRST_JOIN:
                 return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.ENTITY, EventFilter.ITEM, EventFilter.RANK, EventFilter.BIOMES, EventFilter.CAVE_REGIONS));
+            case ZONE_DENIED:
+                return named(EventFilter.ZONE);
+            case ITEM_LOCK_HIT:
+                return named(EventFilter.LOCK);
+            case DATA_CHANGE:
+                return named(EventFilter.DATA);
+            case PORTWAY_REFUSED:
+            case PORTWAY_ARRIVE: {
+                Set<String> keys = named(EventFilter.PORTWAY);
+                keys.add(EventFilter.NETWORK);
+                return keys;
+            }
+            case TURN_START:
+            case TURN_END:
+                return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.GROUP));
             case ROCKET_LAUNCH:
             case ROCKET_LAND:
                 return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.ENTITY));
             case MOD_EVENT:
-                return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.RANK));
+                return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.RANK, EventFilter.ENTITY, EventFilter.BIOMES, EventFilter.CAVE_REGIONS, EventFilter.BLOCK));
             case BLOCK_CLICK:
                 return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.BLOCK, EventFilter.ITEM, EventFilter.BIOMES, EventFilter.CAVE_REGIONS, EventFilter.BUTTON));
             case COMMAND_RUN:
@@ -320,6 +399,11 @@ public final class ScriptEventDef {
         ScriptRef script = hasScript ? ScriptRef.read(owner, json) : null;
         if (hasScript && script == null) { return null; }
         RunTarget runs = json.has("runs") ? RunTarget.parse(Json.text(json, "runs", ""), owner) : null;
+        if (runs != null) { runs = reaching(owner, json, runs); }
+        if (runs == null && (json.has(RUNS_FOR) || json.has(RUNS_AS))) {
+            ContentLog.LOGGER.error("{}: runsFor and runsAs need a valid runs, ignoring the entry", owner);
+            return null;
+        }
         boolean cancel = json.has("cancel") && Json.getBoolean(json, "cancel", false);
         if (cancel && !cancellable(kind)) {
             ContentLog.LOGGER.error("{}: the {} event cannot be cancelled, ignoring the cancel key", owner, kind);
@@ -329,8 +413,18 @@ public final class ScriptEventDef {
             ContentLog.LOGGER.error("{}: needs runs, cancel or a script, ignoring it", owner);
             return null;
         }
-        if (runs != null && runs.needsPlayer() && NO_PLAYER_KINDS.contains(kind)) {
-            ContentLog.LOGGER.error("{}: runs needs a player and the {} event has none, ignoring the entry", owner, kind);
+        if (runs != null && NO_PLAYER_KINDS.contains(kind) && (Audiences.TEAM.equals(runs.audience()) || runs.needsPlayer() && Audiences.PLAYER.equals(runs.audience()))) {
+            ContentLog.LOGGER.error("{}: runs needs the event's player and the {} event has none, so use runsFor everyone, dimension or claim; ignoring the entry", owner, kind);
+            return null;
+        }
+        if (json.has(ModEventPriority.KEY) && (!MOD_EVENT.equals(kind) || json.has("hook"))) {
+            ContentLog.LOGGER.error("{}: priority is only read for a mod_event with a class, ignoring the entry", owner);
+            return null;
+        }
+        EventPriority priority = ModEventPriority.read(owner, json);
+        if (priority == null) { return null; }
+        if (json.has("hook") && json.has("filter") && Json.object(json, "filter").has(EventFilter.BLOCK)) {
+            ContentLog.LOGGER.error("{}: a mod_event hook call carries no block, so its filter cannot name one, ignoring the entry", owner);
             return null;
         }
         if (json.has("hook") && !MOD_EVENT.equals(kind)) {
@@ -348,11 +442,35 @@ public final class ScriptEventDef {
         ScriptHookDef hook = json.has("hook") ? ScriptHookDef.read(owner, Json.object(json, "hook")) : null;
         if (json.has("hook") && hook == null) { return null; }
         CardWhen when = json.has("when") ? CardParser.when(Json.object(json, "when"), owner, KIND) : null;
+        if (when != null && NO_PLAYER_KINDS.contains(kind) && when.needsPlayer()) {
+            ContentLog.LOGGER.error("{}: the {} event has no player, so its when cannot use advancement, gameMode, portway, network, gate, holds, worn or standing, ignoring the entry", owner, kind);
+            return null;
+        }
+        boolean denyCancels = json.has("denyCancels") && Json.getBoolean(json, "denyCancels", false);
+        if (denyCancels && (!cancellable(kind) || when == null)) {
+            ContentLog.LOGGER.error("{}: denyCancels needs a when and a kind that can be cancelled, and {} is not, ignoring denyCancels", owner, kind);
+            denyCancels = false;
+        }
+        Float saveHealth = Json.floatOrNull(json, "saveHealth");
+        if (saveHealth != null && (!ENTITY_DEATH.equals(kind) || !cancel && !denyCancels || saveHealth <= 0.0F)) {
+            ContentLog.LOGGER.error("{}: saveHealth is a positive number read only for an entity_death that cancels, ignoring saveHealth", owner);
+            saveHealth = null;
+        }
         String deny = json.has("deny") ? Json.text(json, "deny", "") : null;
         String className = MOD_EVENT.equals(kind) ? Json.text(json, "class", "").trim() : null;
         String busName = MOD_EVENT.equals(kind) ? Json.text(json, "bus", "forge") : null;
         boolean subclasses = MOD_EVENT.equals(kind) && Json.getBoolean(json, "subclasses", false);
-        return new ScriptEventDef(owner, kind, every, filter, script, className, busName, subclasses, hook, when, runs, cancel, deny, accepts);
+        return new ScriptEventDef(owner, kind, every, filter, script, className, busName, subclasses, hook, when, runs, cancel, deny, denyCancels, saveHealth, priority, accepts);
+    }
+
+    @Nullable private static RunTarget reaching(ResourceLocation owner, JsonObject json, RunTarget runs) {
+        String audience = Json.getLowerString(json, RUNS_FOR, Audiences.PLAYER);
+        String as = Json.getLowerString(json, RUNS_AS, Audiences.PLAYER);
+        if (!Audiences.ALL.contains(audience) || !Audiences.PLAYER.equals(as) && !ENTITY.equals(as)) {
+            ContentLog.LOGGER.error("{}: runsFor must be one of {} and runsAs player or entity, ignoring the entry", owner, Audiences.ALL);
+            return null;
+        }
+        return runs.reaching(audience, ENTITY.equals(as));
     }
 
     private static boolean namespaced(String kind) { return kind.indexOf(':', PACK_PREFIX.length()) > 0; }

@@ -1605,6 +1605,12 @@ The same keys written out as plain JSON, each with its default:
 
 `logBlockedOres`, `logBlockedBiomes`, `logBlockedRecipes` and `logBlockReplacements` each log the first time something is turned away, so you can see what a blocking rule actually caught rather than guessing from what is missing. They are the first thing to turn on when a rule seems to be doing nothing, or too much.
 
+Operators are told in chat when a pack logs errors. The mod config can have them told about warnings as well:
+
+| Option            | Category | Default | What it does                                                                                                                                                     |
+| ----------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tellOpsWarnings` | `packs`  | `false` | `true`: operators are also told, once, which packs logged warnings, when they join or as soon as the warning is logged. `false`: they are told about errors only |
+
 ### Recipes
 
 *what each group does*
@@ -1636,6 +1642,20 @@ The same keys written out as plain JSON, each with its default:
 | `recipeMatch`         | `recipe`, `output` or `both` | `recipe`    | Where the mod id is read from when crafting recipes are blocked: the recipe's own name, the item it makes, or either, which blocks when either matches and spares when either is whitelisted                                                                                                                                                       |
 
 `blockRecipes` and `blockFurnaceRecipes` remove everything except the mods in their whitelists. Both whitelists hold only `minecraft` by default, so vanilla recipes stay and every other mod's go; list your own pack's namespace to keep its recipes. CraftTweaker and GroovyScript additions always survive, whatever the whitelist says. The whitelists are `recipeWhitelist` and `furnaceWhitelist`; `blockedRecipeMods` and `blockedFurnaceMods` go the other way and remove a named mod's recipes whatever the whitelist says. `recipeMatch` decides where the mod id is read from when crafting recipes are blocked: `recipe`, the default, uses the recipe's own name, `output` uses the item it makes, and `both` blocks when either matches and spares when either is whitelisted.
+
+#### Reloading recipes
+
+*what each group does*
+
+Recipes are normally read once, at startup. One setting in the mod config lets `/rdplserver reload` run them again:
+
+| Option    | Category | Default | What it does                                                                                                                                                                                             |
+| --------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recipes` | `reload` | `false` | `true`: `/rdplserver reload` also reruns crafting recipe, furnace and ore dictionary changes. Recipes another mod or script added are not touched. `false`: a restart is needed for any of these changes |
+
+A file that replaces a whole recipe still needs a restart, and the log names it. Players should relog to see changed recipes in the recipe book and JEI.
+
+A few other things also wait for a restart: an entity type with a `kind`, and a block or item definition with a `container`. The log names each one that was added, changed or removed. Generators run again right after the packs are scanned, and players on a server who have the mod refresh their own side by themselves. With `vanillaClients` on, they do not.
 
 ---
 

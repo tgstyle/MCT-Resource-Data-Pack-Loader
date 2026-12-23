@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.entities.spawning.GatedSpawnEntry;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnEntryDef;
+import mctmods.resourcedatapackloader.common.tabs.ContentTabs;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomeControl;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Registries;
@@ -79,7 +80,10 @@ public final class ContentEntityTypes {
         builder.entity(made$class).id(key, network++)
                 .name(key.getNamespace() + "." + key.getPath())
                 .tracker(def.trackingRange, def.trackingFrequency, def.trackVelocity);
-        if (def.egg) { builder.egg(eggColor(def, true), eggColor(def, false)); }
+        if (def.egg) {
+            builder.egg(eggColor(def, true), eggColor(def, false));
+            ContentTabs.declareEgg(key);
+        }
         registry.register(builder.build());
         ContentEntities.BY_CLASS.put(made$class, def);
         addSpawns(made$class, def);

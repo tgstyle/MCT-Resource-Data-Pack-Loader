@@ -19,15 +19,24 @@ public final class TransferRecipe extends IForgeRegistryEntry.Impl<IRecipe> impl
     TransferRecipe(IRecipe inner, List<RecipeTransfer.Transfer> transfers) {
         this.inner = inner;
         this.transfers = transfers;
+        RecipeSwaps.simple(inner, false);
     }
 
     public IRecipe bare() { return inner; }
 
     void rule(List<CraftRule> added) { rules.addAll(added); }
 
+    void clearRules() { rules.clear(); }
+
     List<CraftRule> rules() { return rules; }
 
-    @Override public boolean matches(@Nonnull InventoryCrafting inv, @Nonnull World world) { return inner.matches(inv, world); }
+    @Override public boolean matches(@Nonnull InventoryCrafting inv, @Nonnull World world) {
+        if (!inner.matches(inv, world)) { return false; }
+        for (CraftRule rule : rules) {
+            if (!rule.accepts(inv)) { return false; }
+        }
+        return true;
+    }
 
     @Override @Nonnull public ItemStack getCraftingResult(@Nonnull InventoryCrafting inv) {
         ItemStack result = inner.getCraftingResult(inv);
@@ -40,7 +49,10 @@ public final class TransferRecipe extends IForgeRegistryEntry.Impl<IRecipe> impl
 
     @Override @Nonnull public ItemStack getRecipeOutput() { return inner.getRecipeOutput(); }
 
-    @Override @Nonnull public NonNullList<ItemStack> getRemainingItems(@Nonnull InventoryCrafting inv) { return inner.getRemainingItems(inv); }
+    @Override @Nonnull public NonNullList<ItemStack> getRemainingItems(@Nonnull InventoryCrafting inv) {
+        for (CraftRule rule : rules) { rule.take(inv); }
+        return inner.getRemainingItems(inv);
+    }
 
     @Override @Nonnull public NonNullList<Ingredient> getIngredients() { return inner.getIngredients(); }
 

@@ -17,6 +17,7 @@ import mctmods.resourcedatapackloader.core.MCTMixin;
     @net.minecraftforge.common.config.Config.Comment("Limits a pack cannot change: how far pregeneration may reach, and how many region files a rubic world holds open") public static Chunks chunks = new Chunks();
     @net.minecraftforge.common.config.Config.Comment("The permission level of the commands scripts run") public static Commands commands = new Commands();
     @net.minecraftforge.common.config.Config.Comment("How scripts are limited and logged") public static Scripts scripts = new Scripts();
+    @net.minecraftforge.common.config.Config.Comment("True makes /rdplserver reload re-run crafting recipe, furnace and ore dictionary edits by unfreezing the recipe registry for the reload; recipes another mod or script added are not touched. Clients on a server relog to see changed recipes in the recipe book and JEI [Default=false]") public static Reload reload = new Reload();
 
     public static boolean registersToClients() { return content.load && !content.vanillaClients; }
 
@@ -49,6 +50,7 @@ import mctmods.resourcedatapackloader.core.MCTMixin;
         @net.minecraftforge.common.config.Config.Comment("True warns when a file only matches because the filesystem is case-insensitive. Such packs break on Linux; false gives no warning [Default=true]") public boolean warnOnCaseMismatch = true;
         @net.minecraftforge.common.config.Config.Comment("True logs every pack found and how many files of each type it provides; false logs none [Default=false]") public boolean logContents = false;
         @net.minecraftforge.common.config.Config.Comment("True logs a stack trace the first time a file with a '#' in its name is requested, naming whatever asked for it; false logs none [Default=false]") public boolean traceUnresolvedVariables = false;
+        @net.minecraftforge.common.config.Config.Comment("True also tells ops in game about a pack's warnings, the way errors already are; false tells them errors only [Default=false]") public boolean tellOpsWarnings = false;
     }
 
     public static class Content {
@@ -56,7 +58,7 @@ import mctmods.resourcedatapackloader.core.MCTMixin;
         @net.minecraftforge.common.config.Config.Comment("True registers the blocks and items described by blocks/*.json and items/*.json in packs; false leaves worlds containing them with missing blocks. Requires a restart [Default=true]") @net.minecraftforge.common.config.Config.RequiresMcRestart public boolean load = true;
         @net.minecraftforge.common.config.Config.Comment("True applies hardness/*.json files, which give a group of blocks a mining time and blast resistance multiplier, rolled per block position; false ignores them [Default=true]") public boolean hardness = true;
         @net.minecraftforge.common.config.Config.Comment("True applies overrides/<namespace>/<name>.json files, which change properties of blocks, items and potion types that already exist, vanilla or modded; false ignores them [Default=true]") public boolean overrides = true;
-        @net.minecraftforge.common.config.Config.Comment("Pack folders to ignore, one per line, for the folders that have no switch of their own: carries, caveregions, command_guards, commands, dice, diets, dungeons, dungeonthemes, exposures, flower_spreads, gamerules, games, harvests, hearts, hurt_rules, leaf_decay, orders, paired_doors, portalframes, raids, ranks, recipe_locks, schedules, scripts, sleeping, spawn_locks, spawn_swaps, tabs, teams, tree_growth, zones. Files in a listed folder are not read; a name that is not one of these is reported at startup and does nothing. Empty reads every folder [Default={}]") public String[] foldersOff = {};
+        @net.minecraftforge.common.config.Config.Comment("Pack folders to ignore, one per line, for the folders that have no switch of their own: blastplaster, burn_conversions, carries, caveregions, citymaps, columns, command_guards, commands, dice, diets, dispenser_behaviors, dungeons, dungeonthemes, explosion_conversions, exposures, flower_spreads, for_each, gamerules, games, grass_seeds, harvests, hearts, hurt_rules, infusion_types, item_in_fluid, leaf_decay, machine_recipes, orders, packlist, paired_doors, pathintersects, piston_conversions, portalframes, raids, ranks, recipe_bridges, recipe_locks, schedules, scoring, scripts, sleeping, spawn_locks, spawn_swaps, starting_items, structuremaps, tabs, teams, tinker_materials, tree_growth, veins, zones. Files in a listed folder are not read; a name that is not one of these is reported at startup and does nothing. Empty reads every folder [Default={}]") public String[] foldersOff = {};
         @net.minecraftforge.common.config.Config.Comment("True registers the sound events named by sounds/*.json, so packs can ship their own audio; false registers none [Default=true]") public boolean sounds = true;
         @net.minecraftforge.common.config.Config.Comment("True applies fuels/*.json files, which give items a furnace burn time; false ignores them [Default=true]") public boolean fuels = true;
         @net.minecraftforge.common.config.Config.Comment("True applies breeding/*.json files, which add foods animals breed on; false ignores them [Default=true]") public boolean breeding = true;
@@ -93,6 +95,10 @@ import mctmods.resourcedatapackloader.core.MCTMixin;
         @net.minecraftforge.common.config.Config.Comment("True stops this mod from replacing or adding recipes; false lets it. Only needed if another coremod conflicts over recipe loading [Default=false]") public boolean disableOverrides = false;
         @net.minecraftforge.common.config.Config.Comment("True skips recipes that use an item which is not registered, instead of letting them fail. The count is logged once; false lets them fail [Default=true]") public boolean skipMissingItems = true;
         @net.minecraftforge.common.config.Config.Comment("True lets advancements load when they refer to a recipe that no longer exists. The advancement works but never unlocks that recipe; false does not let them load [Default=true]") public boolean tolerateMissingInAdvancements = true;
+    }
+
+    public static class Reload {
+        public boolean recipes = false;
     }
 
     public static class Data {
@@ -139,6 +145,7 @@ import mctmods.resourcedatapackloader.core.MCTMixin;
         @net.minecraftforge.common.config.Config.Comment("How many milliseconds all scripts together may use in one server tick; a script that would start after that is skipped until the next tick. 0 never limits [Default=0]") @net.minecraftforge.common.config.Config.RangeInt(min = 0) public int tickBudgetMs = 0;
         @net.minecraftforge.common.config.Config.Comment("How many scheduled functions one script may have waiting at once; more are dropped. 0 never limits [Default=0]") @net.minecraftforge.common.config.Config.RangeInt(min = 0) public int maxScheduledPerScript = 0;
         @net.minecraftforge.common.config.Config.Comment("True makes the script calls placeStructure, summon, capability and scanAt at a position refuse a position inside a claim its player may not build in; false lets them ignore claims [Default=false]") public boolean respectClaims = false;
+        @net.minecraftforge.common.config.Config.Comment("True makes a mod_event or hook entry that cancels stop the entries after it, as every other script event does; false runs them all and cancels when any entry cancelled [Default=true]") public boolean stopOnCancel = true;
     }
 
     public static class Tweaks {

@@ -9,6 +9,7 @@ import java.util.Map;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -33,6 +34,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     Iterable<BedrockBone3d> bones() { return bones.values(); }
 
     @Nullable BedrockBone3d bone(String name) { return bones.get(name); }
+
+    @Nullable public ModelRenderer attachment(String name) { return name.isEmpty() ? null : bones.get(name); }
 
     Map<String, BedrockAnimation> states() { return states; }
 

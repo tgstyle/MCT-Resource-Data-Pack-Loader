@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.worlds.PathInterse
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserWorlds;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.SeededRandom;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -30,7 +31,7 @@ public class ContentPathIntersects {
             JsonObject json = Json.GSON.fromJson(contents, JsonObject.class);
             if (json != null) { Json.unknownKeys(json, "the top level", INTERSECT_KEYS); }
             PathIntersectDef def = ContentParserWorlds.pathIntersect(key, contents);
-            if (def != null) { DEFS.put(key.toString(), def); }
+            if (def != null) { LastWins.put(DEFS, "Path intersect design", key.toString(), def); }
         });
         if (!DEFS.isEmpty()) { ContentLog.LOGGER.debug("Loaded {} path intersect design(s): {}", DEFS.size(), DEFS.keySet()); }
     }

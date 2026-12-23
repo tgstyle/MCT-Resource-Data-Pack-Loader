@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockWeight
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.ShapeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.FollowDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
+import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeFilter;
 import mctmods.resourcedatapackloader.common.util.worldgen.Biomes;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
@@ -125,7 +126,7 @@ public final class WorldgenDef {
 
     public String getToken() { return token; }
 
-    public void resolve(List<IBlockState> states, List<Integer> weights, Set<Block> targets, Set<IBlockState> exact, Set<Block> nearby, Set<IBlockState> nearbyExact, Set<Block> surface, @Nullable IBlockState outline, @Nullable IBlockState fill) {
+    public void resolve(List<IBlockState> states, List<Integer> weights, Set<Block> targets, Set<IBlockState> exact, Set<Block> nearby, Set<IBlockState> nearbyExact, BlockGroup surface, @Nullable IBlockState outline, @Nullable IBlockState fill) {
         this.figure = states.isEmpty() ? null : build(new ContentPlacer(states, weights, targets, exact, nearby, nearbyExact), surface, outline, fill);
         this.biomeSet = new HashSet<>();
         for (String name : biomes) {
@@ -155,7 +156,7 @@ public final class WorldgenDef {
 
     @Nullable public IContentShape getShape() { return figure; }
 
-    private IContentShape build(ContentPlacer placer, Set<Block> surface, @Nullable IBlockState outline, @Nullable IBlockState fill) {
+    private IContentShape build(ContentPlacer placer, BlockGroup surface, @Nullable IBlockState outline, @Nullable IBlockState fill) {
         if (ShapeDef.PLATE.equals(shape.type)) { return new ContentPlate(placer, shape); }
         if (ShapeDef.GEODE.equals(shape.type) && outline != null) { return new ContentGeode(placer, shape, outline, fill, registryName); }
         if (ShapeDef.SPRING.equals(shape.type)) { return new ContentSpring(placer); }

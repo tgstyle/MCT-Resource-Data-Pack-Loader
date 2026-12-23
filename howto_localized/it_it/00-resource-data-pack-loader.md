@@ -47,6 +47,8 @@ Quindici esempi funzionanti. Trascinane uno qualsiasi direttamente in `rdploader
 - [Blocchi](03-blocks-and-items-1.md#blocchi)
 - [Piante alte](03-blocks-and-items-1.md#piante-alte)
 - [Contenitori](03-blocks-and-items-1.md#contenitori)
+- [Campane](03-blocks-and-items-1.md#campane)
+- [Passaggi](03-blocks-and-items-1.md#passaggi)
 - [Modelli, blockstate e texture](03-blocks-and-items-1.md#modelli-blockstate-e-texture)
 - [Blockstate per tipo](03-blocks-and-items-1.md#blockstate-per-tipo)
 - [Far sì che vanilla gestisca correttamente il tuo blocco](03-blocks-and-items-1.md#far-sì-che-vanilla-gestisca-correttamente-il-tuo-blocco)
@@ -57,6 +59,7 @@ Quindici esempi funzionanti. Trascinane uno qualsiasi direttamente in `rdploader
 - [Materiali, schede, suoni, dizionario dei minerali](03-blocks-and-items-2.md#materiali-schede-suoni-dizionario-dei-minerali)
 - [Override delle proprietà](03-blocks-and-items-2.md#override-delle-proprietà)
 - [Gruppi di durezza](03-blocks-and-items-2.md#gruppi-di-durezza)
+- [Semi dell'erba](03-blocks-and-items-2.md#semi-dellerba)
 
 **Crafting, bottino e scambi**
 - [Blocchi e oggetti disattivati](04-crafting-loot-and-trade.md#blocchi-e-oggetti-disattivati)
@@ -65,6 +68,7 @@ Quindici esempi funzionanti. Trascinane uno qualsiasi direttamente in `rdploader
 - [Ricette e combustibili della fornace](04-crafting-loot-and-trade.md#ricette-e-combustibili-della-fornace)
 - [Eliminazioni di ricette](04-crafting-loot-and-trade.md#eliminazioni-di-ricette)
 - [Scambi di ricette](04-crafting-loot-and-trade.md#scambi-di-ricette)
+- [Ricette delle macchine](04-crafting-loot-and-trade.md#ricette-delle-macchine)
 - [Blocchi delle ricette](04-crafting-loot-and-trade.md#blocchi-delle-ricette)
 - [Regole di creazione](04-crafting-loot-and-trade.md#regole-di-creazione)
 - [Generatori](04-crafting-loot-and-trade.md#generatori)
@@ -82,12 +86,18 @@ Quindici esempi funzionanti. Trascinane uno qualsiasi direttamente in `rdploader
 - [Estrazione di filoni](04-crafting-loot-and-trade.md#estrazione-di-filoni)
 - [Colonne che cadono](04-crafting-loot-and-trade.md#colonne-che-cadono)
 - [Decadimento delle foglie](04-crafting-loot-and-trade.md#decadimento-delle-foglie)
+- [Regole di crescita degli alberi](04-crafting-loot-and-trade.md#regole-di-crescita-degli-alberi)
 - [Diffusione dei fiori](04-crafting-loot-and-trade.md#diffusione-dei-fiori)
 - [Trasporto](04-crafting-loot-and-trade.md#trasporto)
 - [Porte accoppiate](04-crafting-loot-and-trade.md#porte-accoppiate)
+- [Comportamenti dei distributori](04-crafting-loot-and-trade.md#comportamenti-dei-distributori)
+- [Conversioni dei pistoni](04-crafting-loot-and-trade.md#conversioni-dei-pistoni)
+- [Conversioni di oggetti nel mondo](04-crafting-loot-and-trade.md#conversioni-di-oggetti-nel-mondo)
+- [Conversioni delle esplosioni](04-crafting-loot-and-trade.md#conversioni-delle-esplosioni)
 - [Iniezioni di loot](04-crafting-loot-and-trade.md#iniezioni-di-loot)
 - [Rimozioni di loot](04-crafting-loot-and-trade.md#rimozioni-di-loot)
 - [Nomi delle loot table moderne](04-crafting-loot-and-trade.md#nomi-delle-loot-table-moderne)
+- [Drop dei mob](04-crafting-loot-and-trade.md#drop-dei-mob)
 - [Bottino dei giocatori](04-crafting-loot-and-trade.md#bottino-dei-giocatori)
 - [Oggetti legati all'anima](04-crafting-loot-and-trade.md#oggetti-legati-allanima)
 - [Varietà del cibo](04-crafting-loot-and-trade.md#varietà-del-cibo)
@@ -95,6 +105,8 @@ Quindici esempi funzionanti. Trascinane uno qualsiasi direttamente in `rdploader
 
 **Creature e pericoli**
 - [Varianti delle entità](05-creatures-and-hazards-1.md#varianti-delle-entità)
+- [Modificare un mob esistente](05-creatures-and-hazards-1.md#modificare-un-mob-esistente)
+- [Tipi di entità](05-creatures-and-hazards-1.md#tipi-di-entità)
 - [Ranghi dei mob](05-creatures-and-hazards-1.md#ranghi-dei-mob)
 - [Ricompense di salute massima](05-creatures-and-hazards-1.md#ricompense-di-salute-massima)
 - [Ordini di lavoro](05-creatures-and-hazards-2.md#ordini-di-lavoro)
@@ -132,6 +144,7 @@ Quindici esempi funzionanti. Trascinane uno qualsiasi direttamente in `rdploader
 - [Carte](08-game-modes.md#carte)
 - [Dialoghi](08-game-modes.md#dialoghi)
 - [Dadi e mazzi](08-game-modes.md#dadi-e-mazzi)
+- [Giochi da tavolo](08-game-modes.md#giochi-da-tavolo)
 
 **Controllo**
 - [Scripting](09-control-1.md#scripting)
@@ -147,9 +160,12 @@ Quindici esempi funzionanti. Trascinane uno qualsiasi direttamente in `rdploader
 - [Mod per le tombe](10-other-mods.md#mod-per-le-tombe)
 - [Materiali di Tinkers' Construct](10-other-mods.md#materiali-di-tinkers-construct)
 - [Tipi di infusione di Mekanism](10-other-mods.md#tipi-di-infusione-di-mekanism)
+- [File di visualizzazione JEI](10-other-mods.md#file-di-visualizzazione-jei)
 
 **Riferimento**
 - [Elenchi di valori](11-reference.md#elenchi-di-valori)
+- [Chiavi di tasti, HUD ed eventi client](11-reference.md#chiavi-di-tasti-hud-ed-eventi-client)
+- [Ponti di ricette](11-reference.md#ponti-di-ricette)
 - [Elenco delle cartelle](11-reference.md#elenco-delle-cartelle)
 - [Comandi](11-reference.md#comandi)
 - [Da sapere](11-reference.md#da-sapere)

@@ -1605,6 +1605,12 @@ Las mismas claves escritas como JSON normal, cada una con su valor por defecto:
 
 `logBlockedOres`, `logBlockedBiomes`, `logBlockedRecipes` y `logBlockReplacements` registran cada uno la primera vez que se rechaza algo, de modo que puedes ver lo que una regla de bloqueo realmente atrapó en lugar de adivinarlo por lo que falta. Son lo primero que hay que activar cuando una regla parece no hacer nada, o hacer demasiado.
 
+Se avisa a los operadores en el chat cuando un pack registra errores. La configuración del mod puede hacer que también se les avise de las advertencias:
+
+| Opción            | Categoría | Por defecto | Qué hace                                                                                                                                                                             |
+| ----------------- | --------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tellOpsWarnings` | `packs`   | `false`     | `true`: también se avisa una vez a los operadores de qué packs registraron advertencias, al entrar o en cuanto se registra la advertencia. `false`: solo se les avisa de los errores |
+
 ### Recetas
 
 *qué hace cada grupo*
@@ -1636,6 +1642,20 @@ Las mismas claves escritas como JSON normal, cada una con su valor por defecto:
 | `recipeMatch`         | `recipe`, `output` o `both` | `recipe`    | De dónde se lee el id del mod cuando se bloquean recetas de fabricación: el nombre de la propia receta, el ítem que fabrica, o cualquiera de los dos, que bloquea cuando coincide cualquiera y exime cuando cualquiera está en la lista blanca                                                                                                                                                                                       |
 
 `blockRecipes` y `blockFurnaceRecipes` eliminan todo salvo los mods de sus listas blancas. Ambas listas blancas solo contienen `minecraft` por defecto, así que las recetas de vanilla se quedan y las de cualquier otro mod se van; lista el espacio de nombres de tu propio pack para conservar sus recetas. Las adiciones de CraftTweaker y GroovyScript sobreviven siempre, diga lo que diga la lista blanca. Las listas blancas son `recipeWhitelist` y `furnaceWhitelist`; `blockedRecipeMods` y `blockedFurnaceMods` van en sentido contrario y eliminan las recetas de un mod nombrado diga lo que diga la lista blanca. `recipeMatch` decide de dónde se lee el id del mod cuando se bloquean recetas de fabricación: `recipe`, el valor por defecto, usa el nombre de la propia receta, `output` usa el ítem que fabrica, y `both` bloquea cuando coincide cualquiera y exime cuando cualquiera está en la lista blanca.
+
+#### Recargar recetas
+
+*qué hace cada grupo*
+
+Las recetas se leen normalmente una vez, al inicio. Un ajuste de la configuración del mod permite que `/rdplserver reload` las vuelva a ejecutar:
+
+| Opción    | Categoría | Por defecto | Qué hace                                                                                                                                                                                                                                                     |
+| --------- | --------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `recipes` | `reload`  | `false`     | `true`: `/rdplserver reload` también vuelve a ejecutar los cambios de recetas de fabricación, de horno y de diccionario de minerales. Las recetas que añadió otro mod o script no se tocan. `false`: hace falta un reinicio para cualquiera de estos cambios |
+
+Un archivo que reemplaza una receta completa sigue necesitando un reinicio, y el log lo nombra. Los jugadores deben volver a entrar para ver las recetas cambiadas en el libro de recetas y en JEI.
+
+Algunas otras cosas también esperan a un reinicio: un tipo de entidad con un `kind`, y una definición de bloque u objeto con un `container`. El log nombra cada una que se añadió, cambió o quitó. Los generadores se vuelven a ejecutar justo después de escanear los packs, y los jugadores de un servidor que tienen el mod actualizan su propio lado por sí mismos. Con `vanillaClients` activado, no lo hacen.
 
 ---
 

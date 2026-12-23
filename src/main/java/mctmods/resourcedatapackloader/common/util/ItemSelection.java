@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.util;
 
+import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
 import mctmods.resourcedatapackloader.common.tabs.ContentTabs;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -44,6 +45,8 @@ public final class ItemSelection {
     private final Set<Item> items = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Map<Item, Set<Integer>> metas = new IdentityHashMap<>();
     private final Set<Block> blocks = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final List<ItemSelection> placedFiles = new ArrayList<>();
+    private boolean withPlacedForm;
 
     public ItemSelection(String kind, String verb) {
         this.kind = kind;
@@ -61,17 +64,32 @@ public final class ItemSelection {
         items.clear();
         metas.clear();
         blocks.clear();
+        placedFiles.clear();
     }
 
     public void read(JsonObject json, ResourceLocation key) {
+        if (Json.getBoolean(json, "withPlacedForm", false)) {
+            ItemSelection file = new ItemSelection(kind, verb);
+            file.withPlacedForm = true;
+            file.readOwn(json, key);
+            placedFiles.add(file);
+            return;
+        }
+        readOwn(json, key);
+    }
+
+    private void readOwn(JsonObject json, ResourceLocation key) {
         readNames(Json.strings(json, "names"), key);
         for (String namespace : Json.strings(json, "namespaces")) { prefixes.add(Settings.lower(namespace) + ":"); }
         oreNames.addAll(Json.strings(json, "oreDict"));
         for (String fluid : Json.strings(json, "fluids")) { fluidNames.add(Settings.lower(fluid)); }
     }
 
-    public static ItemSelection fromText(String kind, ResourceLocation key, Iterable<String> texts) {
+    public static ItemSelection fromText(String kind, ResourceLocation key, Iterable<String> texts) { return fromText(kind, key, texts, false); }
+
+    public static ItemSelection fromText(String kind, ResourceLocation key, Iterable<String> texts, boolean withPlacedForm) {
         ItemSelection selection = new ItemSelection(kind, "matches");
+        selection.withPlacedForm = withPlacedForm;
         List<String> raw = new ArrayList<>();
         for (String text : texts) {
             String ore = oreName(text);
@@ -106,11 +124,16 @@ public final class ItemSelection {
 
     public static boolean isPrefixName(String name) { return Settings.lower(name).endsWith("*") && Settings.lower(name).split(":").length == 2; }
 
-    public boolean unnamed() { return names.isEmpty() && tabs.isEmpty() && prefixes.isEmpty() && namedMetas.isEmpty() && oreNames.isEmpty() && fluidNames.isEmpty(); }
+    public boolean unnamed() { return placedFiles.isEmpty() && names.isEmpty() && tabs.isEmpty() && prefixes.isEmpty() && namedMetas.isEmpty() && oreNames.isEmpty() && fluidNames.isEmpty(); }
 
     public boolean any() { return !items.isEmpty() || !metas.isEmpty() || !blocks.isEmpty() || !fluids.isEmpty(); }
 
-    public Set<String> oreNames() { return Collections.unmodifiableSet(oreNames); }
+    public Set<String> oreNames() {
+        if (placedFiles.isEmpty()) { return Collections.unmodifiableSet(oreNames); }
+        Set<String> all = new LinkedHashSet<>(oreNames);
+        for (ItemSelection file : placedFiles) { all.addAll(file.oreNames); }
+        return all;
+    }
 
     public int itemCount() { return items.size(); }
 
@@ -171,6 +194,7 @@ public final class ItemSelection {
                 else { metas.computeIfAbsent(stack.getItem(), k -> new LinkedHashSet<>()).add(stack.getMetadata()); }
             }
         }
+        if (withPlacedForm) { addPlacedForms(); }
         metas.keySet().removeAll(items);
         for (String fluid : fluidNames) {
             if (FluidRegistry.isFluidRegistered(fluid)) { fluids.add(fluid); }
@@ -188,9 +212,34 @@ public final class ItemSelection {
         for (String name : namedMetas.keySet()) {
             if (!found.contains(name)) { ContentLog.LOGGER.error("{} name {} is no registered item, so it {} nothing", kind, name, verb); }
         }
+        for (ItemSelection file : placedFiles) { merge(file); }
+    }
+
+    private void merge(ItemSelection file) {
+        file.resolve();
+        items.addAll(file.items);
+        blocks.addAll(file.blocks);
+        fluids.addAll(file.fluids);
+        for (Map.Entry<Item, Set<Integer>> entry : file.metas.entrySet()) { metas.computeIfAbsent(entry.getKey(), k -> new LinkedHashSet<>()).addAll(entry.getValue()); }
+        metas.keySet().removeAll(items);
+    }
+
+    private void addPlacedForms() {
+        for (Item item : new ArrayList<>(items)) {
+            Item placed = ContainerLinks.placedItem(item);
+            if (placed != Items.AIR) { item(placed); }
+        }
+        for (Map.Entry<Item, Set<Integer>> entry : new ArrayList<>(metas.entrySet())) {
+            Item placed = ContainerLinks.placedItem(entry.getKey());
+            if (placed != Items.AIR) { metas.computeIfAbsent(placed, k -> new LinkedHashSet<>()).addAll(entry.getValue()); }
+        }
     }
 
     private void name(ResourceLocation key, String name) {
+        if ("*".equals(name)) {
+            prefixes.add("");
+            return;
+        }
         String[] parts = name.split(":");
         if (parts.length == 3) {
             String id = parts[0] + ":" + parts[1];

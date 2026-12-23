@@ -10,13 +10,19 @@ import javax.annotation.Nullable;
 public final class PackMarks {
     private static final ThreadLocal<String> CURRENT = new ThreadLocal<>();
     private static final Set<String> MARKED = new LinkedHashSet<>();
+    private static final Set<String> WARNED = new LinkedHashSet<>();
 
     private static int generation;
 
     private PackMarks() {}
 
+    public static synchronized void markWarned(String pack) { WARNED.add(pack); }
+
+    public static synchronized List<String> warned() { return new ArrayList<>(WARNED); }
+
     public static synchronized void reset() {
         MARKED.clear();
+        WARNED.clear();
         generation++;
     }
 

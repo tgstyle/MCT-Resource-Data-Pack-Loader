@@ -106,6 +106,8 @@ import mctmods.resourcedatapackloader.common.loot.LootTableNames;
 import mctmods.resourcedatapackloader.common.loot.MobDrops;
 import mctmods.resourcedatapackloader.common.loot.PlayerLoot;
 import mctmods.resourcedatapackloader.common.loot.StandingCondition;
+import mctmods.resourcedatapackloader.common.loot.ScriptCondition;
+import mctmods.resourcedatapackloader.common.loot.ScriptFunction;
 import mctmods.resourcedatapackloader.common.loot.WhereCondition;
 import mctmods.resourcedatapackloader.common.loot.compat.LootCompat;
 import mctmods.resourcedatapackloader.common.soulbound.SoulboundDeath;
@@ -123,6 +125,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.LangGates;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentServer;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.pack.loading.RestartWatch;
 import mctmods.resourcedatapackloader.common.portals.ContentPortalFrames;
 import mctmods.resourcedatapackloader.common.portals.ContentPortals;
 import mctmods.resourcedatapackloader.common.potions.BrewingRecipes;
@@ -138,6 +141,7 @@ import mctmods.resourcedatapackloader.common.recipes.FurnaceBlocking;
 import mctmods.resourcedatapackloader.common.recipes.FurnaceRecipes;
 import mctmods.resourcedatapackloader.common.recipes.FurnaceSwaps;
 import mctmods.resourcedatapackloader.common.recipes.RecipeDisabled;
+import mctmods.resourcedatapackloader.common.recipes.RecipeLate;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 import mctmods.resourcedatapackloader.common.recipes.RecipeRemovals;
 import mctmods.resourcedatapackloader.common.recipes.RecipeSwaps;
@@ -291,10 +295,12 @@ public class ModSetup {
         LootFunctionManager.registerFunction(new KilledName.Serializer());
         LootConditionManager.registerCondition(new StandingCondition.Serializer());
         LootConditionManager.registerCondition(new WhereCondition.Serializer());
+        LootConditionManager.registerCondition(new ScriptCondition.Serializer());
+        LootFunctionManager.registerFunction(new ScriptFunction.Serializer());
         LootCompat.register();
         LootTableList.register(ContentPierCargo.LOOT_TABLE);
         RegistryRemaps.reload();
-        FurnaceRecipes.reload();
+        FurnaceRecipes.reload(false);
         registerWhen(ContentFuels::load, ContentFuels.class);
         registerWhen(ContentBreeding::load, ContentBreeding.class);
         StructureSetup.villagePieces();
@@ -411,6 +417,7 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.register(ContentSleep.class);
         CardRules.load();
         CraftRules.checkCards();
+        RecipeLocks.checkCards();
         ContentDialogs.load();
         ScriptEvents.checkRuns();
         MinecraftForge.EVENT_BUS.register(DialogEvents.class);
@@ -475,16 +482,20 @@ public class ModSetup {
         registerWhen(ContentTradeGate::active, ContentTradeGate.class);
         ContentOreDict.copyMatching();
         if (SideUtils.isClient()) { Generators.assets(); }
+        if (!SideUtils.isClient()) { Generators.validateAssets(); }
         ContentItemLocks.load();
         RecipeSwaps.apply();
         RecipeBridges.load();
         RecipeBridges.apply();
         RecipeRemovals.applyLate();
+        RecipeLate.apply();
         RecipeDisabled.apply();
         if (ContentDisabled.any()) { GameRegistry.registerWorldGenerator(new ContentDisabledEvents.Populated(), 100); }
         ContentHardness.reportDisabled();
         FurnaceBlocking.apply();
         FurnaceSwaps.apply();
+        BrewingRecipes.swapSelected();
+        ContentAnvils.swapSelected();
         ContentSpawners.apply();
         ContentPortals.bind();
         ContentCelestial.loadComplete();
@@ -509,10 +520,11 @@ public class ModSetup {
         if (root == null) { return; }
         PackErrors.install();
         PackManager.get().scan(root);
+        RestartWatch.snapshot();
         PackManager.get().report();
         LangGates.logActive();
         RegistryRemaps.reload();
-        FurnaceRecipes.reload();
+        FurnaceRecipes.reload(false);
         FurnaceBlocking.apply();
         FurnaceSwaps.apply();
         RecipeDisabled.furnace();

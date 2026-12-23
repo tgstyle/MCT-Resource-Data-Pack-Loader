@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserWorlds;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -42,7 +43,7 @@ public final class ContentWorldIntro {
             if (json != null) { Json.unknownKeys(json, "the top level", INTRO_KEYS); }
             WorldIntroDef def = ContentParserWorlds.worldIntro(key, contents);
             if (def == null) { return; }
-            DEFS.put(key, def);
+            LastWins.put(DEFS, "World intro", key, def);
             if (json != null && json.has("when")) { WHEN.put(key, CardParser.when(Json.getJsonObject(json, "when"), key, "World intro")); }
         });
         int pages = pages().size();

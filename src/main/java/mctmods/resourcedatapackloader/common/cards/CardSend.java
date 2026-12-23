@@ -8,6 +8,7 @@ import mctmods.resourcedatapackloader.common.syncdata.DataText;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionNames;
+import mctmods.resourcedatapackloader.common.util.entity.Audiences;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.network.CardMessage;
@@ -24,7 +25,6 @@ import java.util.regex.Pattern;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.play.server.SPacketCustomSound;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 
@@ -88,18 +88,7 @@ public final class CardSend {
         return out.toString();
     }
 
-    static List<EntityPlayerMP> audience(CardRule rule, EntityPlayerMP subject) {
-        MinecraftServer server = subject.getServer();
-        if (CardRule.PLAYER.equals(rule.audience) || server == null) { return Collections.singletonList(subject); }
-        List<EntityPlayerMP> shown = new ArrayList<>();
-        String team = Standing.teamOf(subject);
-        for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
-            if (CardRule.DIMENSION.equals(rule.audience) && player.dimension != subject.dimension) { continue; }
-            if (CardRule.TEAM.equals(rule.audience) && (team.isEmpty() ? player != subject : !team.equals(Standing.teamOf(player)))) { continue; }
-            shown.add(player);
-        }
-        return shown;
-    }
+    static List<EntityPlayerMP> audience(CardRule rule, EntityPlayerMP subject) { return Audiences.of(rule.audience, subject, subject.world, subject.getPosition()); }
 
     static void send(CardLook look, EntityPlayerMP player) {
         if (ContentIntroPlay.reading(player.getUniqueID())) {

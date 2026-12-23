@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.client.events;
 
 import mctmods.resourcedatapackloader.client.scripts.ClientScheduler;
 import mctmods.resourcedatapackloader.client.scripts.ClientScripts;
+import mctmods.resourcedatapackloader.client.util.ClientPackCommands;
 import mctmods.resourcedatapackloader.client.util.ClientResets;
 import mctmods.resourcedatapackloader.common.clientevents.ClientEventDef;
 import mctmods.resourcedatapackloader.common.clientevents.ClientEvents;
@@ -48,6 +49,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         Minecraft game = Minecraft.getMinecraft();
         if (!started) {
             started = true;
+            ClientPackCommands.refresh();
             fire(ClientEventDef.CLIENT_START, game.player);
         }
         if (game.player == null) {
@@ -55,6 +57,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
             return;
         }
         ticks++;
+        ClientScripts.refresh();
         if (!joined) {
             joined = true;
             fire(ClientEventDef.CLIENT_LOGIN, game.player);

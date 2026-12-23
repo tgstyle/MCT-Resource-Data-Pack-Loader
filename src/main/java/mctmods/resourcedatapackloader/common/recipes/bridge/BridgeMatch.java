@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -77,6 +78,16 @@ public final class BridgeMatch {
         Candidates in = candidates(bridge, entry, INPUT);
         Candidates out = candidates(bridge, entry, OUTPUT);
         return selector.selectsEntry(bridge.id(), in.stacks, in.names, out.stacks, out.names);
+    }
+
+    public static boolean uses(RecipeBridge bridge, Object entry, Predicate<ItemStack> doomed) {
+        for (Candidates out : slots(bridge, entry, OUTPUT)) {
+            if (out.stacks.stream().anyMatch(doomed)) { return true; }
+        }
+        for (Candidates in : slots(bridge, entry, INPUT)) {
+            if (!in.stacks.isEmpty() && in.stacks.stream().allMatch(doomed)) { return true; }
+        }
+        return false;
     }
 
     public static boolean matches(RecipeBridge bridge, Object entry, Remove remove) {

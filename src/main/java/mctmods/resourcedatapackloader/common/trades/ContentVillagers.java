@@ -12,6 +12,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -90,7 +91,7 @@ public final class ContentVillagers {
             ContentLog.LOGGER.error("Villager profession {} lists no careers, ignoring it. A profession with no career cannot be assigned to a villager", key);
             return;
         }
-        VILLAGERS.put(key, new VillagerDef(key,
+        LastWins.put(VILLAGERS, "Villager profession", key, new VillagerDef(key,
                 Json.getString(json, "texture", "minecraft:textures/entity/villager/villager.png"),
                 Json.getString(json, "zombieTexture", "minecraft:textures/entity/zombie_villager/zombie_villager.png"),
                 careers,

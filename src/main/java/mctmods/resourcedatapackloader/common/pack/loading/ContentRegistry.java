@@ -6,8 +6,8 @@ import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
 import mctmods.resourcedatapackloader.common.blocks.IContentSoil;
 import mctmods.resourcedatapackloader.common.blocks.compress.ContentCompressables;
 import mctmods.resourcedatapackloader.common.blocks.fluid.ContentFluid;
-import mctmods.resourcedatapackloader.common.blocks.fluid.ContentFluidBlock;
 import mctmods.resourcedatapackloader.common.blocks.fluid.FluidReactions;
+import mctmods.resourcedatapackloader.common.blocks.fluid.PotionFluidBlock;
 import mctmods.resourcedatapackloader.common.blocks.plant.ContentCropBlock;
 import mctmods.resourcedatapackloader.common.blocks.plant.ContentPlantPartBlock;
 import mctmods.resourcedatapackloader.common.blocks.wood.ContentLeavesBlock;
@@ -42,8 +42,10 @@ import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.tabs.ContentTabs;
 import mctmods.resourcedatapackloader.common.types.ContentBlockTypes;
 import mctmods.resourcedatapackloader.common.types.ContentItemTypes;
+import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
 import mctmods.resourcedatapackloader.common.util.ContentMaterials;
 import mctmods.resourcedatapackloader.common.util.ContentOreDict;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.plant.CropStacks;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
 import mctmods.resourcedatapackloader.core.CofhWorldContainer;
@@ -70,6 +72,7 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.fluids.BlockFluidBase;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
@@ -90,7 +93,7 @@ public final class ContentRegistry {
     private static final Map<ResourceLocation, CaveRegionDef> CAVEREGION_DEFS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, Block> BLOCKS_BY_NAME = new LinkedHashMap<>();
     private static final Map<ResourceLocation, Item> ITEMS_BY_NAME = new LinkedHashMap<>();
-    private static final Map<ResourceLocation, ContentFluidBlock> FLUID_BLOCKS = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, BlockFluidBase> FLUID_BLOCKS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, BlockDef> DEF_BY_BLOCK = new LinkedHashMap<>();
     public static final String CONFIG_PREFIX = "config:";
     public static final String FILE_PREFIX = "file:";
@@ -132,16 +135,16 @@ public final class ContentRegistry {
         Json.eachFile(PackManager.FLUIDS, "fluid definition", (key, contents) -> {
             if (ContentOwners.reserved(key)) { return; }
             FluidDef def = ContentParser.fluid(key, contents);
-            if (def != null) { FLUID_DEFS.put(key, def); }
+            if (def != null) { LastWins.put(FLUID_DEFS, "Fluid definition", key, def); }
         });
         parseWorldgen();
         Json.eachFile(PackManager.EXPOSURES, "exposure definition", (key, contents) -> {
             ExposureDef def = ContentParser.exposure(key, contents);
-            if (def != null) { EXPOSURE_DEFS.put(key, def); }
+            if (def != null) { LastWins.put(EXPOSURE_DEFS, "Exposure definition", key, def); }
         });
         Json.eachFile(PackManager.CAVEREGIONS, "cave region definition", (key, contents) -> {
             CaveRegionDef def = ContentParserWorldgen.caveRegion(key, contents);
-            if (def != null) { CAVEREGION_DEFS.put(key, def); }
+            if (def != null) { LastWins.put(CAVEREGION_DEFS, "Cave region definition", key, def); }
         });
         if (ConfigCore.read(ConfigLate.WORLDGEN, "readCofhWorldFiles") && (!Loader.isModLoaded("cofhworld") || CofhWorldContainer.emulated())) {
             for (Map.Entry<ResourceLocation, String> entry : ContentCofhWorld.collect().entrySet()) {
@@ -164,7 +167,7 @@ public final class ContentRegistry {
                 return;
             }
             WorldgenDef def = ContentParserWorldgen.worldgen(key, contents);
-            if (def != null) { WORLDGEN_DEFS.put(key, def); }
+            if (def != null) { LastWins.put(WORLDGEN_DEFS, "Worldgen definition", key, def); }
         });
     }
 
@@ -173,7 +176,7 @@ public final class ContentRegistry {
         EXPOSURE_DEFS.clear();
         Json.eachFile(PackManager.EXPOSURES, "exposure definition", (key, contents) -> {
             ExposureDef def = ContentParser.exposure(key, contents);
-            if (def != null) { EXPOSURE_DEFS.put(key, def); }
+            if (def != null) { LastWins.put(EXPOSURE_DEFS, "Exposure definition", key, def); }
         });
     }
 
@@ -309,7 +312,7 @@ public final class ContentRegistry {
                 continue;
             }
             ContentOwners.as(key.getNamespace(), () -> {
-                ContentFluidBlock block = new ContentFluidBlock(def.getResolved(), def);
+                BlockFluidBase block = PotionFluidBlock.create(def.getResolved(), def);
                 ContentSetup.apply(block, def.creativeTab);
                 ContentSetup.flammable(block, def.fireSpread, def.flammability);
                 event.getRegistry().register(block);
@@ -397,24 +400,16 @@ public final class ContentRegistry {
                 ContentLog.LOGGER.error("Worldgen {} has no registered adjacent block, skipping it so it does not generate everywhere", entry.getKey());
                 continue;
             }
-            Set<Block> surface = new LinkedHashSet<>();
+            Set<Block> surfaceBlocks = new LinkedHashSet<>();
+            Set<IBlockState> surfaceStates = new LinkedHashSet<>();
             if (ShapeDef.DECORATION.equals(def.shape.type) || ShapeDef.TREE.equals(def.shape.type) || ShapeDef.SPIRE.equals(def.shape.type)) {
-                Set<String> unknown = new LinkedHashSet<>();
-                for (String name : def.shape.surface) {
-                    ResourceLocation location = new ResourceLocation(name);
-                    Block target = Registries.find(ForgeRegistries.BLOCKS, location);
-                    if (target == null) {
-                        unknown.add(name);
-                        continue;
-                    }
-                    surface.add(target);
-                }
-                if (!unknown.isEmpty() && !surface.isEmpty()) { ContentLog.LOGGER.error("Worldgen {} names surface block(s) {}, which are not registered, leaving them out", entry.getKey(), unknown); }
-                else if (!unknown.isEmpty()) {
+                sortMatches(entry.getKey(), def.shape.surface, "surface", surfaceBlocks, surfaceStates);
+                if (!def.shape.surface.isEmpty() && surfaceBlocks.isEmpty() && surfaceStates.isEmpty()) {
                     ContentLog.LOGGER.error("Worldgen {} has no registered surface block, skipping it", entry.getKey());
                     continue;
                 }
             }
+            BlockGroup surface = BlockGroup.of(surfaceBlocks, surfaceStates);
             List<IBlockState> states = new ArrayList<>();
             List<Integer> weights = new ArrayList<>();
             if (def.blocks.isEmpty()) {
@@ -503,14 +498,14 @@ public final class ContentRegistry {
             if (def.bow != null && !def.bow.repairItem.isEmpty()) { def.bow.resolveRepair(ContentStacks.parse(def.registryName, def.bow.repairItem, 1)); }
             if (def.upgrade != null) { ContentContainerUpgrades.check(def); }
         }
-        for (Map.Entry<ResourceLocation, ContentFluidBlock> entry : FLUID_BLOCKS.entrySet()) {
+        for (Map.Entry<ResourceLocation, BlockFluidBase> entry : FLUID_BLOCKS.entrySet()) {
             FluidDef def = FLUID_DEFS.get(entry.getKey());
             List<PotionEffect> effects = new ArrayList<>();
             for (String value : def.potions) {
                 PotionEffect effect = potion(def.registryName, def.name, value);
                 if (effect != null) { effects.add(effect); }
             }
-            entry.getValue().setEffects(effects);
+            if (entry.getValue() instanceof PotionFluidBlock) { ((PotionFluidBlock) entry.getValue()).setEffects(effects); }
         }
         DerivedItems.resolveLate();
     }
@@ -573,13 +568,13 @@ public final class ContentRegistry {
 
     public static Set<Map.Entry<ResourceLocation, Item>> registeredItems() { return ITEMS_BY_NAME.entrySet(); }
 
-    public static Set<Map.Entry<ResourceLocation, ContentFluidBlock>> registeredFluidBlocks() { return FLUID_BLOCKS.entrySet(); }
+    public static Set<Map.Entry<ResourceLocation, BlockFluidBase>> registeredFluidBlocks() { return FLUID_BLOCKS.entrySet(); }
 
     public static List<Registered<Block, BlockDef>> definedBlocks() { return defined(BLOCKS_BY_NAME, DEF_BY_BLOCK); }
 
     public static List<Registered<Item, ItemDef>> definedItems() { return defined(ITEMS_BY_NAME, ITEM_DEFS); }
 
-    public static List<Registered<ContentFluidBlock, FluidDef>> definedFluidBlocks() { return defined(FLUID_BLOCKS, FLUID_DEFS); }
+    public static List<Registered<BlockFluidBase, FluidDef>> definedFluidBlocks() { return defined(FLUID_BLOCKS, FLUID_DEFS); }
 
     private static <T, D> List<Registered<T, D>> defined(Map<ResourceLocation, T> registered, Map<ResourceLocation, D> defs) {
         List<Registered<T, D>> found = new ArrayList<>();

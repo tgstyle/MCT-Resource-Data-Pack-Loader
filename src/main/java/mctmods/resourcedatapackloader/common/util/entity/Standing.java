@@ -7,14 +7,18 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonObject;
+import com.mojang.authlib.GameProfile;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.scoreboard.ScorePlayerTeam;
 import net.minecraft.scoreboard.Scoreboard;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.World;
 
 public final class Standing {
     public static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("tag", "notTeam", "anyTeam", "scoreOf"));
@@ -74,6 +78,13 @@ public final class Standing {
         return dietAtLeast == 0 || (lifetime ? ContentDiet.eatenEver(player) : ContentDiet.distinct(player)) >= dietAtLeast;
     }
 
+    public boolean metClient(EntityPlayer player, int eatenKinds, int recentKinds) {
+        if (teamFails(teamOf(player))) { return false; }
+        return dietAtLeast == 0 || (lifetime ? eatenKinds : recentKinds) >= dietAtLeast;
+    }
+
+    public boolean needsDiet() { return dietAtLeast > 0; }
+
     private boolean teamFails(String held) { return !teams.isEmpty() && !teams.contains(held) || notTeams.contains(held) || anyTeam && held.isEmpty(); }
 
     public boolean failsKnown(EntityPlayer player) {
@@ -88,7 +99,9 @@ public final class Standing {
 
     public Standing withoutScore() { return new Standing(teams, notTeams, anyTeam, tags, "", null, teamScore, dietAtLeast, lifetime, luckAtLeast, luckAtMost); }
 
-    public boolean any() { return !teams.isEmpty() || !notTeams.isEmpty() || anyTeam || !tags.isEmpty() || !objective.isEmpty() && scoreAtLeast != null || dietAtLeast > 0 || luckAtLeast != null || luckAtMost != null; }
+    public boolean any() { return !tags.isEmpty() || !teams.isEmpty() || !notTeams.isEmpty() || anyTeam || dietAtLeast > 0 || anyUnsynced(); }
+
+    public boolean anyUnsynced() { return !objective.isEmpty() && scoreAtLeast != null || luckAtLeast != null || luckAtMost != null; }
 
     public boolean unreadable(EntityPlayer player) {
         Scoreboard board = player.world.getScoreboard();
@@ -99,6 +112,17 @@ public final class Standing {
 
     public static String teamOf(EntityPlayer player) {
         ScorePlayerTeam held = team(player);
+        return held == null ? "" : held.getName();
+    }
+
+    public static String teamOf(World world, UUID id) {
+        EntityPlayer online = world.getPlayerEntityByUUID(id);
+        if (online != null) { return teamOf(online); }
+        MinecraftServer server = world.getMinecraftServer();
+        if (server == null) { return ""; }
+        GameProfile profile = server.getPlayerProfileCache().getProfileByUUID(id);
+        if (profile == null) { return ""; }
+        ScorePlayerTeam held = ContentTeams.teamOf(world, profile.getName());
         return held == null ? "" : held.getName();
     }
 

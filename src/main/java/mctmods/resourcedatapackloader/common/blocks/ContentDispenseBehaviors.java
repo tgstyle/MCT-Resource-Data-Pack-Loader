@@ -1,20 +1,30 @@
 package mctmods.resourcedatapackloader.common.blocks;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
-import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
+import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.common.util.entity.Spawns;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
+import mctmods.resourcedatapackloader.core.rhino.Context;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.IdNames;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.BlockDispenser;
@@ -34,6 +44,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fluids.FluidActionResult;
 import net.minecraftforge.fluids.FluidStack;
@@ -43,22 +54,29 @@ import net.minecraftforge.items.ItemHandlerHelper;
 
 public final class ContentDispenseBehaviors {
     private static final String KIND = "dispenser behaviors file";
-    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("item", "action", "requires", "block", "entity", "speed", "inaccuracy"));
+    private static final List<String> KEYS = keys();
     private static final List<String> ACTIONS = Collections.unmodifiableList(Arrays.asList("drop", "place", "shoot", "fluid", "none"));
     private static final PackGeneration GENERATION = new PackGeneration();
     private static final Map<Item, IBehaviorDispenseItem> PREVIOUS = new LinkedHashMap<>();
-    private static final Map<Item, IBehaviorDispenseItem> CHOSEN = new LinkedHashMap<>();
+    private static final Map<Item, List<Rule>> CHOSEN = new LinkedHashMap<>();
+    private static final Object FAILED = new Object();
 
     private ContentDispenseBehaviors() {}
+
+    private static List<String> keys() {
+        List<String> keys = new ArrayList<>(Arrays.asList("item", "action", "requires", "block", "entity", "speed", "inaccuracy", "when", "food"));
+        keys.addAll(ScriptRef.KEYS);
+        return Collections.unmodifiableList(keys);
+    }
 
     public static void load() {
         if (!GENERATION.stale()) { return; }
         for (Map.Entry<Item, IBehaviorDispenseItem> was : PREVIOUS.entrySet()) { BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(was.getKey(), was.getValue()); }
         CHOSEN.clear();
         Json.eachEntry(PackManager.DISPENSER_BEHAVIORS, KIND, ContentDispenseBehaviors::entry);
-        for (Map.Entry<Item, IBehaviorDispenseItem> chosen : CHOSEN.entrySet()) {
+        for (Map.Entry<Item, List<Rule>> chosen : CHOSEN.entrySet()) {
             PREVIOUS.putIfAbsent(chosen.getKey(), BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(chosen.getKey()));
-            BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(chosen.getKey(), chosen.getValue());
+            BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(chosen.getKey(), new Dispatch(chosen.getValue(), PREVIOUS.get(chosen.getKey())));
         }
         Summary.loaded("content.dispensebehaviors", CHOSEN.size(), "dispenser behavior(s)");
     }
@@ -69,14 +87,50 @@ public final class ContentDispenseBehaviors {
         Json.unknownKeys(json, "the top level", KEYS);
         if (!ContentRegistry.available(json, key)) { return; }
         String action = Json.getString(json, "action", "").trim();
-        if (!ACTIONS.contains(action)) {
+        ScriptRef script = ScriptRef.read(key, json);
+        if (!(action.isEmpty() && script != null) && !ACTIONS.contains(action)) {
             ContentLog.LOGGER.error("Dispenser behaviors file {} has an unknown action '{}', skipping the entry", key, action);
             return;
         }
-        ItemStack stack = ContentStacks.parse(key, Json.getString(json, "item", "").trim(), 1);
-        if (stack.isEmpty()) { return; }
-        IBehaviorDispenseItem behavior = behavior(key, json, action, stack.getItem());
-        if (behavior != null) { CHOSEN.put(stack.getItem(), behavior); }
+        Map<Item, Predicate<ItemStack>> held = new LinkedHashMap<>();
+        boolean food = Json.getBoolean(json, "food", false);
+        for (String text : itemTexts(json)) { held(key, text, food, held); }
+        if (held.isEmpty()) { return; }
+        IBehaviorDispenseItem behavior = null;
+        if (!action.isEmpty()) {
+            for (Item item : held.keySet()) {
+                behavior = behavior(key, json, action, item);
+                if (behavior == null) { return; }
+            }
+        }
+        CardWhen when = json.has("when") ? CardParser.when(Json.getJsonObject(json, "when"), key, KIND) : null;
+        Rule rule = new Rule(any(held.values()), when, behavior, script);
+        for (Item item : held.keySet()) { CHOSEN.computeIfAbsent(item, ignored -> new ArrayList<>()).add(0, rule); }
+    }
+
+    private static List<String> itemTexts(JsonObject json) {
+        if (!json.has("item")) { return Collections.singletonList(""); }
+        if (json.get("item").isJsonArray()) { return Json.texts(json.getAsJsonArray("item"), "item"); }
+        return Collections.singletonList(Json.getString(json, "item", "").trim());
+    }
+
+    private static void held(ResourceLocation key, String text, boolean food, Map<Item, Predicate<ItemStack>> into) {
+        String name = text.indexOf('{') < 0 ? text : text.substring(0, text.indexOf('{'));
+        ItemMatch match = ItemMatch.parseFood(key, text, food);
+        if (match == null || ItemMatch.ANY.equals(text.trim())) { return; }
+        boolean whole = !food && IdNames.tag(text) == null && name.split(":").length < 3;
+        for (ItemStack each : match.stacks()) {
+            if (each.isEmpty()) { continue; }
+            Item item = each.getItem();
+            Predicate<ItemStack> test = whole ? stack -> stack.getItem() == item : match::matches;
+            into.merge(item, test, Predicate::or);
+        }
+    }
+
+    private static Predicate<ItemStack> any(Collection<Predicate<ItemStack>> tests) {
+        Predicate<ItemStack> all = stack -> false;
+        for (Predicate<ItemStack> each : tests) { all = all.or(each); }
+        return all;
     }
 
     @Nullable private static IBehaviorDispenseItem behavior(ResourceLocation key, JsonObject json, String action, Item item) {
@@ -117,6 +171,52 @@ public final class ContentDispenseBehaviors {
     private static EnumFacing facing(IBlockSource source) { return source.getBlockState().getValue(BlockDispenser.FACING); }
 
     private static boolean occupied(World world, BlockPos pos) { return !world.getBlockState(pos).getBlock().isReplaceable(world, pos); }
+
+    private static final class Rule {
+        private final Predicate<ItemStack> held;
+        @Nullable private final CardWhen when;
+        @Nullable private final IBehaviorDispenseItem action;
+        @Nullable private final ScriptRef script;
+
+        Rule(Predicate<ItemStack> held, @Nullable CardWhen when, @Nullable IBehaviorDispenseItem action, @Nullable ScriptRef script) {
+            this.held = held;
+            this.when = when;
+            this.action = action;
+            this.script = script;
+        }
+    }
+
+    private static final class Dispatch implements IBehaviorDispenseItem {
+        private final List<Rule> rules;
+        private final IBehaviorDispenseItem previous;
+
+        Dispatch(List<Rule> rules, IBehaviorDispenseItem previous) {
+            this.rules = rules;
+            this.previous = previous;
+        }
+
+        @Override @Nonnull public ItemStack dispense(@Nonnull IBlockSource source, @Nonnull ItemStack stack) {
+            World world = source.getWorld();
+            for (Rule rule : rules) {
+                if (!rule.held.test(stack) || rule.when != null && rule.when.failsAt(world, source.getBlockPos())) { continue; }
+                if (rule.script != null && world instanceof WorldServer) {
+                    Object result = ScriptEngine.result(rule.script, bindings((WorldServer) world, source, stack), FAILED);
+                    if (result == FAILED || Context.toBoolean(result)) { return stack; }
+                }
+                if (rule.action != null) { return rule.action.dispense(source, stack); }
+            }
+            return previous.dispense(source, stack);
+        }
+
+        private static Map<String, Object> bindings(WorldServer world, IBlockSource source, ItemStack stack) {
+            Map<String, Object> values = ScriptEvents.bind(world, null);
+            values.put("world", world);
+            values.put(ScriptEvents.POS, source.getBlockPos());
+            values.put("facing", facing(source).getName());
+            values.put("stack", stack);
+            return values;
+        }
+    }
 
     private static final class Place extends BehaviorDefaultDispenseItem {
         @Nullable private final IBlockState state;

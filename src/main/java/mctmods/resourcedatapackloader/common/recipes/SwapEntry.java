@@ -24,9 +24,9 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 
-final class SwapEntry {
+public final class SwapEntry {
     public static final String KEY = "swaps";
-    static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "swaps", "remainder", "transfer", "recipes", "template", "edit", "scriptFile", "script"));
+    static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "swaps", "remainder", "transfer", "recipes", "template", "edit", "scriptFile", "script", "includeScripted"));
     private static final List<String> SWAP_KEYS = Collections.unmodifiableList(Arrays.asList("from", "to", "output", "recipes", "except", "types", "paths"));
     private static final List<String> FROM_KEYS = Collections.unmodifiableList(Arrays.asList("names", "namespaces", "oreDict"));
     private static final PackGeneration GENERATION = new PackGeneration();
@@ -46,7 +46,7 @@ final class SwapEntry {
         this.scoped = scoped;
     }
 
-    static List<SwapEntry> all() {
+    public static List<SwapEntry> all() {
         if (GENERATION.stale()) {
             ALL.clear();
             if (Config.recipes.swaps) { Json.eachObject(PackManager.RECIPE_SWAPS, "recipe swap file", SwapEntry::readFile); }
@@ -54,13 +54,21 @@ final class SwapEntry {
         return Collections.unmodifiableList(ALL);
     }
 
-    boolean matches(ItemStack stack) { return from.matches(stack) && !ItemStack.areItemsEqual(to, stack); }
+    public boolean matches(ItemStack stack) { return from.matches(stack) && !ItemStack.areItemsEqual(to, stack); }
 
-    boolean output() { return output; }
+    public boolean output() { return output; }
 
     boolean scoped() { return scoped; }
 
-    boolean special() { return ore != null || to.hasTagCompound(); }
+    public boolean special() { return ore != null || to.hasTagCompound(); }
+
+    @Nullable public String ore() { return ore; }
+
+    public boolean reaches(String type, List<ItemStack> inputStacks, List<ItemStack> outputStacks) {
+        return scoped && scope.selectsNamedEntry(type, inputStacks, outputStacks) && !except.selectsNamedEntry(type, inputStacks, outputStacks);
+    }
+
+    public boolean names(String type) { return scoped && scope.selectsNamedType(type); }
 
     boolean inScope(ResourceLocation key) {
         IRecipe recipe = ForgeRegistries.RECIPES.getValue(key);
@@ -73,7 +81,7 @@ final class SwapEntry {
 
     Ingredient ingredient(ItemStack[] kept) { return new SwapIngredient(kept, to, ore); }
 
-    ItemStack result(int count) {
+    public ItemStack result(int count) {
         ItemStack made = to.copy();
         made.setCount(count);
         return made;

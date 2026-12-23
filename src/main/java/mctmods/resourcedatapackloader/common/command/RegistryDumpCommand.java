@@ -16,6 +16,9 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -25,6 +28,7 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 final class RegistryDumpCommand {
@@ -44,6 +48,11 @@ final class RegistryDumpCommand {
         lines.add("");
         lines.add("# items " + items.size());
         for (Map.Entry<String, Item> entry : items.entrySet()) { item(lines, entry.getKey(), entry.getValue()); }
+        Map<String, EntityEntry> entities = new TreeMap<>();
+        for (Map.Entry<ResourceLocation, EntityEntry> entry : ForgeRegistries.ENTITIES.getEntries()) { entities.put(entry.getKey().toString(), entry.getValue()); }
+        lines.add("");
+        lines.add("# entities " + entities.size());
+        for (Map.Entry<String, EntityEntry> entry : entities.entrySet()) { entity(lines, entry.getKey(), entry.getValue()); }
         File file = new File(server.getDataDirectory(), FILE);
         try { Files.write(file.toPath(), lines, StandardCharsets.UTF_8); }
         catch (IOException e) { throw new CommandException(Lang.tr(sender, "rdpl.command.dumpfailed", file.getAbsolutePath(), String.valueOf(e.getMessage()))); }
@@ -80,6 +89,13 @@ final class RegistryDumpCommand {
         catch (RuntimeException | LinkageError e) { stacks.clear(); }
         if (stacks.isEmpty()) { stacks.add(new ItemStack(item)); }
         for (ItemStack stack : stacks) { stack(lines, item, stack); }
+    }
+
+    private static void entity(List<String> lines, String id, EntityEntry entry) {
+        lines.add(id);
+        Class<? extends Entity> type = entry.getEntityClass();
+        EntityList.EntityEggInfo egg = entry.getEgg();
+        lines.add("  class: " + type.getName() + (EntityLiving.class.isAssignableFrom(type) ? " living" : " nonliving") + (egg == null ? "" : " egg " + egg.primaryColor + "/" + egg.secondaryColor));
     }
 
     private static void stack(List<String> lines, Item item, ItemStack stack) {

@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.gui;
 
 import mctmods.resourcedatapackloader.common.blocks.container.logic.TileEntityPackContainer;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.EnderOwner;
 
 import java.util.AbstractList;
 import java.util.UUID;
@@ -18,26 +19,26 @@ public class EnderInventory extends StackListInventory {
     public static final int STORE = ContainerDef.MOST_ROWS * ContainerDef.MOST_COLUMNS;
     @Nullable private final EnderStore store;
     @Nullable private final IInventory chest;
-    private final UUID owner;
+    private final String key;
     private final int rows;
     private final int columns;
     private final ITextComponent title;
     private final boolean custom;
     @Nullable private final TileEntityPackContainer at;
 
-    public EnderInventory(World world, UUID owner, int rows, int columns, ITextComponent title, boolean custom, @Nullable TileEntityPackContainer at, @Nullable ContainerDef def) {
-        this(world, world.isRemote ? null : EnderStore.get(world), owner, rows, columns, title, custom, at, def);
+    public EnderInventory(World world, UUID opener, @Nullable UUID placer, int rows, int columns, ITextComponent title, boolean custom, @Nullable TileEntityPackContainer at, @Nullable ContainerDef def) {
+        this(world, world.isRemote ? null : EnderStore.get(world), EnderStore.keyFor(world, def == null ? EnderOwner.PLAYER : def.enderOwner, opener, placer), def == null || def.enderOwner == EnderOwner.PLAYER ? opener : null, rows, columns, title, custom, at, def);
     }
 
-    private EnderInventory(World world, @Nullable EnderStore store, UUID owner, int rows, int columns, ITextComponent title, boolean custom, @Nullable TileEntityPackContainer at, @Nullable ContainerDef def) {
-        this(store, vanilla(world, owner, def), owner, rows, columns, title, custom, at, def, world);
+    private EnderInventory(World world, @Nullable EnderStore store, String key, @Nullable UUID vanillaFor, int rows, int columns, ITextComponent title, boolean custom, @Nullable TileEntityPackContainer at, @Nullable ContainerDef def) {
+        this(store, vanilla(world, vanillaFor, def), key, rows, columns, title, custom, at, def, world);
     }
 
-    private EnderInventory(@Nullable EnderStore store, @Nullable IInventory chest, UUID owner, int rows, int columns, ITextComponent title, boolean custom, @Nullable TileEntityPackContainer at, @Nullable ContainerDef def, World world) {
-        super(chest != null ? over(chest) : store == null ? NonNullList.withSize(STORE, ItemStack.EMPTY) : store.swept(owner, world), def);
+    private EnderInventory(@Nullable EnderStore store, @Nullable IInventory chest, String key, int rows, int columns, ITextComponent title, boolean custom, @Nullable TileEntityPackContainer at, @Nullable ContainerDef def, World world) {
+        super(chest != null ? over(chest) : store == null ? NonNullList.withSize(STORE, ItemStack.EMPTY) : store.swept(key, world), def);
         this.store = chest == null ? store : null;
         this.chest = chest;
-        this.owner = owner;
+        this.key = key;
         this.rows = Math.max(1, rows);
         this.columns = Math.max(1, columns);
         this.title = title;
@@ -49,12 +50,14 @@ public class EnderInventory extends StackListInventory {
 
     public int columns() { return columns; }
 
-    public int version() { return store == null ? 0 : store.version(owner); }
+    public int version() { return store == null ? 0 : store.version(key); }
+
+    public String key() { return key; }
 
     @Override public int getSizeInventory() { return Math.min(STORE, rows * columns); }
 
-    @Nullable private static IInventory vanilla(World world, UUID owner, @Nullable ContainerDef def) {
-        EntityPlayer player = world.isRemote || def == null || !def.carry.enderChest ? null : world.getPlayerEntityByUUID(owner);
+    @Nullable private static IInventory vanilla(World world, @Nullable UUID vanillaFor, @Nullable ContainerDef def) {
+        EntityPlayer player = world.isRemote || vanillaFor == null || def == null || !def.carry.enderChest ? null : world.getPlayerEntityByUUID(vanillaFor);
         return player == null ? null : player.getInventoryEnderChest();
     }
 
@@ -73,7 +76,7 @@ public class EnderInventory extends StackListInventory {
     }
 
     @Override public void markDirty() {
-        if (store != null) { store.changed(owner); }
+        if (store != null) { store.changed(key); }
         if (chest != null) { chest.markDirty(); }
     }
 

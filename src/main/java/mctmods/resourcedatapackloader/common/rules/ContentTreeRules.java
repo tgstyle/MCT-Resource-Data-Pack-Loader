@@ -11,6 +11,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.TreeRuleDef
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserTrees;
 import mctmods.resourcedatapackloader.common.util.BlockMatches;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.plant.DynamicTrees;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -94,7 +95,7 @@ public final class ContentTreeRules {
             BlockMatch tag = BlockMatches.parse(def.id, "#" + name, PART);
             if (tag != null) { entry.tags.add(tag); }
         }
-        RULES.put(def.id, entry);
+        LastWins.put(RULES, "Tree growth rule", def.id, entry);
     }
 
     private static boolean takes(TreeRuleDef def, Block block) {

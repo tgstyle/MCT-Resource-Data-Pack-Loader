@@ -29,6 +29,8 @@ public final class SkyLookDef {
     @Nullable public final Skybox skybox;
     @Nullable public final Aurora aurora;
     public final boolean rainbow;
+    public final String rainbowGate;
+    public final float fogDimsSky;
     public final int sunColor;
     public final int sunAuraColor;
     public final float sunAuraSize;
@@ -45,7 +47,7 @@ public final class SkyLookDef {
     public final int tintMode;
     public final boolean nightVisionFog;
 
-    public SkyLookDef(boolean sampleFog, float fogDensity, float fogGroundWeight, int lightSkyColor, int lightBlockColor, float skyFactor, float cloudSpeed, List<CloudLayer> cloudLayers, float sunBrightness, float moonBrightness, @Nullable Heat heat, int snowColor, int waterFogColor, int lavaFogColor, int starColor, float starTwinkle, int lightningColor, @Nullable Skybox skybox, @Nullable Aurora aurora, boolean rainbow, int sunColor, int sunAuraColor, float sunAuraSize, float sunAuraHorizon, int sunLineCount, float sunLineStart, float sunLineLength, float sunLineWidth, int sunLineColor, int grassTint, int foliageTint, int birchTint, int nightVisionColor, int tintMode, boolean nightVisionFog) {
+    public SkyLookDef(boolean sampleFog, float fogDensity, float fogGroundWeight, int lightSkyColor, int lightBlockColor, float skyFactor, float cloudSpeed, List<CloudLayer> cloudLayers, float sunBrightness, float moonBrightness, @Nullable Heat heat, int snowColor, int waterFogColor, int lavaFogColor, int starColor, float starTwinkle, int lightningColor, @Nullable Skybox skybox, @Nullable Aurora aurora, boolean rainbow, String rainbowGate, float fogDimsSky, int sunColor, int sunAuraColor, float sunAuraSize, float sunAuraHorizon, int sunLineCount, float sunLineStart, float sunLineLength, float sunLineWidth, int sunLineColor, int grassTint, int foliageTint, int birchTint, int nightVisionColor, int tintMode, boolean nightVisionFog) {
         this.sampleFog = sampleFog;
         this.fogDensity = fogDensity;
         this.fogGroundWeight = fogGroundWeight;
@@ -66,6 +68,8 @@ public final class SkyLookDef {
         this.skybox = skybox;
         this.aurora = aurora;
         this.rainbow = rainbow;
+        this.rainbowGate = rainbowGate;
+        this.fogDimsSky = fogDimsSky;
         this.sunColor = sunColor;
         this.sunAuraColor = sunAuraColor;
         this.sunAuraSize = sunAuraSize;
@@ -115,8 +119,10 @@ public final class SkyLookDef {
         public final boolean flipU;
         public final boolean flipV;
         public final boolean followsTime;
+        public final String gate;
 
-        public Skybox(@Nullable ResourceLocation panorama, List<ResourceLocation> faces, float yaw, float pitch, float roll, float spin, boolean flipU, boolean flipV, boolean followsTime) {
+        public Skybox(@Nullable ResourceLocation panorama, List<ResourceLocation> faces, float yaw, float pitch, float roll, float spin, boolean flipU, boolean flipV, boolean followsTime, String gate) {
+            this.gate = gate;
             this.panorama = panorama;
             this.faces = faces;
             this.yaw = yaw;
@@ -133,8 +139,10 @@ public final class SkyLookDef {
         public final int color;
         public final int topColor;
         public final float yaw;
+        public final String gate;
 
-        public Aurora(int color, int topColor, float yaw) {
+        public Aurora(int color, int topColor, float yaw, String gate) {
+            this.gate = gate;
             this.color = color;
             this.topColor = topColor;
             this.yaw = yaw;

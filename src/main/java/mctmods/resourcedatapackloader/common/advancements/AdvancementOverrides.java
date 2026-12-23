@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.advancements;
 
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -27,7 +28,7 @@ public final class AdvancementOverrides {
         if (GENERATION.stale()) {
             quiet = false;
             CACHE.clear();
-            manager.forEach(PackManager.ADVANCEMENTS, PackManager.JSON, (namespace, path, contents) -> CACHE.put(new ResourceLocation(namespace, path), contents));
+            manager.forEach(PackManager.ADVANCEMENTS, PackManager.JSON, (namespace, path, contents) -> LastWins.put(CACHE, "Advancement override", new ResourceLocation(namespace, path), contents));
         }
         int applied = 0;
         for (Map.Entry<ResourceLocation, String> entry : CACHE.entrySet()) {

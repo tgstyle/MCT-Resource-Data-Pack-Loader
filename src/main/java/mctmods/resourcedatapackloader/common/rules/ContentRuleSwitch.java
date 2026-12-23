@@ -1,6 +1,5 @@
 package mctmods.resourcedatapackloader.common.rules;
 
-import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.dimension.ContentWorldProvider;
@@ -9,6 +8,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.sky.SnowRuleDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentServer;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -17,14 +18,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import javax.annotation.Nullable;
-import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.EnumDifficulty;
@@ -159,7 +158,7 @@ public final class ContentRuleSwitch {
         boolean melt = false;
         boolean meltWarm = false;
         float meltChance = SnowRuleDef.MELT_CHANCE;
-        Set<Block> meltBlocks = SnowRuleDef.MELT_BLOCKS;
+        BlockGroup meltBlocks = SnowRuleDef.MELT_BLOCKS;
         boolean meltLoaded = false;
         float chill = 0.0F;
         for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
@@ -206,13 +205,15 @@ public final class ContentRuleSwitch {
         return number == null ? 0.0F : number;
     }
 
-    private static Set<Block> meltBlocks(String owner, JsonElement value) {
-        Set<Block> blocks = Collections.newSetFromMap(new IdentityHashMap<>());
-        Json.each(owner, "rules.snow.meltBlocks", value, "block id", name -> {
-            Block block = ContentStates.block(name.trim(), owner + " rules.snow.meltBlocks");
-            if (block != null) { blocks.add(block); }
-        });
-        return value.isJsonArray() ? blocks : SnowRuleDef.MELT_BLOCKS;
+    private static BlockGroup meltBlocks(String owner, JsonElement value) {
+        if (!value.isJsonArray()) {
+            Json.bad(owner, "rules.snow.meltBlocks", value, "a list of blocks");
+            return SnowRuleDef.MELT_BLOCKS;
+        }
+        BlockGroup blocks = new BlockGroup();
+        ResourceLocation key = new ResourceLocation("minecraft", "rules");
+        for (JsonElement entry : value.getAsJsonArray()) { blocks.add(ContentParser.match(key, entry), owner, "rules.snow.meltBlocks"); }
+        return blocks;
     }
 
     private static int wakeAt(String owner, JsonElement value) {

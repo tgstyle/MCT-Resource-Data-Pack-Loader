@@ -11,6 +11,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGate
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserRanks;
 import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -115,7 +116,7 @@ public final class ContentRanks {
 
     private static void read(ResourceLocation key, JsonObject json) {
         RankDef def = ContentParserRanks.parse(key, json);
-        if (def != null) { DEFS.put(key.toString(), def); }
+        if (def != null) { LastWins.put(DEFS, "Rank definition", key.toString(), def); }
     }
 
     public static void verify() {

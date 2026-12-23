@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.core.integration.thaumcraft;
 
+import mctmods.resourcedatapackloader.common.recipes.RecipeIds;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.ReflectionUtil;
 import mctmods.resourcedatapackloader.core.util.bridge.AdapterEntry;
@@ -15,6 +16,7 @@ import com.google.common.collect.BiMap;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -28,6 +30,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.registries.ForgeRegistry;
 
 abstract class ThaumcraftArcane implements AdapterTarget {
+    private static final Map<ResourceLocation, Integer> IDS = new HashMap<>();
     private final AdapterIssued issued = new AdapterIssued();
     private final String recipeType;
     private final String prefix;
@@ -76,6 +79,8 @@ abstract class ThaumcraftArcane implements AdapterTarget {
         ResourceLocation key = (ResourceLocation) ((AdapterEntry) entry).key;
         BiMap<?, ?> owners = ReflectionUtil.cast(AdapterReflect.access(ForgeRegistry.class, "owners").get(ForgeRegistries.RECIPES));
         unlocked(registry -> {
+            IRecipe held = registry.getValue(key);
+            if (held != null) { IDS.put(key, RecipeIds.of(registry, held)); }
             IRecipe removed = registry.remove(key);
             if (removed != null) { owners.inverse().remove(removed); }
         });
@@ -85,7 +90,9 @@ abstract class ThaumcraftArcane implements AdapterTarget {
 
     @Override public void restore(Object entry, int index) {
         IRecipe recipe = recipe(entry);
-        unlocked(registry -> registry.register(recipe));
+        ResourceLocation key = (ResourceLocation) ((AdapterEntry) entry).key;
+        unlocked(registry -> RecipeIds.reregister(registry, IDS.getOrDefault(key, -1), recipe));
+        IDS.remove(key);
         ThaumcraftCatalog.regroup();
     }
 

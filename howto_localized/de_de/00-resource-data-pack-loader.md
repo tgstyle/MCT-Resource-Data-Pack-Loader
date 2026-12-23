@@ -47,6 +47,8 @@ Fünfzehn fertige Beispiele. Leg eines davon direkt in `rdploader` und schau dir
 - [Blöcke](03-blocks-and-items-1.md#blöcke)
 - [Hohe Pflanzen](03-blocks-and-items-1.md#hohe-pflanzen)
 - [Behälter](03-blocks-and-items-1.md#behälter)
+- [Glocken](03-blocks-and-items-1.md#glocken)
+- [Wegportale](03-blocks-and-items-1.md#wegportale)
 - [Modelle, Blockstates und Texturen](03-blocks-and-items-1.md#modelle-blockstates-und-texturen)
 - [Blockstates nach Typ](03-blocks-and-items-1.md#blockstates-nach-typ)
 - [Damit Vanilla deinen Block richtig behandelt](03-blocks-and-items-1.md#damit-vanilla-deinen-block-richtig-behandelt)
@@ -57,6 +59,7 @@ Fünfzehn fertige Beispiele. Leg eines davon direkt in `rdploader` und schau dir
 - [Materialien, Tabs, Sounds, Ore Dictionary](03-blocks-and-items-2.md#materialien-tabs-sounds-ore-dictionary)
 - [Eigenschaften überschreiben](03-blocks-and-items-2.md#eigenschaften-überschreiben)
 - [Härtegruppen](03-blocks-and-items-2.md#härtegruppen)
+- [Grassamen](03-blocks-and-items-2.md#grassamen)
 
 **Herstellung, Beute und Handel**
 - [Deaktivierte Blöcke und Items](04-crafting-loot-and-trade.md#deaktivierte-blöcke-und-items)
@@ -65,6 +68,7 @@ Fünfzehn fertige Beispiele. Leg eines davon direkt in `rdploader` und schau dir
 - [Ofenrezepte und Brennstoffe](04-crafting-loot-and-trade.md#ofenrezepte-und-brennstoffe)
 - [Rezept-Entfernungen](04-crafting-loot-and-trade.md#rezept-entfernungen)
 - [Rezepttausch](04-crafting-loot-and-trade.md#rezepttausch)
+- [Maschinenrezepte](04-crafting-loot-and-trade.md#maschinenrezepte)
 - [Rezeptsperren](04-crafting-loot-and-trade.md#rezeptsperren)
 - [Herstellungsregeln](04-crafting-loot-and-trade.md#herstellungsregeln)
 - [Generatoren](04-crafting-loot-and-trade.md#generatoren)
@@ -82,12 +86,18 @@ Fünfzehn fertige Beispiele. Leg eines davon direkt in `rdploader` und schau dir
 - [Adernabbau](04-crafting-loot-and-trade.md#adernabbau)
 - [Fallende Säulen](04-crafting-loot-and-trade.md#fallende-säulen)
 - [Laubzerfall](04-crafting-loot-and-trade.md#laubzerfall)
+- [Regeln für Baumwachstum](04-crafting-loot-and-trade.md#regeln-für-baumwachstum)
 - [Blumenausbreitung](04-crafting-loot-and-trade.md#blumenausbreitung)
 - [Tragen](04-crafting-loot-and-trade.md#tragen)
 - [Gepaarte Türen](04-crafting-loot-and-trade.md#gepaarte-türen)
+- [Spenderverhalten](04-crafting-loot-and-trade.md#spenderverhalten)
+- [Kolbenumwandlungen](04-crafting-loot-and-trade.md#kolbenumwandlungen)
+- [Gegenstandsumwandlungen in der Welt](04-crafting-loot-and-trade.md#gegenstandsumwandlungen-in-der-welt)
+- [Explosionsumwandlungen](04-crafting-loot-and-trade.md#explosionsumwandlungen)
 - [Beute-Injektionen](04-crafting-loot-and-trade.md#beute-injektionen)
 - [Beute-Entfernungen](04-crafting-loot-and-trade.md#beute-entfernungen)
 - [Moderne Beutetabellen-Namen](04-crafting-loot-and-trade.md#moderne-beutetabellen-namen)
+- [Mobdrops](04-crafting-loot-and-trade.md#mobdrops)
 - [Spielerbeute](04-crafting-loot-and-trade.md#spielerbeute)
 - [Seelengebundene Gegenstände](04-crafting-loot-and-trade.md#seelengebundene-gegenstände)
 - [Nahrungsvielfalt](04-crafting-loot-and-trade.md#nahrungsvielfalt)
@@ -95,6 +105,8 @@ Fünfzehn fertige Beispiele. Leg eines davon direkt in `rdploader` und schau dir
 
 **Kreaturen und Gefahren**
 - [Entity-Varianten](05-creatures-and-hazards-1.md#entity-varianten)
+- [Einen vorhandenen Mob ändern](05-creatures-and-hazards-1.md#einen-vorhandenen-mob-ändern)
+- [Entity-Typen](05-creatures-and-hazards-1.md#entity-typen)
 - [Mob-Ränge](05-creatures-and-hazards-1.md#mob-ränge)
 - [Belohnungen für maximale Gesundheit](05-creatures-and-hazards-1.md#belohnungen-für-maximale-gesundheit)
 - [Arbeitsaufträge](05-creatures-and-hazards-2.md#arbeitsaufträge)
@@ -132,6 +144,7 @@ Fünfzehn fertige Beispiele. Leg eines davon direkt in `rdploader` und schau dir
 - [Karten](08-game-modes.md#karten)
 - [Dialoge](08-game-modes.md#dialoge)
 - [Würfel und Decks](08-game-modes.md#würfel-und-decks)
+- [Brettspiele](08-game-modes.md#brettspiele)
 
 **Steuerung**
 - [Skripte](09-control-1.md#skripte)
@@ -147,9 +160,12 @@ Fünfzehn fertige Beispiele. Leg eines davon direkt in `rdploader` und schau dir
 - [Tinkers' Construct-Materialien](10-other-mods.md#tinkers-construct-materialien)
 - [Mekanism-Infusionstypen](10-other-mods.md#mekanism-infusionstypen)
 - [Grab-Mods](10-other-mods.md#grab-mods)
+- [Rezept-Viewer-Dateien](10-other-mods.md#rezept-viewer-dateien)
 
 **Referenz**
 - [Wertelisten](11-reference.md#wertelisten)
+- [Tasten-, HUD- und Client-Ereignis-Schlüssel](11-reference.md#tasten--hud--und-client-ereignis-schlüssel)
+- [Rezeptbrücken](11-reference.md#rezeptbrücken)
 - [Ordnerliste](11-reference.md#ordnerliste)
 - [Befehle](11-reference.md#befehle)
 - [Gut zu wissen](11-reference.md#gut-zu-wissen)

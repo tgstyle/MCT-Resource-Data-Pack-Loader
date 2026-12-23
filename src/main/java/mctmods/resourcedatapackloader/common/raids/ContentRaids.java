@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.villages.BaseDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.RaidDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserGames;
 import mctmods.resourcedatapackloader.common.raids.base.BaseLedger;
@@ -29,6 +30,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
+import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
@@ -76,7 +78,7 @@ public final class ContentRaids {
         BELLS.clear();
         Json.eachFile(PackManager.RAIDS, "raid file", (key, contents) -> {
             RaidDef def = ContentParserGames.raidFile(key, contents);
-            if (def != null) { DEFS.put(key, def); }
+            if (def != null) { LastWins.put(DEFS, "Raid file", key, def); }
         });
         int largest = 0;
         for (RaidDef def : DEFS.values()) {
@@ -207,7 +209,12 @@ public final class ContentRaids {
             ((EntityVillager) entity).tasks.addTask(1, new HideIndoorsGoal((EntityVillager) entity));
             return;
         }
-        if (DEFS.isEmpty() || !(entity instanceof EntityCreature) || !ActiveRaid.isRaider(entity)) { return; }
+        if (DEFS.isEmpty() || !ActiveRaid.isRaider(entity)) { return; }
+        if (!(entity instanceof EntityCreature)) {
+            ContentLog.LOGGER.error("Raid mob {} is not a walking creature, so it cannot march or fight with the raid and is dropped from it", EntityList.getKey(entity));
+            ActiveRaid.untagRaider(entity);
+            return;
+        }
         EntityCreature raider = (EntityCreature) entity;
         ActiveRaid raid = ActiveRaid.of(raider);
         if (raid == null) {

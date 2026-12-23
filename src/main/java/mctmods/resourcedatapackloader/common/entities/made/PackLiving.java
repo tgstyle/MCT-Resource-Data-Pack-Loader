@@ -2,12 +2,13 @@ package mctmods.resourcedatapackloader.common.entities.made;
 
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
-import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityCreature;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-public class PackLiving extends EntityLiving {
+public class PackLiving extends EntityCreature {
     public PackLiving(World world) {
         super(world);
         setSize(PackBehavior.width(this), PackBehavior.height(this));
@@ -19,6 +20,8 @@ public class PackLiving extends EntityLiving {
     }
 
     @Override public boolean getCanSpawnHere() { return PackBehavior.canSpawn(this, super.getCanSpawnHere()); }
+
+    @Override public boolean isCreatureType(@Nonnull EnumCreatureType type, boolean forSpawnCount) { return PackBehavior.isCreatureType(this, type, forSpawnCount, super.isCreatureType(type, forSpawnCount)); }
 
     @Override public boolean canBePushed() { return PackBehavior.type(this).pushable && super.canBePushed(); }
 

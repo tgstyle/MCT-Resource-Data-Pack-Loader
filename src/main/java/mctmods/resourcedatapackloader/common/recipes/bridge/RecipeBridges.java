@@ -3,9 +3,11 @@ package mctmods.resourcedatapackloader.common.recipes.bridge;
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.recipes.BridgeRewrites;
 import mctmods.resourcedatapackloader.common.recipes.BridgeSwaps;
 import mctmods.resourcedatapackloader.common.recipes.RecipeRemovals;
 import mctmods.resourcedatapackloader.common.recipes.RecipeSelector;
+import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -83,13 +85,15 @@ public final class RecipeBridges {
         }
         if (bridge.list() == null) { return; }
         List<MachineRecipeFile> files = filesOf(bridge);
-        if (files.isEmpty() && !swapping) { return; }
+        boolean editing = BridgeRewrites.any(bridge);
+        if (files.isEmpty() && !swapping && !editing) { return; }
         BridgeStore store = store(bridge);
         if (store == null) { return; }
         BridgeLedger ledger = ledger(bridge);
         for (MachineRecipeFile file : files) { removeEntries(bridge, store, ledger, file); }
         if (swapping) { BridgeSwaps.apply(bridge, store, ledger); }
         for (MachineRecipeFile file : files) { addEntries(bridge, store, ledger, file); }
+        if (editing) { BridgeRewrites.apply(bridge, store, ledger); }
         BridgeSort.apply(bridge, store, ledger);
         BridgeCall.callRefresh(bridge);
         store.rebind();
@@ -122,6 +126,30 @@ public final class RecipeBridges {
         RecipeRemovals.readSelectors();
         apply();
         for (RecipeSelector selector : RecipeRemovals.selectors()) { removedBy(selector); }
+        ContentDisabled.load();
+        if (ContentDisabled.bridges()) { removeDisabled(); }
+    }
+
+    public static int removeDisabled() {
+        int total = 0;
+        for (RecipeBridge bridge : BRIDGES.values()) { total += removeDisabled(bridge); }
+        return total;
+    }
+
+    private static int removeDisabled(RecipeBridge bridge) {
+        if (bridge.handler() != null || bridge.list() == null) { return 0; }
+        BridgeStore store = store(bridge);
+        if (store == null) { return 0; }
+        List<Object> hits = new ArrayList<>();
+        for (Object entry : store.entries()) {
+            if (entry != null && BridgeMatch.uses(bridge, entry, ContentDisabled::disabled)) { hits.add(entry); }
+        }
+        int dropped = drop(store, ledger(bridge), hits);
+        if (dropped > 0) {
+            BridgeCall.callRefresh(bridge);
+            store.rebind();
+        }
+        return dropped;
     }
 
     public static int removedBy(RecipeSelector selector) {

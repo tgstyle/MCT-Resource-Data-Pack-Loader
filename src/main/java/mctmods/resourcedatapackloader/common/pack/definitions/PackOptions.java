@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -170,7 +171,10 @@ public final class PackOptions {
             ContentLog.LOGGER.warn("Pack '{}' sets stages provider '{}' in config/{}, which is not gamestages or tags, so it is ignored", pack.getName(), named, fileName);
             return;
         }
-        if (stagesProvider == null) { stagesProvider = named; }
+        if (stagesProvider == null) {
+            stagesProvider = named;
+            if ("gamestages".equals(named) && !net.minecraftforge.fml.common.Loader.isModLoaded("gamestages")) { ContentLog.LOGGER.warn("Pack '{}' sets stages provider 'gamestages' in config/{}, but GameStages is not installed, so stages fall back to player tags", pack.getName(), fileName); }
+        }
         else if (!stagesProvider.equals(named)) { ContentLog.LOGGER.warn("Pack '{}' sets stages provider '{}' in config/{}, but an earlier pack set '{}', which stays", pack.getName(), named, fileName, stagesProvider); }
     }
 
@@ -182,7 +186,11 @@ public final class PackOptions {
         JsonObject kept = new JsonObject();
         if (Files.isRegularFile(held)) {
             try { kept = new JsonParser().parse(Json.readText(held)).getAsJsonObject(); }
-            catch (Exception ex) { ContentLog.LOGGER.error("{} is not valid JSON, so it is rewritten with the pack's defaults", held, ex); }
+            catch (Exception ex) {
+                Path backup = held.resolveSibling(held.getFileName() + ".bak");
+                Files.copy(held, backup, StandardCopyOption.REPLACE_EXISTING);
+                ContentLog.LOGGER.error("{} is not valid JSON, so it is rewritten with the pack's defaults, the old file is kept as {}", held, backup.getFileName(), ex);
+            }
         }
         JsonObject merged = new JsonObject();
         merged.addProperty(NOTE, note(fileKey));

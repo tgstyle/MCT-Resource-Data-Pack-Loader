@@ -19,6 +19,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.MobEffects;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
@@ -37,6 +38,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     private static final double WATER_RED = 0.02F;
     @Nullable private static Vec3d target;
     @Nullable private static Vec3d current;
+    private static Vec3d shown = new Vec3d(1.0D, 1.0D, 1.0D);
 
     private ContentFogSampler() {}
 
@@ -102,10 +104,20 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         return sky.scale(1.0D - weight).add(ground.scale(weight));
     }
 
+    private static float density(@Nullable World world, @Nullable SkyLookDef look) { return ContentWindowLook.fogDensity(world, look == null ? 0.0F : look.fogDensity); }
+
+    public static float skyDim(@Nullable World world) {
+        SkyLookDef look = look(world);
+        if (look == null || look.fogDimsSky <= 0.0F) { return 0.0F; }
+        return look.fogDimsSky * MathHelper.clamp(density(world, look), 0.0F, 1.0F);
+    }
+
+    public static Vec3d shownFog() { return shown; }
+
     @SubscribeEvent public static void onFog(EntityViewRenderEvent.RenderFogEvent event) {
         World world = Minecraft.getMinecraft().world;
         SkyLookDef look = look(world);
-        float density = ContentWindowLook.fogDensity(world, ContentEnvironmentFade.density(look == null ? 0.0F : look.fogDensity));
+        float density = density(world, look);
         if (density <= 0.0F || event.getState().getMaterial().isLiquid()) { return; }
         Entity entity = event.getEntity();
         if (entity instanceof EntityLivingBase && ((EntityLivingBase) entity).isPotionActive(MobEffects.BLINDNESS)) { return; }
@@ -118,6 +130,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
     @SubscribeEvent public static void onFogColors(EntityViewRenderEvent.FogColors event) {
         Vec3d tinted = ContentDimensionRulesClient.visionFog(Minecraft.getMinecraft().world, (float) event.getRenderPartialTicks(), new Vec3d(event.getRed(), event.getGreen(), event.getBlue()));
+        shown = tinted;
         event.setRed((float) tinted.x);
         event.setGreen((float) tinted.y);
         event.setBlue((float) tinted.z);

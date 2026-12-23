@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockWeight
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DungeonThemeDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserDungeons;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.plan.DungeonPopulation;
@@ -57,7 +58,7 @@ public class ContentDungeonThemes {
             DungeonThemeDef def = new Reader(key, json).theme();
             if (def == null) { return; }
             if (def.appends()) { appends.add(def); }
-            else { THEMES.put(key.toString(), def); }
+            else { LastWins.put(THEMES, "Dungeon theme", key.toString(), def); }
         });
         appends.sort(Comparator.comparing(append -> append.key));
         for (DungeonThemeDef append : appends) { apply(append); }

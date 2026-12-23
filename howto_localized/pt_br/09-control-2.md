@@ -1605,6 +1605,12 @@ As mesmas chaves escritas como JSON simples, cada uma com o seu valor padrão:
 
 `logBlockedOres`, `logBlockedBiomes`, `logBlockedRecipes` e `logBlockReplacements` registram cada um a primeira vez que algo é recusado, para que você veja o que uma regra de bloqueio realmente pegou em vez de adivinhar pelo que está faltando. São a primeira coisa a ligar quando uma regra parece não fazer nada, ou fazer demais.
 
+Os operadores são avisados no chat quando um pacote registra erros. A config do mod pode fazer com que eles também sejam avisados sobre alertas:
+
+| Opção             | Categoria | Padrão  | O que faz                                                                                                                                                                      |
+| ----------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tellOpsWarnings` | `packs`   | `false` | `true`: os operadores também são avisados, uma vez, de quais pacotes registraram alertas, ao entrarem ou assim que o alerta é registrado. `false`: são avisados só sobre erros |
+
 ### Receitas
 
 *o que cada grupo faz*
@@ -1636,6 +1642,20 @@ As mesmas chaves escritas como JSON simples, cada uma com o seu valor padrão:
 | `recipeMatch`         | `recipe`, `output` ou `both` | `recipe`    | De onde o id do mod é lido quando as receitas de criação são bloqueadas: o nome da própria receita, o item que ela faz, ou qualquer um dos dois, o que bloqueia quando qualquer um corresponde e poupa quando qualquer um está na whitelist                                                                                                                                                 |
 
 `blockRecipes` e `blockFurnaceRecipes` removem tudo exceto os mods de suas whitelists. As duas whitelists têm só `minecraft` por padrão, então as receitas do vanilla ficam e as de todos os outros mods saem; liste o namespace do seu próprio pacote para manter as receitas dele. Adições do CraftTweaker e do GroovyScript sempre sobrevivem, diga o que disser a whitelist. As whitelists são `recipeWhitelist` e `furnaceWhitelist`; `blockedRecipeMods` e `blockedFurnaceMods` seguem o caminho oposto e removem as receitas de um mod nomeado, diga o que disser a whitelist. `recipeMatch` decide de onde o id do mod é lido quando as receitas de criação são bloqueadas: `recipe`, o padrão, usa o nome da própria receita, `output` usa o item que ela faz, e `both` bloqueia quando qualquer um corresponde e poupa quando qualquer um está na whitelist.
+
+#### Recarregando receitas
+
+*o que cada grupo faz*
+
+As receitas normalmente são lidas uma vez, na inicialização. Uma configuração do mod faz com que `/rdplserver reload` as rode de novo:
+
+| Opção     | Categoria | Padrão  | O que faz                                                                                                                                                                                                                                               |
+| --------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recipes` | `reload`  | `false` | `true`: `/rdplserver reload` também roda de novo as mudanças de receita de criação, de fornalha e de dicionário de minérios. Receitas que outro mod ou script adicionou não são tocadas. `false`: é preciso reiniciar para qualquer uma dessas mudanças |
+
+Um arquivo que substitui uma receita inteira ainda precisa de reinício, e o log diz qual. Os jogadores devem relogar para ver as receitas alteradas no livro de receitas e no JEI.
+
+Algumas outras coisas também esperam um reinício: um tipo de entidade com `kind`, e uma definição de bloco ou item com `container`. O log diz cada uma que foi adicionada, alterada ou removida. Os geradores rodam de novo logo depois que os pacotes são varridos, e os jogadores de um servidor que têm o mod atualizam o próprio lado sozinhos. Com `vanillaClients` ligado, eles não atualizam.
 
 ---
 

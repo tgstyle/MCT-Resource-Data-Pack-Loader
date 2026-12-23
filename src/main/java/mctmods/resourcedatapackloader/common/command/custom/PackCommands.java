@@ -7,7 +7,9 @@ import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
@@ -32,7 +34,9 @@ import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 
 public final class PackCommands {
     public static final Pattern NAME = Pattern.compile("[a-z0-9_]+");
-    private static final List<String> COMMAND_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "runs", "script", "scriptFile", "name", "permission", "args", "include"));
+    private static final List<String> COMMAND_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "runs", "script", "scriptFile", "name", "permission", "args", "include", "side", "show", "hide", "sound", "volume", "pitch"));
+    private static final String SERVER = "server";
+    private static final String CLIENT = "client";
     private static final List<String> ARG_KEYS = Collections.unmodifiableList(Arrays.asList("name", "optional", "type", "default"));
     private static final List<String> TYPES = Arrays.asList(CommandArg.PLAYER, CommandArg.INT, CommandArg.NUMBER, CommandArg.STRING, CommandArg.TEXT);
 
@@ -50,7 +54,7 @@ public final class PackCommands {
     public static void reload(MinecraftServer server) {
         CommandHandler handler = (CommandHandler) server.getCommandManager();
         Map<String, CommandDef> found = new LinkedHashMap<>();
-        Json.eachObject(PackManager.COMMANDS, "command file", (key, json) -> read(handler, found, key, json));
+        Json.eachObject(PackManager.COMMANDS, "command file", (key, json) -> read(handler, found, key, json, false));
         for (KeybindDef def : Keybinds.commands()) { add(handler, found, def); }
         for (Map.Entry<String, PackCommand> entry : INSTANCES.entrySet()) {
             if (!found.containsKey(entry.getKey()) && handler.getCommands().get(entry.getKey()) == entry.getValue()) { handler.getCommands().remove(entry.getKey()); }
@@ -70,14 +74,40 @@ public final class PackCommands {
 
     @Nullable static CommandDef def(String name) { return DEFS.get(name); }
 
-    private static void read(CommandHandler handler, Map<String, CommandDef> found, ResourceLocation key, JsonObject json) {
-        Json.unknownKeys(json, "the top level", COMMAND_KEYS);
+    public static Map<String, CommandDef> clientDefs() {
+        Map<String, CommandDef> found = new LinkedHashMap<>();
+        Json.eachObject(PackManager.COMMANDS, "command file", (key, json) -> read(null, found, key, json, true));
+        return found;
+    }
+
+    private static void read(@Nullable CommandHandler handler, Map<String, CommandDef> found, ResourceLocation key, JsonObject json, boolean client) {
+        if (!client) { Json.unknownKeys(json, "the top level", COMMAND_KEYS); }
         if (!ContentRegistry.available(json, key)) { return; }
+        String side = Json.getLowerString(json, "side", SERVER);
+        if (!SERVER.equals(side) && !CLIENT.equals(side)) {
+            if (!client) { ContentLog.LOGGER.error("Command file {} has the side '{}', which is not server or client, ignoring it", key, side); }
+            return;
+        }
+        if (CLIENT.equals(side) != client) {
+            if (!client) { VanillaClients.clientDrawn(key, "side"); }
+            return;
+        }
+        if (client && Config.content.vanillaClients) { return; }
         String runs = Json.getString(json, Json.RUNS, "").trim();
+        if (client && !runs.isEmpty()) {
+            ContentLog.LOGGER.error("Command file {} is a client command and uses runs, which only runs on the server, ignoring it", key);
+            return;
+        }
         boolean inline = !Json.getString(json, "script", "").trim().isEmpty();
         boolean file = !Json.getString(json, "scriptFile", "").trim().isEmpty();
         boolean hasScript = inline || file;
+        if (!client && ClientCommandActions.present(json)) {
+            ContentLog.LOGGER.error("Command file {} uses {}, which only a command with the side client has, ignoring it", key, ClientCommandActions.KEYS);
+            return;
+        }
+        ClientCommandActions actions = client ? ClientCommandActions.read(json) : null;
         int bodies = (runs.isEmpty() ? 0 : 1) + (inline ? 1 : 0) + (file ? 1 : 0);
+        if (bodies == 0 && actions != null && !actions.idle()) { bodies = 1; }
         if (bodies == 0) {
             ContentLog.LOGGER.error("Command file {} names no function to run, ignoring it", key);
             return;
@@ -99,10 +129,10 @@ public final class PackCommands {
         }
         List<CommandArg> args = arguments(key, json, hasScript);
         if (!hasScript) { warnPlaceholders(key, runs, args); }
-        found.put(name, new CommandDef(name, permission(key, json), args, hasScript ? null : runs, script, null));
+        found.put(name, new CommandDef(name, permission(key, json), args, hasScript ? null : runs, script, null, actions));
     }
 
-    private static boolean taken(CommandHandler handler, Map<String, CommandDef> found, String name) { return found.containsKey(name) || handler.getCommands().containsKey(name) && handler.getCommands().get(name) != INSTANCES.get(name); }
+    private static boolean taken(@Nullable CommandHandler handler, Map<String, CommandDef> found, String name) { return found.containsKey(name) || handler != null && handler.getCommands().containsKey(name) && handler.getCommands().get(name) != INSTANCES.get(name); }
 
     private static void add(CommandHandler handler, Map<String, CommandDef> found, KeybindDef def) {
         if (taken(handler, found, def.command)) {

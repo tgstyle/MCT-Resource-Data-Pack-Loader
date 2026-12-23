@@ -1605,6 +1605,12 @@ As mesmas chaves escritas em JSON simples, cada uma com o seu valor predefinido:
 
 `logBlockedOres`, `logBlockedBiomes`, `logBlockedRecipes` e `logBlockReplacements` registam cada um a primeira vez que algo é recusado, para poderes ver o que uma regra de bloqueio realmente apanhou em vez de adivinhares pelo que falta. São a primeira coisa a ativar quando uma regra parece não fazer nada, ou fazer de mais.
 
+Os operadores são avisados no chat quando um pacote regista erros. A configuração do mod pode também fazer com que sejam avisados dos avisos:
+
+| Opção             | Categoria | Predefinição | O que faz                                                                                                                                                                |
+| ----------------- | --------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tellOpsWarnings` | `packs`   | `false`      | `true`: os operadores também são avisados, uma vez, de quais pacotes registaram avisos, ao entrarem ou assim que o aviso é registado. `false`: são avisados só dos erros |
+
 ### Receitas
 
 *o que faz cada grupo*
@@ -1636,6 +1642,20 @@ As mesmas chaves escritas em JSON simples, cada uma com o seu valor predefinido:
 | `recipeMatch`         | `recipe`, `output` ou `both` | `recipe`     | De onde o id do mod é lido quando as receitas de fabrico são bloqueadas: o nome da própria receita, o item que ela faz, ou qualquer um, que bloqueia quando qualquer um corresponde e poupa quando qualquer um está na whitelist                                                                                                                                                                      |
 
 `blockRecipes` e `blockFurnaceRecipes` removem tudo exceto os mods nas suas whitelists. As duas whitelists só têm `minecraft` por predefinição, por isso as receitas do vanilla ficam e as de todos os outros mods saem; lista o namespace do teu próprio pacote para manter as suas receitas. As adições do CraftTweaker e do GroovyScript sobrevivem sempre, diga a whitelist o que disser. As whitelists são `recipeWhitelist` e `furnaceWhitelist`; `blockedRecipeMods` e `blockedFurnaceMods` vão no sentido contrário e removem as receitas de um mod indicado, diga a whitelist o que disser. `recipeMatch` decide de onde o id do mod é lido quando as receitas de fabrico são bloqueadas: `recipe`, a predefinição, usa o nome da própria receita, `output` usa o item que ela faz, e `both` bloqueia quando qualquer um corresponde e poupa quando qualquer um está na whitelist.
+
+#### Recarregar receitas
+
+*o que cada grupo faz*
+
+As receitas são normalmente lidas uma vez, no arranque. Uma definição na configuração do mod permite que `/rdplserver reload` as volte a executar:
+
+| Opção     | Categoria | Predefinição | O que faz                                                                                                                                                                                                                                                       |
+| --------- | --------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recipes` | `reload`  | `false`      | `true`: `/rdplserver reload` também volta a aplicar alterações de receitas de fabrico, de fornalha e do dicionário de minérios. As receitas que outro mod ou script acrescentou não são tocadas. `false`: é preciso um reinício para qualquer destas alterações |
+
+Um ficheiro que substitui uma receita inteira ainda precisa de um reinício, e o log indica-o. Os jogadores devem voltar a entrar no jogo para ver as receitas alteradas no livro de receitas e no JEI.
+
+Algumas outras coisas também esperam por um reinício: um tipo de entidade com um `kind`, e uma definição de bloco ou item com um `container`. O log indica cada uma que foi acrescentada, alterada ou removida. Os geradores voltam a correr logo depois de os pacotes serem analisados, e os jogadores de um servidor que tenham o mod atualizam o seu próprio lado sozinhos. Com `vanillaClients` ativo, não o fazem.
 
 ---
 

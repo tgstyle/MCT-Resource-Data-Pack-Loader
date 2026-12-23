@@ -1,6 +1,5 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
-import mctmods.resourcedatapackloader.common.gates.GateSync;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.AmbienceDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RainDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.WindDef;
@@ -242,11 +241,7 @@ public final class ContentParserDimensionTraits {
                 JsonObject body = element.getAsJsonObject();
                 Json.unknownKeys(body, "bodies", BODY_KEYS);
                 String ringBody = Json.getString(body, "body", "").trim();
-                String gate = Json.getString(body, "gate", "").trim();
-                if (!gate.isEmpty()) {
-                    GateSync.watch(gate);
-                    VanillaClients.clientDrawn("Dimension file " + key, "sky.bodies.gate");
-                }
+                String gate = ContentParserSkyLook.gate(key, body, "sky.bodies");
                 found.add(new DimensionTraitsDef.Body(new ResourceLocation(Json.getString(body, "texture").trim()),
                         Json.atLeast(body, "size", 20.0F, 0.0F),
                         Json.getFloat(body, "angle", 180.0F),
@@ -264,6 +259,7 @@ public final class ContentParserDimensionTraits {
                 Json.atLeast(sun, "size", DimensionTraitsDef.VANILLA_SUN, 0.0F),
                 ContentParserSkyLook.finite(key, sun, "sky.sun", "tilt"),
                 ContentParserSkyLook.pose(key, sun, "sky.sun"),
+                ContentParserSkyLook.gate(key, sun, "sky.sun"),
                 bodies,
                 Json.atLeast(stars, "count", STARS, 0),
                 Json.atLeast(stars, "size", STAR_SIZE, 0.0F));

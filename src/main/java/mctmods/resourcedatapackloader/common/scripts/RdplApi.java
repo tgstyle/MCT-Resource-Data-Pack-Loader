@@ -24,6 +24,7 @@ import mctmods.resourcedatapackloader.common.syncdata.SyncData;
 import mctmods.resourcedatapackloader.common.syncdata.SyncDataRules;
 import mctmods.resourcedatapackloader.common.syncdata.SyncValue;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
+import mctmods.resourcedatapackloader.common.util.entity.Audiences;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
@@ -46,6 +47,7 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -234,6 +236,13 @@ public final class RdplApi {
         ScorePlayerTeam held = player == null ? null : Standing.team(player);
         return held == null ? "" : held.getName();
     }
+
+    public List<EntityPlayer> teamMembers() {
+        if (!(player instanceof EntityPlayerMP)) { return Collections.emptyList(); }
+        return Collections.unmodifiableList(new ArrayList<>(Audiences.of(Audiences.TEAM, (EntityPlayerMP) player, level, player.getPosition())));
+    }
+
+    public String claimAt(BlockPos pos) { return Audiences.claimLabel(level, pos); }
 
     public boolean joinTeam(String name) {
         TeamDef def = ContentTeams.named(name);

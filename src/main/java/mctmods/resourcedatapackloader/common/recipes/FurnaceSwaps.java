@@ -38,11 +38,13 @@ public final class FurnaceSwaps {
             if (!inputMatch && !resultMatch) { continue; }
             ItemStack newInput = inputMatch ? entry.result(1) : input;
             ItemStack newResult = resultMatch ? entry.result(result.getCount()) : result;
+            SmeltJournal.removed(input, result, experience.get(result));
             if (inputMatch) {
                 smelting.remove(input);
                 ingredients++;
             }
             smelting.put(newInput, newResult);
+            SmeltJournal.added(newInput, newResult);
             if (resultMatch) {
                 Float xp = experience.remove(result);
                 if (xp != null) { experience.put(newResult, xp); }

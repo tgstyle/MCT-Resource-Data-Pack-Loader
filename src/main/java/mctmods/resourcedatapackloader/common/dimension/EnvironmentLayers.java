@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.JsonTree;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.Arrays;
@@ -22,6 +23,8 @@ final class EnvironmentLayers {
     static final float MAX_FADE = 1200.0F;
     private static final List<String> BLOCKS = Arrays.asList("sky", "ambience");
     private static final String SKY_EVENTS = "skyEvents";
+    private static final String TIME = "time";
+    private static final String WINDOWS = "windows";
     private static final List<String> FIXED = Arrays.asList("hasSkyLight", "surfaceWorld", "respawn", "respawnDimension", "spawning", "nether", "beds", "waterVaporizes", "groundLevel", "movementFactor", "fixedTime", "ambientLight");
     private static final Set<DimensionDef> LAYERED = Collections.newSetFromMap(new IdentityHashMap<>());
     private static final Map<DimensionDef, Map<String, DimensionDef>> COMBOS = new IdentityHashMap<>();
@@ -69,6 +72,10 @@ final class EnvironmentLayers {
                 into.add(SKY_EVENTS, block.getValue());
                 continue;
             }
+            if (TIME.equals(block.getKey()) && block.getValue().isJsonObject()) {
+                windows(owner, into, block.getValue().getAsJsonObject(), quiet);
+                continue;
+            }
             if (!BLOCKS.contains(block.getKey()) || !block.getValue().isJsonObject()) {
                 if (!quiet) { ContentLog.LOGGER.error("{} gives '{}', which an environment cannot change, ignoring it", owner, block.getKey()); }
                 continue;
@@ -82,6 +89,22 @@ final class EnvironmentLayers {
                 }
                 else { put(held, entry.getKey(), entry.getValue()); }
             }
+        }
+    }
+
+    private static void windows(String owner, JsonObject into, JsonObject time, boolean quiet) {
+        if (!quiet) { VanillaClients.clientDrawn(owner, TIME); }
+        for (Map.Entry<String, JsonElement> entry : time.entrySet()) {
+            if (!WINDOWS.equals(entry.getKey()) || !entry.getValue().isJsonArray()) {
+                if (!quiet) { ContentLog.LOGGER.error("{} gives time.{}, which an environment cannot change, ignoring it", owner, entry.getKey()); }
+                continue;
+            }
+            JsonObject held = into.has(TIME) && into.get(TIME).isJsonObject() ? into.getAsJsonObject(TIME) : new JsonObject();
+            JsonArray merged = new JsonArray();
+            entry.getValue().getAsJsonArray().forEach(merged::add);
+            if (held.has(WINDOWS) && held.get(WINDOWS).isJsonArray()) { held.getAsJsonArray(WINDOWS).forEach(merged::add); }
+            held.add(WINDOWS, merged);
+            into.add(TIME, held);
         }
     }
 

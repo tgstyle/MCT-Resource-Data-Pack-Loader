@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.annotation.Nullable;
 import net.minecraft.util.JsonUtils;
 
 public final class ConvertAssets {
@@ -42,7 +43,7 @@ public final class ConvertAssets {
 
     private ConvertAssets() {}
 
-    public static String lang(JsonObject json, Ported pack) {
+    public static String lang(JsonObject json, @Nullable Ported pack) {
         Map<String, String> out = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
             if (!entry.getValue().isJsonPrimitive()) { continue; }
@@ -54,7 +55,8 @@ public final class ConvertAssets {
         return text.toString();
     }
 
-    private static List<String> langKeys(String key, Ported pack) {
+    private static List<String> langKeys(String key, @Nullable Ported pack) {
+        if (pack == null) { return Collections.singletonList(key); }
         Matcher m = LANG_POTION.matcher(key);
         if (m.matches()) { return Collections.singletonList(m.group(1) + ".effect." + m.group(2)); }
         m = LANG_FLUID.matcher(key);

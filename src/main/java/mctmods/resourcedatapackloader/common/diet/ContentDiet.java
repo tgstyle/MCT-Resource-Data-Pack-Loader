@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.diet;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentOverrides;
 import mctmods.resourcedatapackloader.common.cards.CardEvents;
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.hearts.ContentHearts;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.OverrideDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffectDef;
@@ -74,7 +75,7 @@ public final class ContentDiet {
     private static final List<String> COUNTS = Arrays.asList(MEMORY, LIFETIME);
     private static final List<String> DIET_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "keepOnDeath", "memory", "repeat", "variety", "exempt", "groups", "messages", "tooltip"));
     private static final List<String> KEEP_KEYS = Collections.unmodifiableList(Arrays.asList("hunger", "saturation"));
-    private static final PlayerValueSync<Set<String>> SYNC = new PlayerValueSync<>(ContentDiet::eaten, ContentDiet::tooltip, RDPLNetwork::sendEaten);
+    private static final PlayerValueSync<DietSnapshot> SYNC = new PlayerValueSync<>(player -> new DietSnapshot(eaten(player), distinct(player)), ContentDiet::watched, RDPLNetwork::sendEaten);
     private static final Map<UUID, float[]> BEFORE = PlayerLogout.track(new HashMap<>());
     private static final Map<UUID, ItemStack> CAKES = PlayerLogout.track(new HashMap<>());
     private static final PackGeneration GENERATION = new PackGeneration();
@@ -294,6 +295,8 @@ public final class ContentDiet {
         DietDef rules = diet;
         return rules != null && rules.tooltip;
     }
+
+    private static boolean watched() { return tooltip() || CardWhen.anyClientWhen(CardWhen::needsDiet); }
 
     public static String counted(ItemStack stack) {
         DietDef rules = diet;

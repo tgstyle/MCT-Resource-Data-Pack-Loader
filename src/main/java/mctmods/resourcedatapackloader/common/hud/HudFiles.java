@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.hud;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.util.ResourceLocation;
 
 public final class HudFiles {
@@ -29,6 +31,13 @@ public final class HudFiles {
             else { PackGeneration.reload(DEFS, PackManager.HUD, "HUD file", "hud", "HUD element(s)", HudFiles::read); }
         }
         return DEFS;
+    }
+
+    public static boolean anyWhen(Predicate<CardWhen> test) {
+        for (HudDef def : all()) {
+            if (def.show.when != null && test.test(def.show.when)) { return true; }
+        }
+        return false;
     }
 
     public static boolean needsStages() {

@@ -796,7 +796,7 @@ Blok, který nese inventář s kořistí, mezi nimi truhla, se plní z `villageP
 }
 ```
 
-Železniční spojení propojují sousední vesnice do jedné sítě. Vesnice se zakládají po jedné na buňku mřížky vesnic (`structureSpacing`) a spojení vede podél švu mezi dvěma buňkami: první trať každé vesnice pokračuje za svým koncem jako odbočka, rovně ven k švu, a potkává hlavní trať položenou podél švu v pravém úhlu. Hlavní trať vede od jedné odbočky ke druhé a nikdy za žádnou z nich. Potřebuje `villageRailLines`, nebo `villageSubwayLines` u balíčku bez povrchových tratí, a výchozí hodnota je `false`.
+Železniční spojení propojují sousední vesnice do jedné sítě. Vesnice se zakládají po jedné na buňku mřížky vesnic (`structureSpacing`) a spojení vede podél švu mezi dvěma buňkami: první trať každé vesnice pokračuje za svým koncem jako odbočka, rovně ven k švu, a potkává hlavní trať položenou podél švu v pravém úhlu. Hlavní trať vede od jedné odbočky ke druhé a nikdy za žádnou z nich. Potřebuje `villageRailLines`, nebo `villageSubwayLines` u balíčku bez povrchových tratí, a výchozí hodnota `villageRailLinks` je `false`.
 
 | Nastavení                      | Typ        | Výchozí | Co dělá                                                                                                                                                                                          |
 | ------------------------------ | ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1605,6 +1605,12 @@ Stejné klíče zapsané jako obyčejný JSON, každý s výchozí hodnotou:
 
 `logBlockedOres`, `logBlockedBiomes`, `logBlockedRecipes` a `logBlockReplacements` každé loguje první odmítnutí čehokoli, takže vidíš, co pravidlo blokování skutečně zachytilo, a nemusíš hádat podle toho, co chybí. Jsou to první věci, které nastavit na `true`, když se zdá, že pravidlo nedělá nic, nebo dělá příliš mnoho.
 
+Operátoři se dozvědí v chatu, když balíček zaloguje chyby. Konfigurace modu je může informovat i o varováních:
+
+| Volba             | Kategorie | Výchozí | Co dělá                                                                                                                                                                  |
+| ----------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tellOpsWarnings` | `packs`   | `false` | `true`: operátoři se také jednou dozvědí, které balíčky zalogovaly varování, když se připojí, nebo hned, jakmile se varování zaloguje. `false`: dozvědí se jen o chybách |
+
 ### Recepty
 
 *co dělá která skupina*
@@ -1636,6 +1642,20 @@ Stejné klíče zapsané jako obyčejný JSON, každý s výchozí hodnotou:
 | `recipeMatch`         | `recipe`, `output` nebo `both` | `recipe`    | Odkud se čte id módu při blokování výrobních receptů: z názvu samotného receptu, z předmětu, který vyrábí, nebo z obojího, kdy se blokuje, když sedí kterékoli, a ušetří se, když je kterékoli ve whitelistu                                                                                                                                                                |
 
 `blockRecipes` a `blockFurnaceRecipes` odstraní vše kromě módů v jejich whitelistech. Oba whitelisty ve výchozím stavu obsahují jen `minecraft`, takže vanilla recepty zůstanou a recepty všech ostatních módů zmizí; uveď namespace vlastního balíčku, aby si ponechal své recepty. Přírůstky z CraftTweakeru a GroovyScriptu vždy přežijí, ať říká whitelist cokoli. Whitelisty jsou `recipeWhitelist` a `furnaceWhitelist`; `blockedRecipeMods` a `blockedFurnaceMods` fungují opačně a odstraní recepty uvedeného módu, ať říká whitelist cokoli. `recipeMatch` rozhoduje, odkud se čte id módu při blokování výrobních receptů: `recipe`, výchozí, používá název samotného receptu, `output` používá předmět, který vyrábí, a `both` blokuje, když sedí kterékoli, a ušetří, když je kterékoli ve whitelistu.
+
+#### Přenačítání receptů
+
+*co která skupina dělá*
+
+Recepty se běžně načtou jednou, při startu. Jedno nastavení v konfiguraci modu nechá `/rdplserver reload`, aby je spustil znovu:
+
+| Volba     | Kategorie | Výchozí | Co dělá                                                                                                                                                                                                      |
+| --------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `recipes` | `reload`  | `false` | `true`: `/rdplserver reload` znovu spustí i změny receptů na výrobu, pecí a slovníku rud. Recepty, které přidal jiný mod nebo skript, se nedotknou. `false`: pro kteroukoli z těchto změn je potřeba restart |
+
+Soubor, který nahrazuje celý recept, stále vyžaduje restart a log ho jmenuje. Hráči se musí znovu připojit, aby viděli změněné recepty v knize receptů a v JEI.
+
+Několik dalších věcí také čeká na restart: typ entity s `kind` a definice bloku nebo předmětu s `container`. Log jmenuje každou, která byla přidána, změněna nebo odstraněna. Generátory se znovu spustí hned po prohledání balíčků a hráči na serveru, kteří mají mod, si svou stranu obnoví sami. Při zapnutém `vanillaClients` to nedělají.
 
 ---
 

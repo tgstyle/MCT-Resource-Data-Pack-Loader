@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentOwners;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.StackModifiers;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.entity.Worn;
 import mctmods.resourcedatapackloader.common.util.world.DayPhase;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -109,7 +110,7 @@ public final class ContentEnchantments {
         }
         List<String> incompatible = new ArrayList<>();
         for (String named : strings(json, "incompatible")) { incompatible.add(new ResourceLocation(named).toString()); }
-        ENCHANTMENTS.put(key, new EnchantmentDef(key,
+        LastWins.put(ENCHANTMENTS, "Enchantment", key, new EnchantmentDef(key,
                 Json.getString(json, "name", "enchantment." + key.getNamespace() + "." + key.getPath()),
                 maxLevel,
                 Json.choice(json, "rarity", "common", key, ContentEnchantment.RARITIES.keySet()),

@@ -14,6 +14,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.portals.PortalFram
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import com.google.gson.JsonObject;
@@ -54,6 +55,7 @@ public final class ContentPortals {
 
     public static Map<ResourceLocation, DimensionDef> opening() {
         Map<ResourceLocation, DimensionDef> out = new LinkedHashMap<>();
+        if (!Config.registersToClients()) { return out; }
         for (Map.Entry<ResourceLocation, DimensionDef> entry : ContentDimensions.available().entrySet()) {
             if (entry.getValue().portal != null) { out.put(entry.getKey(), entry.getValue()); }
         }

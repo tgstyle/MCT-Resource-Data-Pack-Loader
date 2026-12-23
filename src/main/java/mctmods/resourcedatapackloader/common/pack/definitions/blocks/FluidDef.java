@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.blocks;
 
 import net.minecraft.block.material.Material;
+import net.minecraft.item.EnumRarity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fluids.Fluid;
 import java.util.List;
@@ -27,9 +28,19 @@ public final class FluidDef {
     public final List<String> potions;
     public final List<String> requires;
     public final FluidBehaviorDef behavior;
+    public final EnumRarity rarity;
+    @Nullable public final ResourceLocation overlay;
+    public final String fillSound;
+    public final String emptySound;
+    public final boolean finite;
     @Nullable private Fluid resolved;
 
-    public FluidDef(ResourceLocation registryName, String name, int color, ResourceLocation still, ResourceLocation flowing, int temperature, int density, int viscosity, int luminosity, boolean gaseous, boolean bucket, boolean createBlock, Material material, String creativeTab, int flammability, int fireSpread, int quantaPerBlock, List<String> potions, List<String> requires, FluidBehaviorDef behavior) {
+    public FluidDef(ResourceLocation registryName, String name, int color, ResourceLocation still, ResourceLocation flowing, int temperature, int density, int viscosity, int luminosity, boolean gaseous, boolean bucket, boolean createBlock, Material material, String creativeTab, int flammability, int fireSpread, int quantaPerBlock, List<String> potions, List<String> requires, FluidBehaviorDef behavior, EnumRarity rarity, @Nullable ResourceLocation overlay, String fillSound, String emptySound, boolean finite) {
+        this.rarity = rarity;
+        this.overlay = overlay;
+        this.fillSound = fillSound;
+        this.emptySound = emptySound;
+        this.finite = finite;
         this.registryName = registryName;
         this.name = name;
         this.color = color;

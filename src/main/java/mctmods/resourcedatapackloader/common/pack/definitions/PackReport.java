@@ -97,7 +97,7 @@ public final class PackReport {
                 fromMods == 0 ? "" : ", " + fromMods + " of them shipped inside a mod jar and listed in config/mods.json");
         if (Config.content.vanillaClients) {
             for (RDPLPack pack : packs) {
-                for (String folder : Arrays.asList(PackManager.BLOCKS, PackManager.ITEMS, PackManager.FLUIDS, PackManager.MATERIALS, PackManager.TABS, PackManager.SOUNDS, PackManager.POTIONS, PackManager.POTION_TYPES, PackManager.ENCHANTMENTS, PackManager.VILLAGERS, PackManager.BIOMES, PackManager.DIMENSIONS, PackManager.CELESTIAL, PackManager.ENTITIES, PackManager.TOOLTIPS, PackManager.HUD, PackManager.MOD_NAMES, PackManager.VIEWER, PackManager.SCRIPTS + "/client")) {
+                for (String folder : Arrays.asList(PackManager.BLOCKS, PackManager.ITEMS, PackManager.FLUIDS, PackManager.MATERIALS, PackManager.TABS, PackManager.SOUNDS, PackManager.POTIONS, PackManager.POTION_TYPES, PackManager.ENCHANTMENTS, PackManager.VILLAGERS, PackManager.BIOMES, PackManager.CELESTIAL, PackManager.ENTITIES, PackManager.TOOLTIPS, PackManager.HUD, PackManager.MOD_NAMES, PackManager.VIEWER, PackManager.SCRIPTS + "/client")) {
                     List<String> skipped = pack.files(folder, PackManager.JSON);
                     if (skipped.isEmpty()) { continue; }
                     ContentLog.LOGGER.warn("Pack '{}' provides {} {} file(s), skipped because content.vanillaClients is on: {}", pack.getName(), skipped.size(), folder, String.join(", ", skipped));

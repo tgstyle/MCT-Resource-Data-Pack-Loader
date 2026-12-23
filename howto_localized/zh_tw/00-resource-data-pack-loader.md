@@ -47,6 +47,8 @@
 - [方塊](03-blocks-and-items-1.md#方塊)
 - [高大植物](03-blocks-and-items-1.md#高大植物)
 - [容器](03-blocks-and-items-1.md#容器)
+- [鐘](03-blocks-and-items-1.md#鐘)
+- [傳送通道](03-blocks-and-items-1.md#傳送通道)
 - [模型、方塊狀態與材質](03-blocks-and-items-1.md#模型方塊狀態與材質)
 - [依類型區分的方塊狀態](03-blocks-and-items-1.md#依類型區分的方塊狀態)
 - [讓原版正確對待你的方塊](03-blocks-and-items-1.md#讓原版正確對待你的方塊)
@@ -57,6 +59,7 @@
 - [材料、分頁、音效、礦物辭典](03-blocks-and-items-2.md#材料分頁音效礦物辭典)
 - [屬性覆寫](03-blocks-and-items-2.md#屬性覆寫)
 - [硬度群組](03-blocks-and-items-2.md#硬度群組)
+- [草種子](03-blocks-and-items-2.md#草種子)
 
 **合成、戰利品與交易**
 - [停用的方塊與物品](04-crafting-loot-and-trade.md#停用的方塊與物品)
@@ -65,6 +68,7 @@
 - [熔爐配方與燃料](04-crafting-loot-and-trade.md#熔爐配方與燃料)
 - [配方移除](04-crafting-loot-and-trade.md#配方移除)
 - [配方替換](04-crafting-loot-and-trade.md#配方替換)
+- [機器配方](04-crafting-loot-and-trade.md#機器配方)
 - [配方鎖](04-crafting-loot-and-trade.md#配方鎖)
 - [合成規則](04-crafting-loot-and-trade.md#合成規則)
 - [生成器](04-crafting-loot-and-trade.md#生成器)
@@ -82,12 +86,18 @@
 - [礦脈連鎖挖掘](04-crafting-loot-and-trade.md#礦脈連鎖挖掘)
 - [下落方塊柱](04-crafting-loot-and-trade.md#下落方塊柱)
 - [樹葉消失](04-crafting-loot-and-trade.md#樹葉消失)
+- [樹木生長規則](04-crafting-loot-and-trade.md#樹木生長規則)
 - [花朵擴散](04-crafting-loot-and-trade.md#花朵擴散)
 - [搬運](04-crafting-loot-and-trade.md#搬運)
 - [成對的門](04-crafting-loot-and-trade.md#成對的門)
+- [發射器行為](04-crafting-loot-and-trade.md#發射器行為)
+- [活塞轉換](04-crafting-loot-and-trade.md#活塞轉換)
+- [世界中的物品轉換](04-crafting-loot-and-trade.md#世界中的物品轉換)
+- [爆炸轉換](04-crafting-loot-and-trade.md#爆炸轉換)
 - [戰利品注入](04-crafting-loot-and-trade.md#戰利品注入)
 - [戰利品移除](04-crafting-loot-and-trade.md#戰利品移除)
 - [現代戰利品表名稱](04-crafting-loot-and-trade.md#現代戰利品表名稱)
+- [生物掉落](04-crafting-loot-and-trade.md#生物掉落)
 - [玩家戰利品](04-crafting-loot-and-trade.md#玩家戰利品)
 - [靈魂綁定物品](04-crafting-loot-and-trade.md#靈魂綁定物品)
 - [飲食多樣性](04-crafting-loot-and-trade.md#飲食多樣性)
@@ -95,6 +105,8 @@
 
 **生物與危險**
 - [實體變體](05-creatures-and-hazards-1.md#實體變體)
+- [更改既有的生物](05-creatures-and-hazards-1.md#更改既有的生物)
+- [實體類型](05-creatures-and-hazards-1.md#實體類型)
 - [生物等級](05-creatures-and-hazards-1.md#生物等級)
 - [最大生命值獎勵](05-creatures-and-hazards-1.md#最大生命值獎勵)
 - [工作訂單](05-creatures-and-hazards-2.md#工作訂單)
@@ -132,6 +144,7 @@
 - [卡片](08-game-modes.md#卡片)
 - [對話](08-game-modes.md#對話)
 - [骰子與牌組](08-game-modes.md#骰子與牌組)
+- [桌上遊戲](08-game-modes.md#桌上遊戲)
 
 **控制**
 - [腳本](09-control-1.md#腳本)
@@ -147,9 +160,12 @@
 - [Tinkers' Construct 材料](10-other-mods.md#tinkers-construct-材料)
 - [Mekanism 注入類型](10-other-mods.md#mekanism-注入類型)
 - [墓碑模組](10-other-mods.md#墓碑模組)
+- [配方檢視檔](10-other-mods.md#配方檢視檔)
 
 **參考資料**
 - [值清單](11-reference.md#值清單)
+- [按鍵綁定、HUD 與用戶端事件的鍵](11-reference.md#按鍵綁定hud-與用戶端事件的鍵)
+- [配方橋接](11-reference.md#配方橋接)
 - [資料夾清單](11-reference.md#資料夾清單)
 - [指令](11-reference.md#指令)
 - [須知](11-reference.md#須知)
