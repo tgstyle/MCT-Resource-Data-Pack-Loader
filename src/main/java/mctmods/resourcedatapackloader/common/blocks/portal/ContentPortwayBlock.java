@@ -45,7 +45,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.network.NetworkHooks;
 import net.minecraftforge.registries.ForgeRegistries;
 
-@SuppressWarnings("deprecation") public final class ContentPortwayBlock extends ContentBlock implements EntityBlock {
+@SuppressWarnings("deprecation") public class ContentPortwayBlock extends ContentBlock implements EntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
     private static final ThreadLocal<PortwayDef> PENDING = new ThreadLocal<>();

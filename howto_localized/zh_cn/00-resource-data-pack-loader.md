@@ -51,6 +51,7 @@
 - [容器](03-blocks-and-items-1.md#容器)
 - [Curios 槽位类型](03-blocks-and-items-1.md#curios-槽位类型)
 - [钟](03-blocks-and-items-1.md#钟)
+- [传送通道](03-blocks-and-items-1.md#传送通道)
 - [模型、方块状态与纹理](03-blocks-and-items-1.md#模型方块状态与纹理)
 - [让原版正确对待你的方块](03-blocks-and-items-1.md#让原版正确对待你的方块)
 - [物品](03-blocks-and-items-1.md#物品)
@@ -60,6 +61,8 @@
 - [材料、标签页、音效、标签](03-blocks-and-items-2.md#材料标签页音效标签)
 - [属性覆盖](03-blocks-and-items-2.md#属性覆盖)
 - [硬度分组](03-blocks-and-items-2.md#硬度分组)
+- [堆肥物](03-blocks-and-items-2.md#堆肥物)
+- [草种子](03-blocks-and-items-2.md#草种子)
 
 **合成、战利品与交易**
 - [禁用的方块与物品](04-crafting-loot-and-trade.md#禁用的方块与物品)
@@ -84,18 +87,30 @@
 - [矿脉连锁挖掘](04-crafting-loot-and-trade.md#矿脉连锁挖掘)
 - [下落方块柱](04-crafting-loot-and-trade.md#下落方块柱)
 - [树叶消失](04-crafting-loot-and-trade.md#树叶消失)
+- [树木生长规则](04-crafting-loot-and-trade.md#树木生长规则)
 - [花朵扩散](04-crafting-loot-and-trade.md#花朵扩散)
 - [搬运](04-crafting-loot-and-trade.md#搬运)
 - [成对的门](04-crafting-loot-and-trade.md#成对的门)
+- [活塞转换](04-crafting-loot-and-trade.md#活塞转换)
+- [世界中的物品转换](04-crafting-loot-and-trade.md#世界中的物品转换)
+- [发射器行为](04-crafting-loot-and-trade.md#发射器行为)
+- [爆炸转换](04-crafting-loot-and-trade.md#爆炸转换)
+- [战利品注入](04-crafting-loot-and-trade.md#战利品注入)
 - [战利品移除](04-crafting-loot-and-trade.md#战利品移除)
+- [RDPL 新增的战利品函数与条件](04-crafting-loot-and-trade.md#rdpl-新增的战利品函数与条件)
+- [繁殖食物](04-crafting-loot-and-trade.md#繁殖食物)
+- [生物掉落](04-crafting-loot-and-trade.md#生物掉落)
 - [玩家战利品](04-crafting-loot-and-trade.md#玩家战利品)
 - [灵魂绑定物品](04-crafting-loot-and-trade.md#灵魂绑定物品)
 - [饮食多样性](04-crafting-loot-and-trade.md#饮食多样性)
 - [村民与交易](04-crafting-loot-and-trade.md#村民与交易)
+- [流浪商人](04-crafting-loot-and-trade.md#流浪商人)
 
 **生物与危险**
 - [实体变种](05-creatures-and-hazards.md#实体变种)
   - [Ad Astra 火箭](05-creatures-and-hazards.md#ad-astra-火箭)
+- [修改现有生物](05-creatures-and-hazards.md#修改现有生物)
+- [实体类型](05-creatures-and-hazards.md#实体类型)
 - [生物等级](05-creatures-and-hazards.md#生物等级)
 - [最大生命值奖励](05-creatures-and-hazards.md#最大生命值奖励)
 - [工作订单](05-creatures-and-hazards.md#工作订单)
@@ -112,6 +127,7 @@
   - [Ad Astra 空间站](06-the-world-1.md#ad-astra-空间站)
 - [传送门与闸门](06-the-world-1.md#传送门与闸门)
 - [深层世界](06-the-world-1.md#深层世界)
+- [天空陆地](06-the-world-1.md#天空陆地)
 - [洞穴区域](06-the-world-2.md#洞穴区域)
 
 **生成世界**
@@ -135,6 +151,7 @@
 - [卡片](08-game-modes.md#卡片)
 - [对话](08-game-modes.md#对话)
 - [骰子与牌堆](08-game-modes.md#骰子与牌堆)
+- [棋盘游戏](08-game-modes.md#棋盘游戏)
 
 **控制**
 - [脚本](09-control-1.md#脚本)
@@ -143,11 +160,13 @@
 
 **其他模组**
 - [Blast Plaster 集成](10-other-mods.md#blast-plaster-集成)
+- [配方查看器文件](10-other-mods.md#配方查看器文件)
 
 **参考**
 - [值列表](11-reference.md#值列表)
+- [键位、HUD 与客户端事件键](11-reference.md#键位hud-与客户端事件键)
 - [文件夹列表](11-reference.md#文件夹列表)
-- [命令](09-control-2.md#命令)
+- [命令](11-reference.md#命令)
 - [须知](11-reference.md#须知)
 - [出现问题时](11-reference.md#出现问题时)
 - [额外功能：原版调整](11-reference.md#额外功能原版调整)

@@ -557,5 +557,22 @@
   "death.attack.rdpl.darkness": "%1$s a été englouti par les ténèbres",
   "rdpl.pack.errors": "%s a rencontré des erreurs, consultez rdpl.log pour plus d'informations",
   "text.betterf3.module.debugtextleft": "Texte de débogage RDPL (gauche)",
-  "text.betterf3.module.debugtextright": "Texte de débogage RDPL (droite)"
+  "text.betterf3.module.debugtextright": "Texte de débogage RDPL (droite)",
+  "rdpl.container.tooltip.ender.team": "Ouvre le stockage de l'Ender de votre équipe",
+  "rdpl.container.tooltip.ender.placer": "Ouvre le stockage de l'Ender de la personne qui l'a posé",
+  "rdpl.jei.world.item_in_fluid": "Objet dans un fluide",
+  "rdpl.jei.world.burn": "Objet en combustion",
+  "rdpl.jei.world.explosion": "Explosion",
+  "rdpl.jei.world.piston": "Poussée par piston",
+  "rdpl.jei.world.chance": "%s%% de chance",
+  "rdpl.jei.world.ticks": "%s ticks",
+  "rdpl.jei.world.max_per_push": "Jusqu'à %s par poussée",
+  "rdpl.jei.world.harvest": "Niveau de récolte %s ou plus",
+  "rdpl.jei.world.conditional": "Conditionnel",
+  "rdpl.container.tooltip.ender": "Ouvre votre propre stockage de l'Ender",
+  "rdpl.container.tooltip.places": "Se pose en tant que %s",
+  "rdpl.container.tooltip.washes": "Se nettoie en %s",
+  "rdpl.container.tooltip.uses": "Utilisations restantes : %s",
+  "rdpl.container.tooltip.bauble": "Porté dans un emplacement de bijou (%s)",
+  "rdpl.pack.warnings": "%s avertissement(s) consigné(s), consultez rdpl.log pour plus d'informations"
 }

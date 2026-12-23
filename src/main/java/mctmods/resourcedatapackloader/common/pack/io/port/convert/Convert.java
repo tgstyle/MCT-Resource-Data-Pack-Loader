@@ -16,7 +16,6 @@ import com.google.gson.JsonPrimitive;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
@@ -63,11 +62,11 @@ public final class Convert {
             pack.rewrote();
         }
         if (PackManager.BLOCKS.equals(folder) && json.has("harvestLevel") && !json.has("harvestToolLevel")) { json.add("harvestToolLevel", json.remove("harvestLevel")); }
-        if ((PackManager.BLOCKS.equals(folder) || PackManager.ITEMS.equals(folder) || PackManager.FLUIDS.equals(folder)) && GsonHelper.isValidPrimitive(json, "creativeTab")) {
+        if ((PackManager.BLOCKS.equals(folder) || PackManager.ITEMS.equals(folder) || PackManager.FLUIDS.equals(folder) || PackManager.OVERRIDES.equals(folder) || PackManager.ENTITIES.equals(folder)) && GsonHelper.isValidPrimitive(json, "creativeTab")) {
             String tab = json.get("creativeTab").getAsString().trim();
-            if (!tab.isEmpty() && tab.indexOf(':') < 0) {
+            if (!tab.isEmpty() && tab.indexOf(':') < 0 && !(PackManager.ENTITIES.equals(folder) && "misc".equals(tab))) {
                 String vanilla = ContentFormats.vanillaTab(tab);
-                json.addProperty("creativeTab", vanilla != null ? vanilla : pack.mainNamespace() + ":" + tab.toLowerCase(Locale.ROOT));
+                json.addProperty("creativeTab", vanilla != null ? vanilla : pack.tab(tab));
             }
         }
         if (PackManager.FLUIDS.equals(folder)) {

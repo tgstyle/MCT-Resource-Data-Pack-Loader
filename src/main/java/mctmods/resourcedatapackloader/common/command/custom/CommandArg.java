@@ -36,11 +36,11 @@ final class CommandArg {
 
     boolean player() { return PLAYER.equals(type); }
 
-    RequiredArgumentBuilder<CommandSourceStack, ?> node() { return RequiredArgumentBuilder.argument(name, argumentType()); }
+    RequiredArgumentBuilder<CommandSourceStack, ?> node(boolean client) { return RequiredArgumentBuilder.argument(name, argumentType(client)); }
 
-    private ArgumentType<?> argumentType() {
+    private ArgumentType<?> argumentType(boolean client) {
         return switch (type) {
-            case PLAYER -> EntityArgument.player();
+            case PLAYER -> client ? StringArgumentType.word() : EntityArgument.player();
             case INT -> IntegerArgumentType.integer();
             case NUMBER -> DoubleArgumentType.doubleArg();
             case TEXT -> StringArgumentType.greedyString();
@@ -51,7 +51,7 @@ final class CommandArg {
     String value(CommandContext<CommandSourceStack> context, boolean given, String usage, boolean forScript) throws CommandSyntaxException {
         if (!given) { return absent(context.getSource(), usage); }
         return switch (type) {
-            case PLAYER -> EntityArgument.getPlayer(context, name).getGameProfile().getName();
+            case PLAYER -> local(context.getSource()) ? StringArgumentType.getString(context, name) : EntityArgument.getPlayer(context, name).getGameProfile().getName();
             case INT -> String.valueOf(IntegerArgumentType.getInteger(context, name));
             case NUMBER -> BigDecimal.valueOf(DoubleArgumentType.getDouble(context, name)).toPlainString();
             default -> forScript ? StringArgumentType.getString(context, name) : checked(StringArgumentType.getString(context, name), usage);
@@ -61,8 +61,11 @@ final class CommandArg {
     private String absent(CommandSourceStack source, String usage) throws CommandSyntaxException {
         if (!player()) { return fallback; }
         if (source.getEntity() instanceof ServerPlayer player) { return player.getGameProfile().getName(); }
+        if (local(source)) { return source.getTextName(); }
         throw failure(usage);
     }
+
+    private static boolean local(CommandSourceStack source) { return source.getEntity() != null && source.getEntity().level().isClientSide(); }
 
     private String checked(String value, String usage) throws CommandSyntaxException {
         if (STRING.equals(type) && value.indexOf(' ') >= 0) { throw failure(usage); }

@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.entities.spawning.ContentEntityOver
 import mctmods.resourcedatapackloader.common.entities.spawning.ContentEntitySpawns;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.io.GeneratedResources;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -12,6 +13,10 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
@@ -42,7 +47,14 @@ public final class ContentEntityTypes {
     private static final ResourceLocation PULLING_HAND = ResourceDataPackLoader.id("pulling_hand");
     private static final String SPAWN_EGG_MODEL = "{\"parent\":\"minecraft:item/template_spawn_egg\"}";
 
+    private static final Map<ResourceLocation, String> EGG_LABELS = new HashMap<>();
+    private static final Map<Item, String> EGG_TABS = new LinkedHashMap<>();
+
     private ContentEntityTypes() {}
+
+    public static void eggTab(ResourceLocation entity, String label) { EGG_LABELS.put(entity, label); }
+
+    public static Map<Item, String> eggTabs() { return Collections.unmodifiableMap(EGG_TABS); }
 
     public static void registerTypes(RegisterEvent.RegisterHelper<EntityType<?>> helper) {
         int made = 0;
@@ -113,7 +125,10 @@ public final class ContentEntityTypes {
             int primary = def.egg().primary() >= 0 ? def.egg().primary() : baseEgg == null ? 0xFFFFFF : baseEgg.getColor(0);
             int secondary = def.egg().secondary() >= 0 ? def.egg().secondary() : baseEgg == null ? 0x808080 : baseEgg.getColor(1);
             ResourceLocation key = def.key();
-            helper.register(ResourceLocation.fromNamespaceAndPath(key.getNamespace(), key.getPath() + "_spawn_egg"), new ForgeSpawnEggItem(() -> egged(ContentEntities.TYPES.get(key)), primary, secondary, new Item.Properties()));
+            Item egg = new ForgeSpawnEggItem(() -> egged(ContentEntities.TYPES.get(key)), primary, secondary, new Item.Properties());
+            helper.register(ResourceLocation.fromNamespaceAndPath(key.getNamespace(), key.getPath() + "_spawn_egg"), egg);
+            String label = EGG_LABELS.getOrDefault(key, "");
+            EGG_TABS.put(egg, ContentRegistry.tabId(label.isEmpty() || "misc".equals(label) ? "spawn_eggs" : label, key.getNamespace()));
         }
     }
 

@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemModifier
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemTraitsDef;
 
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
@@ -13,12 +14,15 @@ public record OverrideDef(ResourceLocation target, ResourceLocation source, @Nul
                           @Nullable List<PotionEffectDef> effects, @Nullable FoodDef food, List<String> requires, int weight, @Nullable ToolDef tool,
                           @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather,
                           @Nullable List<String> items, @Nullable List<String> blocks, @Nullable ItemTraitsDef traits, @Nullable ItemModifiersDef modifiers,
-                          @Nullable RandomBecomesDef randomTick, @Nullable BlockMovementDef movement) {
-    public boolean touchesBlock() { return hardness != null || resistance != null || slipperiness != null || light != null || lightOpacity != null || soundType != null || harvestTool != null || flammability != null || blocksSpawns != null || blocksWeather != null || randomTick != null || movement != null; }
+                          @Nullable RandomBecomesDef randomTick, @Nullable BlockMovementDef movement, @Nullable String creativeTab, Map<String, Integer> harvestLevels,
+                          @Nullable List<String> fluids, @Nullable FluidOverrideDef fluid) {
+    public boolean touchesBlock() { return hardness != null || resistance != null || slipperiness != null || light != null || lightOpacity != null || soundType != null || harvestTool != null || flammability != null || blocksSpawns != null || blocksWeather != null || randomTick != null || movement != null || creativeTab != null; }
 
-    public boolean touchesItem() { return maxStackSize != null || maxDamage != null || containerItem != null || food != null || weight >= 0 || tool != null || traits != null || modifiers != null; }
+    public boolean touchesItem() { return maxStackSize != null || maxDamage != null || containerItem != null || food != null || weight >= 0 || tool != null || traits != null || modifiers != null || creativeTab != null || !harvestLevels.isEmpty(); }
 
-    public boolean selects() { return items != null || blocks != null; }
+    public boolean touchesFluid() { return fluids != null && fluid != null && fluid.touchesAnything(); }
+
+    public boolean selects() { return items != null || blocks != null || fluids != null; }
 
     public boolean touchesPotionType() { return effects != null; }
 

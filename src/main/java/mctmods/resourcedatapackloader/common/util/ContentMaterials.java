@@ -29,6 +29,7 @@ import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.ForgeTier;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -78,6 +79,12 @@ public final class ContentMaterials {
             }
         }
         blockLevels = levels;
+    }
+
+    public static int required(BlockState state) {
+        Integer custom = blockLevels.get(state.getBlock());
+        int tagged = state.is(Tags.Blocks.NEEDS_NETHERITE_TOOL) ? 4 : state.is(BlockTags.NEEDS_DIAMOND_TOOL) ? 3 : state.is(BlockTags.NEEDS_IRON_TOOL) ? 2 : state.is(BlockTags.NEEDS_STONE_TOOL) ? 1 : 0;
+        return custom == null ? tagged : Math.max(custom, tagged);
     }
 
     public static void onHarvestCheck(PlayerEvent.HarvestCheck event) {

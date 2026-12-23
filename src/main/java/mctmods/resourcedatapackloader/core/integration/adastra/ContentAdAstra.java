@@ -11,6 +11,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserAdAstra;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserCelestial;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -74,7 +75,7 @@ public final class ContentAdAstra {
         Json.eachFile(PackManager.CELESTIAL, "celestial body", (key, contents) -> {
             CelestialDef def = ContentParserCelestial.celestial(key, contents);
             if (def == null || !ContentRegistry.available(def.requires(), key)) { return; }
-            if (CelestialDef.SYSTEM.equals(def.kind())) { stars.put(key, def); }
+            if (CelestialDef.SYSTEM.equals(def.kind())) { LastWins.put(stars, "Celestial body", key, def); }
             else if (placed.stream().noneMatch(held -> held.def().key().equals(key))) { placed.add(new Placed(def, def.isMoon() ? null : ContentParserAdAstra.system(key, def.parent()))); }
         });
         for (Map.Entry<ResourceLocation, CelestialDef> star : stars.entrySet()) { SYSTEMS.put(star.getKey(), new PackSystem(star.getValue(), new ArrayList<>())); }

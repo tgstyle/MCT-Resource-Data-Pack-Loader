@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.worldgen.feature.tree;
 
+import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.ShapeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
@@ -24,7 +25,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SaplingBlock;
@@ -80,7 +80,7 @@ public final class ContentTree implements IContentShape {
     @Override public boolean generate(ContentPlacer placer, RandomSource random, BlockPos origin) {
         if (!templated && (log == null || leaves == null)) { return false; }
         WorldGenLevel level = placer.level();
-        Set<Block> surface = placer.palette().surface();
+        BlockGroup surface = placer.palette().surface();
         boolean placed = false;
         int attempts = count.pick(random);
         for (int attempt = 0; attempt < attempts; attempt++) {
@@ -89,7 +89,7 @@ public final class ContentTree implements IContentShape {
             BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
             if (placer.unreadable(top)) { continue; }
             if (Math.abs(top.getY() - origin.getY()) > drift) { continue; }
-            if (!surface.isEmpty() && !surface.contains(level.getBlockState(top.below()).getBlock())) { continue; }
+            if (!surface.isEmpty() && !surface.contains(level.getBlockState(top.below()))) { continue; }
             if (!level.isEmptyBlock(top)) { continue; }
             if (templated) { placed |= imprint.generate(placer, random, top); }
             else { placed |= grow(placer, random, top, Math.max(1, height.pick(random)), surface); }
@@ -97,7 +97,7 @@ public final class ContentTree implements IContentShape {
         return placed;
     }
 
-    private boolean grow(ContentPlacer placer, RandomSource random, BlockPos position, int least, Set<Block> surface) {
+    private boolean grow(ContentPlacer placer, RandomSource random, BlockPos position, int least, BlockGroup surface) {
         WorldGenLevel level = placer.level();
         int tall = random.nextInt(3) + least;
         if (position.getY() < placer.floorY() || position.getY() >= placer.ceilingY() - tall - 1) { return false; }
@@ -130,7 +130,7 @@ public final class ContentTree implements IContentShape {
         }
     }
 
-    private static boolean rooted(WorldGenLevel level, BlockPos below, Set<Block> surface) { return ContentRegistry.sustains(surface, level, below, (SaplingBlock) Blocks.OAK_SAPLING); }
+    private static boolean rooted(WorldGenLevel level, BlockPos below, BlockGroup surface) { return ContentRegistry.sustains(surface, level, below, (SaplingBlock) Blocks.OAK_SAPLING); }
 
     private static boolean clear(ContentPlacer placer, BlockPos position, int tall) {
         for (int y = position.getY(); y <= position.getY() + 1 + tall; y++) {

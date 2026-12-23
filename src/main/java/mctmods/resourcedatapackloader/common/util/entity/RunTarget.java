@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 
 public final class RunTarget {
     private static final String CARD = "card:";
@@ -25,11 +26,20 @@ public final class RunTarget {
     private final String value;
     private final String owner;
 
-    private RunTarget(String kind, String value, String owner) {
+    private final String audience;
+    private final boolean asEntity;
+
+    private RunTarget(String kind, String value, String owner, String audience, boolean asEntity) {
         this.kind = kind;
         this.value = value;
         this.owner = owner;
+        this.audience = audience;
+        this.asEntity = asEntity;
     }
+
+    public RunTarget reaching(String audience, boolean asEntity) { return new RunTarget(kind, value, owner, audience, asEntity); }
+
+    public String audience() { return audience; }
 
     @Nullable public static RunTarget parse(@Nullable String text, ResourceLocation owner) {
         if (text == null || text.trim().isEmpty()) { return null; }
@@ -41,20 +51,37 @@ public final class RunTarget {
             ContentLog.LOGGER.error("{} has the runs value '{}', which is not a function like mypack:fn, card:<id>, dialog:<id> or command:<command>, so it runs nothing", owner, text);
             return null;
         }
-        return new RunTarget(kind, value, owner.toString());
+        return new RunTarget(kind, value, owner.toString(), Audiences.PLAYER, false);
     }
 
     @Nullable public String function() { return kind.isEmpty() ? value : null; }
 
-    public void start(@Nullable ServerPlayer player, ServerLevel level, BlockPos pos) {
+    public void start(@Nullable ServerPlayer player, ServerLevel level, BlockPos pos) { start(player, null, level, pos); }
+
+    public void start(@Nullable ServerPlayer player, @Nullable Entity actor, ServerLevel level, BlockPos pos) {
+        if (asEntity && actor != null && !needsPlayer()) {
+            run(null, actor, level, pos);
+            return;
+        }
+        if (Audiences.PLAYER.equals(audience)) {
+            run(player, asEntity ? actor : null, level, pos);
+            return;
+        }
+        for (ServerPlayer each : Audiences.of(audience, player, level, pos)) { run(each, asEntity ? actor : null, level, pos); }
+    }
+
+    private void run(@Nullable ServerPlayer player, @Nullable Entity actor, ServerLevel level, BlockPos pos) {
+        Entity as = actor != null ? actor : player;
         if (kind.equals(CARD)) {
             CardRule card = CardRules.find(value);
             if (card != null && player != null) { CardFire.show(card, player); }
-        } else if (kind.equals(DIALOG)) {
+        }
+        else if (kind.equals(DIALOG)) {
             DialogDef def = ContentDialogs.find(value);
             if (def != null && player != null) { DialogTalk.open(player, def); }
-        } else if (kind.equals(COMMAND)) { Functions.command(level, player, value); }
-        else if (player != null) { Functions.runAs(player, value, owner); }
+        }
+        else if (kind.equals(COMMAND)) { Functions.command(level, as, pos, value); }
+        else if (as != null) { Functions.runAs(as, value, owner); }
         else { Functions.runAt(level, pos, value, owner); }
     }
 

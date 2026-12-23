@@ -15,6 +15,7 @@ import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -116,7 +117,7 @@ public final class ContentVillagers {
         skin(key, "villager", Json.getString(json, "texture", "").trim());
         skin(key, "zombie_villager", Json.getString(json, "zombieTexture", "").trim());
         String jobSite = Json.getString(json, "jobSite", "").trim();
-        VILLAGERS.put(key, new VillagerDef(key,
+        LastWins.put(VILLAGERS, "Villager profession", key, new VillagerDef(key,
                 jobSite,
                 Json.getString(json, "workSound", "").trim(),
                 Json.strings(json, "requires")));

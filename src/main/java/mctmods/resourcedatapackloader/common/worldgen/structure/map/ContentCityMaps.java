@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.games.PickDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.CityMapDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.SeededRandom;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -53,7 +54,7 @@ public final class ContentCityMaps {
         if (Config.definitionsOff()) { return; }
         Json.eachFile(PackManager.CITYMAPS, "city map", (key, contents) -> {
             CityMapDef def = parse(key, contents);
-            if (def != null) { DEFS.put(key.toString(), def); }
+            if (def != null) { LastWins.put(DEFS, "city map", key.toString(), def); }
         });
         if (!DEFS.isEmpty()) { Summary.info("citymaps", "Loaded " + DEFS.size() + " city map(s) from packs"); }
     }

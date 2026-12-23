@@ -9,6 +9,9 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserItemNeeds;
+import mctmods.resourcedatapackloader.common.recipes.RecipeRemovals;
+import mctmods.resourcedatapackloader.common.recipes.RecipeSelector;
+import mctmods.resourcedatapackloader.common.recipes.SwapEntry;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.common.util.ItemUseGate;
@@ -68,6 +71,7 @@ public final class ContentAnvils {
     private static final int TOLD_EVERY = 40;
     private static final float BREAK_CHANCE = 0.12F;
     private static final PackGeneration GENERATION = new PackGeneration();
+    private static boolean unselected;
     private static final List<AnvilDef> DEFS = new ArrayList<>();
     private static final int MOST_LEVEL = 255;
     private static final Map<AnvilDef, Resolved> RESOLVED = new IdentityHashMap<>();
@@ -89,6 +93,7 @@ public final class ContentAnvils {
         if (!GENERATION.stale()) { return; }
         DEFS.clear();
         RESOLVED.clear();
+        unselected = true;
         AnvilCosts.resetAnvil();
         AnvilRules.reset();
         if (Config.data.anvilsOff()) { return; }
@@ -127,6 +132,47 @@ public final class ContentAnvils {
         if (!DEFS.isEmpty()) { Summary.info("anvils", "Loaded " + DEFS.size() + " piece(s) of anvil work"); }
         if (AnvilRules.count() > 0) { Summary.info("anvils", "Loaded " + AnvilRules.count() + " anvil rule(s)"); }
         if (AnvilCosts.servedCap() != AnvilCosts.VANILLA_CAP) { Summary.info("anvils", "Anvil work costing " + AnvilCosts.servedCap() + " level(s) or more is too expensive"); }
+    }
+
+    public static void select() {
+        if (!unselected) { return; }
+        unselected = false;
+        RecipeRemovals.reload();
+        removeSelected();
+        swapSelected();
+    }
+
+    private static List<ItemStack> inputsOf(AnvilDef def) {
+        List<ItemStack> inputs = new ArrayList<>(lefts(def));
+        inputs.addAll(rights(def));
+        return inputs;
+    }
+
+    private static List<ItemStack> outputsOf(AnvilDef def) {
+        ItemStack result = RESOLVED.get(def).result();
+        return result == null || result.isEmpty() ? List.of() : List.of(result);
+    }
+
+    private static void removeSelected() {
+        int before = DEFS.size();
+        DEFS.removeIf(def -> RecipeRemovals.removesNamed(RecipeSelector.ANVIL, inputsOf(def), outputsOf(def)));
+        if (DEFS.size() < before) { Summary.info("recipes.removed.anvil", "Removed " + (before - DEFS.size()) + " piece(s) of anvil work"); }
+    }
+
+    private static void swapSelected() {
+        int swapped = 0;
+        for (SwapEntry entry : SwapEntry.naming(RecipeSelector.ANVIL)) {
+            for (AnvilDef def : DEFS) {
+                if (!entry.reaches(RecipeSelector.ANVIL, inputsOf(def), outputsOf(def))) { continue; }
+                Resolved held = RESOLVED.get(def);
+                Resolved next = new Resolved(held.item().stream().map(entry::swapped).toList(), held.with().stream().map(entry::swapped).toList(),
+                        held.result() == null ? null : entry.result(held.result()), held.enchantments());
+                if (next.equals(held)) { continue; }
+                RESOLVED.put(def, next);
+                swapped++;
+            }
+        }
+        if (swapped > 0) { Summary.info("recipes.swapped.anvil", "Replaced items in " + swapped + " piece(s) of anvil work"); }
     }
 
     private static boolean settings(ResourceLocation key, JsonObject json) {

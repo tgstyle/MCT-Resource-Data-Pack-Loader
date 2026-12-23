@@ -343,7 +343,7 @@ Eine Seite oder ein Spieler kann Chunks Land beanspruchen. Ein beanspruchter Chu
 | `minDistance`            | Zahl    | `0`           | Die wenigsten Chunks, die ein neuer Claim zwischen sich und einem Claim eines anderen Besitzers lässt. 0 erlaubt Berührung                                                                                                                      |
 | `spawnRadius`            | Zahl    | `0`           | Kein Claim innerhalb so vieler Chunks um den Spawnpunkt der Dimension (0 bis 64)                                                                                                                                                                |
 | `dimensions`             | Liste   | leer          | Die Dimensions-IDs, in denen Claims funktionieren. Leer heißt jede Dimension                                                                                                                                                                    |
-| `dimensionsAreBlacklist` | boolean | `false`       | `true`: Claims funktionieren nicht in `dimensions`. `false`: sie funktionieren nur dort                                                                                                                                                         |
+| `dimensionsAreBlacklist` | boolean | `false`       | `true`: Claims funktionieren nicht in `dimensions`. `false`: sie funktionieren nur in `dimensions`                                                                                                                                              |
 | `orphanAccess`           | Text    | `locked`      | Land, dessen Besitzer weg ist. `locked` hält alle außer Ops fern; `open` lässt alle hinein und hebt dort den Schutz auf, während der Chunk belegt bleibt                                                                                        |
 | `fakePlayers`            | Text    | `deny`        | Ob Fake-Spieler, etwa Maschinen, in Claims anderer handeln dürfen. `deny` stoppt sie; `allow` lässt sie zu; `owner` lässt einen Fake-Spieler, der die UUID eines Mitglieds des Besitzers des Claims trägt, dort handeln, und stoppt die übrigen |
 | `denyMessage`            | boolean | `true`        | `true`: ein Spieler, den ein Claim aufhält, wird das mitgeteilt, höchstens einmal pro Sekunde. `false`: es wird keine Meldung angezeigt                                                                                                         |
@@ -406,7 +406,7 @@ Der Dateiname ist frei wählbar, gelesen wird nur der Ordner, eine Zone pro Date
 }
 ```
 
-`enter` und `leave` nehmen die Objektform an, mit `runs` und den Skript-Einträgen daneben, und die Funktion läuft zuerst, dann das Skript. `when` nimmt einen `script`-Eintrag neben seinen JSON-Schlüsseln: Die Zone gilt, solange das Skript `true` zurückgibt. Ein fehlschlagendes Skript ändert nichts. Die Skript-Einträge sind unter [Skripte in jeder Definition](09-control-1.md#skripte-in-jeder-definition) beschrieben.
+`enter` und `leave` nehmen die Objektform an, mit `runs` und den Skript-Einträgen daneben, und die Funktion läuft zuerst, dann das Skript. `when` nimmt einen `script`-Eintrag neben seinen JSON-Schlüsseln: Die Zone gilt, solange das Skript `true` zurückgibt. Ein `when`-Skript, das fehlschlägt, zählt als false, die Zone gilt also nicht, und das Log nennt es. Die Skript-Einträge sind unter [Skripte in jeder Definition](09-control-1.md#skripte-in-jeder-definition) beschrieben.
 
 ```json
 {
@@ -451,10 +451,10 @@ Eine zweite Zonendatei, die Werkzeuge und Schaden aus einem Quader fernhält, f�
 | `box`             | sechs Blockzahlen | `[x1, y1, z1, x2, y2, z2]`, zwei gegenüberliegende Ecken in beliebiger Reihenfolge, beide eingeschlossen. Der Block, der bearbeitet wird, muss darin liegen. Weggelassen: keine Grenze |
 | `claim`           | Wahrheitswert     | `true`: nur in Chunks, die unter [Beanspruchte Chunks](#beanspruchte-chunks) beansprucht sind. `false` oder weggelassen: Claims spielen keine Rolle                                    |
 
-| Schlüssel  | Wert          | Was er macht                                                               |
-| ---------- | ------------- | -------------------------------------------------------------------------- |
-| `creative` | Wahrheitswert | `true`: Spieler im Kreativmodus werden übersprungen                        |
-| `tag`      | Text          | Spieler mit diesem Scoreboard-Tag, gesetzt mit `/tag`, werden übersprungen |
+| `except`-Schlüssel | Wert          | Was er macht                                                               |
+| ------------------ | ------------- | -------------------------------------------------------------------------- |
+| `creative`         | Wahrheitswert | `true`: Spieler im Kreativmodus werden übersprungen                        |
+| `tag`              | Text          | Spieler mit diesem Scoreboard-Tag, gesetzt mit `/tag`, werden übersprungen |
 
 `break`, `place`, `use` und `open` nehmen jeweils diese Schlüssel. Jeder ist optional. Eine Regel ohne einen davon wird ignoriert, und das Log sagt es.
 
@@ -473,7 +473,7 @@ Ein Eintrag ist eine Block- oder Item-ID wie `minecraft:chest`, eine ID, die auf
 
 **`damage`** verweigert Schaden an den aufgelisteten Lebewesen, solange sie in der Zone stehen, egal wo der Angreifer ist. Getestet wird gegen `where` der Block, auf dem die Entität selbst steht. Ein Eintrag in `entities` ist eine Entitäts-ID wie `minecraft:pig`, mit oder ohne den Namensraum `minecraft:`, oder eine Art: `#monster`, `#creature`, `#ambient` oder `#water_creature`. Schaden, der die Unverwundbarkeit umgeht, etwa der Void oder `/kill`, wird nie verweigert. Ein Spieler, der angreift und auf `except` passt, wird nie verweigert, sodass eine Zone, die Kreativspieler ausnimmt, deren Angriffe funktionieren lässt. Ein abgewiesener Angreifer, der ein Spieler ist, sieht die `message` der Zone; andere Angreifer werden ohne Nachricht gestoppt. Ein `damage`, das kein Objekt ist, ein `entities`, das keine Liste ist, eine Art, die nicht eine der vier ist, ein Eintrag, der kein Text ist, oder eine `entities`-Liste ohne brauchbaren Eintrag wird protokolliert, und `damage` wird ignoriert.
 
-| Schlüssel              | Pflicht | Wert                     | Standard | Was er macht                                                                                                            |
+| `damage`-Schlüssel     | Pflicht | Wert                     | Standard | Was er macht                                                                                                            |
 | ---------------------- | ------- | ------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `entities`             | ja      | Liste von IDs oder Arten | keine    | Die lebenden Wesen, die die Zone schützt                                                                                |
 | `unlessAttackerInside` | nein    | Wahrheitswert            | `false`  | `true`: Schaden von einem Angreifer, der auch in der Zone steht, ist erlaubt, und nur Schaden von außen wird abgewiesen |
@@ -1559,7 +1559,7 @@ Die Ergebnisschlüssel `wins`, `loses` und `draws` nehmen die Objektform an, mit
 | `sides`              | Liste            | `White`, `Black` | Zwei Objekte aus `name` und `color`, einer Chatfarbe. Die erste Seite zieht zuerst und stellt sich mit den Großbuchstaben auf                                                                                                                                        |
 | `pieces`             | Objekt           | keiner           | Figurenname zu einem Objekt aus den Figurenschlüsseln unten                                                                                                                                                                                                          |
 | `setup`              | Liste            | keiner           | Ein Text je Reihe, Reihe 1 zuerst. Der Buchstabe einer Figur stellt sie auf, groß für die erste Seite und klein für die zweite, und `.` lässt das Feld leer                                                                                                          |
-| `rules`              | Objekt           | keiner           | `mustCapture`, `chainCaptures`, `quietDraw` und `repeatDraw`, unten                                                                                                                                                                                                  |
+| `rules`              | Objekt           | keiner           | `mustCapture`, `chainCaptures`, `quietDraw`, `repeatDraw` und `respectsClaims`, unten                                                                                                                                                                                |
 | `clock`              | Objekt           | keiner           | `minutes` für jede Seite und `addSeconds`, die nach jedem Zug dazukommen. Eine Seite, deren Zeit abläuft, verliert                                                                                                                                                   |
 | `ai`                 | Zahl             | `2`              | Die Stufe des Computers, 1 bis 4, für eine Seite, die niemand hält                                                                                                                                                                                                   |
 | `result`             | Objekt           | keiner           | Das `objective`, das bei Spielende ausgezahlt wird, mit den Punkten `win`, `draw` und `loss`, ohne Angabe 1, 0 und 0                                                                                                                                                 |

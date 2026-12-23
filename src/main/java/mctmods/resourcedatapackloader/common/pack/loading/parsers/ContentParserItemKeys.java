@@ -9,11 +9,14 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -23,6 +26,11 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class ContentParserItemKeys {
     private static final String FIRE_RESISTANT = "fireResistant";
     private static final String RARITY = "rarity";
+    private static final String RARITY_WHEN = "rarityWhen";
+    private static final String GLINT = "glint";
+    private static final String ENCHANTABILITY = "enchantability";
+    private static final String FULL_3D = "full3d";
+    private static final List<String> RARITY_RULE_KEYS = List.of("nbt", "damage", RARITY);
     private static final String ATTRIBUTES = "attributes";
     private static final String REPAIR = "repair";
     private static final String SLOT = "slot";
@@ -31,8 +39,31 @@ public final class ContentParserItemKeys {
     private ContentParserItemKeys() {}
 
     @Nullable public static ItemTraitsDef traits(ResourceLocation key, JsonObject json) {
-        if (!json.has(FIRE_RESISTANT) && !json.has(RARITY)) { return null; }
-        return new ItemTraitsDef(Json.flagOrNull(json, FIRE_RESISTANT, false), json.has(RARITY) ? ContentTypes.rarity(Json.getString(json, RARITY, ""), key.toString()) : null);
+        if (!json.has(FIRE_RESISTANT) && !json.has(RARITY) && !json.has(RARITY_WHEN) && !json.has(GLINT) && !json.has(ENCHANTABILITY) && !json.has(FULL_3D)) { return null; }
+        return new ItemTraitsDef(Json.flagOrNull(json, FIRE_RESISTANT, false), json.has(RARITY) ? ContentTypes.rarityColor(Json.getString(json, RARITY, ""), key.toString()) : null,
+                rarityWhen(key, json), Json.flagOrNull(json, GLINT, false), json.has(ENCHANTABILITY) ? Math.max(0, Json.getInt(json, ENCHANTABILITY, 0)) : null, Json.flagOrNull(json, FULL_3D, false));
+    }
+
+    private static List<ItemTraitsDef.RarityRule> rarityWhen(ResourceLocation key, JsonObject json) {
+        if (!json.has(RARITY_WHEN)) { return List.of(); }
+        List<ItemTraitsDef.RarityRule> found = new ArrayList<>();
+        for (JsonObject rule : Json.objectsOrSkip(Json.getJsonArray(json, RARITY_WHEN), "A rarityWhen entry in {} is not an object, skipping it", key)) {
+            Json.unknownKeys(rule, RARITY_WHEN, RARITY_RULE_KEYS);
+            if (!rule.has(RARITY) || !rule.has("nbt") && !rule.has("damage")) {
+                ContentLog.LOGGER.error("A rarityWhen entry in {} needs a rarity and an nbt or damage to test, skipping it", key);
+                continue;
+            }
+            CompoundTag nbt = null;
+            if (rule.has("nbt")) {
+                try { nbt = TagParser.parseTag(Json.getString(rule, "nbt")); }
+                catch (CommandSyntaxException ex) {
+                    ContentLog.LOGGER.error("A rarityWhen entry in {} has nbt that is not valid SNBT ({}), skipping it", key, ex.getMessage());
+                    continue;
+                }
+            }
+            found.add(new ItemTraitsDef.RarityRule(nbt, rule.has("damage") ? Json.getInt(rule, "damage", 0) : null, ContentTypes.rarityColor(Json.getString(rule, RARITY, ""), key.toString())));
+        }
+        return List.copyOf(found);
     }
 
     @Nullable public static ItemModifiersDef modifiers(ResourceLocation key, String type, JsonObject json) {

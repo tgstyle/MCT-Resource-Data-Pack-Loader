@@ -43,8 +43,19 @@ final class ContentWindowLook {
 
     @Nullable private static DimensionDef current(@Nullable DimensionDef def) { return held != null && def == held ? held : null; }
 
-    static float fogDensity(@Nullable ClientLevel level, float base) {
-        DimensionDef def = current(ContentDimensions.def(level));
+    static float fogDensity(@Nullable ClientLevel level, @Nullable DimensionDef def, float base) {
+        float now = windowed(def, base);
+        DimensionDef earlier = ContentEnvironmentFade.before();
+        if (level == null || earlier == null) { return now; }
+        SkyLookDef was = ContentEnvironmentFade.look();
+        float from = was == null ? 0.0F : was.fogDensity();
+        TimeWindowDef open = ContentTimeWindows.active(level, earlier);
+        if (open != null && open.gives(TimeWindowDef.FOG_DENSITY)) { from = open.fogDensity(); }
+        return Mth.lerp(ContentEnvironmentFade.progress(), from, now);
+    }
+
+    private static float windowed(@Nullable DimensionDef owner, float base) {
+        DimensionDef def = current(owner);
         if (def == null) { return base; }
         float[] density = {base};
         each(def, TimeWindowDef.FOG_DENSITY, (window, weight) -> density[0] = Mth.lerp(weight, density[0], window.fogDensity()));

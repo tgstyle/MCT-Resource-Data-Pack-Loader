@@ -1,6 +1,11 @@
 package mctmods.resourcedatapackloader.common.cards;
 
+import mctmods.resourcedatapackloader.common.clientevents.ClientEvents;
+import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.gates.ContentGates;
+import mctmods.resourcedatapackloader.common.hud.HudFiles;
+import mctmods.resourcedatapackloader.common.keybinds.Keybinds;
+import mctmods.resourcedatapackloader.common.tooltips.ContentTooltips;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.portways.Portways;
@@ -16,6 +21,7 @@ import mctmods.resourcedatapackloader.common.util.loot.Stacks;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -52,6 +58,12 @@ public final class CardWhen {
     public List<DataCheck> data = Collections.emptyList();
     @Nullable public ScriptRef script;
 
+    public boolean needsDiet() { return standing.needsDiet(); }
+
+    public boolean needsStructureEnvironments() { return ContentEnvironments.structureBound(environments); }
+
+    public static boolean anyClientWhen(Predicate<CardWhen> test) { return HudFiles.anyWhen(test) || ClientEvents.anyWhen(test) || ContentTooltips.anyWhen(test) || Keybinds.anyWhen(test); }
+
     public boolean fails(ServerPlayer player) { return fails(player, player.blockPosition()); }
 
     public boolean fails(ServerPlayer player, BlockPos place) {
@@ -65,6 +77,8 @@ public final class CardWhen {
         if (!standing.met(player)) { return true; }
         return script != null && ScriptCall.holdsBack(script, player.level(), player, place, Collections.emptyMap());
     }
+
+    public boolean needsPlayer() { return !advancement.isEmpty() || !gameMode.isEmpty() || !portway.isEmpty() || !network.isEmpty() || !gate.isEmpty() || !holds.isEmpty() || worn != WornCheck.NONE || standing.any(); }
 
     public boolean failsForMob(Entity entity) {
         Level level = entity.level();

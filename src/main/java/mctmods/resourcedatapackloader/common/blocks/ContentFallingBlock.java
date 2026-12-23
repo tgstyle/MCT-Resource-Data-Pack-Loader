@@ -21,7 +21,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.common.IPlantable;
 import net.minecraftforge.common.PlantType;
 
-@SuppressWarnings("deprecation") public final class ContentFallingBlock extends FallingBlock {
+@SuppressWarnings("deprecation") public class ContentFallingBlock extends FallingBlock {
     private final BlockDef def;
     @Nullable private final VoxelShape shape;
 

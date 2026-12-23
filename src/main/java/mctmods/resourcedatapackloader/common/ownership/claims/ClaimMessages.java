@@ -1,5 +1,8 @@
 package mctmods.resourcedatapackloader.common.ownership.claims;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.ScriptTriggers;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.TellThrottle;
 
@@ -7,6 +10,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
@@ -26,8 +31,10 @@ public final class ClaimMessages {
 
     private ClaimMessages() {}
 
-    public static void deny(Player player, int claimHandle) {
-        if (!(player instanceof ServerPlayer target) || !ClaimSettings.denyMessage()) { return; }
+    public static void deny(Player player, int claimHandle, BlockPos at) {
+        if (!(player instanceof ServerPlayer target)) { return; }
+        ScriptTriggers.claimDenied(target, ClaimOwners.labelOf(target.server, claimHandle), at);
+        if (!ClaimSettings.denyMessage()) { return; }
         long now = target.level().getGameTime();
         if (!DENIED.ready(target.getScoreboardName(), now)) { return; }
         DENIED.mark(target.getScoreboardName(), now);
@@ -40,13 +47,19 @@ public final class ClaimMessages {
     }
 
     public static void onTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.tickCount % WATCH_EVERY != 0 || !ClaimSettings.any() || !ClaimSettings.message()) { return; }
+        boolean scripted = ScriptEvents.has(ScriptEventDef.CLAIM_ENTER) || ScriptEvents.has(ScriptEventDef.CLAIM_LEAVE);
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.tickCount % WATCH_EVERY != 0 || !ClaimSettings.any() || !ClaimSettings.message() && !scripted) { return; }
         ChunkPos chunk = player.chunkPosition();
         int owner = ClaimGuard.covers(player.level(), player.blockPosition());
         Seen last = SEEN.put(player.getUUID(), new Seen(player.level().dimension(), chunk.x, chunk.z, owner));
         if (last == null || last.owner == owner || (last.dimension == player.level().dimension() && last.chunkX == chunk.x && last.chunkZ == chunk.z)) { return; }
-        if (owner != 0) { enter(player, owner); }
-        else if (ClaimSettings.messageWilderness()) { leave(player, last.owner); }
+        boolean told = ClaimSettings.message();
+        if (last.owner != 0) { ScriptTriggers.claimLeft(player, ClaimOwners.labelOf(player.server, last.owner), new BlockPos(SectionPos.sectionToBlockCoord(last.chunkX, 8), player.getBlockY(), SectionPos.sectionToBlockCoord(last.chunkZ, 8))); }
+        if (owner != 0) {
+            ScriptTriggers.claimEntered(player, ClaimOwners.labelOf(player.server, owner));
+            if (told) { enter(player, owner); }
+        }
+        else if (told && ClaimSettings.messageWilderness()) { leave(player, last.owner); }
     }
 
 

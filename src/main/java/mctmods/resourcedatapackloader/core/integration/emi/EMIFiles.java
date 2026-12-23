@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -57,7 +58,7 @@ public final class EMIFiles {
 
     private static JsonObject recipeFilters(Set<String> categories) {
         JsonArray filters = new JsonArray();
-        for (String category : categories) { filters.add(Json.obj("category", category)); }
+        for (String category : categories) { filters.add(Json.obj("category", "*".equals(category) ? "/.*/" : category)); }
         return Json.obj("filters", filters);
     }
 
@@ -101,8 +102,11 @@ public final class EMIFiles {
         if (def.hideItems().isEmpty()) { return; }
         ItemSelection selection = new ItemSelection("Viewer hide_items", "hides");
         selection.readNames(def.hideItems(), def.key());
+        selection.placing(def.withPlacedForm());
         selection.unknown();
-        for (ResourceLocation id : selection.items()) { index.hide(ViewerResolve.Kind.ITEM, id.toString(), true, id.toString()); }
+        Set<ResourceLocation> ids = selection.items();
+        ids.addAll(selection.placed(Map.of()));
+        for (ResourceLocation id : ids) { index.hide(ViewerResolve.Kind.ITEM, id.toString(), true, id.toString()); }
         for (ResourceLocation tag : selection.tags()) { index.hide(ViewerResolve.Kind.ITEM, "#" + tag, false, "#item:" + tag); }
     }
 

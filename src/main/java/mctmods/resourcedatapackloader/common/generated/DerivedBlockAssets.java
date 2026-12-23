@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.client.util.ContentResourceText;
 import mctmods.resourcedatapackloader.common.items.derived.BlockCopier;
 import mctmods.resourcedatapackloader.common.pack.io.GeneratedResources;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.core.util.GameData;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
@@ -11,19 +12,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
-import java.io.BufferedReader;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.forgespi.language.IModFileInfo;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public final class DerivedBlockAssets {
@@ -39,39 +34,52 @@ public final class DerivedBlockAssets {
         String state = "blockstates/" + name + PackManager.JSON_SUFFIX;
         if (missing(PackType.CLIENT_RESOURCES, namespace, state)) { GeneratedResources.putLazy(PackType.CLIENT_RESOURCES, namespace, state, () -> blockstate(namespace, name, from)); }
         put(namespace, "models/block/" + name + PackManager.JSON_SUFFIX, Json.obj("parent", from.getNamespace() + ":block/" + from.getPath()));
-        if (!item) { return; }
-        put(namespace, "models/item/" + name + PackManager.JSON_SUFFIX, Json.obj("parent", from.getNamespace() + ":item/" + from.getPath()));
+        if (item) { put(namespace, "models/item/" + name + PackManager.JSON_SUFFIX, Json.obj("parent", from.getNamespace() + ":item/" + from.getPath())); }
         String loot = "loot_tables/blocks/" + name + PackManager.JSON_SUFFIX;
-        if (block.getLootTable().equals(BlockCopier.lootTable(key)) && missing(PackType.SERVER_DATA, namespace, loot)) { GeneratedResources.putLazy(PackType.SERVER_DATA, namespace, loot, () -> Json.PRETTY.toJson(lootTable(key, from)).getBytes(StandardCharsets.UTF_8)); }
+        if (!block.getLootTable().equals(BlockCopier.lootTable(key)) || !missing(PackType.SERVER_DATA, namespace, loot)) { return; }
+        JsonObject table = lootTable(key, from, item);
+        if (table != null) { GeneratedResources.put(PackType.SERVER_DATA, namespace, loot, Json.PRETTY.toJson(table)); }
     }
 
-    private static JsonObject lootTable(ResourceLocation key, ResourceLocation from) {
+    @Nullable private static JsonObject lootTable(ResourceLocation key, ResourceLocation from, boolean item) {
         JsonObject copied = baseLoot(from);
-        if (copied != null) { return (JsonObject) retarget(copied, from.toString(), key.toString()); }
+        if (copied != null) { return (JsonObject) retarget(copied, from.toString(), key.toString(), item); }
+        if (!item) { return null; }
         JsonObject entry = Json.obj("type", "minecraft:item", "name", key.toString());
         JsonObject pool = Json.obj("rolls", 1, "entries", Json.arr(entry), "conditions", Json.arr(Json.obj("condition", "minecraft:survives_explosion")));
         return Json.obj("type", "minecraft:block", "pools", Json.arr(pool));
     }
 
     @Nullable private static JsonObject baseLoot(ResourceLocation from) {
-        IModFileInfo info = ModList.get().getModFileById(from.getNamespace());
-        if (info == null) { return null; }
-        Path path = info.getFile().findResource("data/" + from.getNamespace() + "/loot_tables/blocks/" + from.getPath() + PackManager.JSON_SUFFIX);
-        if (!Files.isRegularFile(path)) { return null; }
-        try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) { return Json.GSON.fromJson(reader, JsonObject.class); }
-        catch (IOException | JsonParseException e) { return null; }
+        String path = "loot_tables/blocks/" + from.getPath() + PackManager.JSON_SUFFIX;
+        byte[] bytes = PackManager.get().bytes(PackType.SERVER_DATA, from.getNamespace(), path);
+        if (bytes == null) { bytes = GeneratedResources.get(PackType.SERVER_DATA, from.getNamespace(), path); }
+        if (bytes != null) {
+            try { return Json.GSON.fromJson(new String(bytes, StandardCharsets.UTF_8), JsonObject.class); }
+            catch (JsonParseException e) { return null; }
+        }
+        ResourceLocation file = ResourceLocation.fromNamespaceAndPath(from.getNamespace(), path);
+        return GameData.has(file) ? GameData.json(file) : null;
     }
 
-    private static JsonElement retarget(JsonElement json, String from, String to) {
+    private static JsonElement retarget(JsonElement json, String from, String to, boolean item) {
         if (json.isJsonArray()) {
             JsonArray array = json.getAsJsonArray();
-            for (int i = 0; i < array.size(); i++) { array.set(i, retarget(array.get(i), from, to)); }
+            for (int i = 0; i < array.size(); i++) { array.set(i, retarget(array.get(i), from, to, item)); }
         }
         else if (json.isJsonObject()) {
-            for (Map.Entry<String, JsonElement> entry : json.getAsJsonObject().entrySet()) { entry.setValue(retarget(entry.getValue(), from, to)); }
+            boolean named = !item && itemEntry(json.getAsJsonObject());
+            for (Map.Entry<String, JsonElement> entry : json.getAsJsonObject().entrySet()) {
+                if (!named || !"name".equals(entry.getKey())) { entry.setValue(retarget(entry.getValue(), from, to, item)); }
+            }
         }
         else if (Json.isString(json) && from.equals(json.getAsString())) { return new JsonPrimitive(to); }
         return json;
+    }
+
+    private static boolean itemEntry(JsonObject json) {
+        JsonElement type = json.get("type");
+        return type != null && Json.isString(type) && "minecraft:item".equals(String.valueOf(ResourceLocation.tryParse(type.getAsString())));
     }
 
     private static byte[] blockstate(String namespace, String name, ResourceLocation from) {

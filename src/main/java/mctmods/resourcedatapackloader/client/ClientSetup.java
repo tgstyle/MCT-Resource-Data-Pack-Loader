@@ -37,6 +37,7 @@ import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
 import mctmods.resourcedatapackloader.client.util.ClientPotionSprint;
 import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
 import mctmods.resourcedatapackloader.client.util.ClientStages;
+import mctmods.resourcedatapackloader.client.util.ClientStructureEnvironments;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.client.util.ContentClient;
@@ -52,6 +53,9 @@ import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.enchantments.EnchantmentEvents;
 import mctmods.resourcedatapackloader.common.environment.SeasonClock;
 import mctmods.resourcedatapackloader.common.generators.Generators;
+import mctmods.resourcedatapackloader.common.itemlocks.ContentItemLocks;
+import mctmods.resourcedatapackloader.common.recipes.CraftRules;
+import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 import mctmods.resourcedatapackloader.common.scripts.ScriptHooks;
 import mctmods.resourcedatapackloader.common.util.messages.Toasts;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -145,7 +149,7 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(ClientWeights::onJump);
         MinecraftForge.EVENT_BUS.addListener(WeightHud::onHud);
         MinecraftForge.EVENT_BUS.addListener(WeightHud::onScreen);
-        MinecraftForge.EVENT_BUS.addListener((TagsUpdatedEvent event) -> { if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED && Minecraft.getInstance().getSingleplayerServer() == null) { ContentDiet.load(); } });
+        MinecraftForge.EVENT_BUS.addListener((TagsUpdatedEvent event) -> { if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED && Minecraft.getInstance().getSingleplayerServer() == null) { ContentDiet.load(); ContentItemLocks.reload(); RecipeLocks.reload(); CraftRules.load(); } });
         MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             ClientScripts.clearSession();
             HoldView.reset();
@@ -160,6 +164,7 @@ public class ClientSetup {
             ContentSkyGates.clear();
             ClientItemLocks.clear();
             ClientDiet.clear();
+            ClientStructureEnvironments.clear();
             ClientSyncData.clear();
             ClientStages.clear();
             ClientWeights.clear();

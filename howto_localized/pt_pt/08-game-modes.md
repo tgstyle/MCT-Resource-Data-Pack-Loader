@@ -343,7 +343,7 @@ Uma equipa ou um jogador pode reclamar chunks de terreno. Um chunk reclamado fic
 | `minDistance`            | número   | `0`           | O mínimo de chunks que um novo reclamo mantém entre si e o reclamo de outro dono. 0 permite tocar-se                                                                                                              |
 | `spawnRadius`            | número   | `0`           | Nenhum reclamo a menos deste número de chunks do ponto de spawn da dimensão (0 a 64)                                                                                                                              |
 | `dimensions`             | lista    | vazio         | Os ids das dimensões onde os reclamos funcionam. Vazio significa todas as dimensões                                                                                                                               |
-| `dimensionsAreBlacklist` | booleano | `false`       | `true`: os reclamos não funcionam em `dimensions`. `false`: funcionam só nelas                                                                                                                                    |
+| `dimensionsAreBlacklist` | booleano | `false`       | `true`: os reclamos não funcionam em `dimensions`. `false`: funcionam só em `dimensions`                                                                                                                          |
 | `orphanAccess`           | texto    | `locked`      | Terreno cujo dono já não existe. `locked` deixa todos de fora, exceto operadores; `open` deixa entrar todos e ignora as proteções ali, mantendo o chunk ocupado                                                   |
 | `fakePlayers`            | texto    | `deny`        | Se jogadores falsos, como máquinas, podem agir em reclamos de outros. `deny` impede; `allow` permite; `owner` deixa agir um jogador falso que tenha o UUID de um membro do dono do reclamo, e impede os restantes |
 | `denyMessage`            | booleano | `true`        | `true`: um jogador travado por um reclamo é avisado, no máximo uma vez por segundo. `false`: não é avisado                                                                                                        |
@@ -406,7 +406,7 @@ O nome do ficheiro é à tua escolha, só a pasta é lida, há uma zona por fich
 }
 ```
 
-`enter` e `leave` aceitam a forma de objeto, com `runs` e os membros de script ao lado, e a função executa primeiro, depois o script. `when` aceita um membro `script` ao lado das suas chaves JSON: a zona aplica-se enquanto o script devolver verdadeiro. Um script que falha não altera nada. Os membros de script estão descritos em [Scripts em qualquer definição](09-control-1.md#scripts-em-qualquer-definição).
+`enter` e `leave` aceitam a forma de objeto, com `runs` e os membros de script ao lado, e a função executa primeiro, depois o script. `when` aceita um membro `script` ao lado das suas chaves JSON: a zona aplica-se enquanto o script devolver verdadeiro. Um script de `when` que falha conta como falso, por isso a zona não se aplica, e o log indica-o. Os membros de script estão descritos em [Scripts em qualquer definição](09-control-1.md#scripts-em-qualquer-definição).
 
 ```json
 {
@@ -1022,7 +1022,7 @@ O terceiro saúda um jogador na primeira entrada com uma carta central sem paine
 | `worn`               | `when.worn`            | Não um momento mas um medidor: enquanto um jogador veste o item de `when.worn`, a carta volta a ser mostrada a esse jogador a cada `every` ticks. Ver abaixo. Uma regra sem `when.worn` é ignorada e o log diz isso                                                   |
 | `environment_change` | nada, ou `environment` | Um ambiente é ativado numa dimensão, por um comando ou uma estação, ou `default` volta: uma vez por cada jogador lá, ou uma vez para a `audience`. Com `environment`, só esse ambiente. Carregar um mundo guardado nunca a dispara                                    |
 
-Os níveis de perigo são lidos a cada análise, por isso uma carta dispara dentro do `scanInterval` do perigo depois da mudança.
+Os níveis de perigo são lidos a cada análise, por isso uma carta `exposure_level` dispara dentro do `scanInterval` do perigo depois da mudança.
 
 O bioma, a estrutura, a altura, o tempo de jogo e a pontuação são verificados uma vez por segundo para cada jogador, e disparam na passagem de fora para dentro, nunca na primeira verificação depois de uma entrada. Uma regra `time_of_day` ou `day` cujo público não seja `player` dispara uma vez para a dimensão em vez de uma vez para cada jogador nela.
 
@@ -1559,7 +1559,7 @@ As chaves de resultado `wins`, `loses` e `draws` aceitam a forma de objeto, com 
 | `sides`              | lista               | `White`, `Black`   | Dois objetos com `name` e `color`, uma cor de chat. O primeiro lado joga primeiro e arma-se com as letras maiúsculas                                                                                                             |
 | `pieces`             | objeto              | nenhum             | Nome da peça para um objeto com as chaves de peça abaixo                                                                                                                                                                         |
 | `setup`              | lista               | nenhum             | Um texto por fila, a fila 1 primeiro. A letra de uma peça coloca-a, maiúscula para o primeiro lado e minúscula para o segundo, e `.` deixa a casa vazia                                                                          |
-| `rules`              | objeto              | nenhum             | `mustCapture`, `chainCaptures`, `quietDraw` e `repeatDraw`, abaixo                                                                                                                                                               |
+| `rules`              | objeto              | nenhum             | `mustCapture`, `chainCaptures`, `quietDraw`, `repeatDraw` e `respectsClaims`, abaixo                                                                                                                                             |
 | `clock`              | objeto              | nenhum             | `minutes` para cada lado e `addSeconds` acrescentados depois de cada jogada. Um lado cujo tempo acaba perde                                                                                                                      |
 | `ai`                 | número              | `2`                | O nível do computador, de 1 a 4, para um lado que ninguém ocupa                                                                                                                                                                  |
 | `result`             | objeto              | nenhum             | O `objective` pago quando o jogo termina, com os pontos `win`, `draw` e `loss`, 1, 0 e 0 se forem omitidos                                                                                                                       |

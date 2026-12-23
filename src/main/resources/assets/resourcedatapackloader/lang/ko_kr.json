@@ -557,5 +557,22 @@
   "tile.bed.explode": "여기서는 잠들 수 없습니다",
   "rdpl.pack.errors": "%s에서 오류가 발생했습니다. 자세한 내용은 rdpl.log를 확인하세요",
   "text.betterf3.module.debugtextleft": "RDPL 디버그 텍스트 (왼쪽)",
-  "text.betterf3.module.debugtextright": "RDPL 디버그 텍스트 (오른쪽)"
+  "text.betterf3.module.debugtextright": "RDPL 디버그 텍스트 (오른쪽)",
+  "rdpl.container.tooltip.ender.team": "우리 팀의 엔더 저장소를 엽니다",
+  "rdpl.container.tooltip.ender.placer": "설치한 사람의 엔더 저장소를 엽니다",
+  "rdpl.jei.world.item_in_fluid": "유체 속 아이템",
+  "rdpl.jei.world.burn": "불타는 아이템",
+  "rdpl.jei.world.explosion": "폭발",
+  "rdpl.jei.world.piston": "피스톤 밀기",
+  "rdpl.jei.world.chance": "%s%% 확률",
+  "rdpl.jei.world.ticks": "%s틱",
+  "rdpl.jei.world.max_per_push": "밀기당 최대 %s개",
+  "rdpl.jei.world.harvest": "채집 레벨 %s 이상",
+  "rdpl.jei.world.conditional": "조건부",
+  "rdpl.container.tooltip.ender": "자신의 엔더 저장소를 엽니다",
+  "rdpl.container.tooltip.places": "%s(으)로 설치됨",
+  "rdpl.container.tooltip.washes": "%s(으)로 세척됨",
+  "rdpl.container.tooltip.uses": "남은 사용 횟수: %s",
+  "rdpl.container.tooltip.bauble": "장신구 칸에 착용 (%s)",
+  "rdpl.pack.warnings": "경고 %s개가 기록되었습니다. 자세한 내용은 rdpl.log를 확인하세요"
 }

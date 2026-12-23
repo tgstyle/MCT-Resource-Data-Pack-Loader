@@ -40,7 +40,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class RecipeSwaps {
     private static final String ITEM_TAGS = TagManager.getTagDir(Registries.ITEM);
     private static final String TYPE = "type";
-    private static final Map<ResourceLocation, ResourceLocation> ORIGINALS = new HashMap<>();
+    private static final Map<ResourceLocation, ItemStack> ORIGINALS = new HashMap<>();
     private static final Set<ResourceLocation> TOUCHED = new HashSet<>();
     private static final Set<ResourceLocation> LEFT = new HashSet<>();
     private static final Set<String> LEFT_TYPES = new HashSet<>();
@@ -88,7 +88,7 @@ public final class RecipeSwaps {
 
     public static Set<ResourceLocation> itemTag(ResourceLocation tag) { return tagView().getOrDefault(tag, Set.of()); }
 
-    @Nullable public static ResourceLocation originalResult(ResourceLocation id) { return ORIGINALS.get(id); }
+    @Nullable public static ItemStack originalResult(ResourceLocation id) { return ORIGINALS.get(id); }
 
     public static void apply(Map<ResourceLocation, JsonElement> recipes, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
         List<SwapEntry> entries = SwapEntry.all();
@@ -185,9 +185,17 @@ public final class RecipeSwaps {
         results += walker.results();
         TOUCHED.add(id);
         ResourceLocation replaced = walker.replaced();
-        if (replaced != null) { ORIGINALS.putIfAbsent(id, replaced); }
+        if (replaced != null) { ORIGINALS.computeIfAbsent(id, key -> original(key, current, parse, replaced)); }
         if (walker.left()) { markLeft(id, current); }
         return copy;
+    }
+
+    @Nullable private static ItemStack original(ResourceLocation id, JsonObject current, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse, ResourceLocation replaced) {
+        Item item = ContentStacks.item(replaced);
+        if (item == null) { return null; }
+        Recipe<?> was = parsed(id, current, parse, "swap");
+        ItemStack made = was == null ? ItemStack.EMPTY : RecipeTransfer.result(was);
+        return made.is(item) ? made.copy() : new ItemStack(item);
     }
 
     private static boolean accepted(ResourceLocation id, JsonObject json, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse, SwapEntry entry, String type) {
@@ -422,7 +430,7 @@ public final class RecipeSwaps {
             store(recipe, held);
             return true;
         }
-        ORIGINALS.putIfAbsent(recipe.getId(), ForgeRegistries.ITEMS.getKey(shown.getItem()));
+        ORIGINALS.putIfAbsent(recipe.getId(), shown.copy());
         results++;
         TOUCHED.add(recipe.getId());
         return false;

@@ -14,6 +14,8 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -28,6 +30,7 @@ import net.minecraft.tags.TagManager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegisterEvent;
 
@@ -42,6 +45,8 @@ public final class DerivedBlocks {
     private static final Map<ResourceLocation, List<ResourceLocation>> BY_BASE = new LinkedHashMap<>();
 
     private DerivedBlocks() {}
+
+    public static Map<Block, Block> bases() { return Collections.unmodifiableMap(BASES); }
 
     public static boolean read(ResourceLocation key, String contents) {
         if (!contents.contains("\"" + BLOCK + "\"")) { return false; }
@@ -105,6 +110,27 @@ public final class DerivedBlocks {
         }
     }
 
+    public static void blockEntities() {
+        if (BASES.isEmpty()) { return; }
+        for (BlockEntityType<?> type : ForgeRegistries.BLOCK_ENTITY_TYPES) {
+            Block[] added = sharing(type);
+            if (added.length == 0) { continue; }
+            Set<Block> all = new HashSet<>(type.validBlocks);
+            Collections.addAll(all, added);
+            type.validBlocks = all;
+        }
+    }
+
+    private static Block[] sharing(BlockEntityType<?> type) {
+        List<Block> found = new ArrayList<>();
+        for (Block made : BASES.keySet()) {
+            Block root = made;
+            while (BASES.containsKey(root)) { root = BASES.get(root); }
+            if (type.isValid(root.defaultBlockState())) { found.add(made); }
+        }
+        return found.toArray(Block[]::new);
+    }
+
     private static boolean item(ResourceLocation key, Block block, RegisterEvent.RegisterHelper<Item> helper) {
         Block base = BASES.get(block);
         Item item = base == null ? Items.AIR : base.asItem();
@@ -143,6 +169,8 @@ public final class DerivedBlocks {
             DerivedLog.skip(key, "is based on {}, which nothing registers", derived.base());
             return false;
         }
+        ContentRegistry.BlockEntry packed = ContentRegistry.entry(base);
+        if (packed != null && (packed.def().container() != null || packed.def().detector() != null)) { ContentLog.LOGGER.warn("Derived block {} is based on {}, a {} block; the copy shares its behavior, but the base keeps the container link and a detector copy fires the base detector name", key, derived.base(), packed.def().container() != null ? "container" : "detector"); }
         List<ItemClassMaker.Override> overrides = ItemOverrides.plan(base.getClass(), key, DerivedItems.returns(derived, key, DerivedItems.DISPLAY_NAME + "()"), derived.calls(), base);
         Class<?> type = ItemOverrides.makeStored(base.getClass(), key, overrides);
         if (type == null) { return false; }

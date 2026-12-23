@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.core.util.json.JsonTree;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,6 +19,9 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -37,6 +41,8 @@ public final class RecipeSelector {
     private static final String PATHS = "paths";
     private static final String MATCH = "match";
     public static final List<String> KEYS = List.of(NAMES, NAMESPACES, REGEX, TYPES, INPUTS, OUTPUTS, GROUPS, PATHS, MATCH);
+    public static final String BREWING = "minecraft:brewing";
+    public static final String ANVIL = "minecraft:anvil";
     private static final List<String> JUDGED = List.of(NAMES, NAMESPACES, REGEX, TYPES, INPUTS, OUTPUTS, GROUPS);
     private static final Set<ResourceLocation> UNREADABLE = new LinkedHashSet<>();
 
@@ -59,6 +65,8 @@ public final class RecipeSelector {
     private boolean all;
     private boolean badMatch;
     private int invalid;
+    @Nullable private CompoundTag outputNbt;
+    @Nullable private RecipeGrid grid;
 
     int invalid() { return invalid; }
 
@@ -84,9 +92,13 @@ public final class RecipeSelector {
         return null;
     }
 
-    boolean selectsNothing() { return names.isEmpty() && namePrefixes.isEmpty() && spacePrefixes.isEmpty() && patterns.isEmpty() && types.isEmpty() && inputs.unnamed() && outItems.isEmpty() && outTags.isEmpty() && groups.isEmpty(); }
+    boolean selectsNothing() { return baseEmpty() && !filtering(); }
 
-    boolean deferred() { return !outTags.isEmpty() || !inputs.unnamed(); }
+    private boolean baseEmpty() { return names.isEmpty() && namePrefixes.isEmpty() && spacePrefixes.isEmpty() && patterns.isEmpty() && types.isEmpty() && inputs.unnamed() && outItems.isEmpty() && outTags.isEmpty() && groups.isEmpty(); }
+
+    private boolean filtering() { return outputNbt != null || grid != null; }
+
+    boolean deferred() { return !outTags.isEmpty() || !inputs.unnamed() || filtering(); }
 
     void read(ResourceLocation key, JsonObject json) {
         for (JsonElement element : array(json, NAMES)) {
@@ -112,9 +124,67 @@ public final class RecipeSelector {
             if (JsonTree.badPath(path)) { ContentLog.LOGGER.error("The path '{}' in {} has an empty part, skipping it", path, key); }
             else { paths.add(path); }
         }
+        readFilters(key, json);
     }
 
+    private void readFilters(ResourceLocation key, JsonObject json) {
+        outputNbt = null;
+        grid = null;
+        if (json.has("outputNbt")) {
+            String written = Json.getString(json, "outputNbt", "");
+            try { outputNbt = TagParser.parseTag(written); }
+            catch (CommandSyntaxException wrong) {
+                ContentLog.LOGGER.error("The outputNbt '{}' in {} is not readable NBT, so it selects nothing: {}", written, key, wrong.getMessage());
+                badMatch = true;
+            }
+        }
+        if (json.has("grid")) {
+            grid = RecipeGrid.read(key, json.get("grid"));
+            if (grid == null) { badMatch = true; }
+        }
+    }
+
+    private boolean lacksNbt(ItemStack stack) { return outputNbt != null && (stack.isEmpty() || stack.getTag() == null || !NbtUtils.compareNbt(outputNbt, stack.getTag(), true)); }
+
+    private boolean filtersHit(ResourceLocation id, RecipeFacts facts) {
+        Recipe<?> recipe = facts.recipe();
+        if (recipe == null || baseEmpty() && recipe.getType() != RecipeType.CRAFTING) { return false; }
+        try {
+            ItemStack made = facts.judged();
+            if (outputNbt != null && (made == null || lacksNbt(made))) { return false; }
+            return grid == null || grid.matches(recipe);
+        } catch (RuntimeException ex) {
+            unreadable(id, ex);
+            return false;
+        }
+    }
+
+    private static void unreadable(ResourceLocation id, RuntimeException ex) { ContentLog.LOGGER.errorOnce(UNREADABLE, id, "Recipe {} cannot be read by a recipe selector, skipping it: {}", id, ex.toString()); }
+
     boolean matchesName(ResourceLocation id) { return nameHit(id) || spaceHit(id) || regexHit(id); }
+
+    boolean namesType(String type) { return !badMatch && types.names(type); }
+
+    boolean selectsNamedEntry(String type, List<ItemStack> inputStacks, List<ItemStack> outputStacks) {
+        if (!namesType(type) || entryFiltered(outputStacks)) { return false; }
+        return !all || allEntry(inputStacks, outputStacks);
+    }
+
+    public boolean selectsAnyEntry(List<ItemStack> inputStacks, List<ItemStack> outputStacks) {
+        boolean byInput = listed.contains(INPUTS);
+        boolean byOutput = listed.contains(OUTPUTS);
+        if (badMatch || !byInput && !byOutput || entryFiltered(outputStacks)) { return false; }
+        if (all) { return allEntry(inputStacks, outputStacks); }
+        return byInput && inputStacks.stream().anyMatch(inputs::matches) || byOutput && outputStacks.stream().anyMatch(this::makes);
+    }
+
+    private boolean allEntry(List<ItemStack> inputStacks, List<ItemStack> outputStacks) {
+        if (listed.contains(NAMES) || listed.contains(NAMESPACES) || listed.contains(REGEX) || listed.contains(GROUPS)) { return false; }
+        if (listed.contains(INPUTS) && inputStacks.stream().noneMatch(inputs::matches)) { return false; }
+        return !listed.contains(OUTPUTS) || outputStacks.stream().anyMatch(this::makes);
+    }
+
+    private boolean entryFiltered(List<ItemStack> outputStacks) { return grid != null || outputNbt != null && outputStacks.stream().allMatch(this::lacksNbt); }
 
     private boolean nameHit(ResourceLocation id) {
         String name = id.toString();
@@ -146,7 +216,7 @@ public final class RecipeSelector {
     public boolean selects(Recipe<?> recipe, ItemStack result) { return selects(recipe.getId(), RecipeFacts.of(recipe.getId(), recipe, result)); }
 
     boolean selectsResultOf(ItemStack stack) {
-        if (badMatch) { return false; }
+        if (badMatch || grid != null || lacksNbt(stack)) { return false; }
         if (!all) { return makes(stack); }
         return !selectsNothing() && listed.size() == 1 && listed.contains(OUTPUTS) && makes(stack);
     }
@@ -162,6 +232,11 @@ public final class RecipeSelector {
 
     Hit judge(ResourceLocation id, RecipeFacts facts, Phase phase) {
         if (badMatch) { return Hit.NONE; }
+        if (filtering()) {
+            if (phase == Phase.EARLY || RecipeFacts.unbound() || !filtersHit(id, facts)) { return Hit.NONE; }
+            if (baseEmpty()) { return outputNbt != null ? Hit.OUTPUT : Hit.INPUT; }
+            phase = Phase.FULL;
+        }
         return all ? judgeAll(id, facts, phase) : judgeAny(id, facts, phase);
     }
 
@@ -209,7 +284,7 @@ public final class RecipeSelector {
                 default -> grouped(facts);
             };
         } catch (RuntimeException ex) {
-            ContentLog.LOGGER.errorOnce(UNREADABLE, id, "Recipe {} cannot be read by a recipe selector, skipping it: {}", id, ex.toString());
+            unreadable(id, ex);
             return false;
         }
     }

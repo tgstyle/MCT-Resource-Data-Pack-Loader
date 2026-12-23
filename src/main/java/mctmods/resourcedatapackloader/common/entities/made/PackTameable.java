@@ -19,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.fluids.FluidType;
 
 public class PackTameable extends TamableAnimal {
@@ -57,7 +58,7 @@ public class PackTameable extends TamableAnimal {
         if (isTame() || !PackBehavior.holds(type.tamingItems, stack)) { return super.mobInteract(player, hand); }
         if (level().isClientSide) { return InteractionResult.SUCCESS; }
         if (!player.getAbilities().instabuild) { stack.shrink(1); }
-        boolean tamed = random.nextFloat() < type.tamingChance;
+        boolean tamed = random.nextFloat() < type.tamingChance && !ForgeEventFactory.onAnimalTame(this, player);
         if (tamed) {
             tame(player);
             navigation.stop();

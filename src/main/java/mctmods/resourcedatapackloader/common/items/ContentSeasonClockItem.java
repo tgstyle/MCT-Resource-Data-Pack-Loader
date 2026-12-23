@@ -10,7 +10,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-public final class ContentSeasonClockItem extends Item {
+public class ContentSeasonClockItem extends Item {
     private final ItemDef def;
 
     public ContentSeasonClockItem(ItemDef def, Properties properties) {

@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.worldgen.carver;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
@@ -17,6 +18,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.WorldgenFiles;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentBiomeParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserRespawn;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
 import mctmods.resourcedatapackloader.common.util.worldgen.WorldgenJson;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentCover;
@@ -93,7 +95,7 @@ public final class ContentCaveRegions {
         Json.eachFile(PackManager.CAVEREGIONS, "cave region", (key, contents) -> {
             if (ContentRegistry.reserved(key)) { return; }
             CaveRegionDef def = parse(key, contents);
-            if (def != null) { DEFS.put(key, def); }
+            if (def != null) { LastWins.put(DEFS, "Cave region definition", key, def); }
         });
         for (CaveRegionDef def : DEFS.values()) { ambient |= def.weight() > 0 && def.hasAmbience(); }
         if (!DEFS.isEmpty()) { Summary.info("caveregions", "Loaded " + DEFS.size() + " cave region(s) from packs"); }
@@ -132,7 +134,7 @@ public final class ContentCaveRegions {
             List<BlockState> states = new ArrayList<>();
             if (floor != null) { states.add(floor); }
             if (ceiling != null) { states.add(ceiling); }
-            ContentPalette palette = states.isEmpty() ? null : new ContentPalette(states, List.of(1, 1), Set.of(), Set.of(), Set.of(), Set.of(), Set.of());
+            ContentPalette palette = states.isEmpty() ? null : new ContentPalette(states, List.of(1, 1), Set.of(), Set.of(), Set.of(), Set.of(), new BlockGroup());
             MADE.put(def.key(), new Made(def, point, cover, palette));
             if (cover != null) { writeFeature(def, COVER_FEATURE, "_cover", "local_modifications"); }
             if (!def.sky().stone().isEmpty()) { writeFeature(def, SKY_FEATURE, "_sky", "top_layer_modification"); }
@@ -165,7 +167,7 @@ public final class ContentCaveRegions {
 
     public static ContentPalette palette(ResourceLocation region) {
         Made made = MADE.get(region);
-        return made == null || made.palette() == null ? new ContentPalette(List.of(Blocks.AIR.defaultBlockState()), List.of(1), Set.of(), Set.of(), Set.of(), Set.of(), Set.of()) : made.palette();
+        return made == null || made.palette() == null ? new ContentPalette(List.of(Blocks.AIR.defaultBlockState()), List.of(1), Set.of(), Set.of(), Set.of(), Set.of(), new BlockGroup()) : made.palette();
     }
 
     public static void points(String dimension, JsonArray out) {

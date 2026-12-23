@@ -21,12 +21,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public final class ViewerResolve {
+    private static final String EVERY = "*";
+
     private ViewerResolve() {}
 
     public static List<ItemStack> stacks(ResourceLocation key, List<String> texts) {
         List<ItemStack> stacks = new ArrayList<>();
         for (String text : texts) {
-            if (text.startsWith("#")) {
+            if (text.startsWith("#") || EVERY.equals(text)) {
                 ItemSelection selection = new ItemSelection("Viewer item", "matches");
                 selection.readNames(List.of(text), key);
                 for (Item item : ForgeRegistries.ITEMS) {
@@ -41,9 +43,15 @@ public final class ViewerResolve {
         return stacks;
     }
 
+    public static boolean everyType(ViewerDef def) { return def.categories().contains(EVERY); }
+
     public static Set<ResourceLocation> types(ViewerDef def) {
         Set<ResourceLocation> ids = new HashSet<>();
         for (String name : def.categories()) {
+            if (EVERY.equals(name)) {
+                ids.addAll(ForgeRegistries.RECIPE_TYPES.getKeys());
+                continue;
+            }
             ResourceLocation uid = ResourceLocation.tryParse(name);
             if (uid == null) { ContentLog.LOGGER.error("Viewer file {} hides '{}', which is not an identifier, skipping it", def.key(), name); }
             else { ids.add(uid); }

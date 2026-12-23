@@ -12,7 +12,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentLogBlock extends RotatedPillarBlock {
+public class ContentLogBlock extends RotatedPillarBlock {
     private final BlockDef def;
 
     public ContentLogBlock(BlockDef def, Properties properties) {

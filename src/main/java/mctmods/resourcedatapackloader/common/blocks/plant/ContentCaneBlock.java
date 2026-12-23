@@ -33,7 +33,7 @@ import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.IPlantable;
 import net.minecraftforge.common.PlantType;
 
-@SuppressWarnings("deprecation") public final class ContentCaneBlock extends Block implements IContentSoil, IPlantable {
+@SuppressWarnings("deprecation") public class ContentCaneBlock extends Block implements IContentSoil, IPlantable {
     public static final IntegerProperty AGE = BlockStateProperties.AGE_15;
     private static final VoxelShape SHAPE = Block.box(2.0D, 0.0D, 2.0D, 14.0D, 16.0D, 14.0D);
     private final BlockDef def;

@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEven
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptHookDef;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptProxies;
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.MemberNames;
 
@@ -181,9 +182,13 @@ public final class ScriptHooks {
         ScriptEvents.complete(bindings, pos, player, ItemStack.EMPTY, player);
         long time = level.getGameTime();
         boolean cancelled = false;
+        boolean disable = ScriptEventDef.disablesOnError(ScriptEventDef.MOD_EVENT);
         for (ScriptEventDef entry : listed) {
             if (!entry.due(time) || !entry.filter().matches(level, pos, null, player, ItemStack.EMPTY)) { continue; }
-            if (ScriptActions.apply(entry, level, pos, bindings, true)) { cancelled = true; }
+            if (ScriptActions.apply(entry, level, pos, bindings, disable)) {
+                cancelled = true;
+                if (Config.scripts.stopOnCancel() && returns == boolean.class) { break; }
+            }
         }
         return returns == boolean.class ? (Object) cancelled : ScriptProxies.zero(returns);
     }

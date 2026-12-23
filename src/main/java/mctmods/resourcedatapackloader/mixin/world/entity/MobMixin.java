@@ -79,5 +79,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         if (cir.getReturnValue() == null && ContentEntities.steerable(self) && self.getFirstPassenger() instanceof Player player) { cir.setReturnValue(player); }
     }
 
-    @Inject(method = "checkDespawn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;discard()V"), require = 4) private void rdpl$despawned(CallbackInfo ci) { ScriptEventHandlers.despawn((Mob) (Object) this); }
+    @Inject(method = "checkDespawn", at = {@At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;discard()V", ordinal = 1), @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;discard()V", ordinal = 2), @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;discard()V", ordinal = 3)}, cancellable = true, require = 3) private void rdpl$despawned(CallbackInfo ci) {
+        Mob self = (Mob) (Object) this;
+        if (ScriptEventHandlers.despawnVetoed(self)) {
+            self.setNoActionTime(0);
+            ci.cancel();
+        }
+    }
 }

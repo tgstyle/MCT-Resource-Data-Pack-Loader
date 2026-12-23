@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client.gui.hud;
 
+import mctmods.resourcedatapackloader.client.util.ClientFacts;
 import mctmods.resourcedatapackloader.common.syncdata.DataReader;
 import mctmods.resourcedatapackloader.common.syncdata.SyncValue;
 
@@ -25,6 +26,11 @@ public final class HudBuiltins implements DataReader {
             case "screen_height" -> SyncValue.number(height);
             case "mouse_x" -> SyncValue.number(mouseX());
             case "mouse_y" -> SyncValue.number(mouseY());
+            case "weight" -> SyncValue.number(ClientFacts.weight());
+            case "weight_max" -> SyncValue.number(ClientFacts.weightMax());
+            case "season" -> SyncValue.text(ClientFacts.season());
+            case "day" -> SyncValue.number(ClientFacts.day());
+            case "hunger" -> SyncValue.number(ClientFacts.hunger());
             default -> base.known() ? base.get(name) : null;
         };
     }

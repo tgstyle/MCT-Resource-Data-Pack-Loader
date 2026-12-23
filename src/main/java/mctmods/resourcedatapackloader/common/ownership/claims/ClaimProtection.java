@@ -75,7 +75,7 @@ public final class ClaimProtection {
         int claim = ClaimGuard.covers(event.getEntity().level(), event.getEntity().blockPosition());
         if (claim == 0 || ClaimOwners.bypasses(attacker)) { return; }
         event.setCanceled(true);
-        ClaimMessages.deny(attacker, claim);
+        ClaimMessages.deny(attacker, claim, event.getEntity().blockPosition());
     }
 
     private static void useEntity(PlayerInteractEvent event, Player player, Entity target) {
@@ -89,7 +89,7 @@ public final class ClaimProtection {
 
     private static boolean refuse(Player player, BlockPos pos) {
         if (ClaimGuard.passes(player, pos)) { return false; }
-        ClaimMessages.deny(player, ClaimGuard.covers(player.level(), pos));
+        ClaimMessages.deny(player, ClaimGuard.covers(player.level(), pos), pos);
         return true;
     }
 

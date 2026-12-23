@@ -56,7 +56,7 @@ import net.minecraftforge.common.PlantType;
 
     @Override public void onPlace(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState oldState, boolean moving) {
         super.onPlace(state, level, pos, oldState, moving);
-        Detectors.placed(def, level, pos, state);
+        Detectors.placed(def, level, pos, state, oldState);
     }
 
     @Override public void neighborChanged(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Block block, @Nonnull BlockPos from, boolean moving) {

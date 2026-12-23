@@ -4,6 +4,9 @@ import mctmods.resourcedatapackloader.common.pack.definitions.effects.BrewingDef
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.recipes.RecipeRemovals;
+import mctmods.resourcedatapackloader.common.recipes.RecipeSelector;
+import mctmods.resourcedatapackloader.common.recipes.SwapEntry;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -16,14 +19,18 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonObject;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -47,14 +54,14 @@ public final class BrewingRecipes {
     private record Reagent(@Nullable TagKey<Item> tag, ItemStack stack) {
         Ingredient ingredient() { return tag != null ? Ingredient.of(tag) : Ingredient.of(stack); }
 
-        boolean rejects(Ingredient ingredient) {
-            if (tag == null) { return !ingredient.test(stack); }
+        boolean accepts(Ingredient ingredient) {
+            if (tag == null) { return ingredient.test(stack); }
             ITagManager<Item> tags = ForgeRegistries.ITEMS.tags();
-            if (tags == null) { return true; }
+            if (tags == null) { return false; }
             for (Item member : tags.getTag(tag)) {
-                if (ingredient.test(new ItemStack(member))) { return false; }
+                if (ingredient.test(new ItemStack(member))) { return true; }
             }
-            return true;
+            return false;
         }
     }
 
@@ -80,6 +87,61 @@ public final class BrewingRecipes {
         DEFS.clear();
         read = false;
         run(true);
+    }
+
+    public static void select() {
+        RecipeRemovals.reload();
+        removeSelected();
+        swapSelected();
+    }
+
+    private static void removeSelected() {
+        int removed = drop(recipes(), each -> each instanceof BrewingRecipe recipe && RecipeRemovals.removesNamed(RecipeSelector.BREWING, inputsOf(recipe), List.of(recipe.getOutput())));
+        List<PotionBrewing.Mix<Potion>> mixes = mixes();
+        if (mixes != null) { removed += drop(mixes, mix -> RecipeRemovals.removesNamed(RecipeSelector.BREWING, potionInputs(mix.ingredient), List.of(new ItemStack(Items.POTION)))); }
+        if (removed > 0) { Summary.info("recipes.removed.brewing", "Removed " + removed + " brewing recipe(s)"); }
+    }
+
+    private static void swapSelected() {
+        List<SwapEntry> entries = SwapEntry.naming(RecipeSelector.BREWING);
+        if (entries.isEmpty()) { return; }
+        List<IBrewingRecipe> recipes = recipes();
+        int swapped = 0;
+        for (SwapEntry entry : entries) {
+            for (int i = 0; i < recipes.size(); i++) {
+                if (!(recipes.get(i) instanceof BrewingRecipe each) || !entry.reaches(RecipeSelector.BREWING, inputsOf(each), List.of(each.getOutput()))) { continue; }
+                Ingredient input = entry.swapped(each.getInput());
+                Ingredient reagent = entry.swapped(each.getIngredient());
+                ItemStack output = entry.result(each.getOutput());
+                if (input == each.getInput() && reagent == each.getIngredient() && output == each.getOutput()) { continue; }
+                IBrewingRecipe next = new BrewingRecipe(input, reagent, output);
+                recipes.set(i, next);
+                CHANGES.add(new Change(Collections.emptyList(), () -> {
+                    int at = recipes.indexOf(next);
+                    if (at >= 0) { recipes.set(at, each); }
+                }));
+                swapped++;
+            }
+        }
+        ContentLog.LOGGER.info("Brewing swaps leave the vanilla potion mixes alone: they name potion types, which an item swap cannot name");
+        if (swapped > 0) { Summary.info("recipes.swapped.brewing", "Replaced items in " + swapped + " brewing recipe(s)"); }
+    }
+
+    private static List<ItemStack> inputsOf(BrewingRecipe recipe) { return Stream.concat(Arrays.stream(recipe.getInput().getItems()), Arrays.stream(recipe.getIngredient().getItems())).toList(); }
+
+    private static List<ItemStack> potionInputs(Ingredient reagent) { return Stream.concat(Arrays.stream(reagent.getItems()), Stream.of(new ItemStack(Items.POTION))).toList(); }
+
+    private static <T> int drop(List<T> from, Predicate<T> doomed) {
+        int removed = 0;
+        for (int i = from.size() - 1; i >= 0; i--) {
+            T held = from.get(i);
+            if (!doomed.test(held)) { continue; }
+            from.remove(i);
+            int at = i;
+            CHANGES.add(new Change(Collections.emptyList(), () -> from.add(Math.min(at, from.size()), held)));
+            removed++;
+        }
+        return removed;
     }
 
     public static void dropDisabled() {
@@ -191,34 +253,14 @@ public final class BrewingRecipes {
         Potion to = type(def.key(), def.to());
         List<PotionBrewing.Mix<Potion>> mixes = mixes();
         if (from == null || to == null || mixes == null) { return 0; }
-        int removed = 0;
-        for (int i = mixes.size() - 1; i >= 0; i--) {
-            PotionBrewing.Mix<Potion> mix = mixes.get(i);
-            if (mix.from.get() != from || mix.to.get() != to || reagent.rejects(mix.ingredient)) { continue; }
-            mixes.remove(i);
-            int at = i;
-            CHANGES.add(new Change(Collections.emptyList(), () -> mixes.add(Math.min(at, mixes.size()), mix)));
-            removed++;
-        }
-        return removed;
+        return drop(mixes, mix -> mix.from.get() == from && mix.to.get() == to && reagent.accepts(mix.ingredient));
     }
 
     private static int removeRecipe(BrewingDef def, Reagent reagent) {
         ItemStack input = ContentStacks.parse(def.key(), def.input(), 1);
         ItemStack output = ContentStacks.parse(def.key(), def.output(), 1);
-        List<IBrewingRecipe> recipes = recipes();
         if (input.isEmpty() || output.isEmpty()) { return 0; }
-        int removed = 0;
-        for (int i = recipes.size() - 1; i >= 0; i--) {
-            IBrewingRecipe recipe = recipes.get(i);
-            if (!(recipe instanceof BrewingRecipe each)) { continue; }
-            if (!each.getInput().test(input) || !ItemStack.isSameItem(each.getOutput(), output) || reagent.rejects(each.getIngredient())) { continue; }
-            recipes.remove(i);
-            int at = i;
-            CHANGES.add(new Change(Collections.emptyList(), () -> recipes.add(Math.min(at, recipes.size()), recipe)));
-            removed++;
-        }
-        return removed;
+        return drop(recipes(), recipe -> recipe instanceof BrewingRecipe each && each.getInput().test(input) && ItemStack.isSameItem(each.getOutput(), output) && reagent.accepts(each.getIngredient()));
     }
 
     @SuppressWarnings("unchecked") @Nullable private static List<PotionBrewing.Mix<Potion>> mixes() {

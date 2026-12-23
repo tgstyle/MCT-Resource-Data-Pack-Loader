@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.recipes;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -17,17 +18,24 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraftforge.registries.ForgeRegistries;
 
-final class SwapEntry {
-    static final List<String> FILE_KEYS = List.of("requires", "swaps", "remainder", "transfer", "recipes", "template", "edit", "scriptFile", "script", "types", "before_swaps");
+public final class SwapEntry {
+    static final List<String> FILE_KEYS = List.of("requires", "swaps", "remainder", "transfer", "recipes", "template", "edit", "scriptFile", "script", "types", "before_swaps", "includeScripted");
     private static final List<String> SWAP_KEYS = List.of("from", "to", "output", "recipes", "except", "types", "paths");
     private static final List<String> FROM_KEYS = List.of("names", "namespaces", "tags");
     private static final PackGeneration GENERATION = new PackGeneration();
@@ -59,6 +67,50 @@ final class SwapEntry {
             if (Config.recipes.swaps()) { Json.eachObject(PackManager.RECIPE_SWAPS, "recipe swap file", SwapEntry::readFile); }
         }
         return Collections.unmodifiableList(ALL);
+    }
+
+    public static List<SwapEntry> naming(String type) { return all().stream().filter(entry -> entry.scoped && entry.scope.namesType(type)).toList(); }
+
+    public boolean reaches(String type, List<ItemStack> inputStacks, List<ItemStack> outputStacks) {
+        return scoped && scope.selectsNamedEntry(type, inputStacks, outputStacks) && !except.selectsNamedEntry(type, inputStacks, outputStacks);
+    }
+
+    public ItemStack result(ItemStack made) {
+        if (!output || tagged || !hits(made.getItem())) { return made; }
+        ItemStack next = new ItemStack(Objects.requireNonNull(ForgeRegistries.ITEMS.getValue(to)), made.getCount());
+        if (data != null) { next.setTag(data.copy()); }
+        return next;
+    }
+
+    public Ingredient swapped(Ingredient held) {
+        List<ItemStack> kept = new ArrayList<>();
+        boolean hit = false;
+        for (ItemStack each : held.getItems()) {
+            if (hits(each.getItem())) { hit = true; }
+            else { kept.add(each); }
+        }
+        if (!hit) { return held; }
+        for (Item item : targets()) {
+            if (kept.stream().noneMatch(stack -> stack.is(item))) { kept.add(new ItemStack(item)); }
+        }
+        return kept.isEmpty() ? held : Ingredient.of(kept.stream());
+    }
+
+    public ItemMatch swapped(ItemMatch match) {
+        Item item = match.item();
+        if (item == null || match.tag() != null || !hits(item)) { return match; }
+        return tagged ? ItemMatch.of(TagKey.create(Registries.ITEM, to)) : ItemMatch.of(ForgeRegistries.ITEMS.getValue(to));
+    }
+
+    private boolean hits(Item item) {
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
+        if (item == Items.AIR || !tagged && to.equals(id)) { return false; }
+        return named.contains(id) || from.tags().stream().anyMatch(tag -> RecipeSwaps.itemTag(tag).contains(id));
+    }
+
+    private List<Item> targets() {
+        Stream<ResourceLocation> ids = tagged ? RecipeSwaps.itemTag(to).stream() : Stream.of(to);
+        return ids.map(ForgeRegistries.ITEMS::getValue).toList();
     }
 
     Set<ResourceLocation> items() { return named; }

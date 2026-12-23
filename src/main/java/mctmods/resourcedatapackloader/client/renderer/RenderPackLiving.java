@@ -11,6 +11,8 @@ import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.lang.reflect.Method;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.client.model.AbstractZombieModel;
@@ -23,6 +25,8 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -32,8 +36,6 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public final class RenderPackLiving extends MobRenderer<Mob, EntityModel<Mob>> {
-    private static final ResourceLocation ZOMBIE = ResourceLocation.withDefaultNamespace("zombie");
-
     private final EntityVariantDef def;
     private final EntityModel<Mob> fallback;
     private int boundGeneration = -1;
@@ -43,6 +45,29 @@ public final class RenderPackLiving extends MobRenderer<Mob, EntityModel<Mob>> {
         if (def.texture().isEmpty()) { ContentLog.LOGGER.error("Entity type {} sets no texture, so the missing texture shows", def.key()); }
         this.def = def;
         fallback = model;
+        addLayer(layer(new PackArmorLayer(this, context)));
+        addLayer(layer(new PackHeldLayer(this, context)));
+    }
+
+    @Nullable Consumer<PoseStack> bone(boolean held) {
+        EntityTypeDef type = def.type();
+        if (!(model instanceof BedrockModel bedrock) || type == null) { return null; }
+        return bedrock.attachment(held ? type.heldBone : type.headBone);
+    }
+
+    @Override protected void scale(@Nonnull Mob entity, @Nonnull PoseStack poseStack, float partialTicks) {
+        EntityTypeDef type = def.type();
+        if (!(model instanceof BedrockModel) || !entity.isBaby() || type == null || type.babyScale == 1.0F) { return; }
+        poseStack.scale(type.babyScale, type.babyScale, type.babyScale);
+        model.young = false;
+    }
+
+    @SuppressWarnings("unchecked") private static RenderLayer<Mob, EntityModel<Mob>> layer(RenderLayer<Mob, ?> made) { return (RenderLayer<Mob, EntityModel<Mob>>) made; }
+
+    record Posed<M extends EntityModel<Mob>>(RenderPackLiving renderer, Supplier<M> posed) implements RenderLayerParent<Mob, M> {
+        @Override @Nonnull public M getModel() { return posed.get(); }
+
+        @Override @Nonnull public ResourceLocation getTextureLocation(@Nonnull Mob entity) { return renderer.getTextureLocation(entity); }
     }
 
     @Override public void render(@Nonnull Mob entity, float entityYaw, float partialTicks, @Nonnull PoseStack poseStack, @Nonnull MultiBufferSource buffer, int packedLight) {
@@ -59,7 +84,8 @@ public final class RenderPackLiving extends MobRenderer<Mob, EntityModel<Mob>> {
     private static EntityModel<Mob> model(EntityVariantDef def, EntityRendererProvider.Context context) {
         EntityModel<Mob> humanoid = new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE));
         EntityTypeDef type = def.type();
-        ResourceLocation base = type == null || type.modelBase == null ? ZOMBIE : type.modelBase;
+        if (type == null || type.modelBase == null) { return humanoid; }
+        ResourceLocation base = type.modelBase;
         EntityType<?> found = Registered.find(ForgeRegistries.ENTITY_TYPES, base);
         EntityType<?> own = ContentEntities.types().get(def.key());
         if (found == null || own == null) {
@@ -72,7 +98,7 @@ public final class RenderPackLiving extends MobRenderer<Mob, EntityModel<Mob>> {
             return humanoid;
         }
         EntityModel<?> model = living.getModel();
-        Class<?> real = type != null && EntityTypeDef.MOB.equals(type.kind) ? Monster.class : Mob.class;
+        Class<?> real = EntityTypeDef.MOB.equals(type.kind) ? Monster.class : Mob.class;
         Class<?> reads = reads(model.getClass(), real);
         if (reads != null && model instanceof AbstractZombieModel<?> && real == Monster.class) { return cast(new ZombieLike(context.bakeLayer(ModelLayers.ZOMBIE))); }
         if (reads != null) {

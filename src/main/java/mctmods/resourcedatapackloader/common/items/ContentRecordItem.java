@@ -8,7 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.RecordItem;
 
-public final class ContentRecordItem extends RecordItem {
+public class ContentRecordItem extends RecordItem {
     public ContentRecordItem(RecordDef disc, Properties properties) { super(disc.level(), sound(disc.sound()), properties, disc.length()); }
 
     private static Supplier<SoundEvent> sound(ResourceLocation name) {

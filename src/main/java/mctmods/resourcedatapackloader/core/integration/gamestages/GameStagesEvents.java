@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.core.integration.gamestages;
 
 import mctmods.resourcedatapackloader.common.scripts.ScriptPlayerEvents;
+import mctmods.resourcedatapackloader.common.stages.Stages;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -27,6 +28,7 @@ public final class GameStagesEvents {
     @SubscribeEvent public static void onRemoved(GameStageEvent.Removed event) { if (changed(event, true) && event.getEntity() instanceof ServerPlayer player) { ScriptPlayerEvents.stageChanged(player, event.getStageName(), false); } }
 
     private static boolean changed(GameStageEvent event, boolean hadBefore) {
+        if (!Stages.viaGameStages()) { return false; }
         Boolean prior = PRIOR.remove(key(event.getEntity(), event.getStageName()));
         return prior == null || prior == hadBefore;
     }

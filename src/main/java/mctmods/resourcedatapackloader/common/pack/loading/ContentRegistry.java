@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.loading;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
 import mctmods.resourcedatapackloader.common.blocks.ContentOverrides;
 import mctmods.resourcedatapackloader.common.blocks.compress.ContentCompressables;
 import mctmods.resourcedatapackloader.common.blocks.fluid.FluidReactions;
@@ -28,6 +29,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.items.TabDef;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.types.ContentBlockTypes;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -102,11 +104,11 @@ public final class ContentRegistry {
         Json.eachFile(PackManager.FLUIDS, "fluid definition", (key, contents) -> {
             if (reserved(key)) { return; }
             FluidDef def = ContentParser.fluid(key, contents);
-            if (def != null) { FLUID_DEFS.put(key, def); }
+            if (def != null) { LastWins.put(FLUID_DEFS, "Fluid definition", key, def); }
         });
         Json.eachFile(PackManager.MATERIALS, "material file", (key, contents) -> {
             MaterialDef def = ContentParser.material(key, contents);
-            if (def != null) { MATERIAL_DEFS.put(key, def); }
+            if (def != null) { LastWins.put(MATERIAL_DEFS, "Material file", key, def); }
         });
         Json.eachFile(PackManager.TABS, "creative tab", (key, contents) -> {
             TabDef def = ContentParser.tab(key, contents);
@@ -119,7 +121,7 @@ public final class ContentRegistry {
     private static void parseExposures() {
         Json.eachFile(PackManager.EXPOSURES, "exposure definition", (key, contents) -> {
             ExposureDef def = ContentParser.exposure(key, contents);
-            if (def != null) { EXPOSURE_DEFS.put(key, def); }
+            if (def != null) { LastWins.put(EXPOSURE_DEFS, "Exposure definition", key, def); }
         });
     }
 
@@ -227,7 +229,7 @@ public final class ContentRegistry {
         if (def != null && def.firework() != null) { ContentFireworks.index(item, def); }
     }
 
-    private static String tabId(String named, String namespace) {
+    public static String tabId(String named, String namespace) {
         String wanted = named == null ? "" : named.trim();
         if (wanted.isEmpty() || wanted.indexOf(':') >= 0) { return wanted; }
         String vanilla = ContentFormats.vanillaTab(wanted);
@@ -309,6 +311,10 @@ public final class ContentRegistry {
         BlockState state = level.getBlockState(ground);
         if (soil.isEmpty()) { return state.canSustainPlant(level, ground, Direction.UP, plant); }
         return soil.contains(state.getBlock());
+    }
+
+    public static boolean sustains(BlockGroup soil, BlockGetter level, BlockPos ground, IPlantable plant) {
+        return soil.isEmpty() ? sustains(Set.of(), level, ground, plant) : soil.contains(level.getBlockState(ground));
     }
 
     public record BlockEntry(ResourceLocation id, Block block, BlockDef def, BlockVariant variant, String role) {

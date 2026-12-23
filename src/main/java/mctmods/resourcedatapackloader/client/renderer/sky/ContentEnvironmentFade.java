@@ -7,7 +7,6 @@ import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDe
 
 import javax.annotation.Nullable;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public final class ContentEnvironmentFade {
@@ -44,11 +43,6 @@ public final class ContentEnvironmentFade {
     @Nullable static SkyLookDef look() { return before == null ? null : before.look(); }
 
     static float progress() { return before == null || total <= 0 ? 1.0F : 1.0F - left / (float) total; }
-
-    static float density(float now) {
-        SkyLookDef was = look();
-        return before == null ? now : Mth.lerp(progress(), was == null ? 0.0F : was.fogDensity(), now);
-    }
 
     static Vec3 mix(Vec3 was, Vec3 now) { return was.lerp(now, progress()); }
 }

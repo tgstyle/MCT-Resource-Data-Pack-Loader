@@ -15,7 +15,12 @@ public final class Stages {
 
     private Stages() {}
 
-    private static boolean viaGameStages() { return ModList.get().isLoaded(GAME_STAGES) && !"tags".equals(PackOptions.stagesProvider()); }
+    public static boolean viaGameStages() { return ModList.get().isLoaded(GAME_STAGES) && !"tags".equals(PackOptions.stagesProvider()); }
+
+    public static void carryTags(Player from, Player to) {
+        if (viaGameStages()) { return; }
+        for (String tag : from.getTags()) { to.addTag(tag); }
+    }
 
     public static boolean has(Player player, String stage) { return viaGameStages() ? GameStagesLink.has(player, stage) : player.getTags().contains(stage); }
 

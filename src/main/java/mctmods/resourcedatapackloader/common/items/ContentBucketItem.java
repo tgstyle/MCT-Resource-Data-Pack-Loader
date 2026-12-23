@@ -18,7 +18,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fluids.capability.wrappers.FluidBucketWrapper;
 
-public final class ContentBucketItem extends BucketItem {
+public class ContentBucketItem extends BucketItem {
     private static final String FILLED = "rdpl.item.bucketFilled";
     private final ContentFluidType type;
     private final boolean placeable;

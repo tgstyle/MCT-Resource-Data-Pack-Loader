@@ -1,11 +1,14 @@
 package mctmods.resourcedatapackloader.client.scripts;
 
 import mctmods.resourcedatapackloader.client.events.ClientEventRunner;
+import mctmods.resourcedatapackloader.client.util.ClientPackCommands;
 import mctmods.resourcedatapackloader.common.clientevents.ClientEventDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.ScriptMemory;
+import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptHost;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.rhino.Context;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -28,6 +31,8 @@ public final class ClientScripts {
     public static final String WIDTH = "width";
     public static final String HEIGHT = "height";
     private static final Set<String> TOLD = new HashSet<>();
+    private static final Object FAILED = new Object();
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static ScriptMemory memory = new ScriptMemory();
 
     private ClientScripts() {}
@@ -51,31 +56,53 @@ public final class ClientScripts {
         ClientDraw.forget();
     }
 
+    public static void refresh() {
+        if (Minecraft.getInstance().getOverlay() != null) { return; }
+        if (GENERATION.stale() && ClientEventRunner.started()) { ScriptHost.CLIENT.reload(); }
+    }
+
     public static void reload() {
         clearSession();
         if (!ClientEventRunner.started()) { return; }
         Path root = PackManager.get().getRoot();
         if (root != null) { PackManager.get().scan(root); }
+        GENERATION.stale();
         ScriptHost.CLIENT.reload();
+        ClientPackCommands.refresh();
     }
 
     @Nullable public static String run(ClientEventDef def, @Nullable Player player) { return run(def, player, Collections.emptyMap()); }
 
     @Nullable public static String run(ClientEventDef def, @Nullable Player player, Map<String, Object> extra) { return run(def.script, def.id, player, extra); }
 
-    @Nullable private static String run(@Nullable ScriptRef script, String id, @Nullable Player player, Map<String, Object> extra) {
+    @Nullable public static String run(@Nullable ScriptRef script, String id, @Nullable Player player, Map<String, Object> extra) {
         if (script == null) { return null; }
-        Minecraft game = Minecraft.getInstance();
-        if (!game.isSameThread()) {
+        if (!Minecraft.getInstance().isSameThread()) {
             ContentLog.LOGGER.errorOnce(TOLD, id, "Client script {} was called off the client thread, so it did not run", id);
             return null;
         }
         ScriptHost.CLIENT.prepare();
+        return ScriptHost.CLIENT.run(script, bindings(player, extra), true, id);
+    }
+
+    public static boolean allows(ScriptRef script, String entry, Player player) {
+        if (!Minecraft.getInstance().isSameThread()) { return false; }
+        ScriptHost.CLIENT.prepare();
+        Object result = ScriptHost.CLIENT.result(script, bindings(player, Collections.emptyMap()), FAILED);
+        if (result == FAILED) {
+            ScriptEngine.logHeldBack(script, entry);
+            return false;
+        }
+        return Context.toBoolean(result);
+    }
+
+    private static Map<String, Object> bindings(@Nullable Player player, Map<String, Object> extra) {
+        Minecraft game = Minecraft.getInstance();
         Map<String, Object> bindings = new HashMap<>(extra);
         ClientPlayerView view = game.player == null || player == null ? null : new ClientPlayerView(game.player);
         bindings.put(RDPL, new ClientRdplApi(game, view));
         bindings.put(PLAYER, view);
-        return ScriptHost.CLIENT.run(script, bindings, true, id);
+        return bindings;
     }
 
     public static void draw(GuiGraphics graphics, ScriptRef script, String id, int width, int height) {

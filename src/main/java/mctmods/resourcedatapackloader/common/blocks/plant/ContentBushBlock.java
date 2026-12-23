@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-@SuppressWarnings("deprecation") public final class ContentBushBlock extends BushBlock implements IContentSoil {
+@SuppressWarnings("deprecation") public class ContentBushBlock extends BushBlock implements IContentSoil {
     static final VoxelShape SHAPE = Block.box(4.8D, 0.0D, 4.8D, 11.2D, 9.6D, 11.2D);
     private final BlockDef def;
     private final GrowthDef growth;

@@ -10,6 +10,8 @@
 
 注册发生在加载器所提供的最低优先级上，所以如果某个真正的模组注册了同样的名称，模组胜出，你的文件会被忽略。这里的任何内容都无法取代模组。
 
+当两个资源包定义了相同的 id 时，加载顺序中最后的资源包生效，日志会说明它替换了哪一个。队伍和计分目标的名称是例外：保留第一个，日志会将后来的那个记录为错误。
+
 **界限在哪里。** 凡是需要自带方块实体、界面、物品栏或自带逐刻逻辑的内容，都需要真正的模组，只有一个例外：[容器](03-blocks-and-items-1.md#容器)类型，它自带物品栏和界面。除此之外的一切都可以做。
 
 ### 你的命名空间就是你的模组
@@ -19,7 +21,7 @@
 你选择的命名空间，在一切实际用途上都等同于模组 id。没有任何东西会被当作模组加载，它也不会出现在模组列表中，但所有读取模组 id 的地方都会读取你的命名空间：
 
 - 注册名是 `mypack:ruby_ore`，与模组的注册名完全一样，并且会写入每个包含它们的已保存世界。
-- 配置中的矿石、生物群系和配方白名单都会匹配它，所以 `oreWhitelist = mypack` 会保留你的矿石和方块，以及其他所有人的矿石和方块。
+- 世界模板的 `settings` 中的矿石、生物群系和配方白名单都会匹配它，所以 `"oreWhitelist": ["mypack"]` 会保留你的矿石和方块，以及其他所有人的矿石和方块。
 - `/rdpl which`、`/rdplserver oregen` 和各种报告都按它分组。
 - JEI、标签以及其他模组的查询也以同样的方式看待它。
 
@@ -85,6 +87,8 @@
 顶层的 `stages` 对象不作为选项读取。它决定 `hasStage`、`addStage`、`removeStage` 以及阶段条件所作用的阶段是什么。默认的 `gamestages` 会在安装了 GameStages 时把它们变为 GameStages 阶段，因此 GameStages 自己的命令和其他模组的阶段检查也能看到它们。`tags`，或者在没有 GameStages 的游戏中，则把它们变为玩家身上的标签。第一个设置了 `provider` 的资源包说了算：之后指定不同值的资源包会被记入日志并忽略，未知的值同样如此。根资源包不读取这一项。
 
 启动时，资源包的选项文件会合并成一个真正的、归用户所有的配置文件，以资源包命名，即 `rdploader/config/PackA.json`，创建时带有资源包的默认值，并在资源包更新时合并，所以新选项会加进来，而不会触动用户已经设置的内容。更改在下次启动游戏时生效，但只有[条件语言条目](04-crafting-loot-and-trade.md#条件语言条目)读取的选项会在点击“完成”时生效，玩家在世界选择界面和创建世界界面上的“资源包选项”按钮处切换它们。选项只属于有名称的资源包，也就是 zip，因为生成的文件以资源包命名；`rdploader/assets` 和 `rdploader/data` 下的散装文件没有资源包名称，不带任何选项，所以如果散装内容需要开关，请把它们打成一个有名称的 zip 资源包。
+
+如果这些文件中有某个不是有效的 JSON，它会用资源包的默认值重写，原文件则以 `<pack>.json.bak` 的名称保留在旁边，日志中也会说明。
 
 之后，任何定义的 `requires` 列表都可以用 `config:` 条目来指定一个选项：`"requires": ["config:enableTestingContent"]` 只在该选项为 true 时才注册该内容，与缺少模组时跳过的方式完全相同。不带资源包名的名称会检查每个资源包的文件，且每个定义了它的资源包必须一致；`"config:PackA:enableTestingContent"` 则指定某一个资源包。没有任何资源包定义的选项按 false 处理，并只警告一次。
 
@@ -194,12 +198,12 @@ RDPL 适合替换一两个配方，而你自己内容的配方则应随资源包
 | `worldgen`、`worldtemplates`、`gamerules`、`structures`、`structuremaps`、`citymaps`、`villages`、`for_each`（仅含资源的生成器，以及写入 `items`、`blocks` 或 `entities` 的生成器，还需要客户端）、`pathintersects`、`caveregions`、`biomes`、`dimensions` | `blocks`、`items`、`fluids`、`materials`、`containers`                                                                             |
 | `recipes`, `recipe_removals`, `recipe_swaps`, `craft_rules`, `furnace`, `fuels`, `brewing`, `anvils`, `affixes`, `gems`, `enchanting`, `tags`, `disabled`                                                                                                  | `potions`, `potion_types`, `enchantments`, `sounds`, `tabs`, `exposures`, `tooltips`                                               |
 | `loot_tables`, `loot_injections`, `loot_removals`, `mob_drops`, `player_loot`, `soulbound`, `advancements`, `functions`, `veins`, `weights`, `spawn_swaps`                                                                                                 | `entities`, `villagers`, `portalframes`, `curioslots`                                                                              |
-| `gates`, `cards`, `trades`, `registry_remap`, `teams`, `scoring`, `ranks`, `raids`, `hardness`, `blastplaster`                                                                                                                                             | `models`, `blockstates`, `textures`, `lang`, `worldintro`, `overrides`, `entity_overrides`（客户端文件夹：没有客户端时，请不要放） |
+| `gates`, `cards`, `trades`, `registry_remap`, `teams`, `scoring`, `ranks`, `starting_items`, `raids`, `hardness`, `blastplaster`                                                                                                                           | `models`, `blockstates`, `textures`, `lang`, `worldintro`, `overrides`, `entity_overrides`（客户端文件夹：没有客户端时，请不要放） |
 | 整个控制层、设置和预生成                                                                                                                                                                                                                                   |                                                                                                                                    |
 
 右列是硬性限制：原版客户端没有的方块、物品、实体类型、声音和药水效果，无法向它描述，而维度自己的传送门就是资源包的方块之一；暴露设置只会与那些内容一起加载。左列之所以可行，是因为其中的一切要么完全在服务端运行，要么以原版已能读取的数据包条目的形式传到客户端（生物群系、洞穴区域、维度类型），要么通过原版已经会说的数据包传到客户端（由服务器填充的合成结果槽、普通的进度数据包、状态消息形式的闸门拒绝提示，以及由原版游戏模式/标题/传送数据包构成的预生成等待）。
 
-保留在服务端，仅由模组自己的客户端绘制：Boss 血条的 `background`、心形文件中的 `heartColors`、铁砧文件中的 `tooExpensive`、附魔文件中的 `enchantCosts` 与 `lapisCosts`、词缀和宝石插槽的名称，灵魂绑定的提示，维度中除世界加载时一次性设置之外的 `sky` 键、其 `ambience`，以及天气的 `rain` 和 `wind`，还有环境所做的每一次 `sky` 与 `ambience` 变化，包括季节色调在内。将 `vanillaClients` 设为 `true` 时，资源包设置的每一项都会在日志中点名，该文件的其余部分仍然生效。
+保留在服务端，仅由模组自己的客户端绘制：Boss 血条的 `background`、心形文件中的 `heartColors`、铁砧文件中的 `tooExpensive`、附魔文件中的 `enchantCosts` 与 `lapisCosts`、词缀和宝石插槽的名称，灵魂绑定的提示，配方锁的 `tooltip`，合成规则的 `hideInViewer`、`hide` 与 `tooltip`，覆盖项的 `rarity`，维度中除世界加载时一次性设置之外的 `sky` 键、其 `ambience`，以及天气的 `rain` 和 `wind`，还有环境所做的每一次 `sky` 与 `ambience` 变化，包括季节色调在内。将 `vanillaClients` 设为 `true` 时，资源包设置的每一项都会在日志中点名，该文件的其余部分仍然生效。灵魂绑定提示不记入日志，因为每个灵魂绑定文件都会有一条。
 
 设置步骤：
 
@@ -271,7 +275,7 @@ thatmod.jar
 
 *资源包如何工作*
 
-为 1.12.2 版本线制作的资源包可以原样加载。加载器通过它的 `pack.mcmeta` 格式、通过 `assets/` 下没有与之并列的 `data/` 的定义文件夹，或通过 `.lang` 文件来识别这样的资源包，并把它向前延续。zip 只会在自身内部转换一次：此版本读取方式不同的每个文件，都会写入 zip 的 `versions/1.20.1/` 文件夹（1.21.1：`versions/1.21.1/`），并已完成下面的所有处理，而根目录中的 1.12.2 文件保持原样，所以同一个 zip 仍然可以在 1.12.2 上加载，如[一个 zip 适用于所有版本](01-getting-started.md#组织资源包)所述。转换会在它写入的文件夹里放一个 `port.stamp` 文件，记录 RDPL 的版本。已经带有此版本文件夹的 zip 会通过该文件夹读取；当它的 `port.stamp` 指向 RDPL 的另一个版本时，转换会重新写入该文件夹，替换其中的每个文件，并在日志中点名每一个，而没有 `port.stamp` 的文件夹，例如由资源包作者自己写的，则永远不会再被转换。转换所替换的根目录下的 1.12.2 文件，例如 `assets/` 下的定义、`.lang` 文件、1.12.2 的方块状态和模型，以及 `textures/blocks/` 和 `textures/items/` 下的纹理，在此版本上不会被读取；只有转换原样放行的根目录文件，例如音效，仍会被读取。zip 会先写入一个临时文件，在完整之后才替换原文件。`rdploader/assets` 下的散装文件不会被重写；每次扫描文件夹时，它们都会经由同一个转换流程来读取。
+为 1.12.2 版本线制作的资源包会原样加载。加载器通过它的 `pack.mcmeta` 格式、通过 `assets/` 下没有与之并列 `data/` 的定义文件夹，或通过 `.lang` 文件识别这样的资源包，并将其沿用下去。zip 只会在自身内部转换一次：此版本读取方式不同的每个文件，都会写入 zip 的 `versions/1.20.1/` 文件夹（1.21.1：`versions/1.21.1/`），并已完成下面列出的所有处理；根目录中的 1.12.2 文件保持原样，所以同一个 zip 仍可在 1.12.2 上加载，如[一个 zip 适用于所有版本](01-getting-started.md#组织资源包)所述。转换会在它写入的文件夹中放一个 `port.stamp` 文件，记录 RDPL 的版本。已经带有此版本文件夹的 zip 会通过该文件夹读取；当其 `port.stamp` 指向 RDPL 的另一个版本时，转换会重新写入该文件夹，替换其中的每个文件，并在日志中逐个点名；没有 `port.stamp` 的文件夹（例如资源包作者自己写的）则永远不会再被转换。转换所替换掉的根目录 1.12.2 文件，例如 `assets/` 下的定义、`.lang` 文件、1.12.2 的方块状态和模型，以及 `textures/blocks/` 与 `textures/items/` 下的纹理，在此版本上不会被读取；只有转换原样放行的根目录文件（例如音效）仍会被读取。zip 会先写入临时文件，完整之后才替换原文件。`rdploader/assets` 下的散装文件不会被改写；每次扫描文件夹时，它们都会经由同一转换流程读取。生成器为此类资源包构建的文件，与资源包自身的文件一样进行转换；在此版本上没有对应形式的文件（例如矿石词典文件）会被丢弃并给出警告。
 
 - 定义文件夹从 `assets/<namespace>/` 移到 `data/<namespace>/`，原版数据文件夹也随之移动：配方、战利品表、战利品注入、进度、函数和结构。
 - `textures/blocks/` 和 `textures/items/` 会作为 `textures/block/` 和 `textures/item/` 提供，在模型中、在像素图中以及在文件本身中均如此。位于 `models/item/<file>/<variant>.json` 的物品模型会作为 `models/item/<variant>.json` 提供。
@@ -288,6 +292,7 @@ thatmod.jar
 - 如果世界模板关闭了 1.12.2 在某个维度中拥有的每一种结构，则只有此版本才有的结构在那里也会被关闭：主世界中的 `ancient_cities`、`buried_treasures`、`ocean_ruins`、`pillager_outposts`、`ruined_portals`、`shipwrecks` 和 `trail_ruins`，以及下界中的 `nether_fossils`。只要留着一个 1.12.2 的名称开启，它们就不会被动。生成器控制键 `blockWorldGenerators` 及其同类，会被排除在转换后的模板之外，并在日志中留下一行，因为这里没有任何东西读取它们。平坦模板的 `generatorOptions` 图层的方块名称会以同样的方式修复，所以 `minecraft:grass` 变成 `minecraft:grass_block`。
 - 函数会被逐行改写成此版本的命令语法。带数据值的 id 会经过同样的数据修复器，所以 `give @p minecraft:wool 1 14` 变成 `give @p minecraft:red_wool 1`，`give @p mypack:materials 1 5` 给出 `meta` 为 5 的那个变种，物品、实体和方块的 nbt 会像世界中的那样被修复（1.21.1：物品的 nbt 变成它的组件）。`testforblock`、`testfor` 和 `scoreboard players test` 变成 `execute if`，`execute <entity> <x> <y> <z> [detect ...]` 变成 `execute as ... at @s [positioned ...] [if block ...] run`，`effect` 采用 `give` 和 `clear`，`blockdata`、`entitydata` 和 `replaceitem` 变成 `data merge` 和 `item replace`，`scoreboard teams` 和 `scoreboard players tag` 变成 `team` 和 `tag`。选择器把 `score_X_min` 和 `score_X` 换成 `scores`，把 `r` 和 `rm` 换成 `distance`，把 `l` 和 `lm` 换成 `level`，把 `m` 换成 `gamemode`，把 `c` 换成 `limit` 和 `sort`，把 `rx` 和 `ry` 换成 `x_rotation` 和 `y_rotation`。附魔和效果的编号、粒子和声音名称、游戏模式和难度的编号、以秒为单位的 `weather` 持续时间，以及对另一个实体的相对 `tp`，同样会被转换。转换无法处理的行会被改成注释（在该行前加 `# `），日志会点名文件、行以及原因；函数仍会加载，只是缺少这一行，直到手动恢复为止。`block_drops` 照原样转换，其 `meta` 折算进方块名称或它的 `properties`。
 - 1.12.2 的平坦世界，其地面位于 y 0，而此版本从底部 y -64 起铺设平坦世界，所以转换会把高度相应下移。当世界模板的 `worldType` 为 `flat` 或 `superflat` 时，它的 `worldSpawn` 和 `resetSendsTo` 会下移 64（若它指定了 `worldMinHeight`，则下移到该值），当资源包附带的每个世界模板都是平坦时，队伍的 `spawn`、`standIn` 的 `at` 与 `spawnBox` 的高度，以及计分文件的 `opens.lobby` 也同样下移。带有 `flat` 地形的资源包维度会下移它的 `groundLevel`，以及任何指向该维度的位置也同样处理（若它有 `minHeight`，则按该值）。函数并不说明它们在哪里运行，所以当资源包的主世界是平坦的时，其函数中的每个绝对 y 都会下移 64，包括选择器的 `y`，并且日志会说明一次；`~` 和 `^` 的高度则不动。处于普通地形上的世界保留每一个坐标，因为它的地表仍在海平面。
+- 派生物品在此版本中使用 Mojang 名称来命名字段和方法，因此 `toolMaterial` 变为 `tier`，`efficiency` 变为 `speed`，`hasEffect` 变为 `isFoil`，`getItemStackDisplayName` 变为 `getName`。参见 [派生物品](03-blocks-and-items-1.md#派生物品)。
 - `soulbound` 文件：此版本上 `items` 只接受裸 ID，因为 `:meta` 和 `:*` 的写法只存在于 1.12.2。`nbt` 键读取堆叠自身的根标签，在 1.21 及以上版本中即其自定义数据。
 
 日志中，每个被转换的资源包有一行汇总，被移动、被排除或无法转换的每个文件各有一行，而此版本不再读取的每个键，仍然由遇到它的解析器点名。转换只是尽力而为，并不是一个成品资源包：请阅读这些日志行，并手动完成它们所点名的工作，首先处理它改成注释的任何命令行，以及它找不到名称的任何纹理。请在资源包根目录或单独的 zip 中进行这些修复，绝不要在转换所写入的 `versions/` 文件夹中进行：RDPL 的另一个版本会重新写入该文件夹。

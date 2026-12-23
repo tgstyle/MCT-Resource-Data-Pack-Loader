@@ -11,7 +11,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 
-public final class ContentArmorItem extends ArmorItem {
+public class ContentArmorItem extends ArmorItem {
     private final ItemDef def;
     private Multimap<Attribute, AttributeModifier> worn;
 

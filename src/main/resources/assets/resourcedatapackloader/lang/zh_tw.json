@@ -557,5 +557,22 @@
   "death.attack.rdpl.darkness": "%1$s 被黑暗吞噬了",
   "rdpl.pack.errors": "%s 發生錯誤，詳情請查看 rdpl.log",
   "text.betterf3.module.debugtextleft": "RDPL 除錯文字（左）",
-  "text.betterf3.module.debugtextright": "RDPL 除錯文字（右）"
+  "text.betterf3.module.debugtextright": "RDPL 除錯文字（右）",
+  "rdpl.container.tooltip.ender.team": "開啟你所屬隊伍的終界儲存空間",
+  "rdpl.container.tooltip.ender.placer": "開啟放置者的終界儲存空間",
+  "rdpl.jei.world.item_in_fluid": "流體中的物品",
+  "rdpl.jei.world.burn": "燃燒物品",
+  "rdpl.jei.world.explosion": "爆炸",
+  "rdpl.jei.world.piston": "活塞推動",
+  "rdpl.jei.world.chance": "%s%% 機率",
+  "rdpl.jei.world.ticks": "%s 刻",
+  "rdpl.jei.world.max_per_push": "每次推動最多 %s 個",
+  "rdpl.jei.world.harvest": "採集等級 %s 或以上",
+  "rdpl.jei.world.conditional": "條件式",
+  "rdpl.container.tooltip.ender": "開啟你自己的終界儲存空間",
+  "rdpl.container.tooltip.places": "放置為 %s",
+  "rdpl.container.tooltip.washes": "清洗為 %s",
+  "rdpl.container.tooltip.uses": "剩餘次數：%s",
+  "rdpl.container.tooltip.bauble": "裝備於飾品欄（%s）",
+  "rdpl.pack.warnings": "%s 則警告已記錄，詳情請查看 rdpl.log"
 }

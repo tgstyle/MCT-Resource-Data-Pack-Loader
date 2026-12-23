@@ -81,7 +81,7 @@ public final class RecipeTransfer {
         ResourceLocation id = recipe.getId();
         RecipeFacts facts = RecipeFacts.of(id, recipe, result(recipe));
         for (Entry entry : ENTRIES) {
-            if (entry.scope.selects(id, facts)) { wanted.add(entry.transfer); }
+            if ((entry.includeScripted || !RecipeLoading.scripted(id)) && entry.scope.selects(id, facts)) { wanted.add(entry.transfer); }
         }
         return wanted;
     }
@@ -104,7 +104,7 @@ public final class RecipeTransfer {
         }
         Json.unknownKeys(json.getAsJsonObject("recipes"), "recipes", RecipeSelector.KEYS);
         RecipeSelector scope = RecipeSelector.scopeOf(KIND, key, json.getAsJsonObject("recipes"));
-        if (scope != null) { ENTRIES.add(new Entry(scope, transfer)); }
+        if (scope != null) { ENTRIES.add(new Entry(scope, transfer, Json.getBoolean(json, "includeScripted", false))); }
     }
 
     @Nullable private static Transfer transfer(ResourceLocation key, JsonObject json) {
@@ -136,5 +136,5 @@ public final class RecipeTransfer {
         };
     }
 
-    private record Entry(RecipeSelector scope, Transfer transfer) {}
+    private record Entry(RecipeSelector scope, Transfer transfer, boolean includeScripted) {}
 }

@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.pack.io.GeneratedResources;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.WorldgenFiles;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserDungeons;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.plan.DungeonPlanner;
@@ -61,7 +62,7 @@ public final class ContentDungeons {
         ContentDungeonThemes.load();
         Json.eachFile(PackManager.DUNGEONS, "dungeon", (key, contents) -> {
             DungeonDef def = ContentParserDungeons.dungeon(key, contents);
-            if (def != null) { DEFS.put(key.toString(), def); }
+            if (def != null) { LastWins.put(DEFS, "Dungeon", key.toString(), def); }
         });
         if (!DEFS.isEmpty()) { ContentLog.LOGGER.debug("Loaded {} dungeon(s): {}", DEFS.size(), DEFS.keySet()); }
     }

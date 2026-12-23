@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 
-@SuppressWarnings("deprecation") public final class ContentLiquidBlock extends LiquidBlock {
+@SuppressWarnings("deprecation") public class ContentLiquidBlock extends LiquidBlock {
     private final FluidDef def;
     private final List<MobEffectInstance> effects = new ArrayList<>();
 

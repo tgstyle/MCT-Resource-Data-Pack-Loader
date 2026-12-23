@@ -117,7 +117,7 @@ public record ContentEntitySpawns() implements BiomeModifier {
         return Ids.biome(legacy == null ? asked : legacy);
     }
 
-    @Nullable static MobCategory category(String name) {
+    @Nullable public static MobCategory category(String name) {
         if ("water".equals(name)) { return MobCategory.WATER_CREATURE; }
         return Enums.byName(MobCategory.class, name);
     }

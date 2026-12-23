@@ -28,7 +28,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.network.NetworkHooks;
 
-public final class ContentPortwayItem extends Item {
+public class ContentPortwayItem extends Item {
     private final PortwayItemDef def;
 
     public ContentPortwayItem(PortwayItemDef def, Properties properties) {

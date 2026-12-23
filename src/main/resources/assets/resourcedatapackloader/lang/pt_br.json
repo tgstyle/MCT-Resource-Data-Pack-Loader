@@ -557,5 +557,22 @@
   "rdpl.sleep.morning": "A noite passou. Bom dia!",
   "rdpl.pack.errors": "%s teve erros, confira o rdpl.log para mais informações",
   "text.betterf3.module.debugtextleft": "Texto de depuração do RDPL (esquerda)",
-  "text.betterf3.module.debugtextright": "Texto de depuração do RDPL (direita)"
+  "text.betterf3.module.debugtextright": "Texto de depuração do RDPL (direita)",
+  "rdpl.container.tooltip.ender.team": "Abre o armazenamento ender do seu time",
+  "rdpl.container.tooltip.ender.placer": "Abre o armazenamento ender de quem o colocou",
+  "rdpl.jei.world.item_in_fluid": "Item em fluido",
+  "rdpl.jei.world.burn": "Item queimando",
+  "rdpl.jei.world.explosion": "Explosão",
+  "rdpl.jei.world.piston": "Empurrão de pistão",
+  "rdpl.jei.world.chance": "%s%% de chance",
+  "rdpl.jei.world.ticks": "%s ticks",
+  "rdpl.jei.world.max_per_push": "Até %s por empurrão",
+  "rdpl.jei.world.harvest": "Nível de colheita %s ou mais",
+  "rdpl.jei.world.conditional": "Condicional",
+  "rdpl.container.tooltip.ender": "Abre o seu armazenamento ender",
+  "rdpl.container.tooltip.places": "Coloca como %s",
+  "rdpl.container.tooltip.washes": "Lava para %s",
+  "rdpl.container.tooltip.uses": "Usos restantes: %s",
+  "rdpl.container.tooltip.bauble": "Usado em um slot de bijuteria (%s)",
+  "rdpl.pack.warnings": "%s avisos registrados, confira o rdpl.log para mais informações"
 }

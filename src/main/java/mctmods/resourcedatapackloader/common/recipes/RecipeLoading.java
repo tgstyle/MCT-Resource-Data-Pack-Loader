@@ -29,7 +29,6 @@ import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
@@ -102,6 +101,7 @@ public final class RecipeLoading {
         RecipeSwaps.apply(recipes, parse);
         RecipeRewrites.apply(recipes, parse, false);
         RecipeFacts.index(recipes);
+        RecipeDisabled.index(recipes, conditions);
     }
 
     @SuppressWarnings("resource") private static void keepOriginals(Map<ResourceLocation, JsonElement> recipes, ResourceManager manager, Predicate<JsonElement> conditions, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
@@ -172,14 +172,13 @@ public final class RecipeLoading {
     }
 
     private static ItemStack judged(ResourceLocation id, ItemStack result) {
-        ResourceLocation was = RecipeSwaps.originalResult(id);
-        Item item = was == null ? null : ContentStacks.item(was);
-        return item == null ? result : new ItemStack(item, result.getCount());
+        ItemStack was = RecipeSwaps.originalResult(id);
+        return was == null ? result : was.copyWithCount(result.getCount());
     }
 
     public static void remaindered(ResourceLocation id, Recipe<?> recipe, ItemStack result) { RecipeRemainders.mark(recipe, judged(id, result)); }
 
-    public static boolean late(ResourceLocation id, Recipe<?> recipe, ItemStack result) { return usesDisabled(recipe, result) || removedLate(id, recipe, result) || !FurnaceRecipes.resolvedAtLoad() && recipe instanceof AbstractCookingRecipe && FurnaceRecipes.removesLate(id, recipe.getIngredients(), result, spared(id)); }
+    public static boolean late(ResourceLocation id, Recipe<?> recipe, ItemStack result) { return usesDisabled(recipe, result) || removedLate(id, recipe, result) || !FurnaceRecipes.resolvedAtLoad() && recipe instanceof AbstractCookingRecipe && FurnaceRecipes.removesLate(recipe.getType(), id, recipe.getIngredients(), result, spared(id)); }
 
     private static boolean usesDisabled(Recipe<?> recipe, ItemStack result) {
         if (!RecipeDisabled.uses(recipe, result)) { return false; }
@@ -203,7 +202,9 @@ public final class RecipeLoading {
         rebuilt = true;
     }
 
-    private static boolean spared(ResourceLocation id) { return !LOADED.contains(id) || SCRIPTED.contains(id.getNamespace().toLowerCase(Locale.ROOT)); }
+    private static boolean spared(ResourceLocation id) { return !LOADED.contains(id) || scripted(id); }
+
+    static boolean scripted(ResourceLocation id) { return SCRIPTED.contains(id.getNamespace().toLowerCase(Locale.ROOT)); }
 
     public static void afterReload(IRecipeFilter filter) {
         Generators.publish();
@@ -216,7 +217,19 @@ public final class RecipeLoading {
     public static void giveTransfers() {
         if (!(attached instanceof RecipeManager manager)) { return; }
         RecipeTransfer.apply(manager);
+        remainderLate(manager);
         CraftRules.apply(manager);
+    }
+
+    private static void remainderLate(RecipeManager manager) {
+        int late = 0;
+        for (Recipe<?> recipe : manager.getRecipes()) {
+            ResourceLocation id = recipe.getId();
+            if (LOADED.contains(id) || RecipeRemainders.marked(id)) { continue; }
+            remaindered(id, recipe, RecipeTransfer.result(recipe));
+            if (RecipeRemainders.marked(id)) { late++; }
+        }
+        if (late > 0) { Summary.info("recipes.remainders.late", "Gave " + late + " late crafting recipe(s) their own remainders"); }
     }
 
     public static void onTagsBound() {

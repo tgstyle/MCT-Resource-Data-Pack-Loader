@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.worldgen.structure.city;
 
+import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 
@@ -18,16 +19,16 @@ public final class ContentPalette {
     private final Set<BlockState> exact;
     private final Set<Block> nearby;
     private final Set<BlockState> nearbyExact;
-    private final Set<Block> surface;
+    private final BlockGroup surface;
     private final boolean wantsNearby;
 
-    public ContentPalette(List<BlockState> states, List<Integer> weights, Set<Block> targets, Set<BlockState> exact, Set<Block> nearby, Set<BlockState> nearbyExact, Set<Block> surface) {
+    public ContentPalette(List<BlockState> states, List<Integer> weights, Set<Block> targets, Set<BlockState> exact, Set<Block> nearby, Set<BlockState> nearbyExact, BlockGroup surface) {
         this.states = List.copyOf(states);
         this.targets = Set.copyOf(targets);
         this.exact = Set.copyOf(exact);
         this.nearby = Set.copyOf(nearby);
         this.nearbyExact = Set.copyOf(nearbyExact);
-        this.surface = Set.copyOf(surface);
+        this.surface = surface;
         this.wantsNearby = !nearby.isEmpty() || !nearbyExact.isEmpty();
         this.stepWeights = new int[this.states.size()];
         for (int index = 0; index < stepWeights.length; index++) { stepWeights[index] = Math.max(1, weights.get(index)); }
@@ -50,5 +51,5 @@ public final class ContentPalette {
 
     public boolean isNearby(BlockState state) { return nearby.contains(state.getBlock()) || nearbyExact.contains(state); }
 
-    public Set<Block> surface() { return surface; }
+    public BlockGroup surface() { return surface; }
 }

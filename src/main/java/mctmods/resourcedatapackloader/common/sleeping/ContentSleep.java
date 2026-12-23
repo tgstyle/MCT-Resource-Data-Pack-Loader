@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.sleeping;
 
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.rules.ContentGameRules;
+import mctmods.resourcedatapackloader.common.scripts.ScriptTriggers;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.network.BedStateMessage;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
@@ -136,6 +137,7 @@ public final class ContentSleep {
     }
 
     public static void onSleepInBed(PlayerSleepInBedEvent event) {
+        if (event.getResultStatus() == null && event.getPos() != null) { ScriptTriggers.sleepStarted(event.getEntity(), event.getPos()); }
         if (bedSetsSpawn || event.getResultStatus() != null || !(event.getEntity() instanceof ServerPlayer player) || !RDPLNetwork.reaches(player)) { return; }
         BlockPos pos = event.getPos();
         ServerLevel level = player.serverLevel();
@@ -160,6 +162,7 @@ public final class ContentSleep {
 
     public static void onWakeUp(PlayerWakeUpEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) { return; }
+        ScriptTriggers.sleepEnded(player);
         if (!bedSetsSpawn) { RDPLNetwork.sendBedState(player, BedStateMessage.HIDDEN); }
         if (!event.wakeImmediately() && !event.updateLevel() && says()) { SKIPPED.add(player.level().dimension()); }
     }

@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.core.network;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
 
@@ -17,6 +18,14 @@ public final class StringListCodec {
     }
 
     public static List<String> read(FriendlyByteBuf buf) { return readStrings(buf, Math.min(buf.readVarInt(), MOST)); }
+
+    public static List<List<String>> chunks(Collection<String> all) {
+        List<String> list = List.copyOf(all);
+        List<List<String>> out = new ArrayList<>();
+        for (int from = 0; from < list.size(); from += MOST) { out.add(list.subList(from, Math.min(list.size(), from + MOST))); }
+        if (out.isEmpty()) { out.add(list); }
+        return out;
+    }
 
     public static List<String> readStrings(FriendlyByteBuf buf, int count) {
         List<String> read = new ArrayList<>();

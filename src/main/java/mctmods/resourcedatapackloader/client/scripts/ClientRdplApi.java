@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.client.scripts;
 
 import mctmods.resourcedatapackloader.client.events.ClientActions;
+import mctmods.resourcedatapackloader.client.util.ClientFacts;
+import mctmods.resourcedatapackloader.client.util.ClientStages;
 import mctmods.resourcedatapackloader.common.scripts.ScriptMemory;
 import mctmods.resourcedatapackloader.common.scripts.ScriptTime;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptHost;
@@ -33,6 +35,12 @@ public final class ClientRdplApi {
         return found == null ? null : found.raw();
     }
 
+    public boolean stage(String tag) { return ClientStages.has(tag); }
+
+    public String season() { return ClientFacts.season(); }
+
+    public double weight() { return ClientFacts.weight(); }
+
     public ScriptMemory memory() { return ClientScripts.memory(); }
 
     public boolean keyDown(String key) {
@@ -42,6 +50,8 @@ public final class ClientRdplApi {
     }
 
     public void actionbar(String text) { game.gui.setOverlayMessage(Component.literal(text), false); }
+
+    public void chat(String text) { game.gui.getChat().addMessage(Component.literal(text)); }
 
     public void toast(String title, String text) { SystemToast.addOrUpdate(game.getToasts(), SystemToast.SystemToastIds.PERIODIC_NOTIFICATION, Component.literal(title), Component.literal(text)); }
 

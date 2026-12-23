@@ -60,6 +60,7 @@ final class ContentEntityKinds {
     }
 
     private static MobCategory category(EntityTypeDef type) {
+        if (type.creatureType != null && type.living()) { return type.creatureType; }
         return switch (type.kind) {
             case EntityTypeDef.MOB -> MobCategory.MONSTER;
             case EntityTypeDef.ANIMAL -> MobCategory.CREATURE;

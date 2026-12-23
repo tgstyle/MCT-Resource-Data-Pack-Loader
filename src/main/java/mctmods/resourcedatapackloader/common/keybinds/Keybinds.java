@@ -1,8 +1,11 @@
 package mctmods.resourcedatapackloader.common.keybinds;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
+import mctmods.resourcedatapackloader.common.clientevents.WhenReach;
 import mctmods.resourcedatapackloader.common.command.custom.PackCommands;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.common.scripts.ScriptPlayerEvents;
 import mctmods.resourcedatapackloader.common.util.PressCooldown;
 import mctmods.resourcedatapackloader.common.util.entity.RunTarget;
@@ -14,12 +17,13 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class Keybinds {
-    private static final List<String> KEYS = List.of("requires", "key", "name", "category", "runs", "cooldown", "command");
+    private static final List<String> KEYS = List.of("requires", "key", "name", "category", "runs", "cooldown", "command", "when");
     private static final List<KeybindDef> DEFS = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
@@ -44,6 +48,15 @@ public final class Keybinds {
         }
         return named;
     }
+
+    public static boolean anyWhen(Predicate<CardWhen> test) {
+        for (KeybindDef def : all()) {
+            if (def.when != null && test.test(def.when)) { return true; }
+        }
+        return false;
+    }
+
+    public static boolean needsStages() { return anyWhen(when -> !when.tag.isEmpty() || !when.noTag.isEmpty()); }
 
     public static void press(ServerPlayer player, String id) {
         KeybindDef def = find(id);
@@ -74,6 +87,12 @@ public final class Keybinds {
             command = "";
         }
         int cooldown = Math.max(0, Json.getInt(json, "cooldown", 0));
-        DEFS.add(new KeybindDef(key.toString(), code, name, Json.getString(json, "category", "RDPL"), runs, cooldown, command.isEmpty() ? null : command));
+        CardWhen when = json.has("when") ? CardParser.when(Json.object(json, "when"), key, "Keybind file") : null;
+        List<String> unreadable = when == null ? List.of() : WhenReach.serverOnly(when);
+        if (!unreadable.isEmpty()) {
+            ContentLog.LOGGER.error("Keybind file {} has when keys {}, which are only testable on the server, ignoring the file", key, unreadable);
+            return;
+        }
+        DEFS.add(new KeybindDef(key.toString(), code, name, Json.getString(json, "category", "RDPL"), runs, cooldown, command.isEmpty() ? null : command, when));
     }
 }

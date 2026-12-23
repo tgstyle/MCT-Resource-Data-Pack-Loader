@@ -39,7 +39,7 @@ public final class ContentSkyGates {
     private static boolean decide(String gate) {
         GateDef def = ContentGates.find(gate);
         if (def == null) {
-            if (UNKNOWN.add(gate)) { ContentLog.LOGGER.error("A sky body names gate '{}', which is no gate, so the body shows", gate); }
+            if (UNKNOWN.add(gate)) { ContentLog.LOGGER.error("A sky element names the gate {}, which no gate defines, so it shows", gate); }
             return false;
         }
         return !OPEN.contains(def.id());

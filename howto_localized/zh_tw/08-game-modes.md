@@ -1022,7 +1022,7 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `worn`               | `when.worn`          | 不是一個時刻，而是一個儀表：玩家穿著 `when.worn` 的物品時，卡片會每隔 `every` 刻再次顯示給該玩家。見下方。沒有 `when.worn` 的規則會被略過，日誌會說明                                   |
 | `environment_change` | 無，或 `environment` | 維度中的某個環境因指令或季節而啟用，或 `default` 恢復時：對其中每位玩家各觸發一次，或對 `audience` 觸發一次。帶有 `environment` 時，只對該環境生效。載入已儲存的世界絕不會觸發          |
 
-危險等級在每次掃描時讀取，因此卡片會在變化後該危險的 `scanInterval` 之內觸發。
+危險等級在每次掃描時讀取，因此 `exposure_level` 卡片會在變化後該危險的 `scanInterval` 之內觸發。
 
 生態域、結構、高度、遊玩時間和分數每秒對每位玩家檢查一次，並在從外到內的變化時觸發，絕不會在加入後的第一次檢查時觸發。對象不是 `player` 的 `time_of_day` 或 `day` 規則，會為該維度觸發一次，而不是對其中每位玩家各觸發一次。
 
@@ -1559,7 +1559,7 @@ RDPL 隨附這些字型和字元。卡片、提示或介紹的 `font` 可以用�
 | `sides`              | 清單          | `White`, `Black` | 兩個由 `name` 和 `color`（聊天顏色）組成的物件。第一方先走，用大寫字母擺子                                                                   |
 | `pieces`             | 物件          | 無               | 棋子名稱對應一個由下方棋子鍵組成的物件                                                                                                       |
 | `setup`              | 清單          | 無               | 每行一段文字，第 1 行在前。棋子的字母放置該棋子，第一方用大寫，第二方用小寫，`.` 留空該格                                                    |
-| `rules`              | 物件          | 無               | `mustCapture`, `chainCaptures`, `quietDraw` 和 `repeatDraw`，見下                                                                            |
+| `rules`              | 物件          | 無               | `mustCapture`, `chainCaptures`, `quietDraw`, `repeatDraw` 和 `respectsClaims`，見下                                                          |
 | `clock`              | 物件          | 無               | 每方的 `minutes`，以及每步後加上的 `addSeconds`。用完時間的一方判負                                                                          |
 | `ai`                 | 數字          | `2`              | 電腦的等級，1 到 4，用於無人執掌的一方                                                                                                       |
 | `result`             | 物件          | 無               | 對局結束時發放的 `objective`，以及 `win`, `draw`, `loss` 分數，不寫時為 1、0、0                                                              |

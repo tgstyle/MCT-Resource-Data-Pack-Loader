@@ -23,7 +23,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 
 public final class ClientModEvents {
     public static final String EVENT = "event";
-    private static final ModEventTable<ClientEventDef> TABLE = new ModEventTable<>(ClientEventDef.CLIENT_EVENT, ClientModEvents::fire);
+    private static final ModEventTable<ClientEventDef> TABLE = new ModEventTable<>(ClientEventDef.CLIENT_EVENT, def -> def.priority, ClientModEvents::fire);
     private static final PackGeneration GENERATION = new PackGeneration();
     private static final Set<Class<?>> RUNNING = new HashSet<>();
 
@@ -31,7 +31,7 @@ public final class ClientModEvents {
 
     public static void register() {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, TickEvent.ClientTickEvent.class, event -> { if (event.phase == TickEvent.Phase.START) { refresh(); } });
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, Event.class, TABLE::onAny);
+        TABLE.register();
     }
 
     private static void refresh() {

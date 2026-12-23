@@ -10,6 +10,8 @@
 
 등록은 로더가 제공하는 가장 낮은 우선순위에서 일어나므로, 실제 모드가 같은 이름을 등록하면 모드가 이기고 여러분의 파일은 무시됩니다. 여기서는 어떤 것도 모드를 대체할 수 없습니다.
 
+팩 두 개가 같은 id를 정의하면 불러오는 순서상 마지막 팩이 이기고, 로그에는 어느 정의를 대체했는지 기록됩니다. 팀과 점수 목표 이름은 예외입니다. 처음 것이 유지되고, 로그에는 나중 것이 오류로 기록됩니다.
+
 **한계선.** 자체 블록 엔티티, 화면, 인벤토리, 자체 틱 로직이 필요한 것은 실제 모드가 필요합니다. 단 하나의 예외는 인벤토리와 자체 화면을 갖는 [컨테이너](03-blocks-and-items-1.md#컨테이너) 유형입니다. 그에 못 미치는 것은 모두 해도 됩니다.
 
 ### 네임스페이스가 곧 내 모드
@@ -19,7 +21,7 @@
 선택한 네임스페이스는 실질적으로 모드 id와 다름없습니다. 모드로 로드되지도 않고 모드 목록에 나타나지도 않지만, 모드 id를 읽는 모든 것이 여러분의 네임스페이스도 똑같이 읽습니다.
 
 - 레지스트리 이름은 모드의 이름과 똑같이 `mypack:ruby_ore` 형태이며, 그것을 포함하는 모든 저장된 월드에 기록됩니다.
-- 설정의 광석, 생물 군계, 레시피 화이트리스트가 이를 기준으로 일치하므로, `oreWhitelist = mypack`이면 여러분의 광석은 유지되고 다른 모든 광석은 막힙니다.
+- 설정의 광석, 생물 군계, 레시피 화이트리스트가 [월드 템플릿](06-the-world-1.md#월드-템플릿)의 `settings`에서 이를 기준으로 일치하므로, `"oreWhitelist": ["mypack"]`이면 여러분의 광석은 유지되고 다른 모든 광석은 막힙니다.
 - `/rdpl which`, `/rdplserver oregen`, 보고서는 모두 이를 기준으로 묶습니다.
 - JEI, 태그, 다른 모드의 조회도 똑같이 인식합니다.
 
@@ -85,6 +87,8 @@
 최상위 `stages` 객체는 옵션으로 읽지 않습니다. `hasStage`, `addStage`, `removeStage`와 스테이지 조건이 다루는 스테이지를 어디에 저장할지 정합니다. 기본값인 `gamestages`는 GameStages가 설치되어 있으면 스테이지를 GameStages의 스테이지로 만들므로, GameStages 자체 명령과 다른 모드의 스테이지 검사에서도 보입니다. `tags`를 쓰거나 GameStages가 없는 게임에서는 스테이지가 플레이어의 태그가 됩니다. `provider`는 처음 설정한 팩의 값이 쓰이며, 이후 팩이 다른 값을 지정하면 로그에 남기고 무시합니다. 알 수 없는 값도 무시합니다. 루트 팩은 이 값을 읽지 않습니다.
 
 실행할 때 팩의 옵션 파일들은 사용자가 소유하는 실제 설정 파일 하나가 되며, 팩 이름을 따라 `rdploader/config/PackA.json`이라는 이름으로 팩의 기본값과 함께 만들어지고, 팩이 업데이트될 때 병합되므로 사용자가 이미 정한 값은 건드리지 않은 채 새 옵션이 들어옵니다. 변경은 다음 게임 시작 때 적용되지만, [조건부 언어 항목](04-crafting-loot-and-trade.md#조건부-언어-항목)만 읽는 옵션은 완료를 누를 때 적용되며, 플레이어는 월드 선택 화면과 월드 만들기 화면의 팩 옵션 버튼에서 옵션을 바꿉니다. 옵션은 생성되는 파일이 팩 이름을 따르므로 이름 있는 팩, 즉 zip에만 속합니다. `rdploader/assets`와 `rdploader/data` 아래의 낱개 파일은 팩 이름이 없어 옵션을 가질 수 없으므로, 스위치가 필요한 낱개 콘텐츠는 이름 있는 팩으로 zip해 두세요.
+
+이 파일 중 하나가 올바른 JSON이 아니면 팩의 기본값으로 다시 쓰이고, 기존 파일은 `<pack>.json.bak`이라는 이름으로 옆에 남으며 로그에 그 사실이 기록됩니다.
 
 이후 어떤 정의의 `requires` 목록이든 `config:` 항목으로 옵션을 지정할 수 있습니다. `"requires": ["config:enableTestingContent"]`는 옵션이 true인 동안에만 그 콘텐츠를 등록하며, 없는 모드가 건너뛰게 하는 것과 똑같습니다. 이름만 쓰면 모든 팩의 파일을 확인하고 그것을 정의한 모든 팩이 일치해야 하며, `"config:PackA:enableTestingContent"`는 팩 하나를 지정합니다. 어떤 팩도 정의하지 않은 옵션은 false로 간주되고 한 번 경고합니다.
 
@@ -194,12 +198,12 @@ RDPL은 레시피 한두 개를 교체하는 데 적합하며, 자기 콘텐츠�
 | `worldgen`, `worldtemplates`, `gamerules`, `structures`, `structuremaps`, `citymaps`, `villages`, `for_each`(에셋 전용 생성기, 그리고 `items`, `blocks`, `entities`를 쓰는 생성기는 클라이언트에도 필요합니다), `pathintersects`, `caveregions`, `biomes`, `dimensions` | `blocks`, `items`, `fluids`, `materials`, `containers`                                                                                   |
 | `recipes`, `recipe_removals`, `recipe_swaps`, `craft_rules`, `furnace`, `fuels`, `brewing`, `anvils`, `affixes`, `gems`, `enchanting`, `tags`, `disabled`                                                                                                               | `potions`, `potion_types`, `enchantments`, `sounds`, `tabs`, `exposures`, `tooltips`                                                     |
 | `loot_tables`, `loot_injections`, `loot_removals`, `mob_drops`, `player_loot`, `soulbound`, `advancements`, `functions`, `veins`, `weights`, `spawn_swaps`                                                                                                              | `entities`, `villagers`, `portalframes`, `curioslots`                                                                                    |
-| `gates`, `cards`, `trades`, `registry_remap`, `teams`, `scoring`, `ranks`, `raids`, `hardness`, `blastplaster`                                                                                                                                                          | `models`, `blockstates`, `textures`, `lang`, `worldintro`, `overrides`, `entity_overrides` (클라이언트 폴더: 클라이언트가 없으면 빼세요) |
+| `gates`, `cards`, `trades`, `registry_remap`, `teams`, `scoring`, `ranks`, `starting_items`, `raids`, `hardness`, `blastplaster`                                                                                                                                        | `models`, `blockstates`, `textures`, `lang`, `worldintro`, `overrides`, `entity_overrides` (클라이언트 폴더: 클라이언트가 없으면 빼세요) |
 | 제어 계층 전체, 설정, 사전 생성                                                                                                                                                                                                                                         |                                                                                                                                          |
 
 오른쪽 열은 절대적인 한계입니다. 바닐라 클라이언트에 없는 블록, 아이템, 엔티티 유형, 소리, 물약 효과는 클라이언트에 설명할 수 없고, 차원의 자체 포털도 팩의 블록 중 하나이며, 노출은 그 콘텐츠와 함께일 때만 로드됩니다. 왼쪽 열이 동작하는 것은 거기 있는 모든 것이 전부 서버 측에서 돌거나, 바닐라가 이미 읽는 데이터 팩 항목(생물 군계, 동굴 지역, 차원 유형)으로 클라이언트에 전달되거나, 바닐라가 이미 쓰는 패킷(서버가 채우는 제작 결과 칸, 일반 발전 과제 패킷, 상태 메시지로 표시되는 게이트 거부, 바닐라의 게임 모드, 제목, 순간 이동 패킷으로 이루어진 사전 생성 대기)으로 전달되기 때문입니다.
 
-서버에만 남고, 모드 자체의 클라이언트만 그립니다: 보스 바의 `background`, 하트 파일의 `heartColors`, 모루 파일의 `tooExpensive`, 인챈트 파일의 `enchantCosts`와 `lapisCosts`, 접두어와 보석 소켓의 이름, 영혼 귀속 툴팁, 월드를 불러올 때 한 번 설정되는 것을 제외한 차원의 `sky` 키, 그 `ambience`와 날씨의 `rain`과 `wind`, 그리고 환경이 만드는 모든 `sky`와 `ambience` 변화(계절별 색조 포함). `vanillaClients`를 `true`로 설정하면 팩이 설정한 각 항목이 로그에 이름으로 기록되고, 그 파일의 나머지는 그대로 적용됩니다.
+서버에만 남고, 모드 자체의 클라이언트만 그립니다: 보스 바의 `background`, 하트 파일의 `heartColors`, 모루 파일의 `tooExpensive`, 인챈트 파일의 `enchantCosts`와 `lapisCosts`, 접두어와 보석 소켓의 이름, 영혼 귀속 툴팁, 레시피 잠금의 `tooltip`, 제작 규칙의 `hideInViewer`, `hide`와 `tooltip`, 오버라이드의 `rarity`, 월드를 불러올 때 한 번 설정되는 것을 제외한 차원의 `sky` 키, 그 `ambience`와 날씨의 `rain`과 `wind`, 그리고 환경이 만드는 모든 `sky`와 `ambience` 변화(계절별 색조 포함). `vanillaClients`를 `true`로 설정하면 팩이 설정한 각 항목이 로그에 이름으로 기록되고, 그 파일의 나머지는 그대로 적용됩니다. 영혼 귀속 툴팁은 모든 영혼 귀속 파일에 있으므로 로그에 남지 않습니다.
 
 설정 방법:
 
@@ -271,7 +275,7 @@ thatmod.jar
 
 *팩의 작동 방식*
 
-1.12.2 라인용으로 만든 팩은 그대로 로드됩니다. 로더는 `pack.mcmeta` 형식, `data/` 없이 `assets/` 아래에 있는 정의 폴더, 또는 `.lang` 파일로 1.12.2 팩을 알아보고 이어 받습니다. zip은 한 번, 자기 안에서 변환됩니다. 이 버전이 다르게 읽는 모든 파일이 아래의 모든 처리를 마친 채 zip의 `versions/1.20.1/` 폴더(1.21.1: `versions/1.21.1/`)에 기록되고, 루트의 1.12.2 파일은 그대로 남으므로 [zip 하나로 모든 버전을](01-getting-started.md#팩-정리하기) 설명한 대로 같은 zip이 1.12.2에서도 여전히 로드됩니다. 포팅은 자신이 기록한 폴더에 RDPL의 버전을 담은 `port.stamp` 파일로 표시를 남깁니다. 이 버전의 폴더가 이미 있는 zip은 그 폴더를 통해 읽습니다. `port.stamp`가 RDPL의 다른 버전을 가리키면 포팅은 폴더를 새로 기록해 안의 모든 파일을 교체하고 파일마다 로그에 이름을 남기며, `port.stamp`가 없는 폴더, 예를 들어 팩 작성자가 직접 만든 폴더는 다시 변환되지 않습니다. 포팅이 교체한 루트의 1.12.2 파일, 즉 `assets/` 아래의 정의, `.lang` 파일, 1.12.2 블록 상태와 모델, `textures/blocks/`와 `textures/items/` 아래의 텍스처는 이 버전에서 읽지 않으며, 소리처럼 포팅이 그대로 통과시킨 루트 파일만 여전히 읽습니다. zip은 먼저 임시 파일로 기록되고 완성된 뒤에야 원본을 대체합니다. `rdploader/assets` 아래의 낱개 파일은 다시 기록되지 않고, 폴더를 스캔할 때마다 같은 포팅을 거쳐 읽힙니다.
+1.12.2 라인용으로 만든 팩은 그대로 로드됩니다. 로더는 `pack.mcmeta` 형식, `data/` 없이 `assets/` 아래에 있는 정의 폴더, 또는 `.lang` 파일로 1.12.2 팩을 알아보고 이어 받습니다. zip은 한 번, 자기 안에서 변환됩니다. 이 버전이 다르게 읽는 모든 파일이 아래의 모든 처리를 마친 채 zip의 `versions/1.20.1/` 폴더(1.21.1: `versions/1.21.1/`)에 기록되고, 루트의 1.12.2 파일은 그대로 남으므로 [zip 하나로 모든 버전을](01-getting-started.md#팩-정리하기) 설명한 대로 같은 zip이 1.12.2에서도 여전히 로드됩니다. 포팅은 자신이 기록한 폴더에 RDPL의 버전을 담은 `port.stamp` 파일로 표시를 남깁니다. 이 버전의 폴더가 이미 있는 zip은 그 폴더를 통해 읽습니다. `port.stamp`가 RDPL의 다른 버전을 가리키면 포팅은 폴더를 새로 기록해 안의 모든 파일을 교체하고 파일마다 로그에 이름을 남기며, `port.stamp`가 없는 폴더, 예를 들어 팩 작성자가 직접 만든 폴더는 다시 변환되지 않습니다. 포팅이 교체한 루트의 1.12.2 파일, 즉 `assets/` 아래의 정의, `.lang` 파일, 1.12.2 블록 상태와 모델, `textures/blocks/`와 `textures/items/` 아래의 텍스처는 이 버전에서 읽지 않으며, 소리처럼 포팅이 그대로 통과시킨 루트 파일만 여전히 읽습니다. zip은 먼저 임시 파일로 기록되고 완성된 뒤에야 원본을 대체합니다. `rdploader/assets` 아래의 낱개 파일은 다시 기록되지 않고, 폴더를 스캔할 때마다 같은 포팅을 거쳐 읽힙니다. 이 팩을 위해 생성기가 만드는 파일은 팩 자체의 파일과 같이 변환되며, 이 버전에 형식이 없는 파일(예: 광석 사전 파일)은 경고와 함께 버려집니다.
 
 - 정의 폴더가 `assets/<namespace>/`에서 `data/<namespace>/`로 옮겨지며, 바닐라 데이터 폴더인 레시피, 전리품 테이블, 전리품 주입, 발전 과제, 함수, 구조물도 함께 옮겨집니다.
 - `textures/blocks/`와 `textures/items/`는 모델, 픽셀 맵, 파일 자체에서 `textures/block/`과 `textures/item/`으로 제공됩니다. `models/item/<file>/<variant>.json`의 아이템 모델은 `models/item/<variant>.json`으로 제공됩니다.
@@ -288,6 +292,7 @@ thatmod.jar
 - 1.12.2가 한 차원에 두었던 모든 구조물을 끄는 월드 템플릿은 이 버전에만 있는 구조물도 거기서 끕니다. 오버월드의 `ancient_cities`, `buried_treasures`, `ocean_ruins`, `pillager_outposts`, `ruined_portals`, `shipwrecks`, `trail_ruins`와 네더의 `nether_fossils`입니다. 1.12.2 이름 중 하나라도 켜 두면 나머지는 그대로 둡니다. `blockWorldGenerators`와 그 짝 키 같은 생성기 제어 키는 여기서 읽는 곳이 없으므로 로그에 한 줄을 남기고 변환된 템플릿에서 빠집니다. 평지 템플릿의 `generatorOptions` 계층도 블록 이름이 같은 방식으로 고쳐져, `minecraft:grass`는 `minecraft:grass_block`이 됩니다.
 - 함수는 줄 단위로 이 버전의 명령어 문법으로 다시 쓰입니다. 데이터 값이 붙은 id는 같은 데이터 픽서를 거치므로 `give @p minecraft:wool 1 14`는 `give @p minecraft:red_wool 1`이 되고 `give @p mypack:materials 1 5`는 `meta`가 5였던 변형을 주며, 아이템, 엔티티, 블록 nbt는 월드의 경우와 똑같이 고쳐집니다(1.21.1: 아이템의 nbt는 컴포넌트가 됨). `testforblock`, `testfor`, `scoreboard players test`는 `execute if`가 되고, `execute <entity> <x> <y> <z> [detect ...]`는 `execute as ... at @s [positioned ...] [if block ...] run`이 되며, `effect`는 `give`와 `clear`를 받고, `blockdata`, `entitydata`, `replaceitem`은 `data merge`와 `item replace`가 되고, `scoreboard teams`와 `scoreboard players tag`는 `team`과 `tag`가 됩니다. 선택자는 `score_X_min`과 `score_X`를 `scores`로, `r`과 `rm`을 `distance`로, `l`과 `lm`을 `level`로, `m`을 `gamemode`로, `c`를 `limit`과 `sort`로, `rx`와 `ry`를 `x_rotation`과 `y_rotation`으로 바꿉니다. 마법 부여와 효과 번호, 파티클과 소리 이름, 게임 모드와 난이도 번호, 초 단위의 `weather` 지속 시간, 다른 엔티티의 상대 `tp`도 함께 변환됩니다. 포팅이 변환하지 못하는 줄은 주석으로 바뀌고(줄 앞에 `# `) 로그에 파일, 줄, 이유가 남으며, 함수는 그 줄 없이 로드되다가 손으로 복원하면 다시 동작합니다. `block_drops`는 `meta`를 블록 이름이나 `properties`에 접어 넣은 채 그대로 변환됩니다.
 - 1.12.2 평지 월드의 바닥은 y 0에 있었고 이 버전은 평지 월드를 바닥 y -64부터 까므로, 포팅은 높이를 그에 맞춰 64만큼 내립니다. 월드 템플릿의 `worldType`이 `flat` 또는 `superflat`이면 그 `worldSpawn`과 `resetSendsTo`가 64 내려가고(`worldMinHeight`를 지정했다면 그 값까지), 팩이 제공하는 모든 월드 템플릿이 평지일 때는 팀의 `spawn`, `standIn`의 `at`, `spawnBox` 높이와 점수 파일의 `opens.lobby`도 같습니다. `flat` 지형인 팩 차원은 `groundLevel`을, 그 차원을 지정한 모든 위치도 같은 방식으로(`minHeight`가 있으면 그 값 기준으로) 내립니다. 함수는 어디서 실행되는지 알려 주지 않으므로, 팩의 오버월드가 평지이면 함수 안의 모든 절대 y가 64 내려가며 선택자의 `y`도 포함되고, 로그에 한 번 그렇게 남습니다. `~`와 `^` 높이는 그대로 둡니다. 일반 지형의 월드는 지표가 해수면에 있으므로 모든 좌표를 유지합니다.
+- 파생 아이템은 이 버전에서 필드와 메서드를 Mojang 이름으로 적으므로, `toolMaterial`은 `tier`가, `efficiency`는 `speed`가, `hasEffect`는 `isFoil`이, `getItemStackDisplayName`은 `getName`이 됩니다. [파생 아이템](03-blocks-and-items-1.md#파생-아이템)을 참고하세요.
 - `soulbound` 파일: 이 버전에서는 `items`에 ID만 씁니다. `:meta`와 `:*` 형식은 1.12.2에만 있기 때문입니다. `nbt` 키는 스택 자체의 루트 태그를 읽으며, 1.21 이상에서는 그것이 커스텀 데이터입니다.
 
 로그에는 포팅한 팩마다 요약 한 줄과, 옮기거나 빼거나 변환하지 못한 파일마다 한 줄이 남으며, 이 버전이 더 이상 읽지 않는 키는 그것을 만난 파서가 여전히 하나씩 이름을 적습니다. 포팅은 완성된 팩이 아니라 최선의 결과입니다. 그 줄들을 읽고 거기 적힌 것을 손으로 마무리하세요. 주석으로 바뀐 명령어 줄과 이름을 찾지 못한 텍스처부터 시작하면 됩니다. 이 수정은 팩 루트나 별도의 zip에서 하고, 포팅이 기록한 `versions/` 폴더에서는 하지 마세요. RDPL의 다른 버전이 그 폴더를 새로 기록합니다.

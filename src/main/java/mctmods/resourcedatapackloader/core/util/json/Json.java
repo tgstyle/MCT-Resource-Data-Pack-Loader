@@ -98,6 +98,8 @@ public final class Json {
 
     public static float getFloat(JsonObject object, String key) { return GsonHelper.getAsFloat(object, key); }
 
+    @Nullable public static Float floatOrNull(JsonObject object, String key) { return object.has(key) ? getFloat(object, key) : null; }
+
     public static String getString(JsonElement element, String key) { return GsonHelper.convertToString(element, key); }
 
     public static String getString(JsonObject object, String key) { return GsonHelper.getAsString(object, key); }

@@ -17,6 +17,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import com.google.gson.JsonObject;
@@ -50,6 +51,7 @@ public final class ContentPortals {
 
     public static Map<ResourceLocation, DimensionDef> opening() {
         Map<ResourceLocation, DimensionDef> out = new LinkedHashMap<>();
+        if (Config.contentOff()) { return out; }
         for (DimensionDef def : ContentDimensions.available()) {
             if (def.portal() != null) { out.put(def.key(), def); }
         }

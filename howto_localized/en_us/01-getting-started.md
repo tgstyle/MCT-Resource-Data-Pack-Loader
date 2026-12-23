@@ -222,7 +222,7 @@ rdploader/RDPL9 ModFixes.zip
 
 Case-insensitive; a space, dash or underscore after the number is optional; the prefix is hidden from the display name. An unprefixed pack loads first and loses to any numbered pack. Priority also orders worldgen entries, which matters when one pack lays down blocks another replaces.
 
-**Inside one pack.** Namespaces load in alphabetical order; within a namespace, the version folder's files load first, then the rest of the pack's, then any files carried over from the 1.12.2 line, each by path. Two files never share a path, so most content cannot clash inside one pack. What is named inside the file can: teams, scoring objectives and dice keep the first definition and log an error, while game rules, harvest rules, Blast Plaster settings and registry remaps keep the last. A game is named by its path alone, so the same path in two namespaces keeps the first.
+**Inside one pack.** Namespaces load in alphabetical order; within a namespace, the version folder's files load first, then the rest of the pack's, then any files carried over from the 1.12.2 line, each by path. Two files never share a path, so most content cannot clash inside one pack. What is named inside the file can: teams and scoring objectives keep the first definition and log an error, while dice, decks, game rules, harvest rules, Blast Plaster settings and registry remaps keep the last. A game is named by its path alone, so the same path in two namespaces keeps the first.
 
 **Disable a pack** by appending `.disabled` to its name.
 

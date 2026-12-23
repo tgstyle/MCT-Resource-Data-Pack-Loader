@@ -8,6 +8,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.scripts.ModEventPriority;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 import mctmods.resourcedatapackloader.core.util.math.Colors;
@@ -19,6 +20,7 @@ import java.util.Locale;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.eventbus.api.EventPriority;
 
 public final class ClientEventDef {
     public static final String CLIENT_LOGIN = "client_login";
@@ -37,8 +39,8 @@ public final class ClientEventDef {
     private static final String FORGE_BUS = "forge";
     private static final List<String> KEYS = keys();
     private static final Set<String> DIMENSION = Set.of(EventFilter.DIMENSION);
-    private static final Set<String> BLOCK = Set.of(EventFilter.DIMENSION, EventFilter.BLOCK, EventFilter.ITEM);
-    private static final Set<String> ITEM = Set.of(EventFilter.DIMENSION, EventFilter.ITEM);
+    private static final Set<String> BLOCK = Set.of(EventFilter.DIMENSION, EventFilter.BLOCK, EventFilter.ITEM, EventFilter.FOOD);
+    private static final Set<String> ITEM = Set.of(EventFilter.DIMENSION, EventFilter.ITEM, EventFilter.FOOD);
 
     public final String id;
     public final String kind;
@@ -64,8 +66,10 @@ public final class ClientEventDef {
     @Nullable public final String className;
     @Nullable public final String busName;
     public final boolean subclasses;
+    public final EventPriority priority;
 
-    private ClientEventDef(ResourceLocation key, String kind, JsonObject json, EventFilter filter, @Nullable CardWhen when) {
+    private ClientEventDef(ResourceLocation key, String kind, JsonObject json, EventFilter filter, @Nullable CardWhen when, EventPriority priority) {
+        this.priority = priority;
         boolean forge = CLIENT_EVENT.equals(kind);
         this.className = forge ? Json.text(json, "class", "") : null;
         this.busName = forge ? Json.text(json, "bus", FORGE_BUS) : null;
@@ -98,7 +102,7 @@ public final class ClientEventDef {
     public boolean idle() { return show.isEmpty() && hide.isEmpty() && sound.isEmpty() && line.isEmpty() && !tints && script == null; }
 
     private static List<String> keys() {
-        List<String> keys = new ArrayList<>(List.of("requires", ScriptEventDef.KIND, "every", "filter", "when", "show", "hide", "sound", "volume", "pitch", "line", "side", "color", "alpha", "key", "class", "bus", "subclasses"));
+        List<String> keys = new ArrayList<>(List.of("requires", ScriptEventDef.KIND, "every", "filter", "when", "show", "hide", "sound", "volume", "pitch", "line", "side", "color", "alpha", "key", "class", "bus", "subclasses", ModEventPriority.KEY));
         keys.addAll(ScriptRef.KEYS);
         return List.copyOf(keys);
     }
@@ -153,7 +157,13 @@ public final class ClientEventDef {
             ContentLog.LOGGER.error("{}: a client event cannot use a when script, ignoring the entry", key);
             return null;
         }
-        ClientEventDef def = new ClientEventDef(key, kind, json, filter, when);
+        if (json.has(ModEventPriority.KEY) && !CLIENT_EVENT.equals(kind)) {
+            ContentLog.LOGGER.error("{}: priority belongs to client_event only, ignoring the entry", key);
+            return null;
+        }
+        EventPriority priority = ModEventPriority.read(key, json);
+        if (priority == null) { return null; }
+        ClientEventDef def = new ClientEventDef(key, kind, json, filter, when, priority);
         if (def.idle()) {
             ContentLog.LOGGER.error("{}: needs show, hide, sound, line, color or a script, ignoring it", key);
             return null;

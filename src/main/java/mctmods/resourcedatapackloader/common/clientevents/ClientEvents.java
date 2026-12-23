@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.clientevents;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 
 public final class ClientEvents {
@@ -32,13 +34,15 @@ public final class ClientEvents {
         return BY_KIND.getOrDefault(kind, List.of());
     }
 
-    public static boolean needsStages() {
+    public static boolean anyWhen(Predicate<CardWhen> test) {
         load();
         for (ClientEventDef def : DEFS) {
-            if (def.when != null && (!def.when.tag.isEmpty() || !def.when.noTag.isEmpty())) { return true; }
+            if (def.when != null && test.test(def.when)) { return true; }
         }
         return false;
     }
+
+    public static boolean needsStages() { return anyWhen(when -> !when.tag.isEmpty() || !when.noTag.isEmpty()); }
 
     private static void read(ResourceLocation key, JsonObject json) {
         ClientEventDef def = ClientEventDef.read(key, json);

@@ -17,6 +17,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 public final class ContentSkyExtras {
@@ -42,13 +43,19 @@ public final class ContentSkyExtras {
 
     public static void backdrop(@Nullable ClientLevel level, Matrix4f base, float partialTick) {
         SkyLookDef look = ContentFogSampler.look(level);
-        if (level == null || look == null || look.skybox() == null) { return; }
+        if (level == null || look == null || look.skybox() == null || ContentSkyGates.hides(look.skybox().gate())) { return; }
+        float dim = ContentFogSampler.skyDim(level);
+        Vec3 fog = ContentFogSampler.shownFog();
         SkyLookDef.Skybox box = look.skybox();
         Matrix4f pose = new Matrix4f(base);
         if (box.followsTime()) { pose.rotateZ(level.getTimeOfDay(partialTick) * Mth.TWO_PI); }
         pose.rotateY(-(float) Math.toRadians(box.yaw())).rotateX((float) Math.toRadians(box.pitch())).rotateZ((float) Math.toRadians(box.roll())).rotateY(-(float) Math.toRadians(SkyPoseDef.spun(box.spin(), level.getGameTime() + (double) partialTick)));
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.setShaderColor((float) MathUtil.lerp(dim, 1.0D, fog.x), (float) MathUtil.lerp(dim, 1.0D, fog.y), (float) MathUtil.lerp(dim, 1.0D, fog.z), 1.0F - dim);
+        if (dim > 0.0F) {
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+        }
         RenderSystem.disableCull();
         if (box.panorama() != null) {
             RenderSystem.setShaderTexture(0, box.panorama());
@@ -67,9 +74,9 @@ public final class ContentSkyExtras {
         SkyLookDef look = ContentFogSampler.look(level);
         if (level == null || look == null || look.aurora() == null && !look.rainbow()) { return; }
         float angle = level.getTimeOfDay(partialTick);
-        float clear = 1.0F - level.getRainLevel(partialTick);
-        float glow = look.aurora() == null ? 0.0F : night(angle) * clear;
-        float bow = look.rainbow() ? rainbow(level, partialTick) * Mth.clamp(Mth.cos(angle * Mth.TWO_PI) * 4.0F, 0.0F, 1.0F) : 0.0F;
+        float clear = (1.0F - level.getRainLevel(partialTick)) * (1.0F - ContentFogSampler.skyDim(level));
+        float glow = look.aurora() == null || ContentSkyGates.hides(look.aurora().gate()) ? 0.0F : night(angle) * clear;
+        float bow = look.rainbow() && !ContentSkyGates.hides(look.rainbowGate()) ? rainbow(level, partialTick) * Mth.clamp(Mth.cos(angle * Mth.TWO_PI) * 4.0F, 0.0F, 1.0F) : 0.0F;
         if (glow <= 0.0F && bow <= 0.0F) { return; }
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);

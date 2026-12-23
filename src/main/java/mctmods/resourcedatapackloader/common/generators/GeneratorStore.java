@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,15 +24,19 @@ public final class GeneratorStore {
 
     private static final String STARTUP_OWNER = "startup";
     private static final String RECIPES = "recipes";
-    private static final Set<String> STARTUP_ONLY = Set.of(PackManager.ITEMS, PackManager.BLOCKS, PackManager.ENTITIES);
+    private static final Set<String> STARTUP_ONLY = Set.of(PackManager.ITEMS, PackManager.BLOCKS, PackManager.ENTITIES, PackManager.FLUIDS, PackManager.MATERIALS, PackManager.TABS, PackManager.POTIONS, PackManager.POTION_TYPES,
+            PackManager.ENCHANTMENTS, PackManager.VILLAGERS, PackManager.BIOMES, PackManager.DIMENSIONS, PackManager.SOUNDS, PackManager.CURIOSLOTS);
     private static final Map<GeneratorFile.Pass, Map<String, String>> FILES = new EnumMap<>(GeneratorFile.Pass.class);
     private static final Map<String, String> OWNERS = new LinkedHashMap<>();
+    private static final Map<String, String> PACKS = new HashMap<>();
     private static Map<String, String> startup = Collections.emptyMap();
+    private static Map<String, String> startupOwners = Collections.emptyMap();
+    private static Map<String, String> startupPacks = Collections.emptyMap();
     private static boolean dirty;
 
     private GeneratorStore() {}
 
-    public static synchronized boolean put(GeneratorFile.Pass pass, String path, String json, String owner) {
+    public static synchronized boolean put(GeneratorFile.Pass pass, String path, String json, String owner, @Nullable String pack) {
         String lowered = lowered(path);
         if (lowered.contains("/" + PackManager.FOR_EACH + "/")) {
             ContentLog.LOGGER.warn("Generator {} writes {}: a generator never reads its own output, ignoring the file", owner, path);
@@ -43,6 +48,7 @@ public final class GeneratorStore {
             return false;
         }
         OWNERS.put(lowered, owner);
+        if (pack != null) { PACKS.put(lowered, pack); }
         FILES.computeIfAbsent(pass, k -> new LinkedHashMap<>()).put(path, json);
         if (packBound(pass, path)) { dirty = true; }
         return true;
@@ -57,20 +63,30 @@ public final class GeneratorStore {
     }
 
     public static synchronized void installInto(List<RDPLPack> packs) {
+        GeneratorFiles.reset();
+        install(packs);
+    }
+
+    private static void install(List<RDPLPack> packs) {
         Map<String, String> files = packFiles();
         if (files.isEmpty()) { return; }
         Set<String> held = heldPaths(packs);
         Map<String, String> kept = new LinkedHashMap<>();
+        Map<String, String> marks = new HashMap<>();
         for (Map.Entry<String, String> file : files.entrySet()) {
             if (held.contains(lowered(file.getKey()))) { ContentLog.LOGGER.info("Generated file {} dropped: a hand-shipped file wins", file.getKey()); }
-            else { kept.put(file.getKey(), file.getValue()); }
+            else {
+                kept.put(file.getKey(), file.getValue());
+                String source = PACKS.get(lowered(file.getKey()));
+                if (source != null) { marks.put(file.getKey(), source); }
+            }
         }
-        if (!kept.isEmpty()) { packs.add(0, RDPLPack.generated(PACK_NAME, kept)); }
+        if (!kept.isEmpty()) { packs.add(0, RDPLPack.generated(PACK_NAME, kept, marks)); }
     }
 
     public static synchronized void refresh(List<RDPLPack> packs) {
         packs.removeIf(pack -> PACK_NAME.equals(pack.getName()));
-        installInto(packs);
+        install(packs);
     }
 
     public static synchronized Set<ResourceLocation> recipeKeys() {
@@ -83,7 +99,10 @@ public final class GeneratorStore {
         for (GeneratorFile.Pass pass : passes) {
             Map<String, String> gone = FILES.remove(pass);
             if (gone == null) { continue; }
-            for (String path : gone.keySet()) { OWNERS.remove(lowered(path)); }
+            for (String path : gone.keySet()) {
+                OWNERS.remove(lowered(path));
+                PACKS.remove(lowered(path));
+            }
         }
     }
 
@@ -91,14 +110,19 @@ public final class GeneratorStore {
         for (String path : paths) {
             for (Map<String, String> files : FILES.values()) { files.remove(path); }
             OWNERS.remove(lowered(path));
+            PACKS.remove(lowered(path));
             String text = startup.get(path);
-            if (text != null) { put(GeneratorFile.Pass.REGISTRY, path, text, STARTUP_OWNER); }
+            if (text != null) { put(GeneratorFile.Pass.REGISTRY, path, text, startupOwners.getOrDefault(lowered(path), STARTUP_OWNER), startupPacks.get(lowered(path))); }
         }
     }
 
     public static synchronized Map<String, String> files() { return Collections.unmodifiableMap(all()); }
 
-    public static synchronized void snapshotStartup() { startup = all(); }
+    public static synchronized void snapshotStartup() {
+        startup = all();
+        startupOwners = new HashMap<>(OWNERS);
+        startupPacks = new HashMap<>(PACKS);
+    }
 
     public static synchronized Set<String> changedSinceStartup() {
         Map<String, String> now = all();

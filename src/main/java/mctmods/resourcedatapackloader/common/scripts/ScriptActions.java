@@ -10,6 +10,8 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 final class ScriptActions {
@@ -19,18 +21,22 @@ final class ScriptActions {
 
     static boolean apply(ScriptEventDef entry, Level world, BlockPos pos, Map<String, Object> bindings, boolean disable) {
         ServerPlayer player = bindings.get(ScriptEvents.PLAYER) instanceof ServerPlayer given ? given : null;
-        if (entry.when() != null && failsWhen(entry.when(), entry, player)) { return false; }
-        if (entry.runs() != null && world instanceof ServerLevel level) { entry.runs().start(player, level, pos); }
+        Object actor = bindings.get(ScriptEvents.ENTITY);
+        Entity entity = actor instanceof Entity found ? found : null;
+        if (entry.when() != null && failsWhen(entry, entry.when(), world, pos, player, entity)) { return entry.denyCancels(); }
+        if (entry.runs() != null && world instanceof ServerLevel level) { entry.runs().start(player, entity, level, pos); }
         boolean cancelled = entry.cancel();
         if (entry.script() != null && scriptVerdict(entry, bindings, disable)) { cancelled = true; }
         return cancelled;
     }
 
-    private static boolean failsWhen(CardWhen when, ScriptEventDef entry, @Nullable ServerPlayer player) {
-        if (player == null) { return true; }
-        if (!when.fails(player)) { return false; }
-        if (entry.deny() != null) { Denials.show(player, entry.id(), entry.deny()); }
-        return true;
+    private static boolean failsWhen(ScriptEventDef entry, CardWhen when, Level world, BlockPos pos, @Nullable ServerPlayer player, @Nullable Entity entity) {
+        boolean fails;
+        if (player != null) { fails = when.fails(player); }
+        else if (entity != null && !(entity instanceof Player)) { fails = when.failsForMob(entity); }
+        else { fails = when.failsAt(world, pos); }
+        if (fails && player != null && entry.deny() != null) { Denials.show(player, entry.id(), entry.deny()); }
+        return fails;
     }
 
     private static boolean scriptVerdict(ScriptEventDef entry, Map<String, Object> bindings, boolean disable) {

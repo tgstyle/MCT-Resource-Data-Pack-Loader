@@ -52,6 +52,7 @@ public final class ClientEventRunner {
             return;
         }
         ticks++;
+        ClientScripts.refresh();
         if (!joined) {
             joined = true;
             fire(ClientEventDef.CLIENT_LOGIN, game.player);

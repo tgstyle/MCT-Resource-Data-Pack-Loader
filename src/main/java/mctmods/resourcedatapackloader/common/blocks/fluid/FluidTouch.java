@@ -80,8 +80,10 @@ public final class FluidTouch {
     @Nullable private static Fluid registered(String entry) {
         Fluid fluid = Registered.find(ForgeRegistries.FLUIDS, ResourceLocation.tryParse(Settings.lower(entry)));
         if (fluid == null || fluid == Fluids.EMPTY) { return null; }
-        return fluid instanceof FlowingFluid flowing ? flowing.getSource() : fluid;
+        return sourceOf(fluid);
     }
+
+    static Fluid sourceOf(Fluid fluid) { return fluid instanceof FlowingFluid flowing ? flowing.getSource() : fluid; }
 
     @Nullable public static Fluid named(String id) {
         Block block = ContentStates.registered(id);

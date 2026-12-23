@@ -9,7 +9,9 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonElement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 public final class RecipeRemovals {
     private static final String REMOVE = "remove";
@@ -37,6 +39,10 @@ public final class RecipeRemovals {
         });
     }
 
+    public static boolean removesNamed(String type, List<ItemStack> inputStacks, List<ItemStack> outputStacks) {
+        return Stream.concat(SPARED.stream(), UNSPARED.stream()).anyMatch(selector -> selector.selectsNamedEntry(type, inputStacks, outputStacks));
+    }
+
     static RecipeSelector.Hit hitSpared(ResourceLocation id, RecipeFacts facts, boolean late) {
         RecipeSelector.Phase phase = late ? RecipeSelector.Phase.LATE : RecipeSelector.Phase.EARLY;
         RecipeSelector.Hit best = RecipeSelector.Hit.NONE;
@@ -62,7 +68,7 @@ public final class RecipeRemovals {
     }
 
     private static List<String> withOwnKeys() {
-        List<String> keys = new ArrayList<>(List.of(REQUIRES, INCLUDE_SCRIPTED));
+        List<String> keys = new ArrayList<>(List.of(REQUIRES, INCLUDE_SCRIPTED, "outputNbt", "grid"));
         keys.addAll(RecipeSelector.KEYS);
         return List.copyOf(keys);
     }

@@ -557,5 +557,22 @@
   "tile.bed.explode": "Non puoi dormire qui",
   "rdpl.pack.errors": "%s ha avuto degli errori, controlla rdpl.log per maggiori informazioni",
   "text.betterf3.module.debugtextleft": "Testo di debug RDPL (sinistra)",
-  "text.betterf3.module.debugtextright": "Testo di debug RDPL (destra)"
+  "text.betterf3.module.debugtextright": "Testo di debug RDPL (destra)",
+  "rdpl.container.tooltip.ender.team": "Apre il deposito ender della tua squadra",
+  "rdpl.container.tooltip.ender.placer": "Apre il deposito ender di chi l'ha piazzato",
+  "rdpl.jei.world.item_in_fluid": "Oggetto nel fluido",
+  "rdpl.jei.world.burn": "Oggetto in combustione",
+  "rdpl.jei.world.explosion": "Esplosione",
+  "rdpl.jei.world.piston": "Spinta del pistone",
+  "rdpl.jei.world.chance": "%s%% di probabilità",
+  "rdpl.jei.world.ticks": "%s tick",
+  "rdpl.jei.world.max_per_push": "Fino a %s per spinta",
+  "rdpl.jei.world.harvest": "Livello di raccolta %s o superiore",
+  "rdpl.jei.world.conditional": "Condizionale",
+  "rdpl.container.tooltip.ender": "Apre il tuo deposito ender",
+  "rdpl.container.tooltip.places": "Si piazza come %s",
+  "rdpl.container.tooltip.washes": "Si trasforma in %s",
+  "rdpl.container.tooltip.uses": "Usi rimasti: %s",
+  "rdpl.container.tooltip.bauble": "Si indossa in uno slot gioiello (%s)",
+  "rdpl.pack.warnings": "%s avvisi registrati, controlla rdpl.log per maggiori informazioni"
 }

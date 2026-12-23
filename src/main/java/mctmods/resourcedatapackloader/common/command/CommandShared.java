@@ -50,6 +50,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.worlds.WorldTempla
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
+import mctmods.resourcedatapackloader.common.pack.loading.RestartWatch;
+import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
 import mctmods.resourcedatapackloader.common.pregen.ContentReset;
 import mctmods.resourcedatapackloader.common.schedules.PackSchedules;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
@@ -342,13 +344,14 @@ public final class CommandShared {
         }
         PackMarks.reset();
         PackManager.get().scan(root);
+        Generators.rerun();
         PackManager.get().report();
         LangGates.logActive();
+        RestartWatch.warnChanged();
         BrewingRecipes.reload();
         ContentOverrides.reload();
         ContentCompostables.generate();
         ContentGrassSeeds.generate();
-        Generators.rerun();
         OwnershipSettings.reload();
         ClaimSettings.reload();
         ContentWeights.load();
@@ -379,6 +382,7 @@ public final class CommandShared {
         ContentBoards.rebuild(server);
         CardRules.load();
         CraftRules.checkCards();
+        RecipeLocks.checkCards();
         ContentDialogs.load();
         ContentHearts.load();
         ContentHearts.refresh(server);
@@ -392,6 +396,7 @@ public final class CommandShared {
         SyncDataEvents.reloaded(server);
         ZoneRules.load();
         ContentAnvils.load();
+        ContentAnvils.select();
         ContentAffixes.load();
         ContentEnchanting.load();
         ContentSleep.load();
@@ -403,6 +408,7 @@ public final class CommandShared {
         VanillaFluidRules.resolve();
         ContentStructureMaps.load();
         ContentDungeons.load();
+        ContainerLinks.reset();
         WeightSync.resendAll(server);
         ContentItemLocks.report(server);
         RecipeLocks.report(server);

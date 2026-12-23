@@ -7,7 +7,9 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
@@ -18,33 +20,65 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.ResourceLocation;
 
 public final class PackCommands {
     public static final Pattern NAME = Pattern.compile("[a-z0-9_]+");
-    private static final List<String> COMMAND_KEYS = List.of("requires", "runs", "script", "scriptFile", "name", "permission", "args", "include");
+    private static final List<String> COMMAND_KEYS = List.of("requires", "runs", "script", "scriptFile", "name", "permission", "args", "include", "side", "show", "hide", "sound", "volume", "pitch");
+    private static final String SERVER = "server";
+    private static final String CLIENT = "client";
     private static final List<String> ARG_KEYS = List.of("name", "optional", "type", "default");
     private static final List<String> TYPES = List.of(CommandArg.PLAYER, CommandArg.INT, CommandArg.NUMBER, CommandArg.STRING, CommandArg.TEXT);
 
     private PackCommands() {}
 
+    public interface ClientBody {
+        void run(String name, @Nullable ScriptRef script, ClientCommandActions actions, Map<String, Object> bindings);
+    }
+
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        Json.eachObject(PackManager.COMMANDS, "command file", (key, json) -> read(dispatcher, key, json));
+        Json.eachObject(PackManager.COMMANDS, "command file", (key, json) -> read(dispatcher, key, json, null, Set.of()));
         for (KeybindDef def : Keybinds.commands()) { add(dispatcher, def); }
     }
 
-    private static void read(CommandDispatcher<CommandSourceStack> dispatcher, ResourceLocation key, JsonObject json) {
-        Json.unknownKeys(json, "the top level", COMMAND_KEYS);
+    public static void registerClient(CommandDispatcher<CommandSourceStack> dispatcher, Set<String> registered, ClientBody body) { Json.eachObject(PackManager.COMMANDS, "command file", (key, json) -> read(dispatcher, key, json, body, registered)); }
+
+    private static void read(CommandDispatcher<CommandSourceStack> dispatcher, ResourceLocation key, JsonObject json, @Nullable ClientBody body, Set<String> registered) {
+        boolean client = body != null;
+        if (!client) { Json.unknownKeys(json, "the top level", COMMAND_KEYS); }
         if (!ContentRegistry.available(Json.strings(json, "requires"), key)) { return; }
+        String side = Json.getLowerString(json, "side", SERVER);
+        if (!SERVER.equals(side) && !CLIENT.equals(side)) {
+            if (!client) { ContentLog.LOGGER.error("Command file {} has the side '{}', which is not server or client, ignoring it", key, side); }
+            return;
+        }
+        if (CLIENT.equals(side) != client) {
+            if (!client) { VanillaClients.clientDrawn(key, "side"); }
+            return;
+        }
+        if (client && Config.content.vanillaClients()) { return; }
         String runs = Json.getString(json, Json.RUNS, "").trim();
+        if (client && !runs.isEmpty()) {
+            ContentLog.LOGGER.error("Command file {} is a client command and uses runs, which only runs on the server, ignoring it", key);
+            return;
+        }
         boolean inline = !Json.getString(json, "script", "").trim().isEmpty();
         boolean file = !Json.getString(json, "scriptFile", "").trim().isEmpty();
         boolean hasScript = inline || file;
+        if (!client && ClientCommandActions.present(json)) {
+            ContentLog.LOGGER.error("Command file {} uses {}, which only a command with the side client has, ignoring it", key, ClientCommandActions.KEYS);
+            return;
+        }
+        ClientCommandActions actions = client ? ClientCommandActions.read(json) : null;
         int bodies = (runs.isEmpty() ? 0 : 1) + (inline ? 1 : 0) + (file ? 1 : 0);
+        if (bodies == 0 && actions != null && !actions.idle()) { bodies = 1; }
         if (bodies == 0) {
             ContentLog.LOGGER.error("Command file {} names no function to run, ignoring it", key);
             return;
@@ -61,12 +95,19 @@ public final class PackCommands {
             return;
         }
         if (taken(dispatcher, name)) {
-            ContentLog.LOGGER.error("Command file {} names the command /{}, which another command already uses, ignoring it", key, name);
+            if (client && !registered.contains(name)) { ContentLog.LOGGER.error("Client command /{} is already used by another client command, ignoring it", name); }
+            else { ContentLog.LOGGER.error("Command file {} names the command /{}, which another command already uses, ignoring it", key, name); }
             return;
         }
+        int permission = permission(key, json);
         List<CommandArg> args = arguments(key, json, hasScript);
-        if (!hasScript) { warnPlaceholders(key, runs, args); }
-        dispatcher.register(new PackCommand(name, permission(key, json), args, hasScript ? null : runs, script, null).build());
+        Consumer<Map<String, Object>> local = null;
+        if (client) {
+            registered.add(name);
+            local = bindings -> body.run(name, script, actions, bindings);
+        }
+        else if (!hasScript) { warnPlaceholders(key, runs, args); }
+        dispatcher.register(new PackCommand(name, client ? 0 : permission, args, hasScript || client ? null : runs, script, null, local).build());
     }
 
     private static boolean taken(CommandDispatcher<CommandSourceStack> dispatcher, String name) { return dispatcher.getRoot().getChild(name) != null; }
@@ -76,7 +117,7 @@ public final class PackCommands {
             ContentLog.LOGGER.error("Keybind file {} names the command /{}, which another command already uses, ignoring the command", def.id, def.command);
             return;
         }
-        dispatcher.register(new PackCommand(def.command, 0, List.of(), null, null, def.id).build());
+        dispatcher.register(new PackCommand(def.command, 0, List.of(), null, null, def.id, null).build());
     }
 
     private static int permission(ResourceLocation key, JsonObject json) {

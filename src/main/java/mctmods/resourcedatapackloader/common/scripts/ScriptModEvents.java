@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.scripts;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
+import mctmods.resourcedatapackloader.core.config.Config;
 
 import java.util.HashSet;
 import java.util.List;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.AnvilUpdateEvent;
 import net.minecraftforge.event.enchanting.EnchantmentLevelSetEvent;
 import net.minecraftforge.event.entity.EntityEvent;
@@ -25,7 +27,7 @@ import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.server.ServerLifecycleHooks;
 
 public final class ScriptModEvents {
-    private static final ModEventTable<ScriptEventDef> TABLE = new ModEventTable<>(ScriptEventDef.MOD_EVENT, ScriptModEvents::fire);
+    private static final ModEventTable<ScriptEventDef> TABLE = new ModEventTable<>(ScriptEventDef.MOD_EVENT, ScriptEventDef::priority, ScriptModEvents::fire);
     private static final Set<Class<?>> RUNNING = new HashSet<>();
     private static final double TABLE_REACH = 8.0D;
 
@@ -35,7 +37,7 @@ public final class ScriptModEvents {
 
     public static void accept(ResourceLocation owner, ScriptEventDef def) { TABLE.accept(owner, def.className(), def.busName(), def.subclasses(), def); }
 
-    public static void onAny(Event event) { TABLE.onAny(event); }
+    public static void register() { TABLE.register(); }
 
     private static void fire(List<ScriptEventDef> entries, Event event) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
@@ -55,9 +57,14 @@ public final class ScriptModEvents {
             ScriptEvents.complete(bindings, pos, entity, entity instanceof LivingEntity living ? living.getMainHandItem() : ItemStack.EMPTY, player);
             long time = level.getGameTime();
             boolean cancelled = false;
+            boolean disable = ScriptEventDef.disablesOnError(ScriptEventDef.MOD_EVENT);
+            BlockState state = event instanceof BlockEvent blockEvent ? blockEvent.getState() : null;
             for (ScriptEventDef entry : entries) {
-                if (!entry.due(time) || !entry.filter().matches(level, pos, null, entity, ItemStack.EMPTY)) { continue; }
-                if (ScriptActions.apply(entry, level, pos, bindings, true)) { cancelled = true; }
+                if (!entry.due(time) || !entry.filter().matches(level, pos, state, entity, ItemStack.EMPTY)) { continue; }
+                if (ScriptActions.apply(entry, level, pos, bindings, disable)) {
+                    cancelled = true;
+                    if (Config.scripts.stopOnCancel() && event.isCancelable()) { break; }
+                }
             }
             if (cancelled && event.isCancelable()) { event.setCanceled(true); }
         }

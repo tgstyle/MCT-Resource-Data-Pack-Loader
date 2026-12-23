@@ -33,6 +33,7 @@ import mctmods.resourcedatapackloader.common.items.ContentBowItem;
 import mctmods.resourcedatapackloader.common.items.ContentLocatorItem;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
 import mctmods.resourcedatapackloader.common.items.ContentSeasonClock;
+import mctmods.resourcedatapackloader.common.items.derived.DerivedBlocks;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.SeasonClockDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
@@ -41,6 +42,9 @@ import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.integration.adastra.ContentAdAstra;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import java.util.Map;
+import net.minecraft.client.color.block.BlockColor;
+import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -57,17 +61,22 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CompassItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.client.model.DynamicFluidContainerModel;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.registries.ForgeRegistries;
 
 public final class ContentClient {
     private static final int WHITE = 0xFFFFFF;
@@ -94,6 +103,25 @@ public final class ContentClient {
         modBus.addListener(ContentRenderLayers::models);
         modBus.addListener(ContentSeasonTint::resolvers);
         modBus.addListener(ContentSeasonTint::colors);
+        modBus.addListener(EventPriority.LOWEST, ContentClient::derivedBlockColors);
+        modBus.addListener(EventPriority.LOWEST, ContentClient::derivedItemColors);
+    }
+
+    private static void derivedBlockColors(RegisterColorHandlersEvent.Block event) {
+        for (Map.Entry<Block, Block> pair : DerivedBlocks.bases().entrySet()) {
+            BlockColor handler = event.getBlockColors().blockColors.get(ForgeRegistries.BLOCKS.getDelegateOrThrow(pair.getValue()));
+            if (handler != null) { event.register(handler, pair.getKey()); }
+        }
+    }
+
+    private static void derivedItemColors(RegisterColorHandlersEvent.Item event) {
+        for (Map.Entry<Block, Block> pair : DerivedBlocks.bases().entrySet()) {
+            Item item = pair.getKey().asItem();
+            Item base = pair.getValue().asItem();
+            if (item == Items.AIR || base == Items.AIR) { continue; }
+            ItemColor handler = event.getItemColors().itemColors.get(ForgeRegistries.ITEMS.getDelegateOrThrow(base));
+            if (handler != null) { event.register(handler, item); }
+        }
     }
 
     private static void bellModels(ModelEvent.RegisterAdditional event) {

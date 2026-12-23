@@ -4,25 +4,35 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.event.IModBusEvent;
 
 public final class ModEventTable<T> {
     private static final String FORGE_BUS = "forge";
     private final String kind;
     private final BiConsumer<List<T>, Event> handler;
+    private final Function<T, EventPriority> priority;
     private final Map<Class<?>, List<Entry<T>>> byClass = new ConcurrentHashMap<>();
-    private final Map<Class<?>, List<T>> resolved = new ConcurrentHashMap<>();
+    private final Map<Class<?>, Map<EventPriority, List<T>>> resolved = new ConcurrentHashMap<>();
 
-    public ModEventTable(String kind, BiConsumer<List<T>, Event> handler) {
+    public ModEventTable(String kind, Function<T, EventPriority> priority, BiConsumer<List<T>, Event> handler) {
         this.kind = kind;
+        this.priority = priority;
         this.handler = handler;
+    }
+
+    public void register() {
+        for (EventPriority at : EventPriority.values()) { MinecraftForge.EVENT_BUS.addListener(at, false, Event.class, event -> onAny(at, event)); }
     }
 
     public void clear() {
@@ -63,20 +73,20 @@ public final class ModEventTable<T> {
         ContentLog.LOGGER.info("{}: {} hears {} on the {} bus{}", owner, kind, name, FORGE_BUS, subclasses ? ", and every event that extends it" : "");
     }
 
-    public void onAny(Event event) {
+    private void onAny(EventPriority at, Event event) {
         if (byClass.isEmpty()) { return; }
-        List<T> entries = resolve(event.getClass());
-        if (!entries.isEmpty()) { handler.accept(entries, event); }
+        List<T> entries = resolve(event.getClass()).get(at);
+        if (entries != null) { handler.accept(entries, event); }
     }
 
-    private List<T> resolve(Class<?> eventClass) {
+    private Map<EventPriority, List<T>> resolve(Class<?> eventClass) {
         return resolved.computeIfAbsent(eventClass, key -> {
-            List<T> heard = new ArrayList<>();
+            Map<EventPriority, List<T>> heard = new EnumMap<>(EventPriority.class);
             for (Class<?> level = key; level != null && Event.class.isAssignableFrom(level); level = level.getSuperclass()) {
                 List<Entry<T>> named = byClass.get(level);
                 if (named == null) { continue; }
                 for (Entry<T> entry : named) {
-                    if (level == key || entry.subclasses) { heard.add(entry.def); }
+                    if (level == key || entry.subclasses) { heard.computeIfAbsent(priority.apply(entry.def), at -> new ArrayList<>()).add(entry.def); }
                 }
             }
             return heard;

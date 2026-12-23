@@ -1,9 +1,12 @@
 package mctmods.resourcedatapackloader.client.gui.hud;
 
-import mctmods.resourcedatapackloader.client.util.ClientEarned;
+import mctmods.resourcedatapackloader.client.events.ClientWhen;
+import mctmods.resourcedatapackloader.client.scripts.ClientScripts;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.common.affixes.ContentAffixes;
+import mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBlock;
+import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
 import mctmods.resourcedatapackloader.common.diet.ContentDiet;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
@@ -14,14 +17,14 @@ import mctmods.resourcedatapackloader.common.items.ContentPouchInventory;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatch;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.WaterDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.EnderOwner;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SeasonDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.weights.WeightDef;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 import mctmods.resourcedatapackloader.common.rules.ContentGrowWater;
 import mctmods.resourcedatapackloader.common.soulbound.ContentSoulbound;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
-import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
-import mctmods.resourcedatapackloader.common.syncdata.DataReader;
 import mctmods.resourcedatapackloader.common.tooltips.ContentTooltips;
 import mctmods.resourcedatapackloader.common.weights.CarriedWeight;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
@@ -44,7 +47,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.FireworkStarItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -87,6 +89,19 @@ public final class PackTooltips {
         if (held == null || !(ContentContainerBlockItem.holdsKept(stack) || ContentContainerItem.listsContents(stack))) { return; }
         int count = held.getList(ITEMS, Tag.TAG_COMPOUND).size();
         if (count > 0) { tooltip.add(Component.translatable("rdpl.container.kept", count).withStyle(ChatFormatting.GRAY)); }
+    }
+
+    private static void container(ItemStack stack, List<Component> tooltip) {
+        Item item = stack.getItem();
+        ContainerDef def = item instanceof ContentContainerItem pouch ? pouch.holds() : Block.byItem(item) instanceof ContentContainerBlock block ? block.container() : null;
+        if (Config.content.vanillaClients() || def == null || !def.tooltip()) { return; }
+        if (def.ender()) { tooltip.add(Component.translatable(def.enderOwner() == EnderOwner.TEAM ? "rdpl.container.tooltip.ender.team" : def.enderOwner() == EnderOwner.PLACER ? "rdpl.container.tooltip.ender.placer" : "rdpl.container.tooltip.ender").withStyle(ChatFormatting.GRAY)); }
+        Block places = ContainerLinks.placedAs(item);
+        if (places != null) { tooltip.add(Component.translatable("rdpl.container.tooltip.places", places.getName()).withStyle(ChatFormatting.GRAY)); }
+        ItemStack washed = ContainerLinks.washed(stack);
+        if (!washed.isEmpty()) { tooltip.add(Component.translatable("rdpl.container.tooltip.washes", washed.getHoverName()).withStyle(ChatFormatting.GRAY)); }
+        if (def.uses() > 0) { tooltip.add(Component.translatable("rdpl.container.tooltip.uses", Math.max(0, def.uses() - ContentContainerItem.used(stack))).withStyle(ChatFormatting.GRAY)); }
+        if (!def.curioSlot().isEmpty()) { tooltip.add(Component.translatable("rdpl.container.tooltip.bauble", def.curioSlot()).withStyle(ChatFormatting.GRAY)); }
     }
 
     private static void firework(ItemStack stack, List<Component> tooltip) {
@@ -167,6 +182,7 @@ public final class PackTooltips {
     public static void onTooltip(ItemTooltipEvent event) {
         weight(event.getItemStack(), event.getToolTip());
         kept(event.getItemStack(), event.getToolTip());
+        container(event.getItemStack(), event.getToolTip());
         firework(event.getItemStack(), event.getToolTip());
         diet(event.getItemStack(), event.getToolTip());
         fertility(event.getItemStack(), event.getToolTip());
@@ -225,17 +241,12 @@ public final class PackTooltips {
         }
     }
 
-    private static boolean shown(ContentTooltips.Rule rule) { return (!rule.shift || Screen.hasShiftDown()) && (rule.data.isEmpty() || DataCheck.met(rule.data, DataReader.client())) && with(rule, Minecraft.getInstance().player); }
+    private static boolean shown(ContentTooltips.Rule rule) { return (!rule.shift || Screen.hasShiftDown()) && with(rule, Minecraft.getInstance().player); }
 
     private static boolean with(ContentTooltips.Rule rule, @Nullable LocalPlayer player) {
-        if (!rule.advancement.isEmpty() && !ClientEarned.has(rule.advancement)) { return false; }
-        if (rule.worn.present() && (player == null || !rule.worn.met(player))) { return false; }
-        if (rule.holds.isEmpty()) { return true; }
-        if (player == null) { return false; }
-        for (InteractionHand hand : InteractionHand.values()) {
-            if (ContentStacks.matches(player.getItemInHand(hand), rule.holds)) { return true; }
-        }
-        return false;
+        if (rule.when == null) { return true; }
+        if (player == null || !ClientWhen.met(rule.when, player)) { return false; }
+        return rule.when.script == null || ClientScripts.allows(rule.when.script, rule.source, player);
     }
 
     private static Component line(ContentTooltips.Line line, ItemStack stack) {

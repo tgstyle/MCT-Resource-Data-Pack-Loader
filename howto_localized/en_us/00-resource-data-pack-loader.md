@@ -51,6 +51,7 @@ This guide is for the 1.20.1 and 1.21.1 builds. They read the same packs; the fe
 - [Containers](03-blocks-and-items-1.md#containers)
 - [Curios slot types](03-blocks-and-items-1.md#curios-slot-types)
 - [Bells](03-blocks-and-items-1.md#bells)
+- [Portways](03-blocks-and-items-1.md#portways)
 - [Models, blockstates and textures](03-blocks-and-items-1.md#models-blockstates-and-textures)
 - [Making vanilla treat your block properly](03-blocks-and-items-1.md#making-vanilla-treat-your-block-properly)
 - [Items](03-blocks-and-items-1.md#items)
@@ -60,6 +61,8 @@ This guide is for the 1.20.1 and 1.21.1 builds. They read the same packs; the fe
 - [Materials, tabs, sounds, tags](03-blocks-and-items-2.md#materials-tabs-sounds-tags)
 - [Property overrides](03-blocks-and-items-2.md#property-overrides)
 - [Hardness groups](03-blocks-and-items-2.md#hardness-groups)
+- [Compostables](03-blocks-and-items-2.md#compostables)
+- [Seeds from grass](03-blocks-and-items-2.md#seeds-from-grass)
 
 **Crafting, loot and trade**
 - [Disabled blocks and items](04-crafting-loot-and-trade.md#disabled-blocks-and-items)
@@ -84,18 +87,30 @@ This guide is for the 1.20.1 and 1.21.1 builds. They read the same packs; the fe
 - [Vein mining](04-crafting-loot-and-trade.md#vein-mining)
 - [Falling columns](04-crafting-loot-and-trade.md#falling-columns)
 - [Leaf decay](04-crafting-loot-and-trade.md#leaf-decay)
+- [Tree growth rules](04-crafting-loot-and-trade.md#tree-growth-rules)
 - [Flower spreading](04-crafting-loot-and-trade.md#flower-spreading)
-- [Carrying](03-blocks-and-items-1.md#carrying)
+- [Carrying](04-crafting-loot-and-trade.md#carrying)
 - [Paired doors](04-crafting-loot-and-trade.md#paired-doors)
+- [Piston conversions](04-crafting-loot-and-trade.md#piston-conversions)
+- [Item conversions in the world](04-crafting-loot-and-trade.md#item-conversions-in-the-world)
+- [Dispenser behaviors](04-crafting-loot-and-trade.md#dispenser-behaviors)
+- [Explosion conversions](04-crafting-loot-and-trade.md#explosion-conversions)
+- [Loot injections](04-crafting-loot-and-trade.md#loot-injections)
 - [Loot removals](04-crafting-loot-and-trade.md#loot-removals)
+- [Loot functions and conditions RDPL adds](04-crafting-loot-and-trade.md#loot-functions-and-conditions-rdpl-adds)
+- [Breeding foods](04-crafting-loot-and-trade.md#breeding-foods)
+- [Mob drops](04-crafting-loot-and-trade.md#mob-drops)
 - [Player loot](04-crafting-loot-and-trade.md#player-loot)
 - [Soulbound items](04-crafting-loot-and-trade.md#soulbound-items)
 - [Food variety](04-crafting-loot-and-trade.md#food-variety)
 - [Villagers and trades](04-crafting-loot-and-trade.md#villagers-and-trades)
+- [Wandering trader](04-crafting-loot-and-trade.md#wandering-trader)
 
 **Creatures and hazards**
 - [Entity variants](05-creatures-and-hazards.md#entity-variants)
   - [Ad Astra rockets](05-creatures-and-hazards.md#ad-astra-rockets)
+- [Changing an existing mob](05-creatures-and-hazards.md#changing-an-existing-mob)
+- [Entity types](05-creatures-and-hazards.md#entity-types)
 - [Mob ranks](05-creatures-and-hazards.md#mob-ranks)
 - [Max health rewards](05-creatures-and-hazards.md#max-health-rewards)
 - [Work orders](05-creatures-and-hazards.md#work-orders)
@@ -112,6 +127,7 @@ This guide is for the 1.20.1 and 1.21.1 builds. They read the same packs; the fe
   - [Ad Astra space stations](06-the-world-1.md#ad-astra-space-stations)
 - [Portals and gates](06-the-world-1.md#portals-and-gates)
 - [The deep world](06-the-world-1.md#the-deep-world)
+- [Sky land](06-the-world-1.md#sky-land)
 - [Cave regions](06-the-world-2.md#cave-regions)
 
 **Generating the world**
@@ -135,6 +151,7 @@ This guide is for the 1.20.1 and 1.21.1 builds. They read the same packs; the fe
 - [Cards](08-game-modes.md#cards)
 - [Dialogs](08-game-modes.md#dialogs)
 - [Dice and decks](08-game-modes.md#dice-and-decks)
+- [Board games](08-game-modes.md#board-games)
 
 **Control**
 - [Scripting](09-control-1.md#scripting)
@@ -143,11 +160,13 @@ This guide is for the 1.20.1 and 1.21.1 builds. They read the same packs; the fe
 
 **Other mods**
 - [Blast Plaster integration](10-other-mods.md#blast-plaster-integration)
+- [Recipe viewer files](10-other-mods.md#recipe-viewer-files)
 
 **Reference**
 - [Value lists](11-reference.md#value-lists)
+- [Keybind, HUD and client event keys](11-reference.md#keybind-hud-and-client-event-keys)
 - [Folder list](11-reference.md#folder-list)
-- [Commands](09-control-2.md#commands)
+- [Commands](11-reference.md#commands)
 - [Good to know](11-reference.md#good-to-know)
 - [When something doesn't work](11-reference.md#when-something-doesnt-work)
 - [Bonus: vanilla tweaks](11-reference.md#bonus-vanilla-tweaks)

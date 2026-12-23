@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.generators;
 
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.json.Placeholders;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -45,7 +46,7 @@ public final class GeneratorSelect {
         int index = 0;
         for (JsonElement value : file.selector().getAsJsonArray()) {
             if (value.isJsonObject()) {
-                Map<String, String> fields = new LinkedHashMap<>();
+                Placeholders.Fields fields = new Placeholders.Fields();
                 flatten("", value.getAsJsonObject(), fields);
                 found.put(String.valueOf(index), fields);
             }
@@ -54,12 +55,12 @@ public final class GeneratorSelect {
         }
     }
 
-    private static void flatten(String prefix, JsonObject object, Map<String, String> fields) {
+    private static void flatten(String prefix, JsonObject object, Placeholders.Fields fields) {
         for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
             String name = prefix + entry.getKey();
             JsonElement value = entry.getValue();
             if (value.isJsonObject()) { flatten(name + ".", value.getAsJsonObject(), fields); }
-            else if (value.isJsonPrimitive()) { fields.put(name, value.getAsString()); }
+            else if (value.isJsonPrimitive()) { fields.put(name, value.getAsJsonPrimitive()); }
         }
     }
 

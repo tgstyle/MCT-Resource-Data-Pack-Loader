@@ -43,7 +43,6 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 @Mixin(RecipeManager.class) public abstract class RecipeManagerMixin implements IRecipeFilter {
     @Unique private static final RegistryAccess rdpl$REGISTRIES = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-    @Unique private static final int rdpl$COOKING_TIME = 200;
     @Shadow private Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> recipes;
     @Shadow private Map<ResourceLocation, Recipe<?>> byName;
     @Shadow(remap = false) @Final private ICondition.IContext context;
@@ -92,7 +91,7 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
         }
         if (late) {
             for (FurnaceRecipes.Addition addition : FurnaceRecipes.settle()) {
-                if (!named.containsKey(addition.id())) { rdpl$keep(kept, named, new SmeltingRecipe(addition.id(), "", CookingBookCategory.MISC, Ingredient.of(addition.input()), addition.output(), addition.output().getCount() * Math.min(addition.experience(), 1.0F), rdpl$COOKING_TIME)); }
+                if (!named.containsKey(addition.id())) { rdpl$keep(kept, named, new SmeltingRecipe(addition.id(), "", CookingBookCategory.MISC, Ingredient.of(addition.input()), addition.output(), addition.output().getCount() * Math.min(addition.experience(), 1.0F), addition.time())); }
             }
         }
         ImmutableMap.Builder<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> byType = ImmutableMap.builder();

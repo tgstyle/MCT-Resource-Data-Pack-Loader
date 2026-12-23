@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 
-public final class ContentDoorBlock extends DoorBlock {
+public class ContentDoorBlock extends DoorBlock {
     private final BlockDef def;
 
     public ContentDoorBlock(BlockDef def, Properties properties, BlockSetType type) {

@@ -1,6 +1,10 @@
 package mctmods.resourcedatapackloader.client.gui.hud;
 
+import mctmods.resourcedatapackloader.client.events.ClientWhen;
+import mctmods.resourcedatapackloader.client.scripts.ClientScripts;
 import mctmods.resourcedatapackloader.client.util.ClientStages;
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
+import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.common.hud.HudDef;
 import mctmods.resourcedatapackloader.common.hud.HudFiles;
 import mctmods.resourcedatapackloader.common.hud.HudShow;
@@ -31,24 +35,27 @@ public final class PackHud {
         if (game.player == null || game.options.hideGui) { return; }
         List<HudDef> defs = HudFiles.all();
         for (HudDef def : defs) {
-            if (!HIDDEN.contains(def.id()) && visible(def.show(), game.player, game.screen)) { HudPainter.draw(graphics, def, width, height); }
+            if (!HIDDEN.contains(def.id()) && visible(def.id(), def.show(), game.player, game.screen)) { HudPainter.draw(graphics, def, width, height); }
         }
     }
 
-    private static boolean visible(HudShow show, Player player, @Nullable Screen screen) {
-        if (!DataCheck.met(show.data, DataReader.client())) { return false; }
-        for (String stage : show.stages) {
+    private static boolean visible(String id, HudShow show, Player player, @Nullable Screen screen) {
+        if (!DataCheck.met(show.data(), DataReader.client())) { return false; }
+        CardWhen when = show.when();
+        if (when != null && (!ClientWhen.met(when, player) || when.script != null && !ClientScripts.allows(when.script, id, player))) { return false; }
+        for (String stage : show.stages()) {
             if (!ClientStages.has(stage)) { return false; }
         }
-        for (String stage : show.notStages) {
+        for (String stage : show.notStages()) {
             if (ClientStages.has(stage)) { return false; }
         }
-        if (show.holds != null && !show.holds.matches(player.getMainHandItem()) && !show.holds.matches(player.getOffhandItem())) { return false; }
-        return switch (show.screen) {
+        ItemMatch holds = show.holds();
+        if (holds != null && !holds.matches(player.getMainHandItem()) && !holds.matches(player.getOffhandItem())) { return false; }
+        return switch (show.screen()) {
             case "" -> true;
             case HudShow.SCREEN_NONE -> screen == null;
             case HudShow.SCREEN_ANY -> screen != null;
-            default -> screen != null && screen.getClass().getSimpleName().equalsIgnoreCase(show.screen);
+            default -> screen != null && screen.getClass().getSimpleName().equalsIgnoreCase(show.screen());
         };
     }
 }

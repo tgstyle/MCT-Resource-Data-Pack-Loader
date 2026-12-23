@@ -8,11 +8,13 @@ import mctmods.resourcedatapackloader.common.util.plant.TallPlants;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Rarity;
@@ -31,6 +33,7 @@ public final class ContentTypes {
     private static final Map<String, Preset> MATERIALS = new HashMap<>();
     private static final Map<String, MapColor> MAP_COLORS = new HashMap<>();
     private static final Map<String, SoundType> SOUND_TYPES = new HashMap<>();
+    private static final Map<ChatFormatting, Rarity> COLOR_RARITIES = new EnumMap<>(ChatFormatting.class);
 
     private ContentTypes() {}
 
@@ -199,6 +202,18 @@ public final class ContentTypes {
             ContentLog.LOGGER.error("Unknown rarity '{}' in {}, using common", name, context);
             return Rarity.COMMON;
         }
+    }
+
+    public static Rarity rarityColor(String name, Object context) {
+        String held = name == null ? "" : name.trim();
+        if (held.isEmpty()) { return Rarity.COMMON; }
+        for (Rarity rarity : Rarity.values()) {
+            if (rarity.name().equalsIgnoreCase(held)) { return rarity; }
+        }
+        ChatFormatting color = ChatFormatting.getByName(held);
+        if (color != null && color.isColor()) { return COLOR_RARITIES.computeIfAbsent(color, made -> Rarity.create("rdpl_" + made.getName(), made)); }
+        ContentLog.LOGGER.error("Unknown rarity '{}' in {}, which is common, uncommon, rare, epic or a color such as gold or dark_purple, using common", name, context);
+        return Rarity.COMMON;
     }
 
     public static float legacyResistance(float written) { return written * LEGACY_RESISTANCE; }

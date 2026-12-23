@@ -5,8 +5,10 @@ import mctmods.resourcedatapackloader.common.containers.IContentContainer;
 import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.items.ContentEnderInventory;
+import mctmods.resourcedatapackloader.common.items.ContentEnderStore;
 import mctmods.resourcedatapackloader.common.items.ContentPouchInventory;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.EnderOwner;
 import mctmods.resourcedatapackloader.common.util.loot.StructureLoot;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -61,7 +63,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
     @Nullable private UUID owner;
     @Nullable private ContentEnderInventory pipes;
     private LazyOptional<IItemHandler> piped = LazyOptional.empty();
-    private int seen;
+    private int seen = -1;
     @Nullable private Direction opensTo;
     private int used;
     private boolean keeps = true;
@@ -88,7 +90,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
 
     @Override @Nonnull protected Component getDefaultName() { return getBlockState().getBlock().getName(); }
 
-    @Override @Nonnull protected AbstractContainerMenu createMenu(int id, @Nonnull Inventory inventory) { return new ContentContainerMenu(id, inventory, def().ender() ? new ContentEnderInventory(inventory.player.level(), inventory.player.getUUID(), def(), this) : this, shape()); }
+    @Override @Nonnull protected AbstractContainerMenu createMenu(int id, @Nonnull Inventory inventory) { return new ContentContainerMenu(id, inventory, def().ender() ? new ContentEnderInventory(inventory.player.level(), inventory.player.getUUID(), owner, def(), this) : this, shape()); }
 
     @Override public void startOpen(@Nonnull Player player) {
         if (player.isSpectator()) { return; }
@@ -195,7 +197,10 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
     }
 
     @Nullable private ContentEnderInventory pipes() {
-        if (pipes == null && owner != null && level != null && !level.isClientSide() && def().ender() && def().enderAutomation()) { pipes = new ContentEnderInventory(level, owner, def(), null); }
+        boolean moved = pipes != null && owner != null && level != null && def().enderOwner() == EnderOwner.TEAM && !pipes.holds(ContentEnderStore.keyFor(level, EnderOwner.TEAM, owner, owner));
+        if (moved) { pipes = null; seen = -1; }
+        if (pipes == null && owner != null && level != null && !level.isClientSide() && def().ender() && def().enderAutomation()) { pipes = new ContentEnderInventory(level, owner, owner, def(), null); }
+        if (moved) { piped.invalidate(); }
         return pipes;
     }
 

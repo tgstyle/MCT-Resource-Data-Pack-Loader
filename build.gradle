@@ -184,7 +184,7 @@ repositories {
     maven { name = 'Modrinth' ; url = 'https://api.modrinth.com/maven' ; content { includeGroup 'maven.modrinth' } }
     maven { name = 'JEI' ; url = 'https://maven.blamejared.com' ; content { includeGroup 'mezz.jei' ; includeGroup 'net.mezzdev.config' } }
     maven { url = 'https://www.cursemaven.com' ; content { includeGroup 'curse.maven' } }
-    maven { name = 'REI' ; url = 'https://maven.shedaniel.me/' ; content { includeGroup 'me.shedaniel' } }
+    maven { name = 'REI' ; url = 'https://maven.shedaniel.me/' ; content { includeGroup 'me.shedaniel' ; includeGroup 'me.shedaniel.cloth' } }
     maven { name = 'EMI' ; url = 'https://maven.terraformersmc.com/' ; content { includeGroup 'dev.emi' } }
 }
 
@@ -220,6 +220,7 @@ dependencies {
     modCompileOnly "mezz.jei:jei-${version_minecraft}-forge-api:${version_jei}"
     modCompileOnly("me.shedaniel:RoughlyEnoughItems-api-forge:${version_rei}") { transitive = false }
     modCompileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-forge:${version_rei}") { transitive = false }
+    compileOnly "me.shedaniel.cloth:basic-math:0.6.1"
     modCompileOnly("dev.emi:emi-forge:${version_emi}") { transitive = false }
     if (companion('rei')) { modRuntimeOnly("me.shedaniel:RoughlyEnoughItems-forge:${version_rei}") { transitive = false } }
     if (companion('emi')) { modRuntimeOnly("dev.emi:emi-forge:${version_emi}") { transitive = false } }

@@ -9,6 +9,7 @@ public final class LootConditions {
     public static final DeferredRegister<LootItemConditionType> REGISTER = DeferredRegister.create(Registries.LOOT_CONDITION_TYPE, LootFunctions.NAMESPACE);
     public static final RegistryObject<LootItemConditionType> STANDING = REGISTER.register("standing", () -> new LootItemConditionType(new StandingCondition.Serializer()));
     public static final RegistryObject<LootItemConditionType> WHERE = REGISTER.register("where", () -> new LootItemConditionType(new WhereCondition.Serializer()));
+    public static final RegistryObject<LootItemConditionType> SCRIPT = REGISTER.register("script", () -> new LootItemConditionType(new ScriptCondition.Serializer()));
 
     private LootConditions() {}
 }

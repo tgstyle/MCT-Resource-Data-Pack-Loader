@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.environment.ContentTimeWindows;
 import mctmods.resourcedatapackloader.common.intro.ContentIntroPlay;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEnters;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.dimension.WorldWhere;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
@@ -40,8 +41,10 @@ public final class CardScan {
         List<CardRule> scanned = CardRules.scanned();
         boolean timed = CardRules.timed();
         List<CardRule> meters = CardRules.on(CardRule.WORN);
-        if (scanned.isEmpty() && !timed && meters.isEmpty()) { return; }
+        boolean entering = ScriptEnters.wanted();
+        if (scanned.isEmpty() && !timed && meters.isEmpty() && !entering) { return; }
         MinecraftServer server = event.getServer();
+        if (entering) { ScriptEnters.scan(server); }
         if (!meters.isEmpty()) { CardMeter.show(server, meters); }
         if (!scanned.isEmpty()) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) { scan(player, scanned); }

@@ -13,7 +13,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentWallTorchBlock extends WallTorchBlock {
+public class ContentWallTorchBlock extends WallTorchBlock {
     private final BlockDef def;
 
     public ContentWallTorchBlock(BlockDef def, Properties properties) {

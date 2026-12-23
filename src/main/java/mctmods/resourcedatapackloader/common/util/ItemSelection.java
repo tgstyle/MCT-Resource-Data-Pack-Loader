@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.util;
 
+import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.network.StringListCodec;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -40,6 +41,7 @@ public final class ItemSelection {
     private final Set<String> prefixes = new LinkedHashSet<>();
     private final Set<ResourceLocation> tags = new LinkedHashSet<>();
     private final Set<String> fluids = new LinkedHashSet<>();
+    @Nullable private ItemSelection placing;
 
     public ItemSelection(String kind, String verb) {
         this.kind = kind;
@@ -53,9 +55,38 @@ public final class ItemSelection {
         prefixes.clear();
         tags.clear();
         fluids.clear();
+        placing = null;
     }
 
     public void read(JsonObject json, ResourceLocation key) {
+        if (!Json.getBoolean(json, "withPlacedForm", false)) {
+            readOwn(json, key);
+            return;
+        }
+        if (placing == null) { placing = new ItemSelection(kind, verb); }
+        placing.readOwn(json, key);
+        add(placing);
+    }
+
+    private void add(ItemSelection other) {
+        names.addAll(other.names);
+        prefixes.addAll(other.prefixes);
+        tabs.addAll(other.tabs);
+        tabItems = null;
+        tags.addAll(other.tags);
+        fluids.addAll(other.fluids);
+    }
+
+    public void placing(boolean withPlacedForm) { placing = withPlacedForm ? this : null; }
+
+    public <T> Set<ResourceLocation> placed(Map<ResourceLocation, Collection<T>> itemTags) {
+        if (placing == null) { return Set.of(); }
+        Set<ResourceLocation> ids = placing.items();
+        placing.tagged(itemTags, ids, tag -> {});
+        return ContainerLinks.placedForms(ids);
+    }
+
+    private void readOwn(JsonObject json, ResourceLocation key) {
         readNames(Json.strings(json, "names"), key);
         for (String namespace : Json.strings(json, "namespaces")) { prefixes.add(Settings.lower(namespace) + ":"); }
         readTags(Json.strings(json, "tags"), key);
@@ -67,6 +98,7 @@ public final class ItemSelection {
             String trimmed = Settings.lower(name);
             if (name.startsWith(TAB_PREFIX)) { tab(name.substring(TAB_PREFIX.length()), key); }
             else if (trimmed.startsWith("#")) { readTags(List.of(trimmed), key); }
+            else if ("*".equals(trimmed)) { prefixes.add(""); }
             else if (trimmed.indexOf(':') < 0) { ContentLog.LOGGER.error("Name '{}' in {} needs a namespace, such as minecraft:iron_ingot, skipping it", name, key); }
             else if (trimmed.endsWith("*")) { prefixes.add(trimmed.substring(0, trimmed.length() - 1)); }
             else { names.add(trimmed); }
@@ -130,6 +162,10 @@ public final class ItemSelection {
         if (named(ForgeRegistries.ITEMS.getKey(stack.getItem())) || stack.getItem() instanceof BlockItem block && named(ForgeRegistries.BLOCKS.getKey(block.getBlock()))) { return true; }
         for (ResourceLocation tag : tags) {
             if (stack.is(TagKey.create(Registries.ITEM, tag))) { return true; }
+        }
+        if (placing != null && stack.getItem() instanceof BlockItem placed) {
+            Item source = ContainerLinks.source(placed.getBlock());
+            if (source != null && placing.matches(new ItemStack(source))) { return true; }
         }
         return !fluids.isEmpty() && FluidUtil.getFluidContained(stack).map(contained -> fluids.contains(String.valueOf(ForgeRegistries.FLUIDS.getKey(contained.getFluid())))).orElse(false);
     }

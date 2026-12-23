@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.core.util.json.JsonTree;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -15,6 +16,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -82,6 +84,38 @@ final class RecipeFacts {
             if (item != null && ContentStacks.registered(item)) { (result ? outItems : inItems).add(item); }
         }
     }
+
+    record Slot(Set<ResourceLocation> items, Set<ResourceLocation> tags) {}
+
+    record Parts(Set<ResourceLocation> outItems, List<Slot> inputs) {}
+
+    static Parts parts(JsonObject json) {
+        Collector whole = new Collector();
+        List<Slot> inputs = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> member : json.entrySet()) {
+            if (SKIPPED.contains(member.getKey())) { continue; }
+            whole.visit(member.getKey(), member.getValue(), RecipeSwapJson.resultKey(member.getKey()));
+            slots(member.getKey(), member.getValue(), inputs);
+        }
+        return new Parts(Set.copyOf(whole.outItems), List.copyOf(inputs));
+    }
+
+    private static void slots(String key, JsonElement element, List<Slot> into) {
+        if (SKIPPED.contains(key) || RecipeSwapJson.resultKey(key)) { return; }
+        if (element.isJsonArray() && key.endsWith("s")) {
+            for (JsonElement child : element.getAsJsonArray()) { slots("", child, into); }
+            return;
+        }
+        if (element.isJsonObject() && container(element.getAsJsonObject())) {
+            for (Map.Entry<String, JsonElement> member : element.getAsJsonObject().entrySet()) { slots(member.getKey(), member.getValue(), into); }
+            return;
+        }
+        Collector found = new Collector();
+        found.visit(key, element, false);
+        if (!found.inItems.isEmpty() || !found.inTags.isEmpty()) { into.add(new Slot(Set.copyOf(found.inItems), Set.copyOf(found.inTags))); }
+    }
+
+    private static boolean container(JsonObject object) { return Stream.of("type", "item", "id", "tag").noneMatch(object::has); }
 
     private static final class Core {
         @Nullable private final Recipe<?> live;
@@ -181,7 +215,7 @@ final class RecipeFacts {
         AGREED.clear();
     }
 
-    static boolean bound() { return bound; }
+    static boolean unbound() { return !bound; }
 
     static void forget(ResourceLocation id) {
         LIVE.remove(id);
@@ -259,6 +293,10 @@ final class RecipeFacts {
         if (stack == null || stack.isEmpty()) { return Set.of(); }
         return Set.of(Objects.requireNonNull(ForgeRegistries.ITEMS.getKey(stack.getItem())));
     }
+
+    @Nullable Recipe<?> recipe() { return recipe; }
+
+    @Nullable ItemStack judged() { return stack; }
 
     Set<ResourceLocation> inItems() { return core().inItems(); }
 

@@ -17,12 +17,16 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.ForgeRegistries;
 
 final class RegistryDumpCommand {
@@ -47,6 +51,11 @@ final class RegistryDumpCommand {
         lines.add("");
         lines.add("# items " + items.size());
         for (Map.Entry<String, Item> entry : items.entrySet()) { item(lines, entry.getKey(), entry.getValue()); }
+        Map<String, EntityType<?>> entities = new TreeMap<>();
+        for (Map.Entry<ResourceKey<EntityType<?>>, EntityType<?>> entry : ForgeRegistries.ENTITY_TYPES.getEntries()) { entities.put(entry.getKey().location().toString(), entry.getValue()); }
+        lines.add("");
+        lines.add("# entities " + entities.size());
+        for (Map.Entry<String, EntityType<?>> entry : entities.entrySet()) { entity(lines, entry.getKey(), entry.getValue()); }
         File file = new File(source.getServer().getServerDirectory(), FILE);
         try { Files.write(file.toPath(), lines, StandardCharsets.UTF_8); }
         catch (IOException e) { return CommandShared.refuse(source, CommandShared.tr("rdpl.command.dumpfailed", file.getAbsolutePath(), String.valueOf(e.getMessage()))); }
@@ -65,6 +74,12 @@ final class RegistryDumpCommand {
             lines.add("  tile nbt: " + entity.saveWithoutMetadata());
         }
         catch (RuntimeException | LinkageError e) { lines.add("  tile nbt: unavailable (" + e.getClass().getSimpleName() + ")"); }
+    }
+
+    private static void entity(List<String> lines, String id, EntityType<?> type) {
+        lines.add(id);
+        SpawnEggItem egg = ForgeSpawnEggItem.fromEntityType(type);
+        lines.add("  category: " + type.getCategory().getName() + (DefaultAttributes.hasSupplier(type) ? " living" : " nonliving") + (egg == null ? "" : " egg " + egg.getColor(0) + "/" + egg.getColor(1)));
     }
 
     private static void item(List<String> lines, String id, Item item) {

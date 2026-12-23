@@ -16,13 +16,16 @@ import mctmods.resourcedatapackloader.client.util.BlastHush;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
 import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
+import mctmods.resourcedatapackloader.client.util.ClientReload;
 import mctmods.resourcedatapackloader.client.util.ClientStages;
+import mctmods.resourcedatapackloader.client.util.ClientStructureEnvironments;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.client.util.ContentRuleClient;
 import mctmods.resourcedatapackloader.client.util.ToastFilter;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
 import mctmods.resourcedatapackloader.common.dialogs.DialogTalk;
+import mctmods.resourcedatapackloader.common.diet.DietSnapshot;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.environment.SeasonClock;
 import mctmods.resourcedatapackloader.common.gui.ContentPortwayMenu;
@@ -40,9 +43,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.loading.FMLEnvironment;
@@ -54,7 +59,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class RDPLNetwork {
     private static final ResourceLocation NAME = ResourceDataPackLoader.id("main");
-    private static final String VERSION = "5";
+    private static final String VERSION = "6";
     @Nullable private static SimpleChannel channel;
 
     private RDPLNetwork() {}
@@ -101,17 +106,18 @@ public final class RDPLNetwork {
         }).add();
         channel.messageBuilder(HeartColorsMessage.class, 15, NetworkDirection.PLAY_TO_CLIENT).encoder(HeartColorsMessage::write).decoder(HeartColorsMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { HeartsHud.show(message.colors()); } }).add();
         channel.messageBuilder(GatesMessage.class, 16, NetworkDirection.PLAY_TO_CLIENT).encoder(GatesMessage::write).decoder(GatesMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ContentSkyGates.receive(message.ids()); } }).add();
-        channel.messageBuilder(UnlocksMessage.class, 17, NetworkDirection.PLAY_TO_CLIENT).encoder(UnlocksMessage::write).decoder(UnlocksMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientItemLocks.receive(message.open()); } }).add();
+        channel.messageBuilder(UnlocksMessage.class, 17, NetworkDirection.PLAY_TO_CLIENT).encoder(UnlocksMessage::write).decoder(UnlocksMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientItemLocks.receive(message.open(), message.more()); } }).add();
         channel.messageBuilder(WeightMessage.class, 18, NetworkDirection.PLAY_TO_CLIENT).encoder(WeightMessage::write).decoder(WeightMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientWeights.receive(message); } }).add();
         channel.messageBuilder(BedStateMessage.class, 19, NetworkDirection.PLAY_TO_CLIENT).encoder(BedStateMessage::write).decoder(BedStateMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { SleepScreen.receive(message.state()); } }).add();
         channel.messageBuilder(SetSpawnMessage.class, 20, NetworkDirection.PLAY_TO_SERVER).encoder((message, buf) -> {}).decoder(buf -> new SetSpawnMessage()).consumerMainThread((message, context) -> {
             ServerPlayer player = context.get().getSender();
             if (player != null) { ContentSleep.setSpawnHere(player); }
         }).add();
-        channel.messageBuilder(EatenMessage.class, 21, NetworkDirection.PLAY_TO_CLIENT).encoder(EatenMessage::write).decoder(EatenMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientDiet.receive(message.eaten()); } }).add();
+        channel.messageBuilder(EatenMessage.class, 21, NetworkDirection.PLAY_TO_CLIENT).encoder(EatenMessage::write).decoder(EatenMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientDiet.receive(message.eaten(), message.recent()); } }).add();
+        channel.messageBuilder(StructureHereMessage.class, 33, NetworkDirection.PLAY_TO_CLIENT).encoder(StructureHereMessage::write).decoder(StructureHereMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientStructureEnvironments.receive(message.names()); } }).add();
         channel.messageBuilder(SeasonClockMessage.class, 22, NetworkDirection.PLAY_TO_CLIENT).encoder(SeasonClockMessage::write).decoder(SeasonClockMessage::read).consumerMainThread((message, context) -> SeasonClock.received(message.ticks(), message.total(), message.days())).add();
         channel.messageBuilder(SyncDataMessage.class, 23, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncDataMessage::write).decoder(SyncDataMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientSyncData.receive(message); } }).add();
-        channel.messageBuilder(RecipeLocksMessage.class, 24, NetworkDirection.PLAY_TO_CLIENT).encoder(RecipeLocksMessage::write).decoder(RecipeLocksMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientRecipeLocks.receive(message.barred()); } }).add();
+        channel.messageBuilder(RecipeLocksMessage.class, 24, NetworkDirection.PLAY_TO_CLIENT).encoder(RecipeLocksMessage::write).decoder(RecipeLocksMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientRecipeLocks.receive(message.barred(), message.more()); } }).add();
         channel.messageBuilder(PouchRenameMessage.class, 25, NetworkDirection.PLAY_TO_SERVER).encoder(PouchRenameMessage::write).decoder(PouchRenameMessage::read).consumerMainThread((message, context) -> {
             ServerPlayer player = context.get().getSender();
             if (player != null) { PouchRenameMessage.apply(player, message.name()); }
@@ -131,6 +137,14 @@ public final class RDPLNetwork {
             if (player != null) { ClientMessages.receive(player, message.name(), message.json()); }
         }).add();
         channel.messageBuilder(StageTagsMessage.class, 30, NetworkDirection.PLAY_TO_CLIENT).encoder(StageTagsMessage::write).decoder(StageTagsMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientStages.receive(message.tags()); } }).add();
+        channel.messageBuilder(ReloadMessage.class, 32, NetworkDirection.PLAY_TO_CLIENT).encoder((message, buf) -> {}).decoder(buf -> new ReloadMessage()).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientReload.run(); } }).add();
+    }
+
+    public static void sendReload(MinecraftServer server) {
+        if (Config.content.vanillaClients()) { return; }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (server.isDedicatedServer() || !server.isSingleplayerOwner(player.getGameProfile())) { toPlayer(player, new ReloadMessage()); }
+        }
     }
 
     public static boolean sendSyncData(ServerPlayer player, SyncDataMessage message) { return !Config.content.vanillaClients() && toPlayer(player, message); }
@@ -196,13 +210,22 @@ public final class RDPLNetwork {
 
     public static void sendGates(ServerPlayer player, Set<String> open) { toPlayer(player, new GatesMessage(List.copyOf(open))); }
 
-    public static boolean sendUnlocks(ServerPlayer player, Set<String> open) { return toPlayer(player, new UnlocksMessage(List.copyOf(open))); }
+    public static boolean sendUnlocks(ServerPlayer player, Set<String> open) { return sendChunks(player, open, UnlocksMessage::new); }
 
-    public static boolean sendRecipeLocks(ServerPlayer player, Set<String> barred) { return toPlayer(player, new RecipeLocksMessage(List.copyOf(barred))); }
+    public static boolean sendRecipeLocks(ServerPlayer player, Set<String> barred) { return sendChunks(player, barred, RecipeLocksMessage::new); }
+
+    private static <M> boolean sendChunks(ServerPlayer player, Set<String> all, BiFunction<List<String>, Boolean, M> message) {
+        List<List<String>> parts = StringListCodec.chunks(all);
+        boolean sent = false;
+        for (int i = 0; i < parts.size(); i++) { sent = toPlayer(player, message.apply(parts.get(i), i < parts.size() - 1)); }
+        return sent;
+    }
 
     public static void sendShadowHand(ServerPlayer player, String texture, int ticks) { toPlayer(player, new ShadowHandMessage(texture, ticks)); }
 
-    public static void sendEaten(ServerPlayer player, Set<String> eaten) { toPlayer(player, new EatenMessage(List.copyOf(eaten))); }
+    public static void sendEaten(ServerPlayer player, DietSnapshot diet) { toPlayer(player, new EatenMessage(List.copyOf(diet.eaten()), diet.recent())); }
+
+    public static void sendStructureHere(ServerPlayer player, Collection<String> names) { toPlayer(player, new StructureHereMessage(List.copyOf(names))); }
 
     public static boolean sendWeight(ServerPlayer player, int total, int limit, int tier, boolean exempt) { return toPlayer(player, new WeightMessage(total, limit, tier, exempt)); }
 

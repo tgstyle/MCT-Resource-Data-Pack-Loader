@@ -31,8 +31,10 @@ public final class Detectors {
 
     public static BlockState initial(BlockDef def, BlockState base) { return def.detector() == null ? base : base.setValue(POWERED, false); }
 
-    public static void placed(BlockDef def, Level level, BlockPos pos, BlockState state) {
-        if (watching(def, level)) { repowered(level, pos, state); }
+    public static void placed(BlockDef def, Level level, BlockPos pos, BlockState state, BlockState oldState) {
+        if (oldState.is(state.getBlock()) || !watching(def, level)) { return; }
+        repowered(level, pos, state);
+        if (def.detectorOnPlace()) { ScriptWorldEvents.detectorChanged(level, pos, level.getBlockState(pos), def.detector()); }
     }
 
     public static void neighborChanged(BlockDef def, Level level, BlockPos pos, BlockState state) {

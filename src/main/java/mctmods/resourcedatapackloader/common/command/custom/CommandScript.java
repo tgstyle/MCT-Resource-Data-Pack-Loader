@@ -21,11 +21,16 @@ final class CommandScript {
 
     static void run(CommandSourceStack source, String name, ScriptRef script, List<CommandArg> args, Map<String, String> values) throws CommandSyntaxException {
         ScriptSender who = new ScriptSender(source);
-        Map<String, Object> bindings = new HashMap<>();
-        for (CommandArg arg : args) { bindings.put(arg.name, typed(arg, values.get(arg.name))); }
+        Map<String, Object> bindings = typed(args, values);
         bindings.put(ScriptEvents.RDPL, new RdplApi(source.getLevel(), who.player()));
         bindings.put(ScriptEvents.SENDER, who);
         if (ScriptEngine.failed(script, bindings)) { throw new SimpleCommandExceptionType(Component.literal(Lang.tr(source.getPlayer(), "rdpl.command.scriptfailed", name))).create(); }
+    }
+
+    static Map<String, Object> typed(List<CommandArg> args, Map<String, String> values) {
+        Map<String, Object> bindings = new HashMap<>();
+        for (CommandArg arg : args) { bindings.put(arg.name, typed(arg, values.get(arg.name))); }
+        return bindings;
     }
 
     @Nullable private static Object typed(CommandArg arg, String value) {

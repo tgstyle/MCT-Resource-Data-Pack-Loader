@@ -10,6 +10,8 @@
 
 登錄發生在載入器所提供的最低優先順序，所以如果真正的模組登錄了相同名稱，就以模組為準，你的檔案會被忽略。這裡的任何東西都無法取代模組。
 
+當兩個資源包定義相同的 id 時，載入順序中最後的資源包獲勝，日誌會說明它取代了哪一個。隊伍與計分目標的名稱是例外：保留第一個，日誌會將後面的那個回報為錯誤。
+
 **界線在哪裡。** 任何需要自己的方塊實體、畫面、物品欄或逐刻邏輯的東西，都需要真正的模組，唯一的例外是[容器](03-blocks-and-items-1.md#容器)類型，它自帶物品欄與畫面。除此之外的一切都可以做。
 
 ### 你的命名空間就是你的模組
@@ -19,7 +21,7 @@
 你選擇的命名空間，在一切實際用途上都相當於一個模組 id。它不會作為模組被載入，也永遠不會出現在模組清單中，但所有讀取模組 id 的地方都會讀取你的命名空間：
 
 - 登錄名稱形如 `mypack:ruby_ore`，與模組的完全一樣，並且會寫入每一個包含它們的存檔。
-- 設定中的礦石、生態域與配方白名單會與它比對，所以 `oreWhitelist = mypack` 會保留你的礦石，並擋下其他人的方塊。
+- 在[世界範本](06-the-world-1.md#世界範本)的 `settings` 中，礦石、生態域與配方白名單會與它比對，所以 `"oreWhitelist": ["mypack"]` 會保留你的礦石，並擋下其他人的方塊。
 - `/rdpl which`、`/rdplserver oregen` 與各類報告都依它分組。
 - JEI、標籤與其他模組的查詢，也以同樣方式看待它。
 
@@ -85,6 +87,8 @@
 頂層的 `stages` 物件不會被當成選項讀取。它決定 `hasStage`、`addStage`、`removeStage` 以及條件式階段所使用的階段是什麼。`gamestages` 為預設值，安裝 GameStages 時會讓它們成為 GameStages 的階段，因此 GameStages 自己的指令與其他模組的階段檢查也看得到。`tags`，或是沒有安裝 GameStages 的遊戲，則會讓它們成為玩家身上的標籤。第一個設定 `provider` 的資源包決定其值；之後若有資源包指定不同的值，會被記錄並忽略，未知的值同樣如此。根資源包不會讀取這個設定。
 
 啟動時，資源包的選項檔案會變成一份使用者自己擁有的真正設定檔，以資源包命名，即 `rdploader/config/PackA.json`，以資源包的預設值建立，並在資源包更新時合併，使新選項到來時不會動到使用者已經設定的內容。變更會在下次啟動遊戲時生效，但只有[條件式語言條目](04-crafting-loot-and-trade.md#條件式語言條目)讀取的選項會在按下「完成」時生效，玩家則在選取世界與建立世界畫面上的「資源包選項」按鈕中切換。選項只屬於有名稱的資源包，也就是 zip，因為產生的檔案以資源包命名；`rdploader/assets` 與 `rdploader/data` 下的散裝檔案沒有資源包名稱，也不帶選項，所以散裝內容若需要開關，就請把它壓成有名稱的資源包。
+
+如果其中一個檔案不是有效的 JSON，它會以資源包的預設值重寫，你原本的檔案則以 `<pack>.json.bak` 之名保留在旁邊，日誌也會說明此事。
 
 任何定義的 `requires` 清單都可以用 `config:` 項目指定一個選項：`"requires": ["config:enableTestingContent"]` 只會在該選項為 true 時註冊該內容，就如同缺少模組時會跳過一樣。只寫名稱時會檢查每個資源包的檔案，且所有定義了該名稱的資源包必須一致；`"config:PackA:enableTestingContent"` 則指定單一資源包。沒有任何資源包定義的選項視為 false，並只警告一次。
 
@@ -194,12 +198,12 @@ RDPL 適合取代一兩個配方，而你自己內容的配方則應加在隨附
 | `worldgen`、`worldtemplates`、`gamerules`、`structures`、`structuremaps`、`citymaps`、`villages`、`for_each`（僅含資源的生成器，以及寫入 `items`、`blocks` 或 `entities` 的生成器，還需要用戶端）、`pathintersects`、`caveregions`、`biomes`、`dimensions` | `blocks`、`items`、`fluids`、`materials`、`containers`                                                                           |
 | `recipes`、`recipe_removals`、`recipe_swaps`、`craft_rules`、`furnace`、`fuels`、`brewing`、`anvils`、`affixes`、`gems`、`enchanting`、`tags`、`disabled`                                                                                                  | `potions`、`potion_types`、`enchantments`、`sounds`、`tabs`、`exposures`、`tooltips`                                             |
 | `loot_tables`、`loot_injections`、`loot_removals`、`mob_drops`、`player_loot`、`soulbound`、`advancements`、`functions`、`veins`、`weights`、`spawn_swaps`                                                                                                 | `entities`、`villagers`、`portalframes`、`curioslots`                                                                            |
-| `gates`、`cards`、`trades`、`registry_remap`、`teams`、`scoring`、`ranks`、`raids`、`hardness`、`blastplaster`                                                                                                                                             | `models`、`blockstates`、`textures`、`lang`、`worldintro`、`overrides`、`entity_overrides`（用戶端資料夾：沒有用戶端時就不要放） |
+| `gates`、`cards`、`trades`、`registry_remap`、`teams`、`scoring`、`ranks`、`starting_items`、`raids`、`hardness`、`blastplaster`                                                                                                                           | `models`、`blockstates`、`textures`、`lang`、`worldintro`、`overrides`、`entity_overrides`（用戶端資料夾：沒有用戶端時就不要放） |
 | 整個控制層、設定與預先生成                                                                                                                                                                                                                                 |                                                                                                                                  |
 
 右側欄是硬性限制：原版用戶端沒有的方塊、物品、實體類型、音效與藥水效果，無法向它描述，而維度自己的傳送門是資源包的方塊之一；曝露設定只會與那些內容一起載入。左側欄之所以可行，是因為其中的一切要嘛完全在伺服端執行，要嘛以原版本來就會讀取的資料包項目傳到用戶端（生態域、洞穴區域、維度類型），要嘛透過原版本來就能溝通的封包傳達（由伺服器填入的合成結果格、一般的進度封包、閘門拒絕時的狀態訊息，以及由原版遊戲模式、標題與傳送封包構成的預先生成停留）。
 
-保留在伺服端，僅由模組自己的用戶端繪製：Boss 血條的 `background`、心形檔案中的 `heartColors`、鐵砧檔案中的 `tooExpensive`、附魔檔案中的 `enchantCosts` 與 `lapisCosts`、詞綴與寶石插槽的名稱，靈魂綁定的提示，維度中除世界載入時一次性設定之外的 `sky` 鍵、其 `ambience`，以及天氣的 `rain` 與 `wind`，還有環境所做的每一次 `sky` 與 `ambience` 變化，包括季節色調在內。`vanillaClients` 設為 `true` 時，資源包設定的每一項都會在日誌中列出，該檔案的其餘部分仍然有效。
+保留在伺服端，僅由模組自己的用戶端繪製：Boss 血條的 `background`、心形檔案中的 `heartColors`、鐵砧檔案中的 `tooExpensive`、附魔檔案中的 `enchantCosts` 與 `lapisCosts`、詞綴與寶石插槽的名稱，靈魂綁定的提示，配方鎖的 `tooltip`，合成規則的 `hideInViewer`、`hide` 與 `tooltip`，覆寫項的 `rarity`，維度中除世界載入時一次性設定之外的 `sky` 鍵、其 `ambience`，以及天氣的 `rain` 與 `wind`，還有環境所做的每一次 `sky` 與 `ambience` 變化，包括季節色調在內。`vanillaClients` 設為 `true` 時，資源包設定的每一項都會在日誌中列出，該檔案的其餘部分仍然有效。靈魂綁定提示不會記入日誌，因為每個靈魂綁定檔案都會有這條提示。
 
 設定步驟：
 
@@ -271,7 +275,7 @@ thatmod.jar
 
 *資源包如何運作*
 
-為 1.12.2 版本線製作的資源包可以直接載入。載入器會依其 `pack.mcmeta` 格式、`assets/` 下沒有 `data/` 與之並列的定義資料夾，或 `.lang` 檔案來辨識，並將它轉換到此版本。zip 只會在其自身內部轉換一次：此版本讀法不同的每個檔案，都會寫進 zip 的 `versions/1.20.1/` 資料夾（1.21.1：`versions/1.21.1/`），下列各項皆已處理完成，而根目錄的 1.12.2 檔案維持原樣，所以同一個 zip 仍可在 1.12.2 上載入，如[一個 zip 通用所有版本](01-getting-started.md#整理資源包)所述。轉換程式會在它寫出的資料夾中放一個 `port.stamp` 檔案，記錄 RDPL 的版本。已有此版本資料夾的 zip，會透過該資料夾讀取；當其 `port.stamp` 記載的是另一個 RDPL 版本時，轉換程式會重新寫出該資料夾，取代其中每個檔案並在日誌中逐一指出；沒有 `port.stamp` 的資料夾，例如資源包作者自己寫的，則永遠不會再被轉換。轉換程式取代掉的根目錄 1.12.2 檔案，例如 `assets/` 下的定義、`.lang` 檔案、1.12.2 的方塊狀態與模型，以及 `textures/blocks/` 與 `textures/items/` 下的材質，在此版本上不會被讀取；只有轉換程式原樣放行的根目錄檔案，例如音效，仍會被讀取。zip 會先寫成暫存檔，完整寫完後才取代原檔。`rdploader/assets` 下的散裝檔案不會被改寫；每次掃描資料夾時，都會透過同一個轉換程式讀取它們。
+為 1.12.2 版本線製作的資源包可以直接載入。載入器會依其 `pack.mcmeta` 格式、`assets/` 下沒有 `data/` 與之並列的定義資料夾，或 `.lang` 檔案來辨識，並將它轉換到此版本。zip 只會在其自身內部轉換一次：此版本讀法不同的每個檔案，都會寫進 zip 的 `versions/1.20.1/` 資料夾（1.21.1：`versions/1.21.1/`），下列各項皆已處理完成，而根目錄的 1.12.2 檔案維持原樣，所以同一個 zip 仍可在 1.12.2 上載入，如[一個 zip 通用所有版本](01-getting-started.md#整理資源包)所述。轉換程式會在它寫出的資料夾中放一個 `port.stamp` 檔案，記錄 RDPL 的版本。已有此版本資料夾的 zip，會透過該資料夾讀取；當其 `port.stamp` 記載的是另一個 RDPL 版本時，轉換程式會重新寫出該資料夾，取代其中每個檔案並在日誌中逐一指出；沒有 `port.stamp` 的資料夾，例如資源包作者自己寫的，則永遠不會再被轉換。轉換程式取代掉的根目錄 1.12.2 檔案，例如 `assets/` 下的定義、`.lang` 檔案、1.12.2 的方塊狀態與模型，以及 `textures/blocks/` 與 `textures/items/` 下的材質，在此版本上不會被讀取；只有轉換程式原樣放行的根目錄檔案，例如音效，仍會被讀取。zip 會先寫成暫存檔，完整寫完後才取代原檔。`rdploader/assets` 下的散裝檔案不會被改寫；每次掃描資料夾時，都會透過同一個轉換程式讀取它們。生成器為此類資源包建出的檔案，會和資源包自己的檔案一樣被轉換；在此版本沒有對應形式的檔案（例如礦物字典檔案），會被丟棄並發出警告。
 
 - 定義資料夾從 `assets/<namespace>/` 移到 `data/<namespace>/`，原版資料資料夾也隨之一起移動：配方、戰利品表、戰利品注入、進度、函數與結構。
 - `textures/blocks/` 與 `textures/items/` 會以 `textures/block/` 與 `textures/item/` 提供，無論是在模型、像素圖還是檔案本身之中。位於 `models/item/<file>/<variant>.json` 的物品模型，則以 `models/item/<variant>.json` 提供。
@@ -288,6 +292,7 @@ thatmod.jar
 - 世界範本若關閉了 1.12.2 在某個維度中有的每種結構，也會一併關閉只有此版本才有的結構：主世界的 `ancient_cities`、`buried_treasures`、`ocean_ruins`、`pillager_outposts`、`ruined_portals`、`shipwrecks` 與 `trail_ruins`，以及地獄的 `nether_fossils`。只要有一個 1.12.2 名稱保持開啟，其餘就不動。產生器控制鍵 `blockWorldGenerators` 及其同類，會在轉換後的範本中被省略並在日誌留下一行，因為這裡沒有東西讀取它們。平坦範本 `generatorOptions` 圖層中的方塊名稱會以同樣方式修正，因此 `minecraft:grass` 變成 `minecraft:grass_block`。
 - 函數會逐行改寫成此版本的指令語法。帶資料值的 id 會通過同樣的資料修正器，所以 `give @p minecraft:wool 1 14` 變成 `give @p minecraft:red_wool 1`，`give @p mypack:materials 1 5` 則給予 `meta` 為 5 的那個變體，物品、實體與方塊 nbt 的修正方式與世界相同（1.21.1：物品的 nbt 變成它的元件）。`testforblock`、`testfor` 與 `scoreboard players test` 變成 `execute if`，`execute <entity> <x> <y> <z> [detect ...]` 變成 `execute as ... at @s [positioned ...] [if block ...] run`，`effect` 採用 `give` 與 `clear`，`blockdata`、`entitydata` 與 `replaceitem` 變成 `data merge` 與 `item replace`，`scoreboard teams` 與 `scoreboard players tag` 變成 `team` 與 `tag`。選擇器以 `scores` 取代 `score_X_min` 與 `score_X`，以 `distance` 取代 `r` 與 `rm`，以 `level` 取代 `l` 與 `lm`，以 `gamemode` 取代 `m`，以 `limit` 與 `sort` 取代 `c`，以 `x_rotation` 與 `y_rotation` 取代 `rx` 與 `ry`。附魔與效果編號、粒子與音效名稱、遊戲模式與難度編號、以秒為單位的 `weather` 持續時間，以及對另一個實體的相對 `tp`，也都會一併轉換。轉換程式無法處理的行會被改成註解（行首加 `# `），日誌會指出檔案、行號與原因；函數仍會載入，只是少了該行，直到以手動方式還原。`block_drops` 照原樣轉換，其 `meta` 併入方塊名稱或其 `properties`。
 - 1.12.2 的平坦世界地板位於 y 0，而此版本從底部 y -64 開始鋪設平坦世界，所以轉換程式會把高度一併下移。世界範本的 `worldType` 為 `flat` 或 `superflat` 時，其 `worldSpawn` 與 `resetSendsTo` 會下移 64（若範本指定了 `worldMinHeight`，則下移到該值），而當資源包附帶的每個世界範本都是平坦時，隊伍的 `spawn`、`standIn` 的 `at` 與 `spawnBox` 高度，以及計分檔案的 `opens.lobby` 也一樣下移。使用 `flat` 地形的資源包維度會下移它的 `groundLevel`，任何指定該維度的位置也同樣處理（若有 `minHeight`，則以其為準）。函數不會說明自己在哪裡執行，所以當資源包的主世界是平坦時，函數中的每個絕對 y 都會下移 64，包括選擇器的 `y`，日誌會說明一次；`~` 與 `^` 高度則不動。採用一般地形的世界保留所有座標，因為它的地表仍在海平面。
+- 衍生物品在此版本中以 Mojang 名稱來命名欄位與方法，因此 `toolMaterial` 變為 `tier`，`efficiency` 變為 `speed`，`hasEffect` 變為 `isFoil`，`getItemStackDisplayName` 變為 `getName`。參見 [衍生物品](03-blocks-and-items-1.md#衍生物品)。
 - `soulbound` 檔案：此版本上 `items` 只接受裸 ID，因為 `:meta` 和 `:*` 的寫法只存在於 1.12.2。`nbt` 鍵讀取堆疊自身的根標籤，在 1.21 及以上版本中即其自訂資料。
 
 日誌會為每個轉換的資源包寫一行摘要，並為它搬動、省略或無法轉換的每個檔案各寫一行，而此版本不再讀取的每個鍵，仍會由遇到它的剖析器指出。轉換是盡力而為，並不是完成品：請閱讀那些行，並手動完成它們所指出的部分，先從任何被改成註解的指令行與任何找不到名稱的材質開始。這些修正請做在資源包根目錄或另一個 zip 中，不要做在轉換程式寫出的 `versions/` 資料夾裡：另一個版本的 RDPL 會重新寫出該資料夾。

@@ -6,10 +6,15 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import mctmods.resourcedatapackloader.common.carry.ContentCarry;
+import mctmods.resourcedatapackloader.common.entities.made.PackArrow;
+import mctmods.resourcedatapackloader.common.entities.made.PackBehavior;
+import mctmods.resourcedatapackloader.common.entities.made.PackThing;
+import mctmods.resourcedatapackloader.common.entities.made.PackThrown;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.EventFilter;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
 import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
 import mctmods.resourcedatapackloader.common.util.ItemUseOnce;
+import mctmods.resourcedatapackloader.common.weights.WeightEnforce;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -21,6 +26,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -37,12 +43,16 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.TradeWithVillagerEvent;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraftforge.items.wrapper.PlayerMainInvWrapper;
 
 public final class ScriptEventHandlers {
     private static final String BLOCK_PLACE = "block_place";
@@ -118,9 +128,11 @@ public final class ScriptEventHandlers {
 
     @SubscribeEvent(priority = EventPriority.LOWEST) public static void onSpawn(EntityJoinLevelEvent event) {
         Entity entity = event.getEntity();
-        if (!(entity instanceof Mob) || !ScriptEvents.has(ENTITY_SPAWN) || !(event.getLevel() instanceof ServerLevel level) || event.loadedFromDisk() || entity.getPersistentData().getBoolean(SPAWNED)) { return; }
+        boolean packed = entity instanceof PackThing || entity instanceof PackThrown || entity instanceof PackArrow;
+        if (!(entity instanceof Mob) && !packed || !ScriptEvents.has(ENTITY_SPAWN) || !(event.getLevel() instanceof ServerLevel level) || event.loadedFromDisk() || entity.getPersistentData().getBoolean(SPAWNED)) { return; }
         entity.getPersistentData().putBoolean(SPAWNED, true);
-        if (fireWith(ENTITY_SPAWN, level, entity.blockPosition(), null, entity, ItemStack.EMPTY, null, ScriptEvents.ENTITY, entity)) { event.setCanceled(true); }
+        String kinds = packed ? PackBehavior.type(entity).kind : EventFilter.LIVING_KIND;
+        if (fireWith(ENTITY_SPAWN, level, entity.blockPosition(), null, entity, ItemStack.EMPTY, null, ScriptEvents.ENTITY, entity, EventFilter.KINDS, kinds)) { event.setCanceled(true); }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -164,7 +176,7 @@ public final class ScriptEventHandlers {
         String kind = victim instanceof Player ? ScriptEventDef.PLAYER_DEATH : ScriptEventDef.ENTITY_DEATH;
         if (!ScriptEvents.has(kind)) { return; }
         Entity attacker = event.getSource().getEntity();
-        fireWith(kind, level, victim.blockPosition(), null, victim, held(attacker), attacker instanceof Player player ? player : null, ScriptEvents.ENTITY, victim, ScriptEvents.ATTACKER, attacker, ScriptEvents.DAMAGE_TYPE, event.getSource().getMsgId());
+        if (fireWith(kind, level, victim.blockPosition(), null, victim, held(attacker), attacker instanceof Player player ? player : null, ScriptEvents.ENTITY, victim, ScriptEvents.ATTACKER, attacker, ScriptEvents.DAMAGE_TYPE, event.getSource().getMsgId())) { event.setCanceled(true); }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) { playerEvent(ScriptEventDef.PLAYER_LOGOUT, event.getEntity()); }
@@ -193,7 +205,12 @@ public final class ScriptEventHandlers {
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onConsume(LivingEntityUseItemEvent.Finish event) {
-        if (event.getEntity() instanceof Player player && ScriptEvents.has(ScriptEventDef.ITEM_CONSUME) && player.level() instanceof ServerLevel level) { fireWith(ScriptEventDef.ITEM_CONSUME, level, player.blockPosition(), null, player, event.getItem(), player); }
+        if (event.getEntity() instanceof Player player && ScriptEvents.has(ScriptEventDef.ITEM_CONSUME) && player.level() instanceof ServerLevel level) { fireWith(ScriptEventDef.ITEM_CONSUME, level, player.blockPosition(), null, player, event.getItem(), player, ScriptEvents.PHASE, "finish"); }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW) public static void onConsumeStart(LivingEntityUseItemEvent.Start event) {
+        if (!(event.getEntity() instanceof Player player) || !ScriptEvents.has(ScriptEventDef.ITEM_CONSUME) || !(player.level() instanceof ServerLevel level)) { return; }
+        if (fireWith(ScriptEventDef.ITEM_CONSUME, level, player.blockPosition(), null, player, event.getItem(), player, ScriptEvents.PHASE, ScriptEvents.START)) { event.setCanceled(true); }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onCraft(PlayerEvent.ItemCraftedEvent event) { crafted(event.getEntity(), event.getCrafting(), "craft"); }
@@ -211,16 +228,31 @@ public final class ScriptEventHandlers {
         fireWith(ScriptEventDef.ITEM_CRAFT, level, player.blockPosition(), null, player, stack, player, "source", source);
     }
 
+    @SubscribeEvent(priority = EventPriority.LOW) public static void onPickupBefore(EntityItemPickupEvent event) {
+        Player player = event.getEntity();
+        ItemEntity ground = event.getItem();
+        if (!ScriptEvents.has(ScriptEventDef.ITEM_PICKUP) || !(player.level() instanceof ServerLevel level)) { return; }
+        if (event.getResult() != Event.Result.ALLOW && (ground.hasPickUpDelay() || ground.target != null && !ground.target.equals(player.getUUID()))) { return; }
+        ItemStack stack = ground.getItem();
+        if (ItemHandlerHelper.insertItem(new PlayerMainInvWrapper(player.getInventory()), stack, true).getCount() >= stack.getCount()) { return; }
+        if (fireWith(ScriptEventDef.ITEM_PICKUP, level, player.blockPosition(), null, player, stack, player, ScriptEvents.PHASE, ScriptEvents.BEFORE)) { event.setCanceled(true); }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOW) public static void onPickup(PlayerEvent.ItemPickupEvent event) {
         Player player = event.getEntity();
         if (!ScriptEvents.has(ScriptEventDef.ITEM_PICKUP) || !(player.level() instanceof ServerLevel level)) { return; }
-        fireWith(ScriptEventDef.ITEM_PICKUP, level, player.blockPosition(), null, player, event.getStack(), player);
+        fireWith(ScriptEventDef.ITEM_PICKUP, level, player.blockPosition(), null, player, event.getStack(), player, ScriptEvents.PHASE, "after");
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onToss(ItemTossEvent event) {
         Player player = event.getPlayer();
         if (!ScriptEvents.has(ScriptEventDef.ITEM_TOSS) || !(player.level() instanceof ServerLevel level)) { return; }
-        fireWith(ScriptEventDef.ITEM_TOSS, level, player.blockPosition(), null, player, event.getEntity().getItem(), player);
+        if (fireWith(ScriptEventDef.ITEM_TOSS, level, player.blockPosition(), null, player, event.getEntity().getItem(), player)) { WeightEnforce.refuseToss(event); }
+    }
+
+    public static void craftDenied(Player player, String rule, ItemStack output) {
+        if (!ScriptEvents.has(ScriptEventDef.CRAFT_DENIED) || !(player.level() instanceof ServerLevel level)) { return; }
+        fireWith(ScriptEventDef.CRAFT_DENIED, level, player.blockPosition(), null, player, output, player, "rule", rule, "output", output);
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onTravel(EntityTravelToDimensionEvent event) {
@@ -229,10 +261,10 @@ public final class ScriptEventHandlers {
         if (fireWith(ENTITY_TRAVEL, level, entity.blockPosition(), null, entity, held(entity), entity instanceof Player player ? player : null, ScriptEvents.ENTITY, entity, ScriptEvents.FROM, level.dimension().location().toString(), ScriptEvents.TO, event.getDimension().location().toString())) { event.setCanceled(true); }
     }
 
-    public static void despawn(Mob entity) {
+    public static boolean despawnVetoed(Entity entity) {
         Level world = entity.level();
-        if (entity.isRemoved() || world.isClientSide || !ScriptEvents.has(ENTITY_DESPAWN) || !(world instanceof ServerLevel level)) { return; }
-        fireWith(ENTITY_DESPAWN, level, entity.blockPosition(), null, entity, ItemStack.EMPTY, null, ScriptEvents.ENTITY, entity);
+        if (entity.isRemoved() || world.isClientSide || !ScriptEvents.has(ENTITY_DESPAWN) || !(world instanceof ServerLevel level)) { return false; }
+        return fireWith(ENTITY_DESPAWN, level, entity.blockPosition(), null, entity, ItemStack.EMPTY, null, ScriptEvents.ENTITY, entity);
     }
 
     private static void playerEvent(String kind, Player player) {
@@ -249,9 +281,9 @@ public final class ScriptEventHandlers {
         if (ScriptEvents.has(kind)) { fireWith(kind, server.overworld(), BlockPos.ZERO, null, null, ItemStack.EMPTY, null, extra); }
     }
 
-    private static void atPlace(String kind, Level world, BlockPos pos, @Nullable Player player, Object... extra) {
-        if (!ScriptEvents.has(kind) || !(world instanceof ServerLevel level)) { return; }
-        fireWith(kind, level, pos, level.getBlockState(pos), player, held(player), player, extra);
+    private static boolean atPlace(String kind, Level world, BlockPos pos, @Nullable Player player, Object... extra) {
+        if (!ScriptEvents.has(kind) || !(world instanceof ServerLevel level)) { return false; }
+        return fireWith(kind, level, pos, level.getBlockState(pos), player, held(player), player, extra);
     }
 
     public static void harvested(Level world, BlockPos pos, BlockState state, @Nullable Player player, int fortune, boolean replant) {
@@ -301,7 +333,7 @@ public final class ScriptEventHandlers {
         return fireWith(ScriptEventDef.PORTWAY_TRAVEL, level, player.blockPosition(), null, player, held(player), player, ScriptEvents.FROM, from, ScriptEvents.TO, portway, EventFilter.PORTWAY, portway, NETWORK, network);
     }
 
-    public static void containerOpen(Player player, BlockPos pos, String container) { atPlace(ScriptEventDef.CONTAINER_OPEN, player.level(), pos, player, ScriptEvents.POS, pos, EventFilter.CONTAINER, container); }
+    public static boolean containerOpen(Player player, BlockPos pos, String container) { return atPlace(ScriptEventDef.CONTAINER_OPEN, player.level(), pos, player, ScriptEvents.POS, pos, EventFilter.CONTAINER, container); }
 
     public static void cardShow(Player player, String card) { atPlayer(ScriptEventDef.CARD_SHOW, player, "card", card); }
 

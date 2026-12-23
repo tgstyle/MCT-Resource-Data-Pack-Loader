@@ -406,7 +406,7 @@ Il nome del file lo scegli tu, viene letta solo la cartella, una zona per file, 
 }
 ```
 
-`enter` e `leave` accettano la forma a oggetto, con `runs` e i membri di script accanto, e viene eseguita prima la funzione, poi lo script. `when` accetta un membro `script` accanto alle sue chiavi JSON: la zona si applica finché lo script restituisce true. Uno script che fallisce non cambia nulla. I membri di script sono descritti in [Script in qualsiasi definizione](09-control-1.md#script-in-qualsiasi-definizione).
+`enter` e `leave` accettano la forma a oggetto, con `runs` e i membri di script accanto, e viene eseguita prima la funzione, poi lo script. `when` accetta un membro `script` accanto alle sue chiavi JSON: la zona si applica finché lo script restituisce `true`. Uno script `when` che fallisce vale come `false`, quindi la zona non si applica, e il log lo indica. I membri di script sono descritti in [Script in qualsiasi definizione](09-control-1.md#script-in-qualsiasi-definizione).
 
 ```json
 {
@@ -1022,7 +1022,7 @@ Il terzo saluta un giocatore al primo accesso con una carta centrale senza panne
 | `worn`               | `when.worn`                 | Non un momento ma un contatore: finché un giocatore indossa l'oggetto di `when.worn`, la carta gli viene mostrata di nuovo ogni `every` tick. Vedi sotto. Una regola senza `when.worn` viene saltata e il log lo dice                                                                              |
 | `environment_change` | nulla, oppure `environment` | Un ambiente si attiva in una dimensione, con un comando o una stagione, oppure torna `default`: una volta per ogni giocatore lì, o una volta per l'`audience`. Con `environment`, solo quell'ambiente. Caricare un mondo salvato non la attiva mai                                                 |
 
-I livelli dei pericoli vengono letti a ogni scansione, quindi una carta si attiva entro lo `scanInterval` del pericolo dalla variazione.
+I livelli dei pericoli vengono letti a ogni scansione, quindi una carta `exposure_level` si attiva entro lo `scanInterval` del pericolo dalla variazione.
 
 Bioma, struttura, altezza, tempo di gioco e punteggio vengono controllati una volta al secondo per ogni giocatore e scattano al passaggio da fuori a dentro, mai al primo controllo dopo un accesso. Una regola `time_of_day` o `day` il cui pubblico non è `player` scatta una volta per la dimensione invece che una volta per ogni giocatore al suo interno.
 
@@ -1559,7 +1559,7 @@ Le chiavi di `result` `wins`, `loses` e `draws` accettano la forma a oggetto, co
 | `sides`              | elenco       | `White`, `Black` | Due oggetti con `name` e `color`, un colore della chat. Il primo lato muove per primo e si dispone dalle lettere maiuscole                                                                                                                         |
 | `pieces`             | oggetto JSON | nessuno          | Nome del pezzo associato a un oggetto con le chiavi del pezzo qui sotto                                                                                                                                                                            |
 | `setup`              | elenco       | nessuno          | Un testo per traversa, a partire dalla traversa 1. La lettera di un pezzo lo piazza, maiuscola per il primo lato e minuscola per il secondo, e `.` lascia la casella vuota                                                                         |
-| `rules`              | oggetto JSON | nessuno          | `mustCapture`, `chainCaptures`, `quietDraw` e `repeatDraw`, qui sotto                                                                                                                                                                              |
+| `rules`              | oggetto JSON | nessuno          | `mustCapture`, `chainCaptures`, `quietDraw`, `repeatDraw` e `respectsClaims`, qui sotto                                                                                                                                                            |
 | `clock`              | oggetto JSON | nessuno          | `minutes` per ogni lato e `addSeconds` aggiunti dopo ogni mossa. Un lato che esaurisce il tempo perde                                                                                                                                              |
 | `ai`                 | numero       | `2`              | Il livello del computer, da 1 a 4, per un lato che nessuno controlla                                                                                                                                                                               |
 | `result`             | oggetto JSON | nessuno          | L'`objective` pagato quando la partita finisce, con i punti `win`, `draw` e `loss`, 1, 0 e 0 se omessi                                                                                                                                             |

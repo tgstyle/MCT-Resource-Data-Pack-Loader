@@ -1,19 +1,23 @@
 package mctmods.resourcedatapackloader.common.util;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.generators.GeneratorStore;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.PackMarks;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -24,6 +28,7 @@ import net.minecraftforge.event.TickEvent;
 
 public final class PackErrors {
     private static final String KEY = "rdpl.pack.errors";
+    private static final String WARNING_KEY = "rdpl.pack.warnings";
     private static final int OP_LEVEL = 2;
     private static final int PERIOD = 40;
     private static final Set<String> LOGGED = new HashSet<>();
@@ -33,31 +38,40 @@ public final class PackErrors {
     private PackErrors() {}
 
     public static void install() {
-        ContentLog.LOGGER.onError(PackErrors::scan);
+        ContentLog.LOGGER.onError(args -> scan(args, PackMarks::mark));
+        ContentLog.LOGGER.onWarn(args -> { if (Config.packs.tellOpsWarnings()) { scan(args, PackMarks::markWarned); } });
         MinecraftForge.EVENT_BUS.addListener(PackErrors::onTick);
     }
 
-    public static void markNamespace(String namespace) {
-        for (RDPLPack pack : PackManager.get().getPacks()) {
-            for (PackType type : PackType.values()) {
-                if (pack.getNamespaces(type).contains(namespace)) { PackMarks.mark(pack.getName()); }
-            }
-        }
-    }
+    public static void markNamespace(String namespace) { eachInNamespace(namespace, PackMarks::mark); }
 
     public static void markScript(String sourceName) {
         int colon = sourceName.indexOf(':');
         if (colon > 0) { markNamespace(sourceName.substring(0, colon)); }
     }
 
-    private static void scan(Object[] args) {
+    private static void eachInNamespace(String namespace, Consumer<String> sink) {
+        for (RDPLPack pack : PackManager.get().getPacks()) {
+            if (GeneratorStore.PACK_NAME.equals(pack.getName())) { continue; }
+            for (PackType type : PackType.values()) {
+                if (pack.getNamespaces(type).contains(namespace)) { sink.accept(pack.getName()); }
+            }
+        }
+    }
+
+    private static void scan(Object[] args, Consumer<String> sink) {
         String current = PackMarks.current();
         if (current != null) {
-            PackMarks.mark(current);
+            sink.accept(current);
             return;
         }
         for (Object arg : args) {
-            if (arg instanceof ResourceLocation id) { markNamespace(id.getNamespace()); }
+            if (arg instanceof ResourceLocation id) { eachInNamespace(id.getNamespace(), sink); }
+            else if (arg instanceof String named) {
+                for (RDPLPack pack : PackManager.get().getPacks()) {
+                    if (pack.getName().equals(named)) { sink.accept(named); }
+                }
+            }
         }
     }
 
@@ -75,14 +89,22 @@ public final class PackErrors {
             TOLD.clear();
         }
         List<String> marked = PackMarks.marked();
+        List<String> warned = new ArrayList<>(PackMarks.warned());
+        warned.removeAll(marked);
         for (String pack : marked) {
             if (LOGGED.add(pack)) { ResourceDataPackLoader.LOGGER.warn(Lang.tr(KEY, pack)); }
+        }
+        for (String pack : warned) {
+            if (LOGGED.add(WARNING_KEY + pack)) { ResourceDataPackLoader.LOGGER.warn(Lang.tr(WARNING_KEY, pack)); }
         }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (!player.hasPermissions(OP_LEVEL)) { continue; }
             Set<String> told = TOLD.computeIfAbsent(player.getUUID(), id -> new HashSet<>());
             for (String pack : marked) {
                 if (told.add(pack)) { Says.line(player, ChatFormatting.RED, Lang.tr(player, KEY, pack)); }
+            }
+            for (String pack : warned) {
+                if (told.add(WARNING_KEY + pack)) { Says.line(player, ChatFormatting.YELLOW, Lang.tr(player, WARNING_KEY, pack)); }
             }
         }
     }

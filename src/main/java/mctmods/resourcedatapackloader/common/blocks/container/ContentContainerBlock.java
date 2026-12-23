@@ -58,7 +58,7 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.network.NetworkHooks;
 import net.minecraftforge.registries.ForgeRegistries;
 
-@SuppressWarnings("deprecation") public final class ContentContainerBlock extends BaseEntityBlock implements IContentContainer {
+@SuppressWarnings("deprecation") public class ContentContainerBlock extends BaseEntityBlock implements IContentContainer {
     private final ContainerDef container;
     private final BlockDef def;
     @Nullable private final VoxelShape shape;
@@ -83,7 +83,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
     @Override public void onPlace(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState oldState, boolean moving) {
         super.onPlace(state, level, pos, oldState, moving);
-        Detectors.placed(def, level, pos, state);
+        Detectors.placed(def, level, pos, state, oldState);
     }
 
     @Override public void neighborChanged(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Block block, @Nonnull BlockPos from, boolean moving) {
@@ -113,7 +113,7 @@ import net.minecraftforge.registries.ForgeRegistries;
         if (level.isClientSide()) { return InteractionResult.SUCCESS; }
         if (!(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) || !(player instanceof ServerPlayer server)) { return InteractionResult.PASS; }
         if (!held.opens(server, ContainerLinks.wears(this))) { return InteractionResult.CONSUME; }
-        ScriptEventHandlers.containerOpen(server, pos, String.valueOf(ForgeRegistries.BLOCKS.getKey(this)));
+        if (ScriptEventHandlers.containerOpen(server, pos, String.valueOf(ForgeRegistries.BLOCKS.getKey(this)))) { return InteractionResult.CONSUME; }
         NetworkHooks.openScreen(server, held, extra -> ContentContainerMenu.write(extra, held.shape()));
         return InteractionResult.CONSUME;
     }

@@ -51,6 +51,7 @@ Esta guía es para las versiones 1.20.1 y 1.21.1. Leen los mismos packs; los poc
 - [Contenedores](03-blocks-and-items-1.md#contenedores)
 - [Tipos de ranura de Curios](03-blocks-and-items-1.md#tipos-de-ranura-de-curios)
 - [Campanas](03-blocks-and-items-1.md#campanas)
+- [Pasajes](03-blocks-and-items-1.md#pasajes)
 - [Modelos, blockstates y texturas](03-blocks-and-items-1.md#modelos-blockstates-y-texturas)
 - [Hacer que vanilla trate bien tu bloque](03-blocks-and-items-1.md#hacer-que-vanilla-trate-bien-tu-bloque)
 - [Ítems](03-blocks-and-items-1.md#ítems)
@@ -60,6 +61,8 @@ Esta guía es para las versiones 1.20.1 y 1.21.1. Leen los mismos packs; los poc
 - [Materiales, pestañas, sonidos, etiquetas](03-blocks-and-items-2.md#materiales-pestañas-sonidos-etiquetas)
 - [Sobrescritura de propiedades](03-blocks-and-items-2.md#sobrescritura-de-propiedades)
 - [Grupos de dureza](03-blocks-and-items-2.md#grupos-de-dureza)
+- [Compostables](03-blocks-and-items-2.md#compostables)
+- [Semillas de hierba](03-blocks-and-items-2.md#semillas-de-hierba)
 
 **Fabricación, botín y comercio**
 - [Bloques e ítems desactivados](04-crafting-loot-and-trade.md#bloques-e-ítems-desactivados)
@@ -84,18 +87,30 @@ Esta guía es para las versiones 1.20.1 y 1.21.1. Leen los mismos packs; los poc
 - [Minería de vetas](04-crafting-loot-and-trade.md#minería-de-vetas)
 - [Columnas que caen](04-crafting-loot-and-trade.md#columnas-que-caen)
 - [Caída de hojas](04-crafting-loot-and-trade.md#caída-de-hojas)
+- [Reglas de crecimiento de árboles](04-crafting-loot-and-trade.md#reglas-de-crecimiento-de-árboles)
 - [Propagación de flores](04-crafting-loot-and-trade.md#propagación-de-flores)
 - [Transporte](04-crafting-loot-and-trade.md#transporte)
 - [Puertas emparejadas](04-crafting-loot-and-trade.md#puertas-emparejadas)
+- [Conversiones de pistón](04-crafting-loot-and-trade.md#conversiones-de-pistón)
+- [Conversiones de ítems en el mundo](04-crafting-loot-and-trade.md#conversiones-de-ítems-en-el-mundo)
+- [Comportamientos del dispensador](04-crafting-loot-and-trade.md#comportamientos-del-dispensador)
+- [Conversiones por explosión](04-crafting-loot-and-trade.md#conversiones-por-explosión)
+- [Inyecciones de botín](04-crafting-loot-and-trade.md#inyecciones-de-botín)
 - [Quitar botín](04-crafting-loot-and-trade.md#quitar-botín)
+- [Funciones y condiciones de botín que añade RDPL](04-crafting-loot-and-trade.md#funciones-y-condiciones-de-botín-que-añade-rdpl)
+- [Alimentos de cría](04-crafting-loot-and-trade.md#alimentos-de-cría)
+- [Botín de mobs](04-crafting-loot-and-trade.md#botín-de-mobs)
 - [Botín de jugadores](04-crafting-loot-and-trade.md#botín-de-jugadores)
 - [Objetos ligados al alma](04-crafting-loot-and-trade.md#objetos-ligados-al-alma)
 - [Variedad de comida](04-crafting-loot-and-trade.md#variedad-de-comida)
 - [Aldeanos y comercio](04-crafting-loot-and-trade.md#aldeanos-y-comercio)
+- [Comerciante errante](04-crafting-loot-and-trade.md#comerciante-errante)
 
 **Criaturas y peligros**
 - [Variantes de entidades](05-creatures-and-hazards.md#variantes-de-entidades)
   - [Cohetes de Ad Astra](05-creatures-and-hazards.md#cohetes-de-ad-astra)
+- [Cambiar un mob existente](05-creatures-and-hazards.md#cambiar-un-mob-existente)
+- [Tipos de entidades](05-creatures-and-hazards.md#tipos-de-entidades)
 - [Rangos de mobs](05-creatures-and-hazards.md#rangos-de-mobs)
 - [Recompensas de salud máxima](05-creatures-and-hazards.md#recompensas-de-salud-máxima)
 - [Órdenes de trabajo](05-creatures-and-hazards.md#órdenes-de-trabajo)
@@ -112,6 +127,7 @@ Esta guía es para las versiones 1.20.1 y 1.21.1. Leen los mismos packs; los poc
   - [Estaciones espaciales de Ad Astra](06-the-world-1.md#estaciones-espaciales-de-ad-astra)
 - [Portales y puertas](06-the-world-1.md#portales-y-puertas)
 - [El mundo profundo](06-the-world-1.md#el-mundo-profundo)
+- [Tierra del cielo](06-the-world-1.md#tierra-del-cielo)
 - [Regiones de cuevas](06-the-world-2.md#regiones-de-cuevas)
 
 **Generación del mundo**
@@ -135,6 +151,7 @@ Esta guía es para las versiones 1.20.1 y 1.21.1. Leen los mismos packs; los poc
 - [Tarjetas](08-game-modes.md#tarjetas)
 - [Diálogos](08-game-modes.md#diálogos)
 - [Dados y mazos](08-game-modes.md#dados-y-mazos)
+- [Juegos de tablero](08-game-modes.md#juegos-de-tablero)
 
 **Control**
 - [Scripting](09-control-1.md#scripting)
@@ -143,11 +160,13 @@ Esta guía es para las versiones 1.20.1 y 1.21.1. Leen los mismos packs; los poc
 
 **Otros mods**
 - [Integración con Blast Plaster](10-other-mods.md#integración-con-blast-plaster)
+- [Archivos de visor de recetas](10-other-mods.md#archivos-de-visor-de-recetas)
 
 **Referencia**
 - [Listas de valores](11-reference.md#listas-de-valores)
+- [Claves de tecla, HUD y eventos de cliente](11-reference.md#claves-de-tecla-hud-y-eventos-de-cliente)
 - [Lista de carpetas](11-reference.md#lista-de-carpetas)
-- [Comandos](09-control-2.md#comandos)
+- [Comandos](11-reference.md#comandos)
 - [Conviene saber](11-reference.md#conviene-saber)
 - [Cuando algo no funciona](11-reference.md#cuando-algo-no-funciona)
 - [Extra: ajustes de vanilla](11-reference.md#extra-ajustes-de-vanilla)

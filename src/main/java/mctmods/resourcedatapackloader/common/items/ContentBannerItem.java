@@ -9,7 +9,7 @@ import net.minecraft.world.item.StandingAndWallBlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
-public final class ContentBannerItem extends StandingAndWallBlockItem {
+public class ContentBannerItem extends StandingAndWallBlockItem {
     public ContentBannerItem(Block standing, Block wall, Properties properties) { super(standing, wall, properties, Direction.DOWN); }
 
     @Override public void initializeClient(@Nonnull Consumer<IClientItemExtensions> consumer) { consumer.accept(new ContentBannerItemClient()); }

@@ -13,7 +13,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ContentStairsBlock extends StairBlock {
+public class ContentStairsBlock extends StairBlock {
     private final BlockDef def;
 
     public ContentStairsBlock(BlockDef def, Supplier<BlockState> base, Properties properties) {

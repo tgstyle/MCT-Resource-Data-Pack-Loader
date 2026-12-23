@@ -13,6 +13,7 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,6 +25,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.util.GsonHelper;
+import net.minecraftforge.fml.ModList;
 
 public final class PackOptions {
     private static final String NOTE = "_note";
@@ -168,7 +170,10 @@ public final class PackOptions {
             ContentLog.LOGGER.warn("Pack '{}' sets stages provider '{}' in {}/{}, which is not gamestages or tags, so it is ignored", pack.getName(), named, PackManager.CONFIG, fileName);
             return;
         }
-        if (stagesProvider == null) { stagesProvider = named; }
+        if (stagesProvider == null) {
+            stagesProvider = named;
+            if ("gamestages".equals(named) && !ModList.get().isLoaded("gamestages")) { ContentLog.LOGGER.warn("Pack '{}' sets stages provider 'gamestages' in {}/{}, but GameStages is not installed, so stages fall back to player tags", pack.getName(), PackManager.CONFIG, fileName); }
+        }
         else if (!stagesProvider.equals(named)) { ContentLog.LOGGER.warn("Pack '{}' sets stages provider '{}' in {}/{}, but an earlier pack set '{}', which stays", pack.getName(), named, PackManager.CONFIG, fileName, stagesProvider); }
     }
 
@@ -180,7 +185,11 @@ public final class PackOptions {
         JsonObject kept = new JsonObject();
         if (Files.isRegularFile(held)) {
             try { kept = JsonParser.parseString(Files.readString(held)).getAsJsonObject(); }
-            catch (RuntimeException ex) { ContentLog.LOGGER.error("{} is not valid JSON, so it is rewritten with the pack's defaults", held, ex); }
+            catch (IOException | RuntimeException ex) {
+                Path backup = held.resolveSibling(held.getFileName() + ".bak");
+                Files.copy(held, backup, StandardCopyOption.REPLACE_EXISTING);
+                ContentLog.LOGGER.error("{} is not valid JSON, so it is rewritten with the pack's defaults, the old file is kept as {}", held, backup.getFileName(), ex);
+            }
         }
         JsonObject merged = new JsonObject();
         merged.addProperty(NOTE, note(fileKey));

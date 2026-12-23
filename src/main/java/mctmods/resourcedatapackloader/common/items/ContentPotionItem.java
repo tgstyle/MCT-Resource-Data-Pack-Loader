@@ -19,7 +19,7 @@ import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.registries.ForgeRegistries;
 
-public final class ContentPotionItem extends PotionItem {
+public class ContentPotionItem extends PotionItem {
     private final ItemDef def;
     private final ResourceLocation id;
     @Nullable private List<ItemStack> stacks;

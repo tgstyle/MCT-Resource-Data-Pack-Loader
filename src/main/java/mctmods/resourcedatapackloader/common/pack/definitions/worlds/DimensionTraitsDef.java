@@ -29,11 +29,11 @@ public record DimensionTraitsDef(double gravity, double fallDamage, double arrow
 
     public record Cycle(int rainMin, int rainMax, int clearMin, int clearMax, float strength, int thunderMin, int thunderMax, int calmMin, int calmMax, float thunderStrength) {}
 
-    public record Sky(ResourceLocation sunTexture, float sunSize, float sunTilt, SkyPoseDef sunPose, @Nullable List<Body> bodies, int starCount, float starSize) {
+    public record Sky(ResourceLocation sunTexture, float sunSize, float sunTilt, SkyPoseDef sunPose, String sunGate, @Nullable List<Body> bodies, int starCount, float starSize) {
         public Sky with(Body body) {
             List<Body> held = new ArrayList<>(bodies == null ? List.of() : bodies);
             held.add(body);
-            return new Sky(sunTexture, sunSize, sunTilt, sunPose, List.copyOf(held), starCount, starSize);
+            return new Sky(sunTexture, sunSize, sunTilt, sunPose, sunGate, List.copyOf(held), starCount, starSize);
         }
     }
 

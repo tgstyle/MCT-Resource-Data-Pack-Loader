@@ -15,7 +15,9 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 public final class WeightEnforce {
     private static final String TOO_HEAVY = "rdpl.weight.too_heavy";
@@ -73,6 +75,14 @@ public final class WeightEnforce {
     public static void endClick(Player player) {
         if (!(player instanceof ServerPlayer)) { return; }
         clicked = null;
+    }
+
+    public static void refuseToss(ItemTossEvent event) {
+        Player player = event.getPlayer();
+        event.setCanceled(true);
+        ItemHandlerHelper.giveItemToPlayer(player, event.getEntity().getItem());
+        if (!(player instanceof ServerPlayer) || player instanceof FakePlayer || clicked != null) { return; }
+        player.containerMenu.sendAllDataToRemote();
     }
 
     public static boolean refusesTake(Slot slot, Player player) {

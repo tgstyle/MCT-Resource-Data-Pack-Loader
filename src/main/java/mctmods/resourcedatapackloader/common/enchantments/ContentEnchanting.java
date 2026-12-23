@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.enchantments;
 
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
+import mctmods.resourcedatapackloader.common.items.ItemTraits;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemNeed;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
@@ -189,7 +190,13 @@ public final class ContentEnchanting {
         return fit == null || fit.enchantable == null ? vanilla : fit.enchantable;
     }
 
-    private static int enchantability(ItemStack stack, @Nullable Fit fit) { return fit != null && fit.enchantability >= 0 ? fit.enchantability : stack.getEnchantmentValue(); }
+    private static int enchantability(ItemStack stack, @Nullable Fit fit) {
+        if (fit != null && fit.enchantability >= 0) { return fit.enchantability; }
+        Integer set = ItemTraits.enchantability(stack.getItem());
+        return set != null ? set : stack.getEnchantmentValue();
+    }
+
+    private static boolean unrated(ItemStack stack, @Nullable Fit fit) { return (fit == null || fit.enchantability < 0) && ItemTraits.enchantability(stack.getItem()) == null; }
 
     public static boolean keepLapis() { return keepLapis; }
 
@@ -203,14 +210,14 @@ public final class ContentEnchanting {
     @Nullable public static Integer level(RandomSource rand, int slot, int power, ItemStack stack) {
         Fit fit = fitOf(stack);
         boolean shelves = shelfCap != TableMath.VANILLA_SHELF_CAP || shelfPower != 1.0F;
-        if (!shelves && (fit == null || fit.enchantability < 0)) { return null; }
+        if (!shelves && unrated(stack, fit)) { return null; }
         int counted = shelfPower == 1.0F ? power : Math.round(power * shelfPower);
         return TableMath.level(rand, slot, counted, enchantability(stack, fit), shelfCap);
     }
 
     @Nullable public static List<EnchantmentInstance> rolled(RandomSource rand, int seed, int slot, ItemStack stack, int level) {
         Fit fit = fitOf(stack);
-        if (SHAPES.isEmpty() && (fit == null || fit.enchantability < 0 && fit.allowed == null)) { return null; }
+        if (SHAPES.isEmpty() && unrated(stack, fit) && (fit == null || fit.allowed == null)) { return null; }
         return TableMath.forSlot(rand, seed, slot, stack, level, enchantability(stack, fit), fit == null ? null : fit.allowed, SHAPES);
     }
 }
