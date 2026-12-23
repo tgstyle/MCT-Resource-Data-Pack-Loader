@@ -257,13 +257,13 @@ Mais duas fontes, escritas no mesmo arquivo. Portadores e expostos passam o peri
 
 | Chave               | Obrigatória | Valor                               | Padrão             | O que faz                                                                                                                               |
 | ------------------- | ----------- | ----------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `carriers`          | um dos dez  | lista de `entity` ou `entity=level` |                    | Mobs, ou `minecraft:player`, que sempre passam o perigo adiante naquele nível. Sem nível, vale 1                                        |
+| `carriers`          | um dos onze | lista de `entity` ou `entity=level` |                    | Mobs, ou `minecraft:player`, que sempre passam o perigo adiante naquele nível. Sem nível, vale 1                                        |
 | `contagious`        | não         | booleano                            | `false`            | `true`: qualquer exposto passa o perigo adiante no nível que possui. `false`: não se espalha                                            |
 | `catchers`          | não         | lista de nomes de entidades         | `minecraft:player` | Quem pode contraí-lo. Um mob só o contrai de portadores e expostos, nunca de blocos, itens ou clima                                     |
 | `contagionRange`    | não         | blocos                              | `4`                | Até onde um portador ou exposto alcança, como uma esfera                                                                                |
 | `contagionChance`   | não         | `0` a `1`                           | `0.1`              | A chance, a cada verificação do portador ou exposto, de cada receptor ao alcance contraí-lo                                             |
 | `contagionDuration` | não         | ticks                               | `1200`             | Por quanto tempo um perigo contraído mantém o nível contraído. Contraí-lo de novo reinicia o tempo                                      |
-| `weather`           | um dos dez  | lista de `kind` ou `kind=level`     |                    | `rain` expõe um jogador em que a chuva cai: céu aberto acima, em um bioma onde chove. `thunder` vale durante uma tempestade             |
+| `weather`           | um dos onze | lista de `kind` ou `kind=level`     |                    | `rain` expõe um jogador em que a chuva cai: céu aberto acima, em um bioma onde chove. `thunder` vale durante uma tempestade             |
 | `weatherDimensions` | não         | lista de `dim`                      | todas as dimensões | Ids de dimensão ou `namespace:name` de um arquivo de dimensão do pacote onde o clima expõe                                              |
 | `inDimensions`      | não         | lista de `dim`                      | todas as dimensões | IDs de dimensão ou `namespace:name` de um arquivo de dimensão do pacote. Quando definido, o arquivo expõe jogadores só nestas dimensões |
 

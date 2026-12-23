@@ -730,18 +730,18 @@ Auch diese Schlüssel stehen im Block `sky`, und auch sie werden nur auf dem Cli
 
 `lightningColor` färbt Blitze.
 
-| Schlüssel        | Pflicht | Wert                                | Standard      | Was er macht                                                                                                         |
-| ---------------- | ------- | ----------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `snowColor`      | nein    | Hex-Farbe                           | weiß          | Färbung von Schneeschichten und Schneeblöcken                                                                        |
-| `waterFogColor`  | nein    | Hex-Farbe                           | `050533`      | Nebelfarbe unter Wasser                                                                                              |
-| `lavaFogColor`   | nein    | Hex-Farbe                           | `991A00`      | Nebelfarbe in Lava                                                                                                   |
-| `starColor`      | nein    | Hex-Farbe                           | weiß          | Färbung der Sterne                                                                                                   |
-| `starTwinkle`    | nein    | float, 0 bis 1                      | `0.0`         | Wie weit die Sterne beim Funkeln abdunkeln. `0` lässt sie ruhig leuchten                                             |
-| `grassTint`      | nein    | Hex-Farbe                           | weiß          | Färbt Gras, hohes Gras, Farne und Zuckerrohr, je nach `tintMode`                                                     |
-| `foliageTint`    | nein    | Hex-Farbe                           | weiß          | Färbt Laub und Ranken, je nach `tintMode`                                                                            |
-| `birchTint`      | nein    | Hex-Farbe                           | `foliageTint` | Färbt Birkenlaub, je nach `tintMode`                                                                                 |
-| `tintMode`       | nein    | `multiply`, `overlay` or `absolute` | `multiply`    | Wie die drei Pflanzenfarbtöne auf die eigene Farbe der Pflanze treffen: multipliziert, überlagert oder sie ersetzend |
-| `lightningColor` | nein    | Hex-Farbe                           | `737380`      | Färbung der Blitze                                                                                                   |
+| Schlüssel        | Pflicht | Wert                                  | Standard      | Was er macht                                                                                                         |
+| ---------------- | ------- | ------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `snowColor`      | nein    | Hex-Farbe                             | weiß          | Färbung von Schneeschichten und Schneeblöcken                                                                        |
+| `waterFogColor`  | nein    | Hex-Farbe                             | `050533`      | Nebelfarbe unter Wasser                                                                                              |
+| `lavaFogColor`   | nein    | Hex-Farbe                             | `991A00`      | Nebelfarbe in Lava                                                                                                   |
+| `starColor`      | nein    | Hex-Farbe                             | weiß          | Färbung der Sterne                                                                                                   |
+| `starTwinkle`    | nein    | float, 0 bis 1                        | `0.0`         | Wie weit die Sterne beim Funkeln abdunkeln. `0` lässt sie ruhig leuchten                                             |
+| `grassTint`      | nein    | Hex-Farbe                             | weiß          | Färbt Gras, hohes Gras, Farne und Zuckerrohr, je nach `tintMode`                                                     |
+| `foliageTint`    | nein    | Hex-Farbe                             | weiß          | Färbt Laub und Ranken, je nach `tintMode`                                                                            |
+| `birchTint`      | nein    | Hex-Farbe                             | `foliageTint` | Färbt Birkenlaub, je nach `tintMode`                                                                                 |
+| `tintMode`       | nein    | `multiply`, `overlay` oder `absolute` | `multiply`    | Wie die drei Pflanzenfarbtöne auf die eigene Farbe der Pflanze treffen: multipliziert, überlagert oder sie ersetzend |
+| `lightningColor` | nein    | Hex-Farbe                             | `737380`      | Färbung der Blitze                                                                                                   |
 
 ### Skybox, Polarlicht und Regenbogen
 

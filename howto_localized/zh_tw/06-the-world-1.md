@@ -410,7 +410,7 @@
 | `keepLoaded` | 否   | 布林值                               | `false`      | `true`：無人在其中時仍保持載入。`false`：不保持載入 |
 | `gameRules`  | 否   | 物件                                 | 無           | 只在此處適用的規則                                  |
 | `darkDamage` | 否   | 物件                                 | 無           | 傷害站在暗處的玩家。見[黑暗傷害](#黑暗傷害)         |
-| `skyEvents`  | no   | array of objects                     | none         | 墜落的流星與隕石。參見 [天空事件](#天空事件)        |
+| `skyEvents`  | 否   | 物件陣列                             | 無           | 墜落的流星與隕石。參見 [天空事件](#天空事件)        |
 | `requires`   | 否   | 清單，內容為模組 id 或資源包命名空間 | 無           | 除非全部都存在，否則會跳過此檔案                    |
 
 ### 既有維度
@@ -472,7 +472,7 @@
 | `seaFluid`         | 否   | 流體 ID                                              | `minecraft:water` | 對於 `cave`，海所用的流體                                                                                    |
 | `waterLakeChance`  | 否   | 整數，0 或以上                                       | `0`               | 僅適用於 `cave`：每個區塊出現水湖的機率。`10` 表示十分之一，`1` 表示每個區塊都會出現，`0` 表示不產生         |
 | `lavaLakeChance`   | 否   | 整數，0 或以上                                       | `0`               | 僅適用於 `cave`，同樣是岩漿湖的機率。是單純的每 N 個區塊一次，與 `generatorOptions` 的 `lavaLakeChance` 不同 |
-| `dungeonAttempts`  | no   | int, 0 or more                                       | `0`               | 對 `cave` 而言，每個區塊嘗試生成原版地牢的次數。大多數嘗試找不到空間因而不生成任何東西；主世界會嘗試 `8` 次  |
+| `dungeonAttempts`  | 否   | int，0 或更大                                        | `0`               | 對 `cave` 而言，每個區塊嘗試生成原版地牢的次數。大多數嘗試找不到空間因而不生成任何東西；主世界會嘗試 `8` 次  |
 
 `cave` 會建造一個封閉的世界，高 256 格：基岩封住地面與頂部，兩層的厚度各自隨機，為一到五格；兩者之間全是 `fillBlock`，並由 RDPL 自己的洞穴與隧道開鑿出空間。`generatorOptions` 對它無效。`structures` 設為 `true` 時，礦坑會穿過岩層。
 
@@ -518,7 +518,7 @@
 | `ambientLight`     | 否   | 浮點數，0 到 1          | `0.0`   | 各處的最低光照                                                                                                                                                              |
 | `darkness`         | 否   | 物件                    | 無      | 移除最低光照，讓沒有照明的地方變黑。見[真正的黑暗](#真正的黑暗)                                                                                                             |
 | `nightVisionColor` | 否   | 十六進位色碼            | 無      | 玩家擁有夜視效果時，天空和霧取這種顏色，並隨效果消退而漸淡。僅在用戶端繪製                                                                                                  |
-| `nightVisionFog`   | no   | boolean                 | `true`  | `true`：`nightVisionColor` 同時為霧與天空上色。`false`：只有天空會套用，霧則會像原版一樣在夜視下變亮。僅在客戶端繪製                                                        |
+| `nightVisionFog`   | 否   | boolean                 | `true`  | `true`：`nightVisionColor` 同時為霧與天空上色。`false`：只有天空會套用，霧則會像原版一樣在夜視下變亮。僅在客戶端繪製                                                        |
 | `lightSkyColor`    | 否   | 十六進位顏色            | 無      | 方塊與生物上日光的色調                                                                                                                                                      |
 | `lightBlockColor`  | 否   | 十六進位顏色            | 無      | 火把光與其他方塊光源的色調                                                                                                                                                  |
 | `skyFactor`        | 否   | 浮點數，0 到 1          | `1.0`   | 日光看起來的亮度。僅在用戶端繪製，因此不會改變生物生成                                                                                                                      |
@@ -740,7 +740,7 @@
 | `grassTint`      | 否   | 十六進位顏色                        | 白色          | 依 `tintMode` 與草、高草、蕨和甘蔗的顏色相乘                   |
 | `foliageTint`    | 否   | 十六進位顏色                        | 白色          | 依 `tintMode` 與樹葉和藤蔓的顏色相乘                           |
 | `birchTint`      | 否   | 十六進位顏色                        | `foliageTint` | 依 `tintMode` 與樺樹葉的顏色相乘                               |
-| `tintMode`       | no   | `multiply`, `overlay` or `absolute` | `multiply`    | 三種植物染色與植物本身顏色的結合方式：相乘、疊加，或取代其顏色 |
+| `tintMode`       | 否   | `multiply`, `overlay` 或 `absolute` | `multiply`    | 三種植物染色與植物本身顏色的結合方式：相乘、疊加，或取代其顏色 |
 | `lightningColor` | 否   | 十六進位顏色                        | `737380`      | 閃電的色調                                                     |
 
 ### 天空盒、極光與彩虹
@@ -882,34 +882,34 @@
 
 隕石是一個劃過天空並墜落撞擊的方塊：它會爆炸、留下一個結構，還可能帶來生物。它會落在擲骰所針對的玩家 `radius` 個方塊範圍內。若該地點不在已載入的土地上，隕石會等待，並在該地點首次載入時撞擊，因此隕石也會落在無人之處；`locateAs` 讓每顆隕石都能用 `/locate <name>` 找到，包括等待中的隕石。`keepOff` 防止第二顆隕石落在近期隕石的附近。世界的前 `graceDays` 天不會有隕石墜落。伺服器停止時，或其區域卸載時仍在空中的隕石，會隨世界儲存，並在該區域再次載入時繼續墜落、帶著軌跡；撞擊時的行為在擲骰時就已決定。隕石只是一般的墜落方塊、粒子、爆炸和聊天文字，只要 `block` 是原版方塊，沒有模組的玩家也能看見。
 
-| Key                                 | Required | Value                                                 | Default           | 作用                                                                              |
-| ----------------------------------- | -------- | ----------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------- |
-| `skyEvents[].type`                  | 是       | `star`、`meteor`                                      | 無                | 事件的種類。其他類型的項目會被忽略                                                |
-| `skyEvents[].item`                  | 是       | 物品 id                                               | 無                | 墜落的物品。僅適用於星星                                                          |
-| `skyEvents[].chance`                | 否       | 浮點數，0 到 1，或 { "day": 浮點數, "night": 浮點數 } | `0.3`             | 每位玩家每次的機率。`1` 表示每次都會發生。物件形式則分別給出白天和夜晚的機率      |
-| `skyEvents[].per`                   | 否       | `player_minute`                                       | `player_minute`   | 機率擲骰的頻率：每位玩家每分鐘一次                                                |
-| `skyEvents[].night`                 | 否       | 布林值                                                | `false`           | `true` 讓事件只在夜晚發生（白天機率為 0）                                         |
-| `skyEvents[].height`                | 否       | `[min, max]`，1 到 256                                | `[32, 64]`        | 星星出現的位置距玩家上方的方塊數，或隕石出現的位置距地面上方的方塊數              |
-| `skyEvents[].sound`                 | 否       | 音效 id                                               | 無                | 星星墜落時在玩家附近播放，或隕石撞擊處播放的音效                                  |
-| `skyEvents[].trail`                 | 否       | 粒子名稱                                              | 無                | 沿墜落路徑留下的粒子，如 `fireworksSpark`                                         |
-| `skyEvents[].lightBlock`            | 否       | 方塊 id                                               | 無                | 僅用於星星。為發光而放在星星所在或落下的空氣格中的方塊，星星移動或消失時移除      |
-| `skyEvents[].afterVisit.dimension`  | 否       | 維度名稱或 id                                         | 無                | 任一玩家造訪該維度後，`afterVisit.chance` 取代 `chance`。給出 `afterVisit` 時必填 |
-| `skyEvents[].afterVisit.chance`     | 否       | 浮點數 0 到 1，或 { "day": 浮點數, "night": 浮點數 }  | 事件的值          | 造訪後使用的機率。事件的 `night` 為 `true` 時，白天的值仍為零                     |
-| `skyEvents[].graceDays`             | 否       | 整數，0 或以上                                        | `0`               | 僅適用於隕石。世界開始時不會有隕石墜落的天數                                      |
-| `skyEvents[].radius`                | 否       | 整數，0 到 100000                                     | `128`             | 僅適用於隕石。隕石可能落下的位置距玩家的方塊數                                    |
-| `skyEvents[].block`                 | 否       | 方塊 id                                               | `minecraft:magma` | 僅適用於隕石。墜落的方塊                                                          |
-| `skyEvents[].keepOff.chunks`        | 否       | 整數                                                  | `0`               | 僅適用於隕石。其他隕石不會落在距此隕石這麼多區塊之內的位置。`0` 表示關閉          |
-| `skyEvents[].keepOff.ticks`         | 否       | 整數                                                  | `0`               | 僅適用於隕石。`keepOff.chunks` 持續生效的時間，以 tick 計                         |
-| `skyEvents[].structures`            | 否       | 物件陣列                                              | 無                | 僅適用於隕石。撞擊處留下的結構，依權重挑選一個，以撞擊點為中心                    |
-| `skyEvents[].structures[].template` | 是       | 結構範本 id                                           | 無                | 結構                                                                              |
-| `skyEvents[].structures[].weight`   | 否       | 整數，1 或以上                                        | `1`               | 被挑中的機率                                                                      |
-| `skyEvents[].explosion`             | 否       | 浮點數，0 到 16                                       | `0`               | 僅適用於隕石。撞擊處爆炸的強度（TNT 為 4）。`0` 表示沒有爆炸                      |
-| `skyEvents[].summons`               | 否       | 物件陣列                                              | 無                | 僅適用於隕石。在撞擊處出現的生物                                                  |
-| `skyEvents[].summons[].entity`      | 是       | 實體 id                                               | 無                | 生物                                                                              |
-| `skyEvents[].summons[].min`         | 否       | 整數，0 到 64                                         | `1`               | 最少出現的數量                                                                    |
-| `skyEvents[].summons[].max`         | 否       | 整數，0 到 64                                         | `min`             | 最多出現的數量                                                                    |
-| `skyEvents[].message`               | 否       | 文字                                                  | 無                | 僅適用於隕石。撞擊時發送給該維度中每位玩家的聊天訊息                              |
-| `skyEvents[].locateAs`              | 否       | 名稱                                                  | 無                | 僅適用於隕石。`/locate` 尋找隕石時使用的名稱                                      |
+| 鍵                                  | 必填 | 值                                                    | 預設              | 作用                                                                              |
+| ----------------------------------- | ---- | ----------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------- |
+| `skyEvents[].type`                  | 是   | `star`、`meteor`                                      | 無                | 事件的種類。其他類型的項目會被忽略                                                |
+| `skyEvents[].item`                  | 是   | 物品 id                                               | 無                | 墜落的物品。僅適用於星星                                                          |
+| `skyEvents[].chance`                | 否   | 浮點數，0 到 1，或 { "day": 浮點數, "night": 浮點數 } | `0.3`             | 每位玩家每次的機率。`1` 表示每次都會發生。物件形式則分別給出白天和夜晚的機率      |
+| `skyEvents[].per`                   | 否   | `player_minute`                                       | `player_minute`   | 機率擲骰的頻率：每位玩家每分鐘一次                                                |
+| `skyEvents[].night`                 | 否   | 布林值                                                | `false`           | `true` 讓事件只在夜晚發生（白天機率為 0）                                         |
+| `skyEvents[].height`                | 否   | `[min, max]`，1 到 256                                | `[32, 64]`        | 星星出現的位置距玩家上方的方塊數，或隕石出現的位置距地面上方的方塊數              |
+| `skyEvents[].sound`                 | 否   | 音效 id                                               | 無                | 星星墜落時在玩家附近播放，或隕石撞擊處播放的音效                                  |
+| `skyEvents[].trail`                 | 否   | 粒子名稱                                              | 無                | 沿墜落路徑留下的粒子，如 `fireworksSpark`                                         |
+| `skyEvents[].lightBlock`            | 否   | 方塊 id                                               | 無                | 僅用於星星。為發光而放在星星所在或落下的空氣格中的方塊，星星移動或消失時移除      |
+| `skyEvents[].afterVisit.dimension`  | 否   | 維度名稱或 id                                         | 無                | 任一玩家造訪該維度後，`afterVisit.chance` 取代 `chance`。給出 `afterVisit` 時必填 |
+| `skyEvents[].afterVisit.chance`     | 否   | 浮點數 0 到 1，或 { "day": 浮點數, "night": 浮點數 }  | 事件的值          | 造訪後使用的機率。事件的 `night` 為 `true` 時，白天的值仍為零                     |
+| `skyEvents[].graceDays`             | 否   | 整數，0 或以上                                        | `0`               | 僅適用於隕石。世界開始時不會有隕石墜落的天數                                      |
+| `skyEvents[].radius`                | 否   | 整數，0 到 100000                                     | `128`             | 僅適用於隕石。隕石可能落下的位置距玩家的方塊數                                    |
+| `skyEvents[].block`                 | 否   | 方塊 id                                               | `minecraft:magma` | 僅適用於隕石。墜落的方塊                                                          |
+| `skyEvents[].keepOff.chunks`        | 否   | 整數                                                  | `0`               | 僅適用於隕石。其他隕石不會落在距此隕石這麼多區塊之內的位置。`0` 表示關閉          |
+| `skyEvents[].keepOff.ticks`         | 否   | 整數                                                  | `0`               | 僅適用於隕石。`keepOff.chunks` 持續生效的時間，以 tick 計                         |
+| `skyEvents[].structures`            | 否   | 物件陣列                                              | 無                | 僅適用於隕石。撞擊處留下的結構，依權重挑選一個，以撞擊點為中心                    |
+| `skyEvents[].structures[].template` | 是   | 結構範本 id                                           | 無                | 結構                                                                              |
+| `skyEvents[].structures[].weight`   | 否   | 整數，1 或以上                                        | `1`               | 被挑中的機率                                                                      |
+| `skyEvents[].explosion`             | 否   | 浮點數，0 到 16                                       | `0`               | 僅適用於隕石。撞擊處爆炸的強度（TNT 為 4）。`0` 表示沒有爆炸                      |
+| `skyEvents[].summons`               | 否   | 物件陣列                                              | 無                | 僅適用於隕石。在撞擊處出現的生物                                                  |
+| `skyEvents[].summons[].entity`      | 是   | 實體 id                                               | 無                | 生物                                                                              |
+| `skyEvents[].summons[].min`         | 否   | 整數，0 到 64                                         | `1`               | 最少出現的數量                                                                    |
+| `skyEvents[].summons[].max`         | 否   | 整數，0 到 64                                         | `min`             | 最多出現的數量                                                                    |
+| `skyEvents[].message`               | 否   | 文字                                                  | 無                | 僅適用於隕石。撞擊時發送給該維度中每位玩家的聊天訊息                              |
+| `skyEvents[].locateAs`              | 否   | 名稱                                                  | 無                | 僅適用於隕石。`/locate` 尋找隕石時使用的名稱                                      |
 
 ### `time` 區段
 

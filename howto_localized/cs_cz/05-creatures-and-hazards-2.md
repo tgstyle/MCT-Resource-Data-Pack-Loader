@@ -255,17 +255,17 @@ Dva další zdroje, zapsané ve stejném souboru. Nositelé a vystavení nositel
 }
 ```
 
-| Klíč                | Povinné        | Hodnota                             | Výchozí            | Co dělá                                                                                                                    |
-| ------------------- | -------------- | ----------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `carriers`          | jeden z deseti | seznam `entity` nebo `entity=level` |                    | Moby, nebo `minecraft:player`, které nebezpečí vždy předávají na dané úrovni. Bez úrovně platí 1                           |
-| `contagious`        | ne             | boolean                             | `false`            | `true`: každý vystavený předává nebezpečí na úrovni, kterou drží. `false`: nešíří se                                       |
-| `catchers`          | ne             | seznam názvů entit                  | `minecraft:player` | Kdo se může nakazit. Mob se nakazí jen od nositelů, nikdy z bloků, předmětů ani počasí                                     |
-| `contagionRange`    | ne             | bloky                               | `4`                | Jak daleko nositel dosáhne, jako koule                                                                                     |
-| `contagionChance`   | ne             | `0` až `1`                          | `0.1`              | Šance, že se při každém skenování nositele nakazí každý příjemce v dosahu                                                  |
-| `contagionDuration` | ne             | ticky                               | `1200`             | Jak dlouho nakažené nebezpečí drží získanou úroveň. Nová nákaza spustí čas znovu                                           |
-| `weather`           | jeden z deseti | seznam `kind` nebo `kind=level`     |                    | `rain` vystavuje hráče, na kterého prší: otevřená obloha nad hlavou v biomu, kde prší. `thunder` platí během bouře         |
-| `weatherDimensions` | ne             | seznam `dim`                        | každá dimenze      | Id dimenzí nebo `namespace:name` souboru dimenze balíčku, kde počasí vystavuje hráče                                       |
-| `inDimensions`      | ne             | seznam `dim`                        | každá dimenze      | Id dimenzí nebo `namespace:name` souboru dimenze z balíčku. Když je nastaveno, soubor ukazuje hráče jen v těchto dimenzích |
+| Klíč                | Povinné           | Hodnota                             | Výchozí            | Co dělá                                                                                                                    |
+| ------------------- | ----------------- | ----------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `carriers`          | jeden z jedenácti | seznam `entity` nebo `entity=level` |                    | Moby, nebo `minecraft:player`, které nebezpečí vždy předávají na dané úrovni. Bez úrovně platí 1                           |
+| `contagious`        | ne                | boolean                             | `false`            | `true`: každý vystavený předává nebezpečí na úrovni, kterou drží. `false`: nešíří se                                       |
+| `catchers`          | ne                | seznam názvů entit                  | `minecraft:player` | Kdo se může nakazit. Mob se nakazí jen od nositelů, nikdy z bloků, předmětů ani počasí                                     |
+| `contagionRange`    | ne                | bloky                               | `4`                | Jak daleko nositel dosáhne, jako koule                                                                                     |
+| `contagionChance`   | ne                | `0` až `1`                          | `0.1`              | Šance, že se při každém skenování nositele nakazí každý příjemce v dosahu                                                  |
+| `contagionDuration` | ne                | ticky                               | `1200`             | Jak dlouho nakažené nebezpečí drží získanou úroveň. Nová nákaza spustí čas znovu                                           |
+| `weather`           | jeden z jedenácti | seznam `kind` nebo `kind=level`     |                    | `rain` vystavuje hráče, na kterého prší: otevřená obloha nad hlavou v biomu, kde prší. `thunder` platí během bouře         |
+| `weatherDimensions` | ne                | seznam `dim`                        | každá dimenze      | Id dimenzí nebo `namespace:name` souboru dimenze balíčku, kde počasí vystavuje hráče                                       |
+| `inDimensions`      | ne                | seznam `dim`                        | každá dimenze      | Id dimenzí nebo `namespace:name` souboru dimenze z balíčku. Když je nastaveno, soubor ukazuje hráče jen v těchto dimenzích |
 
 Nakažené nebezpečí se ve skenování počítá jako další zdroj, vyhrává nejvyšší úroveň jako u každého jiného, a chrání proti němu i `immunity`. Nic se nešíří, dokud jsou `contagionRange` a `contagionChance` nad `0` a soubor nepojmenuje `carriers` nebo nenastaví `contagious`; moby se sledují jen tehdy, když to nějaký soubor požaduje.
 

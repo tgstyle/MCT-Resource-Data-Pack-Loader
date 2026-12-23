@@ -1608,7 +1608,7 @@ Il blocco accetta le [chiavi della mappa](#chiavi-della-mappa), più:
 | Chiave di `dungeon` | Obbligatorio | Valore          | Predefinito | Cosa fa                                                       |
 | ------------------- | ------------ | --------------- | ----------- | ------------------------------------------------------------- |
 | `spacing`           | no           | intero, blocchi | `0`         | Distanza tra i dungeon di Galacticraft. `0` significa nessuno |
-| `chest`             | no           | loot table      | nessuno     | Il bottino nei loro bauli                                     |
+| `chest`             | no           | tabella di loot | nessuno     | Il bottino nei loro bauli                                     |
 
 Galacticraft costruisce i suoi dungeon solo nel proprio terreno, quindi `dungeon` conta solo dove qualcosa esegue il generatore di dungeon di Galacticraft; il terreno di RDPL no.
 

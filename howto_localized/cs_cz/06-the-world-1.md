@@ -730,18 +730,18 @@ Tyto klíče leží také v bloku `sky` a také se kreslí jen na klientu.
 
 `lightningColor` zabarvuje blesky.
 
-| Klíč             | Povinné | Hodnota                             | Výchozí       | Co dělá                                                                                              |
-| ---------------- | ------- | ----------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------- |
-| `snowColor`      | ne      | hexadecimální barva                 | bílá          | Odstín vrstev sněhu a sněhových bloků                                                                |
-| `waterFogColor`  | ne      | hexadecimální barva                 | `050533`      | Barva mlhy pod vodou                                                                                 |
-| `lavaFogColor`   | ne      | hexadecimální barva                 | `991A00`      | Barva mlhy v lávě                                                                                    |
-| `starColor`      | ne      | hexadecimální barva                 | bílá          | Odstín hvězd                                                                                         |
-| `starTwinkle`    | ne      | desetinné číslo, 0 až 1             | `0.0`         | Jak hluboko hvězdy při blikání ztmavnou. `0` je drží stálé                                           |
-| `grassTint`      | ne      | hexadecimální barva                 | bílá          | Vynásobí barvu trávy, vysoké trávy, kapradin a cukrové třtiny podle `tintMode`                       |
-| `foliageTint`    | ne      | hexadecimální barva                 | bílá          | Vynásobí barvu listí a lián podle `tintMode`                                                         |
-| `birchTint`      | ne      | hexadecimální barva                 | `foliageTint` | Vynásobí barvu březového listí podle `tintMode`                                                      |
-| `tintMode`       | ne      | `multiply`, `overlay` or `absolute` | `multiply`    | Jak se tři odstíny rostlin setkají s vlastní barvou rostliny: vynásobí se, překryjí, nebo ji nahradí |
-| `lightningColor` | ne      | hexadecimální barva                 | `737380`      | Odstín blesku                                                                                        |
+| Klíč             | Povinné | Hodnota                               | Výchozí       | Co dělá                                                                                              |
+| ---------------- | ------- | ------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------- |
+| `snowColor`      | ne      | hexadecimální barva                   | bílá          | Odstín vrstev sněhu a sněhových bloků                                                                |
+| `waterFogColor`  | ne      | hexadecimální barva                   | `050533`      | Barva mlhy pod vodou                                                                                 |
+| `lavaFogColor`   | ne      | hexadecimální barva                   | `991A00`      | Barva mlhy v lávě                                                                                    |
+| `starColor`      | ne      | hexadecimální barva                   | bílá          | Odstín hvězd                                                                                         |
+| `starTwinkle`    | ne      | desetinné číslo, 0 až 1               | `0.0`         | Jak hluboko hvězdy při blikání ztmavnou. `0` je drží stálé                                           |
+| `grassTint`      | ne      | hexadecimální barva                   | bílá          | Vynásobí barvu trávy, vysoké trávy, kapradin a cukrové třtiny podle `tintMode`                       |
+| `foliageTint`    | ne      | hexadecimální barva                   | bílá          | Vynásobí barvu listí a lián podle `tintMode`                                                         |
+| `birchTint`      | ne      | hexadecimální barva                   | `foliageTint` | Vynásobí barvu březového listí podle `tintMode`                                                      |
+| `tintMode`       | ne      | `multiply`, `overlay` nebo `absolute` | `multiply`    | Jak se tři odstíny rostlin setkají s vlastní barvou rostliny: vynásobí se, překryjí, nebo ji nahradí |
+| `lightningColor` | ne      | hexadecimální barva                   | `737380`      | Odstín blesku                                                                                        |
 
 ### Skybox, polární záře a duha
 
@@ -882,7 +882,7 @@ Každou minutu má každý hráč šanci `chance`, že uvidí padat hvězdu: př
 
 Meteor je padající blok, který se řítí dolů a udeří: vybuchne, zanechá strukturu a může s sebou přivést tvory. Dopadne do `radius` bloků od hráče, pro kterého se losovalo. Pokud je to místo mimo načtenou zemi, meteor čeká a udeří poprvé, kdy se místo načte, takže meteory dopadají i tam, kde nikdo není; `locateAs` zpřístupní každý meteor pro `/locate <name>`, včetně čekajících. `keepOff` brání tomu, aby další meteor dopadl blízko nedávného. Během prvních `graceDays` dnů světa žádné meteory nepadají. Meteor ve vzduchu, když se server zastaví nebo když se jeho oblast vyloží, se uloží se světem a po opětovném načtení oblasti pokračuje v pádu se svou stopou; co udělá při nárazu, se určí už při losování. Meteory jsou obyčejné padající bloky, částice, výbuchy a chatový text, takže je vidí i hráči bez módu, pokud je `block` vanilla blok.
 
-| Klíč                                | Povinné | Hodnota                                                                            | Default           | Co dělá                                                                                                                           |
+| Klíč                                | Povinné | Hodnota                                                                            | Výchozí           | Co dělá                                                                                                                           |
 | ----------------------------------- | ------- | ---------------------------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `skyEvents[].type`                  | ano     | `star`, `meteor`                                                                   | žádný             | Druh události. Položky jiného typu se ignorují                                                                                    |
 | `skyEvents[].item`                  | ano     | id předmětu                                                                        | žádný             | Padající předmět. Pouze pro hvězdy                                                                                                |

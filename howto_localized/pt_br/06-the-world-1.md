@@ -410,7 +410,7 @@ Todas as chaves, mostradas de uma vez. Um arquivo real escreve apenas as que pre
 | `keepLoaded` | não         | booleano                                      | `false`      | `true`: mantém-na carregada quando ninguém está nela. `false`: não fica carregada   |
 | `gameRules`  | não         | objeto                                        | nenhum       | Regras que se aplicam somente aqui                                                  |
 | `darkDamage` | não         | objeto                                        | nenhum       | Fere os jogadores parados no escuro. Veja [Dano por escuridão](#dano-por-escuridão) |
-| `skyEvents`  | no          | lista de objetos                              | nenhum       | Estrelas cadentes e meteoros. Veja [Eventos do céu](#eventos-do-céu)                |
+| `skyEvents`  | não         | lista de objetos                              | nenhum       | Estrelas cadentes e meteoros. Veja [Eventos do céu](#eventos-do-céu)                |
 | `requires`   | não         | lista de ids de mods ou namespaces de pacotes | nenhum       | O arquivo é ignorado a menos que todos estejam presentes                            |
 
 ### Dimensões existentes

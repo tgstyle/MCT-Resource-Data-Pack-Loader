@@ -255,17 +255,17 @@ Two more sources, written in the same file. Carriers and exposed bearers pass th
 }
 ```
 
-| Key                 | Required       | Value                              | Default            | What it does                                                                                                            |
-| ------------------- | -------------- | ---------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `carriers`          | one of the ten | list of `entity` or `entity=level` |                    | Mobs, or `minecraft:player`, that always pass the hazard on at that level. No level means 1                             |
-| `contagious`        | no             | boolean                            | `false`            | `true`: anyone exposed passes the hazard on at the level they hold. `false`: it does not spread                         |
-| `catchers`          | no             | list of entity names               | `minecraft:player` | Who can catch it. A mob catches it only from carriers and bearers, never from blocks, items or weather                  |
-| `contagionRange`    | no             | blocks                             | `4`                | How far a carrier or bearer reaches, as a sphere                                                                        |
-| `contagionChance`   | no             | `0` to `1`                         | `0.1`              | The chance, at every scan of the carrier or bearer, that each catcher in reach catches it                               |
-| `contagionDuration` | no             | ticks                              | `1200`             | How long a caught hazard holds the level caught. Catching it again starts the time over                                 |
-| `weather`           | one of the ten | list of `kind` or `kind=level`     |                    | `rain` exposes a player the rain falls on: open sky overhead in a biome where it rains. `thunder` counts during a storm |
-| `weatherDimensions` | no             | list of `dim`                      | every dimension    | Dimension ids or `namespace:name` of a pack dimension file where the weather exposes                                    |
-| `inDimensions`      | no             | list of `dim`                      | every dimension    | Dimension ids or `namespace:name` of a pack dimension file. When set, the file exposes players only in these dimensions |
+| Key                 | Required          | Value                              | Default            | What it does                                                                                                            |
+| ------------------- | ----------------- | ---------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `carriers`          | one of the eleven | list of `entity` or `entity=level` |                    | Mobs, or `minecraft:player`, that always pass the hazard on at that level. No level means 1                             |
+| `contagious`        | no                | boolean                            | `false`            | `true`: anyone exposed passes the hazard on at the level they hold. `false`: it does not spread                         |
+| `catchers`          | no                | list of entity names               | `minecraft:player` | Who can catch it. A mob catches it only from carriers and bearers, never from blocks, items or weather                  |
+| `contagionRange`    | no                | blocks                             | `4`                | How far a carrier or bearer reaches, as a sphere                                                                        |
+| `contagionChance`   | no                | `0` to `1`                         | `0.1`              | The chance, at every scan of the carrier or bearer, that each catcher in reach catches it                               |
+| `contagionDuration` | no                | ticks                              | `1200`             | How long a caught hazard holds the level caught. Catching it again starts the time over                                 |
+| `weather`           | one of the eleven | list of `kind` or `kind=level`     |                    | `rain` exposes a player the rain falls on: open sky overhead in a biome where it rains. `thunder` counts during a storm |
+| `weatherDimensions` | no                | list of `dim`                      | every dimension    | Dimension ids or `namespace:name` of a pack dimension file where the weather exposes                                    |
+| `inDimensions`      | no                | list of `dim`                      | every dimension    | Dimension ids or `namespace:name` of a pack dimension file. When set, the file exposes players only in these dimensions |
 
 A caught hazard counts as one more source in the scan, the highest level winning as with any other, and `immunity` protects against it as well. Nothing spreads unless `contagionRange` and `contagionChance` are above `0` and the file names `carriers` or sets `contagious`, and mobs are only looked at when some file does.
 

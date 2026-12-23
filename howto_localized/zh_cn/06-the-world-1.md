@@ -740,7 +740,7 @@
 | `grassTint`      | 否   | 十六进制颜色                        | 白色          | 按 `tintMode` 与草、高草、蕨和甘蔗的颜色相乘                   |
 | `foliageTint`    | 否   | 十六进制颜色                        | 白色          | 按 `tintMode` 与树叶和藤蔓的颜色相乘                           |
 | `birchTint`      | 否   | 十六进制颜色                        | `foliageTint` | 按 `tintMode` 与桦树叶的颜色相乘                               |
-| `tintMode`       | 否   | `multiply`, `overlay` or `absolute` | `multiply`    | 三种植物色调与植物自身颜色的结合方式：相乘、叠加，或替换其颜色 |
+| `tintMode`       | 否   | `multiply`, `overlay` 或 `absolute` | `multiply`    | 三种植物色调与植物自身颜色的结合方式：相乘、叠加，或替换其颜色 |
 | `lightningColor` | 否   | 十六进制颜色                        | `737380`      | 闪电的色调                                                     |
 
 ### 天空盒、极光与彩虹
